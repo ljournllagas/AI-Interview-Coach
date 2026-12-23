@@ -8,6 +8,7 @@ import { TabletRail } from "@/components/app-shell/tablet-rail";
 import { UnsavedChangesGuard } from "@/components/app-shell/unsaved-changes-guard";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { GlossaryProvider } from "@/components/glossary/glossary-provider";
+import { TourProvider } from "@/components/tour/tour-provider";
 import { WhatsNewProvider } from "@/components/whats-new/whats-new-provider";
 import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
@@ -73,6 +74,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     >
     <GlossaryProvider entries={glossaryEntries}>
     <WhatsNewProvider initialUnread={isLatestUnread(bootstrap ?? {})}>
+    <TourProvider
+      autoStart={bootstrap?.tourSeen === false && bootstrap.onboarding?.complete === true}
+    >
     <div className="flex min-h-screen">
       <a
         href="#main-content"
@@ -94,6 +98,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
       </div>
     </div>
+    </TourProvider>
     </WhatsNewProvider>
     </GlossaryProvider>
     </AiAccessProvider>

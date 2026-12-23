@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { skipTour } from "./helpers";
 import { resetAppState } from "./reset";
 
 test.beforeEach(async ({ request }) => {
@@ -65,6 +66,7 @@ test("limited-mode onboarding unlocks Study and Coding Lab and explains the gate
 
   // Dashboard: limited status visible, primary CTA unlocks AI, no dead-end interview CTA.
   await expect(page).toHaveURL("http://localhost:3000/");
+  await skipTour(page);
   await expect(page.getByRole("heading", { name: "Welcome back, Maya" })).toBeVisible();
   await expect(page.getByText(/You're in limited mode/)).toBeVisible();
   const unlock = page.getByRole("link", { name: "Add Gemini API key" }).first();

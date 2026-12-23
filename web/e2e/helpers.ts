@@ -28,7 +28,10 @@ async function apiJson<T>(page: Page, path: string, init?: { method?: string; da
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-/** Completes the mandatory onboarding steps through the API for a signed-in account. */
+/**
+ * Completes the mandatory onboarding steps through the API for a signed-in account.
+ * It also marks the tour as seen, because the tour covers the page. Pass `tourSeen: false` to keep it.
+ */
 export async function completeOnboardingViaApi(
   page: Page,
   profile: { displayName: string; currentRole: string; defaultTargetLevel?: string } = {
@@ -36,6 +39,15 @@ export async function completeOnboardingViaApi(
     currentRole: "Senior .NET Engineer",
     defaultTargetLevel: "senior",
   },
+  { tourSeen = true }: { tourSeen?: boolean } = {},
+): Promise<void> {
+  await completeSteps(page, profile);
+  if (tourSeen) await apiJson(page, "/api/v1/settings", { method: "PUT", data: { tourSeen: true } });
+}
+
+async function completeSteps(
+  page: Page,
+  profile: { displayName: string; currentRole: string; defaultTargetLevel?: string },
 ): Promise<void> {
   const onboarding = await page.request.get("/api/v1/onboarding").then((response) => response.json() as Promise<OnboardingView>);
   if (onboarding.completedAt) return;
@@ -83,6 +95,13 @@ export async function signIn(page: Page): Promise<void> {
     await page.goto("/");
   }
   await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+}
+
+/** Skips the tour that starts after onboarding. */
+export async function skipTour(page: Page): Promise<void> {
+  const tour = page.getByRole("dialog", { name: "Product tour" });
+  await tour.getByRole("button", { name: "Skip" }).click();
+  await expect(tour).toBeHidden();
 }
 
 /** Clicks Sign out in the Account menu. */

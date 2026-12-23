@@ -560,7 +560,7 @@ export const tourError = "Couldn't start the tour. Reload the page and try again
 
 - e2e helper `skipTour(page: Page): Promise<void>`: waits for the dialog "Product tour", clicks "Skip" and waits until the dialog is hidden
 
-- [ ] **Step 1: Write the failing tests.** Mock `@/components/tour/tour-player`.
+- [x] **Step 1: Write the failing tests.** Mock `@/components/tour/tour-player`.
 
 `tour-provider.test.tsx`:
 
@@ -586,18 +586,18 @@ it("escape_during_the_load_closes_the_menu_and_aborts_the_start")
 it("reopens_after_discard_and_then_starts_the_tour")
 ```
 
-- [ ] **Step 2: See them fail.** Run `rtk npx vitest run src/components/tour src/components/app-shell`. Expected: FAIL, `tour-provider` cannot be resolved.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: See them fail.** Run `rtk npx vitest run src/components/tour src/components/app-shell`. Expected: FAIL, `tour-provider` cannot be resolved.
+- [x] **Step 3: Implement.**
   - The layout passes `autoStart={bootstrap?.tourSeen === false && bootstrap.onboarding?.complete === true}`.
   - The provider imports the player with `import("./tour-player")` and keeps the component in state. It must not import the player statically.
   - "Ended in this tab" is a module-level variable in `tour-provider.tsx`. A ref would reset when the layout mounts again without a page load, which breaks R28. Set the variable at each end, before the save. Call `vi.resetModules()` between tests.
   - The interview request uses `apiFetch("/api/v1/interviews")` and `openInterviewStatuses`. An automatic start waits for it. A start from the menu passes the promise to the player.
   - Before an automatic start shows the player, check that the path is still `/`.
   - While the tour code loads, the menu closes only for the reasons `escape-key`, `outside-press` and `trigger-press`. It ignores `focus-out`, because the closing dialog moves focus.
-- [ ] **Step 4: See them pass.** Run the same command, plus `"src/app/(app)/app-layout.test.tsx"`. Expected: PASS.
-- [ ] **Step 5: Update the e2e files.** `completeOnboardingViaApi` must always send `{ tourSeen: true }` to `PUT /api/v1/settings` as its last step. This includes the case where onboarding is already complete, which returns early today. The four specs that finish onboarding through the UI must call `skipTour` directly after they reach `http://localhost:3000/`.
-- [ ] **Step 6: Run the full e2e suite.** Run `rtk proxy pwsh scripts/e2e-up.ps1`, then `rtk npm run e2e` from `web/`. Expected: PASS.
-- [ ] **Step 7: Commit** `feat(tour): start, end and remember the tour (R9, R12, R13, R28-R32, R35, R52, R53, R57)`.
+- [x] **Step 4: See them pass.** Run the same command, plus `"src/app/(app)/app-layout.test.tsx"`. Expected: PASS.
+- [x] **Step 5: Update the e2e files.** `completeOnboardingViaApi` must always send `{ tourSeen: true }` to `PUT /api/v1/settings` as its last step. This includes the case where onboarding is already complete, which returns early today. The four specs that finish onboarding through the UI must call `skipTour` directly after they reach `http://localhost:3000/`.
+- [x] **Step 6: Run the full e2e suite.** Run `rtk proxy pwsh scripts/e2e-up.ps1`, then `rtk npm run e2e` from `web/`. Expected: PASS.
+- [x] **Step 7: Commit** `feat(tour): start, end and remember the tour (R9, R12, R13, R28-R32, R35, R52, R53, R57)`.
 
 ### Task 11: Tour end-to-end tests
 

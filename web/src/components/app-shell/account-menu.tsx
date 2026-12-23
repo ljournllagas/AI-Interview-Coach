@@ -1,9 +1,11 @@
 "use client";
 
-import { Loader2, LogOut, Settings, Sparkles } from "lucide-react";
+import { Loader2, LogOut, Route, Settings, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
 
+import { tourError, useTour } from "@/components/tour/tour-provider";
 import {
   Popover,
   PopoverPopup,
@@ -30,38 +32,58 @@ export function AccountMenu({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const { status, signOut, reset } = useSignOut();
   const { unread } = useWhatsNew();
+  const { startTour } = useTour();
+  const [tourStatus, setTourStatus] = useState<"idle" | "loading" | "failed">("idle");
+  const tourLoad = useRef<AbortController | null>(null);
+  // A running Interview has a clock, so its page does not offer the tour.
+  const onInterview = /^\/interviews\/(?!new$)./.test(usePathname());
   const signingOut = status === "pending";
+
+  const cancelTour = () => {
+    tourLoad.current?.abort();
+    setTourStatus("idle");
+  };
 
   const close = () => {
     setOpen(false);
     reset();
+    cancelTour();
+  };
+
+  const takeTour = async () => {
+    const load = new AbortController();
+    tourLoad.current = load;
+    setTourStatus("loading");
+    const result = await startTour(load.signal);
+    if (load.signal.aborted) return;
+    if (result === "failed") setTourStatus("failed");
+    else close();
   };
 
   /** Runs an action from this menu, after the reader agrees to lose unsaved edits. */
-  const runFromMenu = (action: () => void) => {
+  const runFromMenu = (action: () => void, options?: { keepDrafts: boolean }) => {
     if (!hasUnsavedChanges()) {
       action();
       return;
     }
 
     close();
-    requestLeave(
-      () => {
-        // The confirmation closes first, so its own focus and press handling cannot close the menu.
-        setTimeout(() => {
-          setOpen(true);
-          action();
-        }, 0);
-      },
-      { keepDrafts: true },
-    );
+    requestLeave(() => {
+      // The confirmation closes first, so its own focus and press handling cannot close the menu.
+      setTimeout(() => {
+        setOpen(true);
+        action();
+      }, 0);
+    }, options);
   };
 
   return (
     <Popover
       open={open}
-      onOpenChange={(next) => {
+      onOpenChange={(next, { reason }) => {
         if (signingOut) return;
+        // The closing confirmation moves the focus, and that must not cancel the tour.
+        if (tourStatus === "loading" && reason === "focus-out") return;
         if (next) setOpen(true);
         else close();
       }}
@@ -104,6 +126,28 @@ export function AccountMenu({ email }: { email: string }) {
                   />
                 )}
               </Link>
+              {!onInterview && (
+                <button
+                  type="button"
+                  className={itemClass}
+                  aria-disabled={tourStatus === "loading" || signingOut}
+                  onClick={() => {
+                    if (tourStatus !== "loading" && !signingOut) runFromMenu(() => void takeTour());
+                  }}
+                >
+                  {tourStatus === "loading" ? (
+                    <Loader2 aria-hidden className="animate-spin" />
+                  ) : (
+                    <Route aria-hidden />
+                  )}
+                  Take the tour
+                </button>
+              )}
+              {tourStatus === "failed" && (
+                <p role="alert" className="px-3 py-2 text-sm text-danger">
+                  {tourError}
+                </p>
+              )}
               <Link href="/settings" className={itemClass} onClick={close}>
                 <Settings aria-hidden />
                 Settings
@@ -113,7 +157,9 @@ export function AccountMenu({ email }: { email: string }) {
                 className={itemClass}
                 aria-disabled={signingOut}
                 onClick={() => {
-                  if (!signingOut) runFromMenu(() => void signOut());
+                  if (signingOut) return;
+                  cancelTour();
+                  runFromMenu(() => void signOut(), { keepDrafts: true });
                 }}
               >
                 {signingOut ? <Loader2 aria-hidden className="animate-spin" /> : <LogOut aria-hidden />}

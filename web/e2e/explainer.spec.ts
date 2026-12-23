@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { skipTour } from "./helpers";
 import { resetAppState } from "./reset";
 
 test.beforeEach(async ({ request }) => {
@@ -39,6 +40,7 @@ test("limited-mode Prep Bank explainers stay disabled and never call AI on revea
   await page.getByRole("button", { name: "Continue in limited mode" }).click();
   await page.getByRole("button", { name: "Accept and finish" }).click();
   await expect(page).toHaveURL("http://localhost:3000/");
+  await skipTour(page);
 
   await page.goto("/drills");
   await expect(page.getByRole("group", { name: "Filter prep questions by status" })).toBeVisible();

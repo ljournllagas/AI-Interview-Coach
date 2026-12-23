@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { tourError } from "@/components/tour/tour-provider";
 import { signOutError } from "@/lib/sign-out";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
@@ -9,16 +10,25 @@ import { AccountMenu } from "./account-menu";
 import { UnsavedChangesGuard } from "./unsaved-changes-guard";
 
 const push = vi.fn();
-const { whatsNew } = vi.hoisted(() => ({ whatsNew: { unread: false, markSeen: () => {} } }));
+const { whatsNew, nav, startTour } = vi.hoisted(() => ({
+  whatsNew: { unread: false, markSeen: () => {} },
+  nav: { path: "/settings" },
+  startTour: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh: vi.fn() }),
-  usePathname: () => "/settings",
+  usePathname: () => nav.path,
 }));
 
 vi.mock("@/lib/api/client", () => ({
   getCachedBootstrap: () => ({ csrfToken: "token" }),
   invalidateBootstrap: vi.fn(),
+}));
+
+vi.mock("@/components/tour/tour-provider", async (original) => ({
+  ...(await original<typeof import("@/components/tour/tour-provider")>()),
+  useTour: () => ({ startTour }),
 }));
 
 vi.mock("@/components/whats-new/whats-new-provider", () => ({ useWhatsNew: () => whatsNew }));
@@ -56,6 +66,8 @@ function pressOutside() {
 
 beforeEach(() => {
   whatsNew.unread = false;
+  nav.path = "/settings";
+  startTour.mockReset();
   push.mockReset();
   fetchMock.mockReset();
   fetchMock.mockResolvedValue({ type: "opaqueredirect", ok: false, status: 0 });
@@ -74,7 +86,12 @@ describe("AccountMenu", () => {
 
     expect(items.getByText("ada@example.com")).toBeTruthy();
     const names = (await menu()).querySelectorAll("a, button");
-    expect([...names].map((item) => item.textContent)).toEqual(["What's new", "Settings", "Sign out"]);
+    expect([...names].map((item) => item.textContent)).toEqual([
+      "What's new",
+      "Take the tour",
+      "Settings",
+      "Sign out",
+    ]);
     expect(items.getByRole("link", { name: "What's new" }).getAttribute("href")).toBe("/whats-new");
     expect(items.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
   });
@@ -173,5 +190,73 @@ describe("AccountMenu", () => {
       await within(await menu()).findByRole("button", { name: "Signing out…" }),
     ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides_take_the_tour_on_an_interview_page_only", async () => {
+    for (const [path, shown] of [
+      ["/interviews/abc", false],
+      ["/interviews/new", true],
+      ["/interviews", true],
+    ] as const) {
+      nav.path = path;
+      const view = render(<Page />);
+      const items = await openMenu();
+      expect(items.queryAllByRole("button", { name: "Take the tour" })).toHaveLength(shown ? 1 : 0);
+      view.unmount();
+    }
+  });
+
+  it("closes_when_the_tour_starts", async () => {
+    startTour.mockResolvedValue("started");
+    render(<Page />);
+    const items = await openMenu();
+
+    fireEvent.click(items.getByRole("button", { name: "Take the tour" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("stays_open_with_an_alert_when_the_tour_code_fails", async () => {
+    startTour.mockResolvedValue("failed");
+    render(<Page />);
+    const items = await openMenu();
+
+    fireEvent.click(items.getByRole("button", { name: "Take the tour" }));
+    expect((await items.findByRole("alert")).textContent).toBe(tourError);
+
+    pressOutside();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await openMenu();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("escape_during_the_load_closes_the_menu_and_aborts_the_start", async () => {
+    startTour.mockReturnValue(new Promise(() => {}));
+    render(<Page />);
+    const items = await openMenu();
+    const take = items.getByRole("button", { name: "Take the tour" });
+    fireEvent.click(take);
+    await waitFor(() => expect(take.getAttribute("aria-disabled")).toBe("true"));
+    fireEvent.click(take);
+    expect(startTour).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(take, { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(startTour.mock.calls[0][0].aborted).toBe(true);
+  });
+
+  it("reopens_after_discard_and_then_starts_the_tour", async () => {
+    startTour.mockReturnValue(new Promise(() => {}));
+    render(<Page dirty />);
+    const items = await openMenu();
+
+    fireEvent.click(items.getByRole("button", { name: "Take the tour" }));
+    expect(startTour).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Discard and leave" }));
+
+    expect(await within(await menu()).findByRole("button", { name: "Take the tour" })).toBeTruthy();
+    await waitFor(() => expect(startTour).toHaveBeenCalledTimes(1));
+    expect(startTour.mock.calls[0][0].aborted).toBe(false);
   });
 });

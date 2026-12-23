@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { signIn, signOutFromHeader } from "./helpers";
+import { signIn, signOutFromHeader, skipTour } from "./helpers";
 import { resetAppState } from "./reset";
 
 test.beforeEach(async ({ request }) => {
@@ -296,6 +296,7 @@ test("limited-mode accounts see answer coach notices with disabled feedback cont
   await page.getByRole("button", { name: "Continue in limited mode" }).click();
   await page.getByRole("button", { name: "Accept and finish" }).click();
   await expect(page).toHaveURL("http://localhost:3000/");
+  await skipTour(page);
 
   await page.goto("/drills");
   await expect(page.getByText("0 of 5 drilled")).toBeVisible();
