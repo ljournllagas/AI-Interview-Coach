@@ -42,6 +42,12 @@ public sealed record PrepBriefCodingRecommendationView(
     string Reason,
     PrepBriefCodingAttemptView? LatestAttempt);
 
+public sealed record PrepBriefStudyLinkView(
+    string Section,
+    int Index,
+    string CompetencyKey,
+    string CompetencyDisplayName);
+
 public sealed record PrepBriefView(
     Guid Id,
     Guid JobDescriptionId,
@@ -58,7 +64,8 @@ public sealed record PrepBriefView(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     string? RecommendedCodingChallengeKey,
-    IReadOnlyList<PrepBriefCodingRecommendationView> RecommendedCodingChallenges);
+    IReadOnlyList<PrepBriefCodingRecommendationView> RecommendedCodingChallenges,
+    IReadOnlyList<PrepBriefStudyLinkView> StudyLinks);
 
 public sealed record PrepBriefInput(string? CareerProfileKey, Guid? ResumeVersionId);
 

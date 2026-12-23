@@ -363,6 +363,8 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
             var body = await ApiClient.ReadJson(response);
             Assert.Equal(JsonValueKind.Null, body.GetProperty("recommendedCodingChallengeKey").ValueKind);
             Assert.Equal(0, body.GetProperty("recommendedCodingChallenges").GetArrayLength());
+            Assert.Equal(JsonValueKind.Array, body.GetProperty("studyLinks").ValueKind);
+            Assert.Equal(0, body.GetProperty("studyLinks").GetArrayLength());
         }
         finally
         {
@@ -1288,6 +1290,156 @@ public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(0, await check.PrepBriefs.CountAsync(Ct));
         Assert.Equal(0, await check.JobDescriptions.CountAsync(Ct));
         Assert.Equal(0, await check.Resumes.CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task View_returns_confident_study_links_for_gaps_weak_requirements_and_actions()
+    {
+        var ai = Ai();
+        ai.Respond = _ => BriefModel() with
+        {
+            Requirements =
+            [
+                new PrepRequirementModel("Structured logging and distributed tracing", "required", "partial", "r", "i", "a"),
+                new PrepRequirementModel("Structured logging and distributed tracing", "required", "strong", "r", "i", "a"),
+            ],
+            Gaps =
+            [
+                new PrepGapModel("EF Core query translation and change tracking", "high", "w", "a"),
+                new PrepGapModel("Containers knowledge", "low", "w", "a"),
+            ],
+            StudyActions = ["Practise idempotent operations and caching invalidation."],
+        };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        var id = body.GetProperty("id").GetGuid();
+        AssertStudyLinks(body);
+        var byId = await client.GetAsync($"/api/v1/prep-briefs/{id}", Ct);
+        Assert.Equal(HttpStatusCode.OK, byId.StatusCode);
+        var byIdBody = await ApiClient.ReadJson(byId);
+        AssertStudyLinks(byIdBody);
+
+        var content = body.GetProperty("content");
+        var requirements = content.GetProperty("requirements").EnumerateArray().ToList();
+        Assert.Equal(2, requirements.Count);
+        Assert.Equal("Structured logging and distributed tracing", requirements[0].GetProperty("requirement").GetString());
+        Assert.Equal("partial", requirements[0].GetProperty("status").GetString());
+        Assert.Equal("Structured logging and distributed tracing", requirements[1].GetProperty("requirement").GetString());
+        Assert.Equal("strong", requirements[1].GetProperty("status").GetString());
+        var gaps = content.GetProperty("gaps").EnumerateArray().ToList();
+        Assert.Equal(2, gaps.Count);
+        Assert.Equal("EF Core query translation and change tracking", gaps[0].GetProperty("title").GetString());
+        Assert.Equal("Containers knowledge", gaps[1].GetProperty("title").GetString());
+        Assert.Equal(
+            "Practise idempotent operations and caching invalidation.",
+            Assert.Single(content.GetProperty("studyActions").EnumerateArray()).GetString());
+
+        static void AssertStudyLinks(JsonElement element)
+        {
+            var links = element.GetProperty("studyLinks").EnumerateArray()
+                .Select(link => (
+                    Section: link.GetProperty("section").GetString() ?? string.Empty,
+                    Index: link.GetProperty("index").GetInt32(),
+                    CompetencyKey: link.GetProperty("competencyKey").GetString() ?? string.Empty,
+                    CompetencyDisplayName: link.GetProperty("competencyDisplayName").GetString() ?? string.Empty))
+                .ToList();
+            Assert.Equal(
+                [
+                    ("gap", 0, "dotnet.efcore-data-access", "EF Core data access"),
+                    ("requirement", 0, "dotnet.observability-operations", "Observability and operations"),
+                    ("study_action", 0, "dotnet.consistency-idempotency", "Consistency, idempotency and caching"),
+                ],
+                links);
+        }
+    }
+
+    [Fact]
+    public async Task View_returns_empty_study_links_when_profile_is_not_active()
+    {
+        var ai = Ai();
+        ai.Respond = _ => BriefModel() with
+        {
+            Gaps = [new PrepGapModel("EF Core query translation and change tracking", "high", "w", "a")],
+        };
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var created = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await ApiClient.ReadJson(created)).GetProperty("id").GetGuid();
+
+        try
+        {
+            await using (var db = factory.CreateDbContext())
+            {
+                await db.Database.ExecuteSqlAsync(
+                    $"UPDATE career_profiles SET lifecycle_status = 'retired' WHERE profile_key = {ProfileKey}",
+                    Ct);
+            }
+
+            var response = await client.GetAsync($"/api/v1/prep-briefs/{id}", Ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await ApiClient.ReadJson(response);
+            Assert.Equal(JsonValueKind.Array, body.GetProperty("studyLinks").ValueKind);
+            Assert.Equal(0, body.GetProperty("studyLinks").GetArrayLength());
+        }
+        finally
+        {
+            await using var db = factory.CreateDbContext();
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE career_profiles SET lifecycle_status = 'active' WHERE profile_key = {ProfileKey}",
+                Ct);
+        }
+    }
+
+    [Fact]
+    public async Task View_returns_empty_study_links_when_nothing_matches()
+    {
+        var ai = Ai();
+        using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        Seeded seeded;
+        await using (var db = factory.CreateDbContext())
+        {
+            seeded = await SeedInputsAsync(db);
+        }
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/job-descriptions/{seeded.JobId}/prep-briefs",
+            token,
+            new { careerProfileKey = ProfileKey, resumeVersionId = seeded.ResumeVersionId });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        Assert.Equal(JsonValueKind.Array, body.GetProperty("studyLinks").ValueKind);
+        Assert.Equal(0, body.GetProperty("studyLinks").GetArrayLength());
     }
 
     private static void AssertFallbackRecommendation(JsonElement body, string expectedKey)

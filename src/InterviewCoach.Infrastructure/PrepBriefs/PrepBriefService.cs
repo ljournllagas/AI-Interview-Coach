@@ -473,6 +473,7 @@ public sealed class PrepBriefService(
         var recommendedCodingChallengeKey = recommendedCodingChallenges.Count == 0
             ? null
             : recommendedCodingChallenges[0].ChallengeKey;
+        var studyLinks = await BuildStudyLinksAsync(careerProfileKey, content, ct);
         return new PrepBriefView(
             brief.Id,
             version?.JobDescriptionId ?? Guid.Empty,
@@ -489,7 +490,73 @@ public sealed class PrepBriefService(
             brief.CreatedAt,
             brief.UpdatedAt,
             recommendedCodingChallengeKey,
-            recommendedCodingChallenges);
+            recommendedCodingChallenges,
+            studyLinks);
+    }
+
+    private async Task<IReadOnlyList<PrepBriefStudyLinkView>> BuildStudyLinksAsync(
+        string careerProfileKey,
+        PrepBriefContent content,
+        CancellationToken ct)
+    {
+        var context = await ProgressProfileContext.LoadAsync(db, careerProfileKey, ct);
+        if (context is null)
+        {
+            return [];
+        }
+
+        var options = await db.ProfileCompetencies
+            .AsNoTracking()
+            .Where(row => row.CareerProfileVersionId == context.VersionId)
+            .OrderBy(row => row.SortOrder)
+            .Select(row => new PrepBriefCompetencyOption(
+                row.Competency.CompetencyKey,
+                row.Competency.DisplayName,
+                row.Competency.Description,
+                row.LevelExpectations,
+                row.SortOrder))
+            .ToListAsync(ct);
+        if (options.Count == 0)
+        {
+            return [];
+        }
+
+        var links = new List<PrepBriefStudyLinkView>();
+        for (var index = 0; index < content.Gaps.Count; index++)
+        {
+            var matched = PrepBriefCompetencyMatcher.MatchConfident(content.Gaps[index].Title, options);
+            if (matched is not null)
+            {
+                links.Add(new PrepBriefStudyLinkView("gap", index, matched.Key, matched.DisplayName));
+            }
+        }
+
+        for (var index = 0; index < content.Requirements.Count; index++)
+        {
+            var requirement = content.Requirements[index];
+            if (!string.Equals(requirement.Status, "gap", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(requirement.Status, "partial", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var matched = PrepBriefCompetencyMatcher.MatchConfident(requirement.Requirement, options);
+            if (matched is not null)
+            {
+                links.Add(new PrepBriefStudyLinkView("requirement", index, matched.Key, matched.DisplayName));
+            }
+        }
+
+        for (var index = 0; index < content.StudyActions.Count; index++)
+        {
+            var matched = PrepBriefCompetencyMatcher.MatchConfident(content.StudyActions[index], options);
+            if (matched is not null)
+            {
+                links.Add(new PrepBriefStudyLinkView("study_action", index, matched.Key, matched.DisplayName));
+            }
+        }
+
+        return links;
     }
 
     private static T? Unwrap<T>(
