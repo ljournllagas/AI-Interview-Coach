@@ -1,6 +1,6 @@
 # Prep Brief Gaps to Linked Study Paths and Learning Plan (R3-2)
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/r3-prep-brief-paths (from feat/learning-round-3)
+**Tier:** Full · **Status:** reviewed · **Branch:** feat/r3-prep-brief-paths (from feat/learning-round-3)
 
 **Goal:** A Prep Brief lists gaps, requirements and study actions as plain text. The learner cannot go from a gap to the app's study content. This change links each confidently matched gap, weak requirement and study action to a competency of the brief's Career Profile. Each link opens the Competency Hub (which holds the guided path), the filtered Prep Bank and the glossary. The learner can also add the matched competency to their Learning Plan with one explicit click. Items without a confident match stay plain text.
 
@@ -8,7 +8,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-2
 
 **Risk (REQUIRES-HUMAN):** the confident-match rule (a business rule), and one additive API endpoint that writes to the existing `learning_plan_items` table. No migration, prompt, input-hash, AI or consent change.
 
-**Ownership note:** besides the handoff's R3-2 files, this branch edits `LearningPlanService.cs`, `ProgressEndpoints.cs` and `docs/API_SPEC.md`. No other Wave 1 feature owns those files. R3-3 also edits `docs/API_SPEC.md`, and R3-1, R3-3 and R3-4 also edit `docs/PRODUCT_SPEC.md`, each in a different section. The integrator resolves those shared docs once.
+**Ownership note:** besides the handoff's R3-2 files, this branch edits `LearningPlanService.cs`, `ProgressEndpoints.cs` and `docs/API_SPEC.md`. No other Wave 1 feature owns those files. R3-3 also edits `docs/API_SPEC.md`, and R3-3 and R3-4 (and possibly R3-1) also edit `docs/PRODUCT_SPEC.md`, each in a different section. The integrator resolves those shared docs once.
 
 **Autonomy note:** The owner ran this work autonomously and pre-approved recommended answers. The orchestrator made every Decision below, so each one is tagged `(default)`.
 
