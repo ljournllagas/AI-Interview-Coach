@@ -43,6 +43,16 @@ public sealed class SettingsService(
         return View(settings);
     }
 
+    public async Task<SeenState> GetSeenStateAsync(CancellationToken cancellationToken)
+    {
+        var settings = await GetAsync(cancellationToken);
+        var createdAt = await db.Users
+            .Where(user => user.Id == settings.UserId)
+            .Select(user => user.CreatedAt)
+            .SingleAsync(cancellationToken);
+        return new SeenState(settings.TourSeenAt is not null, settings.WhatsNewSeenId, createdAt);
+    }
+
     public async Task<SettingsView> UpdateAsync(JsonElement body, CancellationToken cancellationToken)
     {
         var settings = await GetAsync(cancellationToken);
@@ -59,6 +69,16 @@ public sealed class SettingsService(
         if (body.TryGetProperty("defaultDurationMinutes", out var duration))
         {
             settings.DefaultDurationMinutes = duration.GetInt32();
+        }
+
+        if (body.TryGetProperty("tourSeen", out _))
+        {
+            settings.TourSeenAt ??= clock.GetUtcNow();
+        }
+
+        if (body.TryGetProperty("whatsNewSeenId", out var whatsNewSeenId))
+        {
+            settings.WhatsNewSeenId = whatsNewSeenId.GetString();
         }
 
         settings.UpdatedAt = clock.GetUtcNow();

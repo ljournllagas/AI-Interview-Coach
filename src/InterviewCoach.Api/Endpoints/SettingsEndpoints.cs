@@ -72,6 +72,17 @@ public static class SettingsEndpoints
             errors["defaultDurationMinutes"] = ["Choose a duration."];
         }
 
+        if (body.TryGetProperty("tourSeen", out var tourSeen) && tourSeen.ValueKind != JsonValueKind.True)
+        {
+            errors["tourSeen"] = ["Send true to mark the tour as seen."];
+        }
+
+        if (body.TryGetProperty("whatsNewSeenId", out var whatsNewSeenId)
+            && (whatsNewSeenId.ValueKind != JsonValueKind.String || !IsUpdateId(whatsNewSeenId.GetString()!)))
+        {
+            errors["whatsNewSeenId"] = ["Send an update id of 1 to 40 lowercase letters, digits or hyphens."];
+        }
+
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
@@ -79,6 +90,10 @@ public static class SettingsEndpoints
 
         return Results.Ok(await settings.UpdateAsync(body, cancellationToken));
     }
+
+    private static bool IsUpdateId(string value) =>
+        value.Length is >= 1 and <= 40
+        && value.All(character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character == '-');
 
     private static async Task<IResult> AcceptConsent(
         ConsentAcceptance acceptance,

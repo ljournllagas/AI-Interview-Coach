@@ -56,6 +56,49 @@ public sealed class SettingsTests(ApiFactory factory)
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
+    [Theory]
+    [InlineData("""{"tourSeen":false}""", "tourSeen")]
+    [InlineData("""{"tourSeen":null}""", "tourSeen")]
+    [InlineData("""{"tourSeen":"true"}""", "tourSeen")]
+    [InlineData("""{"whatsNewSeenId":null}""", "whatsNewSeenId")]
+    [InlineData("""{"whatsNewSeenId":7}""", "whatsNewSeenId")]
+    [InlineData("""{"whatsNewSeenId":""}""", "whatsNewSeenId")]
+    [InlineData("""{"whatsNewSeenId":"Has-Capitals"}""", "whatsNewSeenId")]
+    [InlineData("""{"whatsNewSeenId":"ends-with-newline\n"}""", "whatsNewSeenId")]
+    [InlineData("""{"whatsNewSeenId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}""", "whatsNewSeenId")]
+    public async Task Invalid_seen_state_is_400(string json, string field)
+    {
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+        var token = await CsrfToken(client);
+
+        var response = await Send(
+            client, HttpMethod.Put, "/api/v1/settings", token, JsonSerializer.Deserialize<JsonElement>(json));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await ReadJson(response);
+        Assert.True(body.GetProperty("errors").TryGetProperty(field, out _));
+    }
+
+    [Fact]
+    public async Task First_tour_seen_time_is_kept()
+    {
+        await SetSeenStateAsync(null, null);
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+        var token = await CsrfToken(client);
+
+        await Send(client, HttpMethod.Put, "/api/v1/settings", token, new { tourSeen = true });
+        var first = await TourSeenAtAsync();
+        await Send(client, HttpMethod.Put, "/api/v1/settings", token, new { tourSeen = true });
+
+        Assert.NotNull(first);
+        Assert.Equal(first, await TourSeenAtAsync());
+        await SetSeenStateAsync(null, null);
+    }
+
     [Fact]
     public async Task Export_includes_tour_and_whats_new_state()
     {
@@ -71,6 +114,12 @@ public sealed class SettingsTests(ApiFactory factory)
         Assert.Equal("2026-12-product-tour", settings.GetProperty("whatsNewSeenId").GetString());
         Assert.Equal(JsonValueKind.String, settings.GetProperty("tourSeenAt").ValueKind);
         await SetSeenStateAsync(null, null);
+    }
+
+    private async Task<DateTimeOffset?> TourSeenAtAsync()
+    {
+        await using var db = factory.CreateDbContext();
+        return (await db.AppSettings.SingleAsync(TestContext.Current.CancellationToken)).TourSeenAt;
     }
 
     private async Task SetSeenStateAsync(DateTimeOffset? tourSeenAt, string? whatsNewSeenId)

@@ -31,6 +31,7 @@ public static class BootstrapEndpoints
         var profile = await profiles.GetAsync(cancellationToken);
         var state = await settings.GetStateAsync(cancellationToken);
         var voiceState = await settings.GetVoiceStateAsync(cancellationToken);
+        var seen = await settings.GetSeenStateAsync(cancellationToken);
         var version = configuration["App:Version"];
         var onboardingView = await onboarding.GetAsync(cancellationToken);
         var metadata = await onboarding.GetKeyMetadataAsync(cancellationToken);
@@ -49,6 +50,9 @@ public static class BootstrapEndpoints
             consentVersion = settings.CurrentVersion,
             voiceConsentState = voiceState,
             voiceConsentVersion = settings.VoiceCurrentVersion,
+            tourSeen = seen.TourSeen,
+            whatsNewSeenId = seen.WhatsNewSeenId,
+            accountCreatedAt = seen.AccountCreatedAt,
             csrfToken = tokens.RequestToken,
             budget = await budget.GetStatusAsync(cancellationToken),
             onboarding = new

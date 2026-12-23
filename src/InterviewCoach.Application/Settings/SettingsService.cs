@@ -29,4 +29,6 @@ public sealed record SettingsView(
     AiConsentView AiConsent,
     VoiceConsentView VoiceConsent);
 
+public sealed record SeenState(bool TourSeen, string? WhatsNewSeenId, DateTimeOffset AccountCreatedAt);
+
 public sealed record ConsentAcceptance(string? Version);

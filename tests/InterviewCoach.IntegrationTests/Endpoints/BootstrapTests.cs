@@ -34,6 +34,43 @@ public sealed class BootstrapTests(ApiFactory factory)
         Assert.True((await GetBootstrap(client)).GetProperty("profileComplete").GetBoolean());
     }
 
+    [Fact]
+    public async Task Returns_seen_state_and_account_creation_time()
+    {
+        var createdAt = await ResetSeenStateAsync();
+        using var host = factory.WithConfig();
+        using var client = Client(host);
+        await SignInAsync(client);
+        var token = await CsrfToken(client);
+
+        var before = await GetBootstrap(client);
+        Assert.False(before.GetProperty("tourSeen").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, before.GetProperty("whatsNewSeenId").ValueKind);
+        Assert.Equal(createdAt, before.GetProperty("accountCreatedAt").GetDateTimeOffset());
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/settings");
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        request.Content = JsonContent.Create(new { tourSeen = true, whatsNewSeenId = "2026-12-product-tour" });
+        var put = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+
+        var after = await GetBootstrap(client);
+        Assert.True(after.GetProperty("tourSeen").GetBoolean());
+        Assert.Equal("2026-12-product-tour", after.GetProperty("whatsNewSeenId").GetString());
+        await ResetSeenStateAsync();
+    }
+
+    private async Task<DateTimeOffset> ResetSeenStateAsync()
+    {
+        await using var db = factory.CreateDbContext();
+        var settings = await db.AppSettings.SingleAsync(TestContext.Current.CancellationToken);
+        settings.TourSeenAt = null;
+        settings.WhatsNewSeenId = null;
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return (await db.Users.SingleAsync(
+            user => user.Id == settings.UserId, TestContext.Current.CancellationToken)).CreatedAt;
+    }
+
     private async Task ResetProfileAsync()
     {
         await using var db = factory.CreateDbContext();
