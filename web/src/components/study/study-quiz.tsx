@@ -11,6 +11,8 @@ import type {
   StudyQuizQuestionView,
 } from "@/lib/study/types";
 
+import { QuizOptionRationales } from "./quiz-option-rationales";
+
 function isValidOptionIndex(index: number, optionCount: number): boolean {
   return Number.isInteger(index) && index >= 0 && index < optionCount;
 }
@@ -271,6 +273,12 @@ export function StudyQuiz({
                     <p className="text-text-secondary">
                       {`Correct answer: ${question.options[feedback.correctOptionIndex] ?? ""}`}
                     </p>
+                  )}
+                  {!feedback.correct && (
+                    <QuizOptionRationales
+                      selected={feedback.selectedOptionExplanation}
+                      correct={feedback.correctOptionExplanation}
+                    />
                   )}
                   <p className="text-text-secondary">{feedback.explanation}</p>
                 </div>

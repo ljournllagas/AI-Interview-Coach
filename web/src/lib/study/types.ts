@@ -123,6 +123,8 @@ export type StudyQuizAnswerResultView = {
   correctOptionIndex: number;
   correct: boolean;
   explanation: string;
+  selectedOptionExplanation?: string | null;
+  correctOptionExplanation?: string | null;
 };
 
 export type StudyQuizAttemptView = {
