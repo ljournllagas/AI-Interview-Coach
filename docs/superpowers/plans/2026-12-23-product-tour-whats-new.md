@@ -1,6 +1,6 @@
 # Product Tour, What's New and Account Menu Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 
 **Spec:** docs/superpowers/specs/2026-12-23-product-tour-whats-new-design.md
 
