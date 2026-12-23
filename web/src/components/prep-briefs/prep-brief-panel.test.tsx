@@ -4,6 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import {
+  competencyHubHref,
+  glossaryCompetencyHref,
+  prepBankQuestionHref,
+} from "@/lib/career-profiles/links";
 import type { PrepBriefCodingRecommendation, PrepBriefView } from "@/lib/prep-briefs/types";
 
 import { PrepBriefPanel } from "./prep-brief-panel";
@@ -347,6 +352,74 @@ describe("PrepBriefPanel", () => {
     expect(within(item).getAllByText("Unknown")).toHaveLength(2);
     expect(screen.getByText("Not attempted yet")).toBeTruthy();
     expect(screen.getByText("Next action")).toBeTruthy();
+  });
+
+  it("renders_study_this_gap_links_for_linked_items", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        studyLinks: [
+          {
+            section: "gap",
+            index: 0,
+            competencyKey: "dotnet.efcore-data-access",
+            competencyDisplayName: "EF Core data access",
+          },
+        ],
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
+    const gapItem = screen.getByText("Distributed systems").closest("li")!;
+    const group = within(gapItem).getByRole("group", { name: "Study this gap" });
+    expect(within(group).getByText("Study this gap")).toBeTruthy();
+    expect(within(group).getByText("Linked competency: EF Core data access")).toBeTruthy();
+    const links = [
+      {
+        name: "Open competency hub for EF Core data access",
+        href: competencyHubHref("dotnet-backend-engineer", "dotnet.efcore-data-access"),
+      },
+      {
+        name: "Practice Prep Bank questions for EF Core data access",
+        href: prepBankQuestionHref("dotnet-backend-engineer", "dotnet.efcore-data-access"),
+      },
+      {
+        name: "Browse glossary terms for EF Core data access",
+        href: glossaryCompetencyHref("dotnet-backend-engineer", "dotnet.efcore-data-access"),
+      },
+    ];
+    for (const { name, href } of links) {
+      const link = within(group).getByRole("link", { name });
+      expect(link.getAttribute("href")).toBe(href);
+      expect(link.classList.contains("min-h-11")).toBe(true);
+    }
+  });
+
+  it("items_without_links_render_unchanged", async () => {
+    apiFetchMock.mockResolvedValueOnce(brief({ studyLinks: [] }));
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
+    expect(screen.queryByText("Study this gap")).toBeNull();
+  });
+
+  it("malformed_study_links_are_ignored", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        studyLinks: [
+          {
+            section: "gap",
+            index: 9,
+            competencyKey: "x",
+            competencyDisplayName: "X",
+          },
+        ],
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
+    expect(screen.queryByText("Study this gap")).toBeNull();
   });
 
   it("renders_hard_recommendation_difficulty", async () => {

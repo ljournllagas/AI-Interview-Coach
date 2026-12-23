@@ -13,12 +13,19 @@ import type { AnalysisStatus } from "@/lib/documents/types";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, type Bootstrap } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
+import {
+  competencyHubHref,
+  glossaryCompetencyHref,
+  prepBankQuestionHref,
+} from "@/lib/career-profiles/links";
 import { codingStatusSummary } from "@/lib/coding/status";
 import { formatManilaDate } from "@/lib/dates";
 import type { PracticeDrillView } from "@/lib/practice/types";
+import { normalizeStudyLinks } from "@/lib/prep-briefs/study-links";
 import type {
   PrepBriefProfileOption,
   PrepBriefResumeOption,
+  PrepBriefStudyLink,
   PrepBriefView,
 } from "@/lib/prep-briefs/types";
 
@@ -67,6 +74,45 @@ function defaultProfile(profiles: PrepBriefProfileOption[], defaultKey?: string 
 
 function defaultResume(resumes: PrepBriefResumeOption[]): string {
   return resumes.find((resume) => resume.analysisStatus === "completed")?.versionId ?? "";
+}
+
+function StudyLinkGroup({
+  profileKey,
+  link,
+}: {
+  profileKey: string;
+  link: PrepBriefStudyLink;
+}) {
+  const name = link.competencyDisplayName;
+  return (
+    <div role="group" aria-label="Study this gap" className="flex flex-col gap-1.5">
+      <p className="text-sm font-medium text-text-primary">Study this gap</p>
+      <p className="text-sm text-text-secondary">{`Linked competency: ${name}`}</p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Link
+          href={competencyHubHref(profileKey, link.competencyKey)}
+          aria-label={`Open competency hub for ${name}`}
+          className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+        >
+          Open competency hub
+        </Link>
+        <Link
+          href={prepBankQuestionHref(profileKey, link.competencyKey)}
+          aria-label={`Practice Prep Bank questions for ${name}`}
+          className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+        >
+          Practice Prep Bank questions
+        </Link>
+        <Link
+          href={glossaryCompetencyHref(profileKey, link.competencyKey)}
+          aria-label={`Browse glossary terms for ${name}`}
+          className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+        >
+          Browse glossary terms
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 export function PrepBriefPanel({
@@ -250,6 +296,8 @@ export function PrepBriefPanel({
     : null;
   if (practiceQuery && brief?.resumeId) practiceQuery.set("resume", brief.resumeId);
   const practiceHref = practiceQuery ? `/interviews/new?${practiceQuery.toString()}` : "#";
+  const studyLinks =
+    brief === null ? new Map<string, PrepBriefStudyLink>() : normalizeStudyLinks(brief);
   const codingRecommendations = brief?.recommendedCodingChallenges ?? [];
   const nextActionKey =
     codingRecommendations.find(
@@ -394,48 +442,57 @@ export function PrepBriefPanel({
                     Requirement match
                   </h3>
                   <ul className="flex flex-col gap-3">
-                    {brief.content.requirements.map((requirement, index) => (
-                      <li
-                        key={`${requirement.requirement}-${index}`}
-                        className="flex flex-col gap-2 rounded-tile border border-border p-3"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <p className="min-w-0 font-medium text-text-primary">
-                            {requirement.requirement}
+                    {brief.content.requirements.map((requirement, index) => {
+                      const studyLink = studyLinks.get(`requirement:${index}`);
+                      return (
+                        <li
+                          key={`${requirement.requirement}-${index}`}
+                          className="flex flex-col gap-2 rounded-tile border border-border p-3"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <p className="min-w-0 font-medium text-text-primary">
+                              {requirement.requirement}
+                            </p>
+                            <span className="flex flex-wrap items-center gap-1.5 text-xs">
+                              <span className="rounded-full bg-primary-subtle px-2 py-0.5 font-medium text-primary">
+                                {labelFor(importanceLabels, requirement.importance)}
+                              </span>
+                              <span
+                                className={
+                                  requirement.status === "strong"
+                                    ? "rounded-full bg-success/10 px-2 py-0.5 font-medium text-success"
+                                    : requirement.status === "partial"
+                                      ? "rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning"
+                                      : "rounded-full bg-danger/10 px-2 py-0.5 font-medium text-danger"
+                                }
+                              >
+                                {labelFor(statusLabels, requirement.status)}
+                              </span>
+                            </span>
+                          </div>
+                          <p className="text-sm text-text-secondary">
+                            <span className="font-medium text-text-primary">Resume evidence:</span>{" "}
+                            {requirement.resumeEvidence}
                           </p>
-                          <span className="flex flex-wrap items-center gap-1.5 text-xs">
-                            <span className="rounded-full bg-primary-subtle px-2 py-0.5 font-medium text-primary">
-                              {labelFor(importanceLabels, requirement.importance)}
-                            </span>
-                            <span
-                              className={
-                                requirement.status === "strong"
-                                  ? "rounded-full bg-success/10 px-2 py-0.5 font-medium text-success"
-                                  : requirement.status === "partial"
-                                    ? "rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning"
-                                    : "rounded-full bg-danger/10 px-2 py-0.5 font-medium text-danger"
-                              }
-                            >
-                              {labelFor(statusLabels, requirement.status)}
-                            </span>
-                          </span>
-                        </div>
-                        <p className="text-sm text-text-secondary">
-                          <span className="font-medium text-text-primary">Resume evidence:</span>{" "}
-                          {requirement.resumeEvidence}
-                        </p>
-                        <p className="text-sm text-text-secondary">
-                          <span className="font-medium text-text-primary">
-                            Interview evidence:
-                          </span>{" "}
-                          {requirement.interviewEvidence}
-                        </p>
-                        <p className="text-sm text-text-secondary">
-                          <span className="font-medium text-text-primary">Action:</span>{" "}
-                          {requirement.action}
-                        </p>
-                      </li>
-                    ))}
+                          <p className="text-sm text-text-secondary">
+                            <span className="font-medium text-text-primary">
+                              Interview evidence:
+                            </span>{" "}
+                            {requirement.interviewEvidence}
+                          </p>
+                          <p className="text-sm text-text-secondary">
+                            <span className="font-medium text-text-primary">Action:</span>{" "}
+                            {requirement.action}
+                          </p>
+                          {studyLink && (
+                            <StudyLinkGroup
+                              profileKey={brief.careerProfileKey}
+                              link={studyLink}
+                            />
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
 
@@ -445,24 +502,33 @@ export function PrepBriefPanel({
                       Priority gaps
                     </h3>
                     <ul className="flex flex-col gap-3">
-                      {brief.content.gaps.map((gap, index) => (
-                        <li
-                          key={`${gap.title}-${index}`}
-                          className="flex flex-col gap-1.5 rounded-tile border border-border p-3"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="font-medium text-text-primary">{gap.title}</p>
-                            <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
-                              {`Priority: ${labelFor(priorityLabels, gap.priority)}`}
-                            </span>
-                          </div>
-                          <p className="text-sm text-text-secondary">{gap.why}</p>
-                          <p className="text-sm text-text-secondary">
-                            <span className="font-medium text-text-primary">Action:</span>{" "}
-                            {gap.action}
-                          </p>
-                        </li>
-                      ))}
+                      {brief.content.gaps.map((gap, index) => {
+                        const studyLink = studyLinks.get(`gap:${index}`);
+                        return (
+                          <li
+                            key={`${gap.title}-${index}`}
+                            className="flex flex-col gap-1.5 rounded-tile border border-border p-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="font-medium text-text-primary">{gap.title}</p>
+                              <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+                                {`Priority: ${labelFor(priorityLabels, gap.priority)}`}
+                              </span>
+                            </div>
+                            <p className="text-sm text-text-secondary">{gap.why}</p>
+                            <p className="text-sm text-text-secondary">
+                              <span className="font-medium text-text-primary">Action:</span>{" "}
+                              {gap.action}
+                            </p>
+                            {studyLink && (
+                              <StudyLinkGroup
+                                profileKey={brief.careerProfileKey}
+                                link={studyLink}
+                              />
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </section>
                 )}
@@ -509,15 +575,28 @@ export function PrepBriefPanel({
                     Study actions
                   </h3>
                   <ul className="flex flex-col gap-1.5 text-sm text-text-secondary">
-                    {brief.content.studyActions.map((action) => (
-                      <li key={action} className="flex gap-2">
-                        <span
-                          aria-hidden
-                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
-                        />
-                        <span className="text-pretty">{action}</span>
-                      </li>
-                    ))}
+                    {brief.content.studyActions.map((action, index) => {
+                      const studyLink = studyLinks.get(`study_action:${index}`);
+                      return (
+                        <li key={`${action}-${index}`} className="flex gap-2">
+                          <span
+                            aria-hidden
+                            className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
+                          />
+                          {studyLink ? (
+                            <div className="flex min-w-0 flex-col gap-2">
+                              <span className="text-pretty">{action}</span>
+                              <StudyLinkGroup
+                                profileKey={brief.careerProfileKey}
+                                link={studyLink}
+                              />
+                            </div>
+                          ) : (
+                            <span className="text-pretty">{action}</span>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
 
