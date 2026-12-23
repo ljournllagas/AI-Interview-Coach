@@ -18,7 +18,7 @@
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/auth/login` | Begin Google OIDC challenge for any verified Google account; `returnUrl` must be a local path, anything else becomes `/` |
+| GET | `/auth/login` | Begin Google OIDC challenge for any verified Google account; `returnUrl` must be a local path, anything else becomes `/`. The request to Google carries `prompt=select_account`, so Google always shows the account picker |
 | GET | `/auth/signin-google` | OIDC callback; accept any verified account (`email_verified = true`, non-empty `sub`/`email`), claim the unclaimed legacy owner placeholder when normalized email matches `AllowedGoogleEmail`, otherwise create a fresh non-owner user; rejected sign-ins redirect `/signin?error=1` with no cookie |
 | POST | `/auth/logout` | Clear local auth cookie and redirect to the sign-in page |
 | GET | `/auth/me` | Current authenticated email plus `onboardingCompleted` and `onboardingStep`; 401 when signed out, expired or the user row was deleted |
@@ -29,9 +29,9 @@
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/bootstrap` | App version, profile completeness, current AI consent, voice consent, CSRF token, budget summary, `onboarding { complete, currentStep }`, `primaryCareerProfileKey`, `selectedCareerProfileKeys` and `aiAccess { keyState, keySource, maskedKey, tier, limitedMode, aiAvailable }` (`aiAvailable = onboarding complete && AI consent current && usable credential`; `limitedMode = onboarding complete && no usable credential`) |
+| GET | `/bootstrap` | App version, profile completeness, current AI consent, voice consent, CSRF token, budget summary, `onboarding { complete, currentStep }`, `primaryCareerProfileKey`, `selectedCareerProfileKeys` and `aiAccess { keyState, keySource, maskedKey, tier, limitedMode, aiAvailable }` (`aiAvailable = onboarding complete && AI consent current && usable credential`; `limitedMode = onboarding complete && no usable credential`). Also `tourSeen` (boolean), `whatsNewSeenId` (string or null) and `accountCreatedAt` (timestamp) |
 | GET/PUT | `/developer-profile` | Read/update the current user's Developer Profile (per-user; `defaultCareerProfileKey` removed) |
-| GET/PUT | `/settings` | Theme, monthly AI budget cap, default duration and consent metadata; the response keeps the `aiConsent` object and gains a `voiceConsent` object of the same shape |
+| GET/PUT | `/settings` | Theme, monthly AI budget cap, default duration and consent metadata; the response keeps the `aiConsent` object and gains a `voiceConsent` object of the same shape. PUT also accepts two optional fields: `tourSeen` (only `true`; the first time is kept) and `whatsNewSeenId` (1-40 characters, `^[a-z0-9-]+$`). Any other value is a validation 400 on that field. Read both through `/bootstrap` |
 | POST | `/settings/consent` | Accept the current AI notice version (`{ version }`); a stale version is 409 `CONSENT_VERSION_MISMATCH` |
 | DELETE | `/settings/consent` | Withdraw AI consent |
 | POST | `/settings/voice-consent` | Accept the current voice notice version (`{ version }`); a stale version is 409 `CONSENT_VERSION_MISMATCH` |

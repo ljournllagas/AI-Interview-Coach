@@ -1,6 +1,6 @@
 # Database Design
 
-**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.8 | **Application spec:** 2.1.0
+**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.9 | **Application spec:** 2.1.0
 
 ## 1. Design rules
 
@@ -41,7 +41,7 @@
 | Cost | `ai_usage_ledger` | Monthly cap spend, reservations and actual provider usage |
 | Operations | `audit_events`, `deletion_tombstones` | Minimal audit and deletion reconciliation |
 
-`app_settings` has one row per user (`user_id` primary key): `monthly_budget_php numeric(10,2) NOT NULL DEFAULT 1000` (checked 500-1000) and `default_duration_minutes int NOT NULL DEFAULT 30` (checked to 15, 30, 45, 60, 90, 120). The monthly cap is read from that user's row; spend and reservations are computed from that user's `ai_usage_ledger` rows, so no budget-period table exists.
+`app_settings` has one row per user (`user_id` primary key): `monthly_budget_php numeric(10,2) NOT NULL DEFAULT 1000` (checked 500-1000) and `default_duration_minutes int NOT NULL DEFAULT 30` (checked to 15, 30, 45, 60, 90, 120). Two nullable columns hold what the user has seen: `tour_seen_at timestamptz` (the first time the product tour ended) and `whats_new_seen_id varchar(40)` (the `id` of the last update read; updates live in the web app, so there is no foreign key). Delete all data sets both to null. The monthly cap is read from that user's row; spend and reservations are computed from that user's `ai_usage_ledger` rows, so no budget-period table exists.
 
 `deletion_tombstones` is the deletion ledger: `entity_type` (`interview`, `job_description`, `resume`, `all`, `account`), `entity_id`, nullable `user_id` recording the owner, `deleted_at` and the mirrored `r2_ledger_key`, unique on `(entity_type, entity_id)` so a replayed delete is idempotent. New R2 payloads include `userId`; legacy payloads without `userId` resolve to the legacy owner during replay. `all` tombstones replay scoped to their `user_id`; `account` tombstones delete the user row and cascade that user's rows. Tombstone rows survive every data deletion.
 

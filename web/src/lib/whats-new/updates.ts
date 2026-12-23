@@ -12,7 +12,7 @@ export type Update = {
 export const updates: readonly Update[] = [
   {
     id: "2026-12-product-tour",
-    publishedAt: "2026-12-23T00:00:00Z",
+    publishedAt: "2026-12-23T03:08:45Z",
     title: "A tour, and a place for updates",
     body: "Take a short tour of the app from the Account menu. New features now appear on this page. Sign out has moved into the same menu, and you can choose a Google account each time you sign in.",
     link: { href: "/settings", label: "Open Settings" },

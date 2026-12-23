@@ -639,13 +639,13 @@ it("reopens_after_discard_and_then_starts_the_tour")
 - Consumes: all earlier tasks
 - Produces: none
 
-- [ ] **Step 1: Update the documents.**
+- [x] **Step 1: Update the documents.**
   - `DESIGN_SYSTEM.md` and `design-tokens.json`: raise the version to 4.10.0, then run `rtk npm run tokens` from `web/`. Correct the text about the avatar and the sign-out control on line 81. Add the Account menu, What's New, the tour and the 600ms duration.
   - `API_SPEC.md`: add the two fields of `PUT /settings`, the three fields of `/bootstrap`, and `prompt=select_account` on `/auth/login`.
   - `DATABASE_SCHEMA.md`: raise the schema version to 2.9 and describe the two columns on line 44.
   - `DECISION_LOG.md`: add D-118 with the decisions of the spec, in the format of the existing rows.
-- [ ] **Step 2: Set `publishedAt`** to the current UTC time. It must not be in the future.
-- [ ] **Step 3: Run all checks.** From the repo root: `rtk dotnet build` and `rtk dotnet test`. From `web/`: `rtk npm run lint`, `rtk npx next typegen`, `rtk npx tsc --noEmit`, `rtk npm run test`, `rtk npm run build` and `rtk npm run e2e`. Expected: all pass.
-- [ ] **Step 4: Commit** `docs(tour): document the tour, What's New and Account menu`.
+- [x] **Step 2: Set `publishedAt`** to the current UTC time. It must not be in the future.
+- [x] **Step 3: Run all checks.** From the repo root: `rtk dotnet build` and `rtk dotnet test`. From `web/`: `rtk npm run lint`, `rtk npx next typegen`, `rtk npx tsc --noEmit`, `rtk npm run test`, `rtk npm run build` and `rtk npm run e2e`. Expected: all pass.
+- [x] **Step 4: Commit** `docs(tour): document the tour, What's New and Account menu`.
 
 After deployment, one manual check remains: sign out in production, click "Continue with Google" and confirm that Google shows the account picker.
