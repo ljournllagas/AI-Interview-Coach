@@ -250,7 +250,8 @@ export function LearningPlanPanel({
                     size="sm"
                     className="w-full justify-center sm:w-auto"
                   >
-                    Practice questions
+                    Practice questions{" "}
+                    <span className="sr-only">for {item.competencyDisplayName}</span>
                   </LinkButton>
                 ) : (
                   <LinkButton
@@ -270,7 +271,8 @@ export function LearningPlanPanel({
                   size="sm"
                   className="w-full justify-center sm:w-auto"
                 >
-                  Open competency hub
+                  Open competency hub{" "}
+                  <span className="sr-only">for {item.competencyDisplayName}</span>
                 </LinkButton>
                 <Button
                   type="button"
@@ -280,7 +282,8 @@ export function LearningPlanPanel({
                   disabled={completingId === item.id}
                   onClick={() => void complete(item.id)}
                 >
-                  {completingId === item.id ? "Completing…" : "Mark complete"}
+                  {completingId === item.id ? "Completing…" : "Mark complete"}{" "}
+                  <span className="sr-only">for {item.competencyDisplayName}</span>
                 </Button>
               </div>
             </li>

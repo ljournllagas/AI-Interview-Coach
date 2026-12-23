@@ -1076,6 +1076,35 @@ describe("CodingLab", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   });
 
+  it("closes More examples when the learner selects another challenge", () => {
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
+    const first: CodingChallenge = {
+      ...challenges[0],
+      key: "first-example-challenge",
+      title: "First example challenge",
+    };
+    const second: CodingChallenge = {
+      ...challenges[0],
+      key: "second-example-challenge",
+      title: "Second example challenge",
+    };
+    render(<CodingLab challenges={[first, second]} />);
+
+    const firstDetails = screen.getByText("More examples (1)").closest("details") as HTMLDetailsElement;
+    firstDetails.open = true;
+
+    fireEvent.change(screen.getByLabelText("Challenge"), {
+      target: { value: "second-example-challenge" },
+    });
+
+    expect(screen.getByRole("heading", { name: "Second example challenge" })).toBeTruthy();
+    const secondDetails = screen.getByText("More examples (1)").closest("details") as HTMLDetailsElement;
+    expect(secondDetails).not.toBe(firstDetails);
+    expect(secondDetails.open).toBe(false);
+  });
+
   it("renders examples before any run and reveals hints progressively per challenge", async () => {
     installApiMock(() => {
       throw new Error("unexpected request");

@@ -574,6 +574,51 @@ describe("StudyWorkspace", () => {
     expect(screen.getByRole("status").textContent).not.toContain("You're in limited mode");
   });
 
+  it("names AI consent when only consent blocks study generation", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "active",
+          keySource: "personal",
+          maskedKey: "••••••••1234",
+          tier: "paid",
+          limitedMode: false,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="outdated"
+      >
+        <StudyWorkspace
+          initial={workspace({ resources: [], lessons: [], referenceDocs: [], learningRecords: [] })}
+          aiConsentState="outdated"
+          budgetExhausted={false}
+        />
+      </AiAccessProvider>,
+    );
+
+    expect(
+      screen.getByText(
+        /Resources, notes and learning records work without a key\. Lessons, retrieval quizzes and references need AI consent\./,
+      ),
+    ).toBeTruthy();
+    expect(screen.getAllByText("Needs AI consent.")).toHaveLength(2);
+    expect(screen.queryByText(/Needs a Gemini key\./)).toBeNull();
+    const generateLesson = screen.getByRole("button", {
+      name: "Generate lesson",
+    }) as HTMLButtonElement;
+    expect(generateLesson.disabled).toBe(true);
+    expect(
+      document.getElementById(generateLesson.getAttribute("aria-describedby") ?? "")?.textContent,
+    ).toBe("Needs AI consent.");
+    const generateReference = screen.getByRole("button", {
+      name: "Generate reference",
+    }) as HTMLButtonElement;
+    expect(generateReference.disabled).toBe(true);
+    expect(
+      document.getElementById(generateReference.getAttribute("aria-describedby") ?? "")
+        ?.textContent,
+    ).toBe("Needs AI consent.");
+  });
+
   it("disables generation without resources, consent or budget and links the visible reason", () => {
     render(
       <StudyWorkspace

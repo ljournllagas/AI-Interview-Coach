@@ -125,6 +125,23 @@ describe("AnswerDiffView", () => {
     expect(multi.container.firstChild).toBeNull();
   });
 
+  it("renders_nothing_for_five_sentence_or_200_character_replacements", () => {
+    const five = render(
+      <AnswerDiffView
+        original="Old answer."
+        stronger="One. Two. Three. Four. Five."
+      />,
+    );
+    expect(five.container.firstChild).toBeNull();
+    five.unmount();
+
+    const longSentence = `${"a".repeat(199)}.`;
+    const long = render(
+      <AnswerDiffView original="Old answer." stronger={longSentence} />,
+    );
+    expect(long.container.firstChild).toBeNull();
+  });
+
   it("renders_nothing_for_identical_blank_missing_or_over_limit_answers", () => {
     const cases = [
       <AnswerDiffView key="same" original="Same." stronger="Same." />,

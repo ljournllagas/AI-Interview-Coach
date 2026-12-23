@@ -1269,6 +1269,134 @@ describe("DashboardPage", () => {
     expect(grid.className).toContain("xl:grid-rows-[auto_1fr]");
   });
 
+  it("names AI consent instead of a Gemini API key when only consent blocks AI", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
+      if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/study-workspaces") {
+        return [
+          {
+            id: "ws-1",
+            topic: "Queued work",
+            resourceCount: 1,
+            lessonCount: 0,
+            referenceDocCount: 0,
+            learningRecordCount: 0,
+            createdAt: "2026-12-19T00:00:00Z",
+            updatedAt: "2026-12-20T00:00:00Z",
+          },
+        ];
+      }
+      if (path === "/api/v1/career-profiles") return [];
+      if (path === "/api/v1/coding-challenges") return [];
+      if (path === "/api/v1/review") return emptyReviewQueue;
+      if (path === "/api/v1/interview-drill-progress") return [];
+      if (path.startsWith("/api/v1/learning-plan")) return null;
+      if (path === "/api/v1/job-descriptions") return [];
+      return {
+        ...bootstrap,
+        profileComplete: true,
+        aiConsentState: "outdated",
+        aiAccess: {
+          keyState: "active",
+          keySource: "personal",
+          maskedKey: "••••••••1234",
+          tier: "paid",
+          limitedMode: false,
+          aiAvailable: false,
+        },
+      };
+    });
+
+    render(await DashboardPage());
+
+    const hero = screen.getByText(/Try an interview drill/);
+    expect(hero.textContent).toMatch(/AI consent/);
+    expect(hero.textContent).not.toMatch(/Gemini API key/);
+    const recentEmpty = screen.getByText(
+      /Your completed and in-progress sessions will appear here/,
+    );
+    expect(recentEmpty.textContent).toMatch(/AI consent/);
+    expect(recentEmpty.textContent).not.toMatch(/Gemini API key/);
+  });
+
+  it("starts today's review and shows the due review card for a new AI learner", async () => {
+    const dueQueue: ReviewQueueView = {
+      ...emptyReviewQueue,
+      totalCount: 1,
+      counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: 0, total: 1 },
+      items: [reviewItem("learning_plan", "lp-1", "Async and concurrency")],
+    };
+    apiReturns("Ada", { profileComplete: true, aiConsentState: "current" }, [], dueQueue);
+
+    render(await DashboardPage());
+
+    expect(screen.getByRole("heading", { level: 1, name: "Welcome, Ada" })).toBeTruthy();
+    const review = screen.getByRole("link", { name: "Start today's review" });
+    expect(review.getAttribute("href")).toBe("/review");
+    expect(review.className).toContain("bg-[linear-gradient");
+    const startInterview = screen.getByRole("link", { name: "Start interview" });
+    expect(
+      review.compareDocumentPosition(startInterview) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Progress & insights/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
+    expect(screen.getAllByText("Async and concurrency").length).toBeGreaterThan(0);
+  });
+
+  it("starts today's review and shows the due review card for a blocked new learner", async () => {
+    const limitedAccess = {
+      keyState: "missing" as const,
+      keySource: "none" as const,
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    const dueQueue: ReviewQueueView = {
+      ...emptyReviewQueue,
+      totalCount: 1,
+      counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: 0, total: 1 },
+      items: [reviewItem("learning_plan", "lp-1", "Async and concurrency")],
+    };
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") {
+        return { displayName: "Ada", defaultTargetLevel: "senior" };
+      }
+      if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/coding-challenges") return [];
+      if (path === "/api/v1/review") return dueQueue;
+      if (path === "/api/v1/interview-drill-progress") return [];
+      if (path.startsWith("/api/v1/learning-plan")) return null;
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "Backend.",
+            currentVersion: 2,
+          },
+        ];
+      }
+      return {
+        ...bootstrap,
+        profileComplete: true,
+        aiConsentState: "current",
+        aiAccess: limitedAccess,
+      };
+    });
+
+    render(await DashboardPage());
+
+    const primary = screen.getByRole("link", { name: "Start today's review" });
+    expect(primary.getAttribute("href")).toBe("/review");
+    expect(primary.className).toContain("bg-[linear-gradient");
+    expect(screen.queryByRole("link", { name: /Progress & insights/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
+    expect(screen.getAllByText("Async and concurrency").length).toBeGreaterThan(0);
+  });
+
   it("keeps Resume interview primary for an AI learner with an open interview and a review due", async () => {
     const paused = interview("paused");
     serverApiJsonMock.mockImplementation(async (path: string) => {

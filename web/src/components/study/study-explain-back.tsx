@@ -440,6 +440,16 @@ function ExplainBackPrompt({
               : "Save as learning record"}
         </Button>
       </div>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="text-sm text-success">
+          Saved as learning record.
+        </p>
+      )}
       {revealed && (
         <div id={revealId} className="flex flex-col gap-3">
           <section
@@ -566,16 +576,6 @@ function ExplainBackPrompt({
             </div>
           )}
         </div>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {saved && (
-        <p role="status" className="text-sm text-success">
-          Saved as learning record.
-        </p>
       )}
     </div>
   );

@@ -76,7 +76,7 @@ const onboardingView = {
   },
 };
 
-function mockSettings() {
+function mockSettings(bootstrapOverride: Record<string, unknown> | null = null) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     switch (path) {
       case "/api/v1/settings":
@@ -95,9 +95,9 @@ function mockSettings() {
           { key: "ai-engineer", displayName: "AI Engineer", description: "AI profile." },
         ] as never;
       case "/api/v1/bootstrap":
-        return {
+        return (bootstrapOverride ?? {
           budget: { capPhp: 1000, spentPhp: 0, reservedPhp: 0, remainingPhp: 1000, warning: false },
-        } as never;
+        }) as never;
       case "/api/v1/career-profile-selections":
         return {
           profiles: [
@@ -415,6 +415,33 @@ describe("SettingsPage", () => {
     const grid = container.querySelector("div.grid.gap-6");
     expect(grid?.className).toContain("grid-cols-[minmax(0,1fr)]");
     expect(grid?.className).toContain("lg:grid-cols-[12rem_minmax(0,1fr)]");
+  });
+
+  it("names AI consent in inactive budget copy when only consent blocks AI", async () => {
+    mockSettings({
+      aiConsentState: "outdated",
+      aiAccess: {
+        keyState: "active",
+        keySource: "personal",
+        maskedKey: "••••••••1234",
+        tier: "paid",
+        limitedMode: false,
+        aiAvailable: false,
+      },
+      budget: { capPhp: 1000, spentPhp: 0, reservedPhp: 0, remainingPhp: 1000, warning: false },
+    });
+
+    render(await SettingsPage());
+
+    expect(
+      screen.getByText("Used for AI interviews and study generation once you review AI consent."),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText("Used for AI interviews and study generation once you add a Gemini API key."),
+    ).toBeNull();
+    const budgetNotice = screen.getByText(/AI features are off, so this budget is not being used/);
+    expect(budgetNotice.textContent).toContain("saved for when you review AI consent");
+    expect(budgetNotice.textContent).not.toMatch(/Gemini API key/);
   });
 
   it("deletes_all_data_only_after_typing_DELETE_and_reloads_the_app", async () => {

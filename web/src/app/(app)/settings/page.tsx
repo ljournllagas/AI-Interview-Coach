@@ -92,6 +92,12 @@ export default async function SettingsPage() {
   const blockers = aiAccess
     ? aiAccessBlockers(aiAccess, aiConsentState)
     : { needsKey: false, needsConsent: false };
+  const aiInactiveAction =
+    blockers.needsKey && blockers.needsConsent
+      ? "add a Gemini API key and review AI consent"
+      : blockers.needsKey
+        ? "add a Gemini API key"
+        : "review AI consent";
 
   return (
     <div className="flex flex-col gap-6">
@@ -192,7 +198,7 @@ export default async function SettingsPage() {
               <CardTitle>AI Budget</CardTitle>
               <CardDescription>
                 {aiBlocked
-                  ? "Used for AI interviews and study generation once you add a Gemini API key."
+                  ? `Used for AI interviews and study generation once you ${aiInactiveAction}.`
                   : "Cap monthly spend and set the default session length."}
               </CardDescription>
             </CardHeader>
@@ -203,6 +209,7 @@ export default async function SettingsPage() {
                 usage={budget}
                 account={email}
                 aiInactive={aiBlocked}
+                aiInactiveAction={aiInactiveAction}
               />
             </CardContent>
           </Card>

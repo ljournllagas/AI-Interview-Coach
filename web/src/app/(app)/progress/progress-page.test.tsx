@@ -1099,11 +1099,51 @@ describe("ProgressPage", () => {
       true,
     );
     expect(
-      screen.getByRole("link", { name: "Practice questions" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Practice questions for Retrieval" }).getAttribute("href"),
     ).toBe(
       "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=ai.retrieval-search",
     );
     expect(screen.getByRole("region", { name: "Learning activity" })).toBeTruthy();
+  });
+
+  it("names AI consent when only consent blocks progress AI features", async () => {
+    const consentOnlyAccess: AiAccess = {
+      keyState: "active",
+      keySource: "personal",
+      maskedKey: "••••••••1234",
+      tier: "paid",
+      limitedMode: false,
+      aiAvailable: false,
+    };
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/career-profiles") return [dotnet] as never;
+      if (path === "/api/v1/developer-profile") return { defaultTargetLevel: "senior" } as never;
+      if (path === "/api/v1/bootstrap") {
+        return {
+          primaryCareerProfileKey: dotnet.key,
+          aiConsentState: "outdated",
+          aiAccess: consentOnlyAccess,
+        } as never;
+      }
+      if (path === "/api/v1/coding-challenges") return [] as never;
+      const url = new URL(path, "http://test");
+      if (url.pathname === "/api/v1/progress/overview") return overview() as never;
+      if (url.pathname === "/api/v1/progress/skills") return skillsOverview() as never;
+      if (url.pathname === "/api/v1/learning-recommendations") return [] as never;
+      if (url.pathname === "/api/v1/learning-plan") return learningPlan() as never;
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    const page = await ProgressPage();
+    render(
+      <AiAccessProvider initialAiAccess={consentOnlyAccess} initialAiConsentState="outdated">
+        {page}
+      </AiAccessProvider>,
+    );
+
+    const description = screen.getByText(/AI interviews and report scoring unlock/);
+    expect(description.textContent).toMatch(/review AI consent/);
+    expect(description.textContent).not.toMatch(/Gemini API key/);
   });
 
   it("points an interview-only limited profile to Study and its learning map instead of Coding Lab", async () => {

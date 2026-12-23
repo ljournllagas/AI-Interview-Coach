@@ -213,6 +213,18 @@ export default async function DashboardPage() {
   const blockers = aiAccessBlockers(bootstrap.aiAccess, bootstrap.aiConsentState);
   const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
   const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
+  const aiUnlockMissing =
+    blockers.needsKey && blockers.needsConsent
+      ? "Gemini API key and AI consent"
+      : blockers.needsKey
+        ? "Gemini API key"
+        : "AI consent";
+  const aiUnlockAction =
+    blockers.needsKey && blockers.needsConsent
+      ? "add a Gemini API key and review AI consent"
+      : blockers.needsKey
+        ? "add a Gemini API key"
+        : "review AI consent";
   const reviewDue = (reviewQueue?.totalCount ?? 0) > 0;
   const isNewLearner =
     interviews.length === 0 &&
@@ -422,12 +434,12 @@ export default async function DashboardPage() {
             <p className="max-w-xl text-base leading-relaxed text-stage-secondary">
               {aiBlocked
                 ? canCodeLab
-                  ? "Try an interview drill, study a competency or run a Coding Lab challenge — or unlock AI interviews with your Gemini API key."
-                  : "Try an interview drill, study a competency or explore your Career Profile — or unlock AI interviews with your Gemini API key."
+                  ? `Try an interview drill, study a competency or run a Coding Lab challenge — or unlock AI interviews with your ${aiUnlockMissing}.`
+                  : `Try an interview drill, study a competency or explore your Career Profile — or unlock AI interviews with your ${aiUnlockMissing}.`
                 : "Pick up where you left off, or start a focused practice session."}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2.5">
-              {aiBlocked && isNewLearner ? (
+              {aiBlocked && isNewLearner && !reviewDue ? (
                 <>
                   <LinkButton href={drillsHref} variant="stage">
                     <Dumbbell aria-hidden />
@@ -720,7 +732,7 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-      {!isNewLearner && (
+      {(!isNewLearner || reviewDue) && (
         <section aria-label="Due for review">
           <ReviewQueueCard initialQueue={reviewQueue} />
         </section>
@@ -789,8 +801,8 @@ export default async function DashboardPage() {
                     description={
                       aiBlocked
                         ? canCodeLab
-                          ? "Your completed and in-progress sessions will appear here. Interview Drills, Study and Coding Lab are ready now; AI interviews unlock when you add a Gemini API key."
-                          : "Your completed and in-progress sessions will appear here. Interview Drills, Study and Career Profiles are ready now; AI interviews unlock when you add a Gemini API key."
+                          ? `Your completed and in-progress sessions will appear here. Interview Drills, Study and Coding Lab are ready now; AI interviews unlock when you ${aiUnlockAction}.`
+                          : `Your completed and in-progress sessions will appear here. Interview Drills, Study and Career Profiles are ready now; AI interviews unlock when you ${aiUnlockAction}.`
                         : "Your completed and in-progress sessions will appear here. Start one from the top of the page when you are ready."
                     }
                     className="border-0 bg-transparent px-0 py-6 shadow-none"

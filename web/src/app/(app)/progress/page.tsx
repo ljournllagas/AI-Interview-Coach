@@ -193,6 +193,12 @@ export default async function ProgressPage(
     : { needsKey: false, needsConsent: false };
   const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
   const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
+  const aiUnlockAction =
+    blockers.needsKey && blockers.needsConsent
+      ? "you add a Gemini API key and review AI consent"
+      : blockers.needsKey
+        ? "you add a Gemini API key"
+        : "you review AI consent";
   const dimensions = [...overview.dimensions].sort(
     (left, right) => left.score - right.score || left.key.localeCompare(right.key),
   );
@@ -370,7 +376,7 @@ export default async function ProgressPage(
               title={`No completed reports for ${selected.displayName} yet`}
               description={
                 aiBlocked
-                  ? `AI interviews and report scoring unlock once you add a Gemini API key. Interview drills, Study workspaces and ${
+                  ? `AI interviews and report scoring unlock once ${aiUnlockAction}. Interview drills, Study workspaces and ${
                       canCodeLab ? "Coding Lab stay" : "Career Profiles stay"
                     } available while AI features are off.`
                   : "Finish an interview in this Career Profile to see its score trend, dimension breakdown and recurring gaps. Your skill catalogue and recommendations stay available below."

@@ -17,6 +17,7 @@ import { StudyQuizHistory } from "@/components/study/study-quiz-history";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, type Bootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
@@ -285,6 +286,13 @@ export function StudyWorkspace({
   const pendingLessonFocusRef = useRef<string | null>(null);
   const { aiAccess, refreshAiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
+  const blockers = aiAccessBlockers(aiAccess, aiConsentState);
+  const aiRequirement =
+    blockers.needsKey && blockers.needsConsent
+      ? "a Gemini key and AI consent"
+      : blockers.needsKey
+        ? "a Gemini key"
+        : "AI consent";
 
   useEffect(() => {
     workspaceRef.current = workspace;
@@ -790,7 +798,7 @@ export function StudyWorkspace({
       </div>
       {aiBlocked ? (
         <p id="study-lesson-disabled-reason" className="max-w-prose text-sm text-text-secondary">
-          Needs a Gemini key.
+          {`Needs ${aiRequirement}.`}
         </p>
       ) : lessonDisabledReason ? (
         <p id="study-lesson-disabled-reason" className="max-w-prose text-sm text-text-secondary">
@@ -1233,8 +1241,7 @@ export function StudyWorkspace({
                 {aiBlocked ? (
                   <div className="flex flex-col items-start gap-2 text-sm text-text-secondary">
                     <p>
-                      Resources, notes and learning records work without a key. Lessons, retrieval
-                      quizzes and references need a Gemini key.
+                      {`Resources, notes and learning records work without a key. Lessons, retrieval quizzes and references need ${aiRequirement}.`}
                     </p>
                     <LinkButton href={drillsHref} variant="outline" size="sm">
                       <Dumbbell aria-hidden className="size-4" />
@@ -1430,7 +1437,7 @@ export function StudyWorkspace({
             </div>
             {aiBlocked ? (
               <p id="study-reference-disabled-reason" className="max-w-prose text-sm text-text-secondary">
-                Needs a Gemini key.
+                {`Needs ${aiRequirement}.`}
               </p>
             ) : (
               referenceDisabledReason && (

@@ -85,7 +85,10 @@ function ChallengeExamples({ challenge }: { challenge: CodingChallenge }) {
         <ChallengeExampleItem example={first} index={0} />
       </ol>
       {more.length > 0 && (
-        <details className="group/section rounded-tile border border-border">
+        <details
+          key={challenge.key}
+          className="group/section rounded-tile border border-border"
+        >
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
             <ChevronRight
               aria-hidden

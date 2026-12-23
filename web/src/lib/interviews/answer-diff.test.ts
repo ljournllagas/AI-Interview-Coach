@@ -140,14 +140,26 @@ describe("diffAnswer", () => {
     });
   });
 
-  it("detects_when_added_points_cover_the_whole_stronger_answer_with_collapsed_whitespace", () => {
-    expect(additionsRepeatStrongerAnswer("  New   answer.\n", ["New answer."])).toBe(true);
-    expect(additionsRepeatStrongerAnswer("New answer. More.", ["New answer.", "More."])).toBe(
-      true,
-    );
-    expect(additionsRepeatStrongerAnswer("Keep. New answer.", ["New answer."])).toBe(false);
-    expect(additionsRepeatStrongerAnswer("New answer.", [])).toBe(false);
-    expect(additionsRepeatStrongerAnswer(null, ["New answer."])).toBe(false);
+  it("decides_repetition_from_the_diff_parts", () => {
+    expect(additionsRepeatStrongerAnswer(diffAnswer("Old answer.", "New answer.")!)).toBe(true);
+    expect(
+      additionsRepeatStrongerAnswer(diffAnswer("Old answer.", "New answer. More detail.")!),
+    ).toBe(true);
+    expect(additionsRepeatStrongerAnswer(diffAnswer("Keep. Old.", "Keep. New.")!)).toBe(false);
+    expect(additionsRepeatStrongerAnswer(diffAnswer("Old. Drop.", "Old.")!)).toBe(false);
+  });
+
+  it("treats_five_sentence_and_200_character_replacements_as_the_whole_stronger_answer", () => {
+    const fiveSentences = "One. Two. Three. Four. Five.";
+    const fiveDiff = diffAnswer("Old answer.", fiveSentences);
+    expect(fiveDiff?.parts.some((part) => part.kind === "same")).toBe(false);
+    expect(additionsRepeatStrongerAnswer(fiveDiff!)).toBe(true);
+
+    const longSentence = `${"a".repeat(199)}.`;
+    expect(Array.from(longSentence)).toHaveLength(200);
+    const longDiff = diffAnswer("Old answer.", longSentence);
+    expect(longDiff?.parts.some((part) => part.kind === "same")).toBe(false);
+    expect(additionsRepeatStrongerAnswer(longDiff!)).toBe(true);
   });
 
   it("stays_content_agnostic_for_punctuation_only_stronger_text", () => {

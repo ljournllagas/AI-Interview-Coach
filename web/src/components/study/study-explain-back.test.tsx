@@ -1086,7 +1086,8 @@ describe("StudyExplainBack", () => {
     ).toBeTruthy();
 
     fireEvent.click(save);
-    await waitFor(() => expect(screen.getByText("Saved as learning record.")).toBeTruthy());
+    const savedStatus = await screen.findByText("Saved as learning record.");
+    expect(row.nextElementSibling).toBe(savedStatus.closest("p"));
   });
 
   it("learning_record_save_unchanged", async () => {

@@ -309,7 +309,8 @@ export function StudyWorkspaceIndex({
               Choose a Career Profile and competency to start with curated resources already attached;
               the topic defaults to the competency name. Without a competency, add a topic and at least
               one resource before generating a lesson. Resources, notes and learning records work
-              without a key; lessons, retrieval quizzes and references need a Gemini key.
+              without a key; lessons, retrieval quizzes and references need a Gemini key and
+              current AI consent.
             </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">

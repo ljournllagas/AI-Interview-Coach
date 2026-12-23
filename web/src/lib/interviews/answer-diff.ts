@@ -43,19 +43,9 @@ function clipAddition(text: string): string {
   return points.slice(0, MAX_DIFF_ADDITION_CHARS - 1).join("") + "…";
 }
 
-function collapseWhitespace(value: string): string {
-  return value.replace(/\s+/g, " ").trim();
-}
-
-/** True when the displayed added points already cover the whole stronger answer. */
-export function additionsRepeatStrongerAnswer(
-  stronger: string | null | undefined,
-  additions: readonly string[],
-): boolean {
-  if (typeof stronger !== "string" || additions.length === 0) return false;
-  const strongerText = collapseWhitespace(stronger);
-  if (strongerText.length === 0) return false;
-  return collapseWhitespace(additions.join(" ")) === strongerText;
+/** True when the diff has no unchanged part, so the added points are the whole stronger answer. */
+export function additionsRepeatStrongerAnswer(diff: Pick<AnswerDiff, "parts">): boolean {
+  return !diff.parts.some((part) => part.kind === "same");
 }
 
 export function diffAnswer(

@@ -19,7 +19,7 @@ export function AnswerDiffView({
 }) {
   const diff = diffAnswer(original, stronger);
   if (diff === null) return null;
-  if (additionsRepeatStrongerAnswer(stronger, diff.additions)) return null;
+  if (additionsRepeatStrongerAnswer(diff)) return null;
 
   return (
     <section

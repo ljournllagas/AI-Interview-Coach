@@ -18,6 +18,7 @@ export function BudgetForm({
   usage,
   account,
   aiInactive = false,
+  aiInactiveAction = "add a Gemini API key",
 }: {
   monthlyBudgetPhp: number;
   defaultDurationMinutes: number;
@@ -25,6 +26,7 @@ export function BudgetForm({
   account: string;
   /** True when AI features are off (limited mode or consent needed). */
   aiInactive?: boolean;
+  aiInactiveAction?: string;
 }) {
   // Scoped per account so a draft is never restored into another session on this browser.
   const draftKey = `settings-budget:${account}`;
@@ -138,7 +140,7 @@ export function BudgetForm({
       {aiInactive && (
         <p className="rounded-field border border-border bg-background/50 px-3 py-2.5 text-sm leading-relaxed text-text-secondary">
           AI features are off, so this budget is not being used. Your cap and default duration
-          are saved for when you add a Gemini API key.
+          are saved for when you {aiInactiveAction}.
         </p>
       )}
       {!aiInactive && usage && (
