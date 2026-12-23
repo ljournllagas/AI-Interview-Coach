@@ -227,7 +227,7 @@ export function PracticeDrillRoom({
         </p>
       </div>
 
-      {aiBlocked && <AiUnavailableNotice feature="practice" />}
+      {aiBlocked && <AiUnavailableNotice feature="practice" compact />}
       {!aiBlocked && <AiTierNotice />}
 
       {error && (
@@ -355,7 +355,7 @@ export function PracticeDrillRoom({
                   <div className="grid gap-4 md:grid-cols-2">
                     <section className="flex flex-col gap-1.5">
                       <h3 className="font-heading text-sm font-semibold text-text-primary">
-                        Original answer
+                        First answer
                       </h3>
                       <p className="whitespace-pre-wrap rounded-tile border border-border bg-background/60 px-3 py-2.5 text-sm leading-relaxed text-pretty text-text-secondary">
                         {drill.original?.answer}
@@ -375,6 +375,9 @@ export function PracticeDrillRoom({
                       original={drill.original?.answer}
                       stronger={drill.answer}
                       heading="What the new answer adds"
+                      originalLabel="First answer"
+                      strongerLabel="New answer"
+                      onlyOriginalLabel="Only in your first answer"
                     />
                   )}
                 </CardContent>

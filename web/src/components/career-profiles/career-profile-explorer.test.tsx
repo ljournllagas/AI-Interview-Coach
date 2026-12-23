@@ -407,6 +407,20 @@ describe("CareerProfileExplorer", () => {
     expect(screen.getByText("25%")).toBeTruthy();
   });
 
+  it("uses_readable_measures_for_explanatory_copy", () => {
+    renderExplorer();
+
+    const expectations = screen.getByText(/Expectations below reflect the/);
+    expect(expectations.className).toContain("text-sm");
+    expect(expectations.className).toContain("max-w-prose");
+    const startHere = screen.getByText(/Start here: the topics that carry/);
+    expect(startHere.className).toContain("text-sm");
+    expect(startHere.className).toContain("max-w-prose");
+    const rubricHint = screen.getByText("How your answers are scored overall.");
+    expect(rubricHint.className).toContain("text-sm");
+    expect(rubricHint.className).toContain("max-w-prose");
+  });
+
   it("renders_empty_rubric_message", () => {
     renderExplorer({ competencies: { ...competencies, rubricDimensions: [] } });
 

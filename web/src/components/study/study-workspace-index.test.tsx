@@ -13,17 +13,29 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock }) }));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
 
 const apiFetchMock = vi.mocked(apiFetch);
+const scrollIntoViewMock = vi.fn();
 
 const profiles = [{ key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" }];
 const competenciesByProfile = {
   "dotnet-backend-engineer": [
     { key: "dotnet.async-concurrency", displayName: "Async and concurrency" },
+    { key: "dotnet.other-competency", displayName: "Other competency" },
   ],
 };
+const suggestedTopics = [
+  { competencyKey: "dotnet.async-concurrency", displayName: "Async and concurrency" },
+  { competencyKey: "dotnet.other-competency", displayName: "Other competency" },
+];
 
 beforeEach(() => {
   apiFetchMock.mockReset();
   pushMock.mockReset();
+  scrollIntoViewMock.mockReset();
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    value: scrollIntoViewMock,
+    configurable: true,
+    writable: true,
+  });
 });
 
 afterEach(cleanup);
@@ -61,6 +73,47 @@ describe("StudyWorkspaceIndex", () => {
         competencyKey: "dotnet.async-concurrency",
       }),
     });
+  });
+
+  it("opens and focuses the form for a suggested topic without clearing a custom topic", () => {
+    render(
+      <StudyWorkspaceIndex
+        workspaces={[]}
+        profiles={profiles}
+        competenciesByProfile={competenciesByProfile}
+        initialProfileKey={null}
+        initialCompetencyKey={null}
+        defaultProfileKey="dotnet-backend-engineer"
+        suggestedTopics={suggestedTopics}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Async and concurrency" }));
+
+    const input = screen.getByLabelText("Topic") as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect((screen.getByLabelText("Competency (optional)") as HTMLSelectElement).value).toBe(
+      "dotnet.async-concurrency",
+    );
+    expect(document.activeElement).toBe(input);
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "start" });
+
+    fireEvent.change(input, { target: { value: "My custom topic" } });
+    fireEvent.click(screen.getByRole("button", { name: "Other competency" }));
+
+    expect((screen.getByLabelText("Topic") as HTMLInputElement).value).toBe("My custom topic");
+    expect((screen.getByLabelText("Competency (optional)") as HTMLSelectElement).value).toBe(
+      "dotnet.other-competency",
+    );
+    expect(document.activeElement).toBe(screen.getByLabelText("Topic"));
+    expect(scrollIntoViewMock).toHaveBeenCalledTimes(2);
+
+    fireEvent.change(screen.getByLabelText("Topic"), {
+      target: { value: "Async and concurrency" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Other competency" }));
+
+    expect((screen.getByLabelText("Topic") as HTMLInputElement).value).toBe("");
   });
 
   it("requires a topic when no competency is selected", async () => {

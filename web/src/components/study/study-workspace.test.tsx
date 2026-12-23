@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
@@ -108,7 +108,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 function detailsFor(summaryText: string): HTMLDetailsElement {
   const details = screen.getByText(summaryText).closest("details");
@@ -476,8 +479,10 @@ describe("StudyWorkspace", () => {
     expect(
       screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
     ).toBe("/drills?profile=dotnet-backend-engineer");
-    const keyCta = screen.getByRole("link", { name: "Add Gemini API key" });
-    expect(keyCta.className).toContain("bg-surface");
+    const keyCta = within(screen.getByRole("status")).getByRole("link", {
+      name: "Add Gemini API key",
+    });
+    expect(keyCta.getAttribute("href")).toBe("/settings#gemini-key");
     expect(keyCta.className.split(/\s+/)).not.toContain("bg-primary");
     const generateLesson = screen.getByRole("button", {
       name: "Generate lesson",
@@ -495,8 +500,10 @@ describe("StudyWorkspace", () => {
       generateReference.getAttribute("aria-describedby") ?? "",
     );
     expect(referenceReason?.textContent).toBe("Needs a Gemini key.");
-    expect(screen.getByRole("status").textContent).toContain("key-free Study tools");
-    expect(screen.getByRole("status").textContent).not.toContain("everything else");
+    expect(screen.getByRole("status").textContent).toContain(
+      "AI features need your own Gemini API key.",
+    );
+    expect(screen.getByRole("status").textContent).not.toContain("You're in limited mode");
   });
 
   it("disables generation without resources, consent or budget and links the visible reason", () => {
@@ -595,6 +602,13 @@ describe("StudyWorkspace", () => {
     expect(
       await screen.findByRole("heading", { name: "Lesson 2: Idempotency in practice" }),
     ).toBeTruthy();
+    expect(
+      (
+        screen
+          .getByRole("heading", { name: "Lesson 2: Idempotency in practice" })
+          .closest("details") as HTMLDetailsElement
+      ).open,
+    ).toBe(true);
     await waitFor(() =>
       expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-workspaces/ws-1"),
     );
@@ -876,6 +890,246 @@ describe("StudyWorkspace", () => {
     expect(await screen.findByText(/Attempt 1: 1\/2/)).toBeTruthy();
   });
 
+  it("opens only the first incomplete lesson and closes every lesson when all are complete", () => {
+    const base = workspace().lessons[0];
+    const firstCompleted = {
+      ...base,
+      id: "lesson-1",
+      title: "First done",
+      completedAt: "2026-12-20T00:00:00Z",
+      lessonNumber: 1,
+    };
+    const secondIncomplete = {
+      ...base,
+      id: "lesson-2",
+      title: "Second open",
+      completedAt: null,
+      lessonNumber: 2,
+    };
+    const thirdIncomplete = {
+      ...base,
+      id: "lesson-3",
+      title: "Third closed",
+      completedAt: null,
+      lessonNumber: 3,
+    };
+    const { unmount } = render(
+      <StudyWorkspace
+        initial={workspace({ lessons: [thirdIncomplete, firstCompleted, secondIncomplete] })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    const detailsFor = (title: string) =>
+      screen.getByRole("heading", { name: title }).closest("details") as HTMLDetailsElement;
+    expect(detailsFor("Lesson 1: First done").open).toBe(false);
+    expect(detailsFor("Lesson 2: Second open").open).toBe(true);
+    expect(detailsFor("Lesson 3: Third closed").open).toBe(false);
+    unmount();
+
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [
+            { ...firstCompleted, id: "lesson-1" },
+            { ...secondIncomplete, id: "lesson-2", completedAt: "2026-12-21T00:00:00Z" },
+          ],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    expect(
+      (screen.getByRole("heading", { name: "Lesson 1: First done" }).closest("details") as HTMLDetailsElement)
+        .open,
+    ).toBe(false);
+    expect(
+      (
+        screen
+          .getByRole("heading", { name: "Lesson 2: Second open" })
+          .closest("details") as HTMLDetailsElement
+      ).open,
+    ).toBe(false);
+  });
+
+  it("shows lesson title, completion and quiz status in the lesson disclosure header", () => {
+    const lesson = workspace().lessons[0];
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [
+            {
+              ...lesson,
+              attemptCount: 2,
+              latestAttempt: {
+                id: "a2",
+                correctCount: 1,
+                totalCount: 2,
+                createdAt: "2026-12-21T00:00:00Z",
+                missedQuestionIds: ["q2"],
+              },
+            },
+          ],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    const details = screen
+      .getByRole("heading", { name: "Lesson 1: Delivery semantics" })
+      .closest("details") as HTMLDetailsElement;
+    const summary = details.querySelector("summary") as HTMLElement;
+    expect(summary.textContent).toContain("Lesson 1: Delivery semantics");
+    expect(summary.textContent).toContain("Not completed");
+    expect(summary.textContent).toContain("Latest quiz: 1/2");
+  });
+
+  it("opens a closed lesson from the lesson outline before focusing it", () => {
+    const base = workspace().lessons[0];
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [
+            { ...base, id: "lesson-1", lessonNumber: 1, title: "First lesson" },
+            { ...base, id: "lesson-2", lessonNumber: 2, title: "Second lesson" },
+          ],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    const secondDetails = screen
+      .getByRole("heading", { name: "Lesson 2: Second lesson" })
+      .closest("details") as HTMLDetailsElement;
+    expect(secondDetails.open).toBe(false);
+    const outline = screen.getByRole("navigation", { name: "Lesson outline" });
+    const link = within(outline).getByRole("link", { name: "Lesson 2: Second lesson" });
+    const clickEvent = createEvent.click(link);
+    fireEvent(link, clickEvent);
+    expect(clickEvent.defaultPrevented).toBe(false);
+
+    expect(secondDetails.open).toBe(true);
+    const target = document.getElementById("study-lesson-lesson-2");
+    expect(document.activeElement).toBe(target);
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  });
+
+  it("opens the lesson targeted by a hash link before focusing it", () => {
+    const base = workspace().lessons[0];
+    window.history.replaceState(null, "", "/study/ws-1#study-lesson-lesson-2");
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [
+            { ...base, id: "lesson-1", lessonNumber: 1, title: "First lesson" },
+            { ...base, id: "lesson-2", lessonNumber: 2, title: "Second lesson" },
+          ],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    const secondDetails = screen
+      .getByRole("heading", { name: "Lesson 2: Second lesson" })
+      .closest("details") as HTMLDetailsElement;
+    expect(secondDetails.open).toBe(true);
+    expect(document.activeElement?.id).toBe("study-lesson-lesson-2");
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  });
+
+  it("opens a lesson when a lesson hash changes on the page", async () => {
+    const base = workspace().lessons[0];
+    render(
+      <StudyWorkspace
+        initial={workspace({
+          lessons: [
+            { ...base, id: "lesson-1", lessonNumber: 1, title: "First lesson" },
+            { ...base, id: "lesson-2", lessonNumber: 2, title: "Second lesson" },
+          ],
+        })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    const secondDetails = screen
+      .getByRole("heading", { name: "Lesson 2: Second lesson" })
+      .closest("details") as HTMLDetailsElement;
+    expect(secondDetails.open).toBe(false);
+
+    window.history.replaceState(null, "", "/study/ws-1#study-lesson-lesson-2");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+
+    await waitFor(() => expect(secondDetails.open).toBe(true));
+    expect(document.activeElement?.id).toBe("study-lesson-lesson-2");
+  });
+
+  it("keeps lesson disclosures closed by default", () => {
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const lesson = screen
+      .getByRole("heading", { name: "Lesson 1: Delivery semantics" })
+      .closest("li") as HTMLElement;
+    const explainSummary = within(lesson)
+      .getAllByText("Need another explanation?")
+      .find((element) => element.tagName === "SUMMARY") as HTMLElement;
+    const explainDetails = explainSummary.closest("details") as HTMLDetailsElement;
+    expect(explainDetails.open).toBe(false);
+    expect(explainSummary.querySelector(".lucide-chevron-right")).toBeTruthy();
+    fireEvent.click(explainSummary);
+    expect(explainDetails.open).toBe(true);
+  });
+
+  it("keeps unsaved explain-back text and quiz answers when a lesson closes and reopens", async () => {
+    apiFetchMock.mockResolvedValueOnce([]);
+    const lesson = {
+      ...workspace().lessons[0],
+      explainBack: [
+        {
+          id: "e1",
+          prompt: "Explain why retries can create duplicates.",
+          keyPoints: ["Retries can resend a message.", "Use idempotency keys."],
+          modelAnswer: "A broker can retry a delivery, so one message can arrive twice.",
+          citations: [],
+        },
+      ],
+    };
+    render(
+      <StudyWorkspace
+        initial={workspace({ lessons: [lesson] })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+    await waitFor(() => expect(screen.queryByText("Loading past attempts.")).toBeNull());
+
+    const details = screen
+      .getByRole("heading", { name: "Lesson 1: Delivery semantics" })
+      .closest("details") as HTMLDetailsElement;
+    const summary = details.querySelector("summary") as HTMLElement;
+    const textarea = screen.getByRole("textbox", {
+      name: "Your explanation for Lesson 1, prompt 1",
+    }) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: "My unsaved explanation." } });
+    fireEvent.click(screen.getByLabelText("Duplicates"));
+
+    fireEvent.click(summary);
+    expect(details.open).toBe(false);
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    expect(
+      (screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" }) as HTMLTextAreaElement)
+        .value,
+    ).toBe("My unsaved explanation.");
+    expect((screen.getByLabelText("Duplicates") as HTMLInputElement).checked).toBe(true);
+  });
+
   it("shows a lesson outline with completion, quiz summary and synchronous jump focus", () => {
     render(
       <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
@@ -1006,11 +1260,16 @@ describe("StudyWorkspace", () => {
       <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
     );
 
+    const lessonDetails = screen
+      .getByRole("heading", { name: "Lesson 1: Delivery semantics" })
+      .closest("details") as HTMLDetailsElement;
+    expect(lessonDetails.open).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Mark lesson complete" }));
     await waitFor(() => {
       const outline = screen.getByRole("navigation", { name: "Lesson outline" });
       expect(within(outline).getByText("Completed")).toBeTruthy();
     });
+    expect(lessonDetails.open).toBe(true);
 
     const lessons = within(screen.getByRole("region", { name: "Lessons" }));
     fireEvent.click(lessons.getByLabelText("Duplicates"));
@@ -1434,6 +1693,14 @@ describe("StudyWorkspace", () => {
         />
       </AiAccessProvider>,
     );
+
+    const studyNotice = container.querySelector('[data-feature="study"]') as HTMLElement;
+    expect(studyNotice).toBeTruthy();
+    expect(studyNotice.textContent).toContain("AI features need your own Gemini API key.");
+    expect(studyNotice.textContent).not.toContain("You're in limited mode");
+    expect(
+      within(studyNotice).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+    ).toBe("/settings#gemini-key");
 
     const notices = container.querySelectorAll('[data-feature="explainer"]');
     expect(notices).toHaveLength(2);

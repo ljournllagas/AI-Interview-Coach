@@ -183,6 +183,40 @@ export function ReportView({
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
   const studyHubKeys = studyHubCompetencyKeys ? new Set(studyHubCompetencyKeys) : null;
   const canStudyHub = (key: string) => studyHubKeys?.has(key) ?? false;
+  let weakestEvaluation: { turnId: string; mean: number; sequence: number; index: number } | null =
+    null;
+  const evaluations = report?.evaluations ?? [];
+  for (let index = 0; index < evaluations.length; index += 1) {
+    const evaluation = evaluations[index];
+    const scores = evaluation.dimensions
+      .filter((dimension) => dimension.assessed && dimension.score !== null)
+      .map((dimension) => dimension.score as number);
+    if (scores.length === 0) continue;
+    const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+    if (
+      weakestEvaluation === null ||
+      mean < weakestEvaluation.mean ||
+      (mean === weakestEvaluation.mean &&
+        (evaluation.sequence < weakestEvaluation.sequence ||
+          (evaluation.sequence === weakestEvaluation.sequence &&
+            index < weakestEvaluation.index)))
+    ) {
+      weakestEvaluation = {
+        turnId: evaluation.turnId,
+        mean,
+        sequence: evaluation.sequence,
+        index,
+      };
+    }
+  }
+
+  const focusQuestion = (turnId: string) => {
+    const target = revealSection(`review-${turnId}`);
+    if (!target) return;
+    target.scrollIntoView?.({ block: "start" });
+    target.focus({ preventScroll: true });
+  };
+
   const studyPrompt =
     report?.status === "completed" && reportDocument !== null
       ? buildStudyPrompt({
@@ -259,7 +293,7 @@ export function ReportView({
   return (
     <section aria-label="Interview report" className="flex flex-col gap-5">
       {report?.status === "completed" && <ReportNav />}
-      {canRetry && aiBlocked && <AiUnavailableNotice feature="report" />}
+      {canRetry && aiBlocked && <AiUnavailableNotice feature="report" compact />}
       {error !== null && (
         <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
@@ -360,7 +394,7 @@ export function ReportView({
                     >
                       {scoreBand(reportDocument.overall).label}
                     </StatusPill>
-                    <p className="text-xs text-text-muted">
+                    <p className="max-w-prose text-sm text-text-muted">
                       Scores are practice evidence, not a hiring prediction. Small comparable
                       samples are directional only.
                     </p>
@@ -378,9 +412,20 @@ export function ReportView({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 print:hidden">
-                  {ranked.length > 0 && (
-                    <LinkButton href="/interviews/new">Start another interview</LinkButton>
+                  {weakestEvaluation && (
+                    <Button
+                      type="button"
+                      onClick={() => focusQuestion(weakestEvaluation.turnId)}
+                    >
+                      Work on your weakest answer
+                    </Button>
                   )}
+                  <LinkButton
+                    href="/interviews/new"
+                    variant={weakestEvaluation ? "outline" : "default"}
+                  >
+                    Start another interview
+                  </LinkButton>
                   {report?.evaluations.length !== undefined && report.evaluations.length > 0 && (
                     <LinkButton href="#report-questions" variant="outline">
                       See evidence
@@ -483,7 +528,7 @@ export function ReportView({
           <Card id="report-dimensions" className="scroll-mt-32 xl:scroll-mt-24">
             <CardHeader>
               <CardTitle>Dimensions</CardTitle>
-              <p className="text-xs text-text-muted">
+              <p className="max-w-prose text-sm text-text-muted">
                 Bars run 0–10. The dark tick marks the {targetScore.toFixed(1)} target for this level.
               </p>
             </CardHeader>
@@ -568,7 +613,7 @@ export function ReportView({
             <Card id="report-language" className="scroll-mt-32 xl:scroll-mt-24">
               <CardHeader>
                 <CardTitle>Language &amp; delivery</CardTitle>
-                <p className="text-xs text-text-muted">
+                <p className="max-w-prose text-sm text-text-muted">
                   Scored separately from technical depth, so language never reads as an engineering
                   verdict.
                 </p>
@@ -750,7 +795,7 @@ export function ReportView({
               <Card id="report-study" className="scroll-mt-32 xl:scroll-mt-24 print:hidden">
                 <CardHeader>
                   <CardTitle>Study prompt</CardTitle>
-                  <p className="text-xs text-text-muted">
+                  <p className="max-w-prose text-sm text-text-muted">
                     Paste this prompt into another AI to study the weak topics in this report.
                   </p>
                 </CardHeader>
@@ -765,17 +810,17 @@ export function ReportView({
                       Download .md
                     </Button>
                     {copyState === "copied" && (
-                      <span role="status" className="text-xs text-success">
+                      <span role="status" className="text-sm text-success">
                         Copied to clipboard.
                       </span>
                     )}
                     {copyState === "failed" && (
-                      <span role="alert" className="text-xs text-danger">
+                      <span role="alert" className="text-sm text-danger">
                         Could not copy. Select the prompt below and copy it manually.
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-text-muted">
+                  <p className="max-w-prose text-sm text-text-muted">
                     Copying this prompt shares the included interview topics and report evidence
                     with another AI.
                   </p>
@@ -827,7 +872,8 @@ export function ReportView({
                       <li
                         key={evaluation.turnId}
                         id={`review-${evaluation.turnId}`}
-                        className="scroll-mt-32 border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0 xl:scroll-mt-24"
+                        tabIndex={-1}
+                        className="scroll-mt-32 border-t border-border py-4 outline-none first:border-t-0 first:pt-0 last:pb-0 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:scroll-mt-24"
                       >
                         <details open={index === 0} className="group">
                           <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
@@ -1066,7 +1112,7 @@ export function ReportView({
               {comparables.length === 1 ? "interview" : "interviews"} using the same Career Profile,
               Target Level and rubric version.
             </p>
-            <p className="mt-2 text-xs text-text-muted">
+            <p className="mt-2 max-w-prose text-sm text-text-muted">
               Small comparable samples are directional only.
             </p>
             <ul className="mt-3 flex flex-col gap-2 text-sm text-text-secondary">

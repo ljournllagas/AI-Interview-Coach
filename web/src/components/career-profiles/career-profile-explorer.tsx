@@ -305,7 +305,7 @@ export function CareerProfileExplorer({
           <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
             Choose a Career Profile
           </h2>
-          <p className="text-xs text-text-muted">
+          <p className="max-w-prose text-sm text-text-muted">
             {profiles.length} tracks · switch any time
           </p>
         </div>
@@ -349,7 +349,7 @@ export function CareerProfileExplorer({
                     <span className="text-sm leading-snug font-medium text-text-primary">
                       {profile.displayName}
                     </span>
-                    <span className="text-xs leading-snug text-text-secondary">
+                    <span className="max-w-prose text-sm leading-snug text-text-secondary">
                       {presentation.hook}
                     </span>
                   </span>
@@ -490,14 +490,14 @@ export function CareerProfileExplorer({
                 );
               })}
             </div>
-            <p className="text-xs leading-relaxed text-text-secondary">
+            <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
               Expectations below reflect the {levelLabel} level. Pick another level to compare what
               interviewers expect.
             </p>
           </nav>
 
-          <details className="text-xs text-text-muted">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          <details className="text-sm text-text-muted">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
               Profile details
             </summary>
             <p className="pb-1">
@@ -540,7 +540,7 @@ export function CareerProfileExplorer({
           <Card>
             <CardHeader>
               <CardTitle>Suggested learning order</CardTitle>
-              <p className="text-xs leading-relaxed text-text-secondary">
+              <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
                 Start here: the topics that carry the most weight for {detail.displayName} and
                 still need evidence.
               </p>
@@ -688,7 +688,7 @@ export function CareerProfileExplorer({
                               <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                                 At {levelLabel}
                               </p>
-                              <p className="text-sm leading-relaxed text-text-primary">
+                              <p className="max-w-prose text-sm leading-relaxed text-text-primary">
                                 {expectation || "No expectation published for this level."}
                               </p>
                             </div>
@@ -723,7 +723,7 @@ export function CareerProfileExplorer({
           <Card>
             <CardHeader>
               <CardTitle>Rubric dimensions</CardTitle>
-              <p className="text-xs text-text-muted">How your answers are scored overall.</p>
+              <p className="max-w-prose text-sm text-text-muted">How your answers are scored overall.</p>
             </CardHeader>
             <CardContent>
               {competencies.rubricDimensions.length === 0 ? (
@@ -752,7 +752,7 @@ export function CareerProfileExplorer({
                           </span>
                         </div>
                         {showGuide && (
-                          <details className="text-xs text-text-secondary">
+                          <details className="text-sm text-text-secondary">
                             <summary className="min-h-11 cursor-pointer py-1 text-sm font-medium text-primary">
                               Scoring guide for {dimension.displayName}
                             </summary>

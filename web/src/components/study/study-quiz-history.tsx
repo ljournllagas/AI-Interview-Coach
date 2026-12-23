@@ -98,7 +98,7 @@ export function StudyQuizHistory({
       </div>
       <div id={regionId} hidden={!open} className="flex flex-col gap-2">
         {loading && (
-          <p role="status" className="text-xs text-text-secondary">
+          <p role="status" className="text-sm text-text-secondary">
             Loading attempt history.
           </p>
         )}

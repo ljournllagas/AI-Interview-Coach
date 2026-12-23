@@ -222,7 +222,7 @@ export function LearningPlanPanel({
               {item.masteryScore !== null && (
                 <p className="text-xs text-text-secondary">Mastery {item.masteryScore}/100</p>
               )}
-              <p className="text-xs text-text-muted">{evidenceSummary(item)}</p>
+              <p className="max-w-prose text-sm text-text-muted">{evidenceSummary(item)}</p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
                 {item.lastPracticedAt && (
                   <span>Last practiced {formatManilaDate(item.lastPracticedAt)}</span>

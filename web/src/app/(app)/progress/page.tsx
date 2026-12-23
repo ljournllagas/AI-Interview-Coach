@@ -210,6 +210,10 @@ export default async function ProgressPage(
     codingChallenges.some((challenge) => challenge?.careerProfileKey === selected.key);
   if (latestLevel) practiceQuery.set("level", latestLevel);
   const practiceHref = `/interviews/new?${practiceQuery.toString()}`;
+  const displayedChange =
+    overview.latest && overview.previous
+      ? Number(overview.latest.overall.toFixed(1)) - Number(overview.previous.overall.toFixed(1))
+      : null;
   const latestHref = overview.latest
     ? `/interviews/${overview.latest.interviewId}`
     : overview.recentReports[0]
@@ -251,6 +255,7 @@ export default async function ProgressPage(
             aiAccess={aiAccess}
             aiConsentState={aiConsentState}
             feature="progress"
+            compact
           />
         </section>
       )}
@@ -292,7 +297,7 @@ export default async function ProgressPage(
           })}
         </nav>
         {defaultProfileKey && selected.key !== defaultProfileKey && (
-          <p className="text-xs text-text-muted">
+          <p className="max-w-prose text-sm text-text-muted">
             Viewing a track.{" "}
             <Link
               href={`/progress?profile=${encodeURIComponent(defaultProfileKey)}`}
@@ -303,14 +308,12 @@ export default async function ProgressPage(
           </p>
         )}
 
-        <LearningActivity activity={activity} />
-
         {plan && (
           <section aria-label="Learning plan">
             <Card>
               <CardHeader>
                 <CardTitle>Learning plan</CardTitle>
-                <p className="text-xs text-text-muted">
+                <p className="max-w-prose text-sm text-text-muted">
                   Your saved priorities and review schedule for {selected.displayName}.
                 </p>
               </CardHeader>
@@ -326,6 +329,8 @@ export default async function ProgressPage(
             </Card>
           </section>
         )}
+
+        <LearningActivity activity={activity} />
 
         <section className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -433,15 +438,17 @@ export default async function ProgressPage(
                       View latest report
                     </Link>
 
-                    {overview.delta !== null && overview.previous !== null ? (
+                    {overview.delta !== null &&
+                    overview.previous !== null &&
+                    displayedChange !== null ? (
                       <p className="text-sm text-stage-soft">
                         <span className="inline-flex items-center gap-1">
-                          {overview.delta >= 0 ? (
+                          {displayedChange >= 0 ? (
                             <ArrowUpRight aria-hidden className="size-4 text-stage-mint" />
                           ) : (
                             <ArrowDownRight aria-hidden className="size-4 text-stage-warning" />
                           )}
-                          {`${overview.delta >= 0 ? "+" : ""}${overview.delta.toFixed(1)} from the previous report (${overview.previous.overall.toFixed(1)}\u00a0→\u00a0${overview.latest.overall.toFixed(1)})`}
+                          {`${displayedChange >= 0 ? "+" : ""}${displayedChange.toFixed(1)} from the previous report (${overview.previous.overall.toFixed(1)}\u00a0→\u00a0${overview.latest.overall.toFixed(1)})`}
                         </span>
                       </p>
                     ) : (
@@ -490,13 +497,13 @@ export default async function ProgressPage(
                         </div>
                       </div>
                       {!overview.previous && (
-                        <p className="text-xs leading-relaxed text-stage-muted">
+                        <p className="max-w-prose text-sm leading-relaxed text-stage-muted">
                           A second comparable report adds movement here.
                         </p>
                       )}
                     </div>
 
-                    <div className="flex flex-col gap-1.5 border-t border-white/10 pt-3.5 text-xs leading-relaxed text-stage-muted">
+                    <div className="flex max-w-prose flex-col gap-1.5 border-t border-white/10 pt-3.5 text-sm leading-relaxed text-stage-muted">
                       <p>
                         Latest report: {formatManilaDate(overview.latest.endedAt)} ·{" "}
                         {levelLabel(overview.latest.targetLevel)} · rubric{" "}
@@ -518,7 +525,7 @@ export default async function ProgressPage(
                       <p className="text-sm text-text-secondary">
                         No comparable interview reports yet.
                       </p>
-                      <p className="text-xs text-text-muted">
+                      <p className="max-w-prose text-sm text-text-muted">
                         Only comparable interviews (same profile, target level and rubric version)
                         are trended.
                       </p>
@@ -529,7 +536,7 @@ export default async function ProgressPage(
                 <Card>
                   <CardHeader>
                     <CardTitle>Dimension breakdown</CardTitle>
-                    <p className="text-xs text-text-muted">
+                    <p className="max-w-prose text-sm text-text-muted">
                       Weakest first, averaged across comparable reports.
                     </p>
                   </CardHeader>

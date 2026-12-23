@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
@@ -235,8 +236,34 @@ afterEach(() => {
 });
 
 describe("PracticeDrillRoom", () => {
-  it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", () => {
-    render(
+  it("shows_the_compact_ai_notice_when_ai_is_blocked", () => {
+  const { container } = render(
+    <AiAccessProvider
+      initialAiAccess={{
+        keyState: "missing",
+        keySource: "none",
+        maskedKey: null,
+        tier: null,
+        limitedMode: true,
+        aiAvailable: false,
+      }}
+      initialAiConsentState="current"
+    >
+      <PracticeDrillRoom initialDrill={drill()} />
+    </AiAccessProvider>,
+  );
+
+  const notice = container.querySelector('[data-feature="practice"]') as HTMLElement;
+  expect(notice).toBeTruthy();
+  expect(notice.textContent).toContain("AI features need your own Gemini API key.");
+  expect(notice.textContent).not.toContain("You're in limited mode");
+  expect(
+    within(notice).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+  ).toBe("/settings#gemini-key");
+  expect(within(notice).queryByRole("link", { name: "Get a Gemini API key" })).toBeNull();
+});
+
+it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", () => {    render(
       <PracticeDrillRoom
         initialDrill={drill({
           targetLevel: "ai_assessed",
@@ -332,13 +359,17 @@ describe("PracticeDrillRoom", () => {
     ).toBeTruthy();
     const changes = within(diff).getByRole("list", { name: "Answer changes" });
     expect(within(changes).getByText("Changed")).toBeTruthy();
-    expect(within(changes).getByText("Before:")).toBeTruthy();
-    expect(within(changes).getByText("After:")).toBeTruthy();
-    expect(within(changes).getByText("Old answer.").tagName).toBe("DEL");
-    expect(within(changes).getByText("New answer.").tagName).toBe("INS");
+    expect(within(changes).getByText("First answer:")).toBeTruthy();
+    expect(within(changes).getByText("New answer:")).toBeTruthy();
+    expect(within(changes).getByText("Old answer.").tagName).toBe("SPAN");
+    expect(within(changes).getByText("New answer.", { selector: "span" }).tagName).toBe("SPAN");
+    expect(changes.querySelector("del, ins")).toBeNull();
     const points = within(diff).getByRole("list", { name: "Added points" });
     expect(within(points).getByText("New answer.")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Original answer" })).toBeTruthy();
+    expect((screen.getByText("Full comparison").closest("details") as HTMLDetailsElement).open).toBe(
+      false,
+    );
+    expect(screen.getByRole("heading", { name: "First answer" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "New answer" })).toBeTruthy();
   });
 
@@ -353,8 +384,11 @@ describe("PracticeDrillRoom", () => {
     expect(strongerHeading.closest("section")?.nextElementSibling).toBe(diff);
     const changes = within(diff).getByRole("list", { name: "Answer changes" });
     expect(within(changes).getByText("Changed")).toBeTruthy();
-    expect(within(changes).getByText("New answer.").tagName).toBe("DEL");
-    expect(within(changes).getByText("New improved answer.").tagName).toBe("INS");
+    expect(within(changes).getByText("Your answer:")).toBeTruthy();
+    expect(within(changes).getByText("Stronger answer:")).toBeTruthy();
+    expect(within(changes).getByText("New answer.").tagName).toBe("SPAN");
+    expect(within(changes).getByText("New improved answer.").tagName).toBe("SPAN");
+    expect(changes.querySelector("del, ins")).toBeNull();
     expect(screen.getByRole("list", { name: "Dimension scores" })).toBeTruthy();
   });
 

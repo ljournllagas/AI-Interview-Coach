@@ -2,7 +2,7 @@
 
 import { Clock3, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +24,7 @@ export function StudyWorkspaceIndex({
   initialProfileKey,
   initialCompetencyKey,
   defaultProfileKey = null,
+  suggestedTopics = [],
 }: {
   workspaces: StudyWorkspaceSummary[];
   profiles: StudyProfileOption[];
@@ -31,6 +32,7 @@ export function StudyWorkspaceIndex({
   initialProfileKey: string | null;
   initialCompetencyKey: string | null;
   defaultProfileKey?: string | null;
+  suggestedTopics?: { competencyKey: string; displayName: string }[];
 }) {
   const router = useRouter();
   const validInitialProfile = profiles.some((profile) => profile.key === initialProfileKey)
@@ -54,6 +56,8 @@ export function StudyWorkspaceIndex({
     initialProfileKey !== null || initialCompetencyKey !== null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [formFocusToken, setFormFocusToken] = useState(0);
+  const pendingFormFocusRef = useRef(false);
   const competencies = competenciesByProfile[profileKey] ?? [];
   const matchingWorkspaces =
     (initialProfileKey === null && initialCompetencyKey === null) || validInitialProfile === ""
@@ -69,6 +73,51 @@ export function StudyWorkspaceIndex({
   const selectedCompetency = competencies.find(
     (competency) => competency.key === competencyKey,
   );
+
+  const openSuggestedTopic = (suggestedTopic: {
+    competencyKey: string;
+    displayName: string;
+  }) => {
+    const chosenProfileKey =
+      defaultProfileKey && profiles.some((profile) => profile.key === defaultProfileKey)
+        ? defaultProfileKey
+        : profileKey;
+    const chosenName =
+      (competenciesByProfile[chosenProfileKey] ?? []).find(
+        (competency) => competency.key === suggestedTopic.competencyKey,
+      )?.displayName ??
+      suggestedTopics.find((topic) => topic.competencyKey === suggestedTopic.competencyKey)
+        ?.displayName ??
+      suggestedTopic.displayName;
+    const knownCompetencyNames = new Set(
+      [
+        ...Object.values(competenciesByProfile).flatMap((list) =>
+          list.map((competency) => competency.displayName.trim()),
+        ),
+        ...suggestedTopics.map((competency) => competency.displayName.trim()),
+      ],
+    );
+    const typedTopic = topic.trim();
+    if (typedTopic !== "" && knownCompetencyNames.has(typedTopic) && typedTopic !== chosenName) {
+      setTopic("");
+    }
+    if (chosenProfileKey) {
+      setProfileKey(chosenProfileKey);
+    }
+    setCompetencyKey(suggestedTopic.competencyKey);
+    pendingFormFocusRef.current = true;
+    setFormOpen(true);
+    setFormFocusToken((token) => token + 1);
+  };
+
+  useEffect(() => {
+    if (!formOpen || !pendingFormFocusRef.current) return;
+    pendingFormFocusRef.current = false;
+    const input = document.getElementById("study-topic");
+    if (!input) return;
+    input.scrollIntoView?.({ block: "start" });
+    input.focus({ preventScroll: true });
+  }, [formOpen, formFocusToken]);
 
   const create = async () => {
     if (creating) return;
@@ -168,9 +217,33 @@ export function StudyWorkspaceIndex({
         </CardHeader>
         <CardContent>
           {workspaces.length === 0 ? (
-            <p className="text-sm text-text-secondary">
-              No study workspaces yet. Create one to keep resources, notes and learning records.
-            </p>
+            <div className="flex flex-col gap-3">
+              <p className="max-w-prose text-sm text-text-secondary">
+                No study workspaces yet. Create one to keep resources, notes and learning records.
+              </p>
+              {suggestedTopics.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm font-medium text-text-primary">Suggested topics</p>
+                  <ul
+                    aria-label="Suggested study topics"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {suggestedTopics.slice(0, 3).map((topic) => (
+                      <li key={topic.competencyKey}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openSuggestedTopic(topic)}
+                        >
+                          {topic.displayName}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           ) : (
             <ul className="flex flex-col gap-2.5">
               {workspaces.map((workspace) => {
@@ -232,7 +305,7 @@ export function StudyWorkspaceIndex({
         <Card>
           <CardHeader>
             <CardTitle>Create a study workspace</CardTitle>
-            <p className="text-xs leading-relaxed text-text-muted">
+            <p className="max-w-prose text-sm leading-relaxed text-text-muted">
               Choose a Career Profile and competency to start with curated resources already attached;
               the topic defaults to the competency name. Without a competency, add a topic and at least
               one resource before generating a lesson. Resources, notes and learning records work
@@ -258,7 +331,7 @@ export function StudyWorkspaceIndex({
                     : "e.g. Distributed systems"
                 }
               />
-              <p id="study-topic-hint" className="text-xs text-text-muted">
+              <p id="study-topic-hint" className="max-w-prose text-sm text-text-muted">
                 {competencySelected
                   ? "Optional: leave blank to use the selected competency name."
                   : "Required unless you choose a competency."}

@@ -196,12 +196,22 @@ describe("CompetencyHub", () => {
     ).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=mid&mode=learning&competency=dotnet.efcore-data-access",
     );
-    expect(within(practiceSection).getByRole("link", { name: "Study" }).className).toContain(
-      "border-border-control",
-    );
+    expect(
+      within(practiceSection).getByRole("link", { name: "Study" }).className,
+    ).toContain("border-border-control");
     expect(within(practiceSection).getByRole("link", { name: "Study" }).className).not.toContain(
       "bg-primary ",
     );
+    const studyHelper = within(practiceSection).getByText(
+      "Opens a prefilled study workspace form; nothing is created until you submit.",
+    );
+    expect(studyHelper.className).toContain("text-sm");
+    expect(studyHelper.className).toContain("max-w-prose");
+    expect(studyHelper.parentElement?.contains(within(practiceSection).getByRole("link", { name: "Study" }))).toBe(true);
+    const practiceGrid = studyHelper.parentElement?.parentElement as HTMLElement;
+    expect(practiceGrid.className.split(/\s+/)).toContain("grid");
+    expect(practiceGrid.className.split(/\s+/)).toContain("md:grid-cols-3");
+    expect(practiceGrid.children).toHaveLength(3);
     expect(
       within(practiceSection)
         .getByRole("link", { name: "Review questions" })
@@ -286,7 +296,7 @@ describe("CompetencyHub", () => {
     ).toBeTruthy();
   });
 
-  it("renders empty states, not-started mastery and fallback target level copy", () => {
+  it("omits_cards_with_empty_lists_and_keeps_mastery_and_practice_links", () => {
     renderHub({
       view: hub({
         competency: {
@@ -325,26 +335,33 @@ describe("CompetencyHub", () => {
     expect(within(masteryCard).queryByText(/Mastery \d/)).toBeNull();
     expect(within(masteryCard).queryByText(/Last practiced/)).toBeNull();
     expect(within(masteryCard).queryByText(/Next review/)).toBeNull();
-    expect(screen.getByText("No study workspace for this competency yet.")).toBeTruthy();
-    expect(
-      screen.getByText("No curated resources are listed for this competency yet."),
-    ).toBeTruthy();
-    expect(
-      screen.getByText("No Prep Bank questions are available for this competency yet."),
-    ).toBeTruthy();
-    expect(screen.getByText("No Interview Drill is linked to this competency yet.")).toBeTruthy();
-    expect(
-      screen.getByText("No Coding Lab challenge is linked to this competency yet."),
-    ).toBeTruthy();
-    expect(
-      screen
-        .getAllByRole("link", { name: "Review questions" })
-        .every(
-          (link) =>
-            link.getAttribute("href") ===
-            "/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access#prep-bank",
-        ),
-    ).toBe(true);
+
+    for (const title of [
+      "Your study workspaces",
+      "Curated study resources",
+      "Prep Bank questions",
+      "Interview Drills",
+      "Coding Lab practice",
+    ]) {
+      expect(screen.queryByRole("heading", { level: 2, name: title })).toBeNull();
+    }
+    expect(screen.queryByText(/No study workspace/)).toBeNull();
+    expect(screen.queryByText(/No curated resources/)).toBeNull();
+    expect(screen.queryByText(/No Prep Bank questions/)).toBeNull();
+    expect(screen.queryByText(/No Interview Drill is linked/)).toBeNull();
+    expect(screen.queryByText(/No Coding Lab challenge is linked/)).toBeNull();
+    expect(screen.queryByText(/No .* is linked/)).toBeNull();
+    expect(screen.queryByText(/No .* are available/)).toBeNull();
+    expect(document.getElementById("hub-resources")).toBeNull();
+
+    const practiceSection = screen.getByRole("region", { name: "Practice and study" });
+    const reviewLinks = within(practiceSection).getAllByRole("link", {
+      name: "Review questions",
+    });
+    expect(reviewLinks).toHaveLength(1);
+    expect(reviewLinks[0].getAttribute("href")).toBe(
+      "/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access#prep-bank",
+    );
   });
 
   it("shows review due and python/easy labels when present", () => {

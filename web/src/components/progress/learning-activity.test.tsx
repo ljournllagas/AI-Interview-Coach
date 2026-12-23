@@ -16,7 +16,7 @@ import { LearningActivity } from "./learning-activity";
 const weekStart = "2026-12-21T00:00:00+08:00";
 const weekEnd = "2026-12-28T00:00:00+08:00";
 const noteCopy =
-  "Your learning actions across all Career Profiles, grouped by Asia/Manila week. Activity is not mastery or Proficiency evidence and does not change review scheduling.";
+  "Your learning actions across all Career Profiles, grouped by week. Activity is not mastery or Proficiency evidence and does not change review scheduling.";
 
 function counts(overrides: Partial<ProgressActivityCounts> = {}): ProgressActivityCounts {
   return {
@@ -94,6 +94,10 @@ describe("LearningActivity", () => {
     );
 
     expect(screen.getByText(progressActivityWeekLabel(weekStart))).toBeTruthy();
+    expect(screen.getByText(`This week (week of ${formatManilaDate(weekStart)})`)).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Learning activity" }).textContent).not.toContain(
+      "Asia/Manila",
+    );
     expect(
       screen.getByText(
         "No learning activity logged this week yet. A quick review, study lesson, drill rating or Coding Lab challenge will show up here.",
@@ -159,6 +163,41 @@ describe("LearningActivity", () => {
       "Interviews finished: 9",
     ]);
     expect(list.className).toContain("sm:grid-cols-2");
+  });
+
+  it("lists only counts above zero", () => {
+    render(
+      <LearningActivity
+        activity={activity({
+          counts: counts({ reviews: 2, codingAttempts: 1, total: 3 }),
+        })}
+      />,
+    );
+
+    const list = screen.getByRole("list", { name: "This week's activity counts" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Reviews completed: 2", "Coding Lab attempts: 1"]);
+    expect(screen.queryByText(/Lessons completed/)).toBeNull();
+    expect(screen.queryByText(/Glossary terms rated/)).toBeNull();
+  });
+
+  it("keeps the honesty sentence and omits the count list when every count is zero", () => {
+    render(<LearningActivity activity={activity()} />);
+
+    expect(
+      screen.getByText(
+        "Your learning actions across all Career Profiles, grouped by week. Activity is not mastery or Proficiency evidence and does not change review scheduling.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "No learning activity logged this week yet. A quick review, study lesson, drill rating or Coding Lab challenge will show up here.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "This week's activity counts" })).toBeNull();
   });
 
   it("omits the quiz-miss suffix when there are no misses", () => {

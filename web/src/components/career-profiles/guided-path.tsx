@@ -87,13 +87,14 @@ export function GuidedPath({
   const blockedNote = blockers.needsKey
     ? "Guided practice stays locked until you add a Gemini API key."
     : "Guided practice stays locked until you review AI consent.";
+  const profilePrepBankHref = `/drills?view=prep-bank&profile=${encodeURIComponent(hub.profileKey)}`;
 
   return (
     <section aria-label="Guided learning path">
       <Card>
         <CardHeader>
           <CardTitle>Start here</CardTitle>
-          <p className="text-xs leading-relaxed text-text-secondary">
+          <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
             Follow this short path at your own pace. Your checklist stays in this tab only: it is
             not saved and is not mastery, Proficiency, Prep Bank progress or review evidence.
           </p>
@@ -151,19 +152,27 @@ export function GuidedPath({
                   )}
                   {step.id === "learn" && (
                     <>
-                      <a href="#hub-resources" className={linkClass}>
-                        Curated resources
-                      </a>
-                      <Link
-                        href={prepBankQuestionHref(
-                          hub.profileKey,
-                          hub.competency.key,
-                          hub.prepQuestions[0]?.id,
-                        )}
-                        className={linkClass}
-                      >
-                        Open Prep Bank question
-                      </Link>
+                      {hub.studyResources.length > 0 && (
+                        <a href="#hub-resources" className={linkClass}>
+                          Curated resources
+                        </a>
+                      )}
+                      {firstPrep ? (
+                        <Link
+                          href={prepBankQuestionHref(
+                            hub.profileKey,
+                            hub.competency.key,
+                            firstPrep.id,
+                          )}
+                          className={linkClass}
+                        >
+                          Open Prep Bank question
+                        </Link>
+                      ) : (
+                        <Link href={profilePrepBankHref} className={linkClass}>
+                          Open Prep Bank
+                        </Link>
+                      )}
                     </>
                   )}
                   {step.id === "check-terms" && (
@@ -187,36 +196,23 @@ export function GuidedPath({
                         >
                           Practice Prep Bank question
                         </Link>
-                      ) : (
-                        <>
-                          <a href="#hub-resources" className={linkClass}>
-                            Open curated resources
-                          </a>
-                          <p className="text-xs text-text-muted">
-                            No Prep Bank question is available for this competency yet.
-                          </p>
-                        </>
+                      ) : firstDrill || firstCoding ? null : (
+                        <Link href={profilePrepBankHref} className={linkClass}>
+                          Practice Prep Bank
+                        </Link>
                       )}
-                      {firstDrill ? (
+                      {firstDrill && (
                         <Link
                           href={interviewDrillHref(hub.profileKey, firstDrill.id)}
                           className={linkClass}
                         >
                           {`Open Interview Drill: ${firstDrill.title}`}
                         </Link>
-                      ) : (
-                        <p className="text-xs text-text-muted">
-                          No Interview Drill is linked to this competency yet.
-                        </p>
                       )}
-                      {firstCoding ? (
+                      {firstCoding && (
                         <Link href={codingChallengeHref(firstCoding.key)} className={linkClass}>
                           {`Practice Coding Lab: ${firstCoding.title}`}
                         </Link>
-                      ) : (
-                        <p className="text-xs text-text-muted">
-                          No Coding Lab challenge is linked to this competency yet.
-                        </p>
                       )}
                     </>
                   )}
@@ -231,7 +227,9 @@ export function GuidedPath({
                           >
                             {unlockLabel}
                           </Link>
-                          <p className="text-xs text-text-secondary">{blockedNote}</p>
+                          <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
+                            {blockedNote}
+                          </p>
                         </>
                       ) : (
                         <Link
@@ -251,7 +249,7 @@ export function GuidedPath({
                       >
                         Open Study
                       </Link>
-                      <p className="text-xs leading-relaxed text-text-muted">
+                      <p className="max-w-prose text-sm leading-relaxed text-text-muted">
                         Study opens a prefilled workspace form; nothing is created until you submit.
                         Interview practice needs a Gemini API key and current AI consent.
                       </p>

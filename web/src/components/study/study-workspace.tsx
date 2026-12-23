@@ -47,9 +47,16 @@ function kindLabel(kind: string): string {
   return resourceKindLabels[kind] ?? "Resource";
 }
 
+function quizSummary(lesson: StudyLessonView): string {
+  if (lesson.latestAttempt) {
+    return `Latest quiz: ${lesson.latestAttempt.correctCount}/${lesson.latestAttempt.totalCount}`;
+  }
+  return lesson.attemptCount > 0 ? `Quiz attempts: ${lesson.attemptCount}` : "Quiz not attempted";
+}
+
 function CitationList({ citations }: { citations: StudyCitation[] }) {
   if (citations.length === 0) {
-    return <p className="text-xs text-text-muted">No citations.</p>;
+    return <p className="text-sm text-text-muted">No citations.</p>;
   }
 
   return (
@@ -269,12 +276,50 @@ export function StudyWorkspace({
   const renameInputRef = useRef<HTMLInputElement>(null);
   const renameFocusTarget = useRef<"input" | "trigger" | null>(null);
   const [activeSection, setActiveSection] = useState("study-lessons");
+  const [openLessonIds, setOpenLessonIds] = useState<Set<string>>(() => {
+    const firstIncomplete = [...initial.lessons]
+      .sort((left, right) => left.lessonNumber - right.lessonNumber)
+      .find((lesson) => lesson.completedAt === null);
+    return new Set(firstIncomplete ? [firstIncomplete.id] : []);
+  });
+  const pendingLessonFocusRef = useRef<string | null>(null);
   const { aiAccess, refreshAiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
 
   useEffect(() => {
     workspaceRef.current = workspace;
   }, [workspace]);
+
+  useEffect(() => {
+    const targetId = pendingLessonFocusRef.current;
+    if (!targetId) return;
+    const lessonId = targetId.slice("study-lesson-".length);
+    if (!openLessonIds.has(lessonId)) return;
+    const element = document.getElementById(targetId);
+    if (!element) return;
+    pendingLessonFocusRef.current = null;
+    element.focus({ preventScroll: true });
+    element.scrollIntoView?.({ block: "start" });
+  }, [openLessonIds]);
+
+  useEffect(() => {
+    const openLessonHash = () => {
+      const hash = window.location.hash.slice(1);
+      if (!hash.startsWith("study-lesson-")) return;
+      const lessonId = hash.slice("study-lesson-".length);
+      if (!workspaceRef.current.lessons.some((lesson) => lesson.id === lessonId)) return;
+      pendingLessonFocusRef.current = hash;
+      setOpenLessonIds((current) => new Set(current).add(lessonId));
+    };
+    openLessonHash();
+    window.addEventListener("hashchange", openLessonHash);
+    return () => window.removeEventListener("hashchange", openLessonHash);
+  }, []);
+
+  const focusLesson = (lessonId: string) => {
+    pendingLessonFocusRef.current = `study-lesson-${lessonId}`;
+    setOpenLessonIds((current) => new Set(current).add(lessonId));
+  };
 
   useEffect(() => {
     const current = workspaceRef.current;
@@ -362,6 +407,7 @@ export function StudyWorkspace({
   const reload = async () => {
     const fresh = await apiFetch<StudyWorkspaceView>(`/api/v1/study-workspaces/${workspace.id}`);
     setWorkspace(fresh);
+    return fresh;
   };
 
   const saveWorkspace = async (missionMarkdown: string, notesMarkdown: string) => {
@@ -489,7 +535,8 @@ export function StudyWorkspace({
       const trimmedFocus = lessonFocus.trim();
       const focus = trimmedFocus === "" ? null : trimmedFocus;
       const hasOptions = style !== null || focus !== null;
-      await apiFetch<StudyLessonView>(
+      const previousLessonIds = new Set(workspace.lessons.map((lesson) => lesson.id));
+      const generated = await apiFetch<StudyLessonView>(
         `/api/v1/study-workspaces/${workspace.id}/lessons/generate`,
         hasOptions
           ? {
@@ -499,7 +546,14 @@ export function StudyWorkspace({
             }
           : { method: "POST" },
       );
-      await reload();
+      const fresh = await reload();
+      const generatedId =
+        typeof generated?.id === "string" && fresh.lessons.some((lesson) => lesson.id === generated.id)
+          ? generated.id
+          : (fresh.lessons.find((lesson) => !previousLessonIds.has(lesson.id))?.id ?? null);
+      if (generatedId) {
+        setOpenLessonIds((current) => new Set(current).add(generatedId));
+      }
       setLessonStyle("");
       setLessonFocus("");
     } catch (caught) {
@@ -805,7 +859,9 @@ export function StudyWorkspace({
         })}
       </nav>
 
-      {aiBlocked && <AiUnavailableNotice feature="study" actionVariant="outline" />}
+      {aiBlocked && (
+        <AiUnavailableNotice feature="study" actionVariant="outline" compact />
+      )}
       {!aiBlocked && <AiTierNotice />}
 
       {error && (
@@ -947,17 +1003,17 @@ export function StudyWorkspace({
                   }
                   className="field-input"
                 />
-                <p className="text-xs text-text-muted">
+                <p className="max-w-prose text-sm text-text-muted">
                   Focus guides only this lesson and must be covered by your saved resources.
                 </p>
               </div>
             </div>
             {aiBlocked ? (
-              <p id="study-lesson-disabled-reason" className="text-xs text-text-secondary">
+              <p id="study-lesson-disabled-reason" className="max-w-prose text-sm text-text-secondary">
                 Needs a Gemini key.
               </p>
             ) : lessonDisabledReason ? (
-              <p id="study-lesson-disabled-reason" className="text-xs text-text-secondary">
+              <p id="study-lesson-disabled-reason" className="max-w-prose text-sm text-text-secondary">
                 {lessonDisabledReason}
                 {consentBlocked && (
                   <>
@@ -970,13 +1026,13 @@ export function StudyWorkspace({
               </p>
             ) : (
               !generatingLesson && (
-                <p className="text-xs text-text-muted">
+                <p className="max-w-prose text-sm text-text-muted">
                   Lessons use only your saved resources, learning records and outcomes.
                 </p>
               )
             )}
             {generatingLesson && (
-              <p role="status" className="text-xs text-text-muted">
+              <p role="status" className="text-sm text-text-muted">
                 Generating lesson from your saved resources.
               </p>
             )}
@@ -995,11 +1051,6 @@ export function StudyWorkspace({
                     .sort((left, right) => left.lessonNumber - right.lessonNumber)
                     .map((lesson) => {
                       const targetId = `study-lesson-${lesson.id}`;
-                      const quizSummary = lesson.latestAttempt
-                        ? `Latest quiz: ${lesson.latestAttempt.correctCount}/${lesson.latestAttempt.totalCount}`
-                        : lesson.attemptCount > 0
-                          ? `Quiz attempts: ${lesson.attemptCount}`
-                          : "Quiz not attempted";
                       return (
                         <li
                           key={lesson.id}
@@ -1007,9 +1058,7 @@ export function StudyWorkspace({
                         >
                           <a
                             href={`#${targetId}`}
-                            onClick={() =>
-                              document.getElementById(targetId)?.focus({ preventScroll: true })
-                            }
+                            onClick={() => focusLesson(lesson.id)}
                             className="inline-flex min-h-11 min-w-0 items-center break-words rounded-field text-sm font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                           >
                             {`Lesson ${lesson.lessonNumber}: ${lesson.title}`}
@@ -1017,7 +1066,7 @@ export function StudyWorkspace({
                           <span className="text-xs text-text-secondary">
                             {lesson.completedAt ? "Completed" : "Not completed"}
                           </span>
-                          <span className="text-xs text-text-muted">{quizSummary}</span>
+                          <span className="text-xs text-text-muted">{quizSummary(lesson)}</span>
                         </li>
                       );
                     })}
@@ -1048,92 +1097,131 @@ export function StudyWorkspace({
                     key={lesson.id}
                     id={`study-lesson-${lesson.id}`}
                     tabIndex={-1}
-                    className="flex scroll-mt-36 flex-col gap-3 rounded-tile border border-border p-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
+                    className="flex scroll-mt-36 flex-col rounded-tile border border-border p-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
                   >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary">
-                            {`Lesson ${lesson.lessonNumber}: ${lesson.title}`}
-                          </h3>
-                          {lesson.completedAt ? (
-                            <StatusPill tone="success">
-                              {`Completed ${formatManilaDate(lesson.completedAt)}`}
-                            </StatusPill>
-                          ) : (
-                            <StatusPill tone="neutral">Not completed</StatusPill>
+                    <details
+                      open={openLessonIds.has(lesson.id)}
+                      onToggle={(event) => {
+                        const isOpen = event.currentTarget.open;
+                        setOpenLessonIds((current) => {
+                          if (current.has(lesson.id) === isOpen) return current;
+                          const next = new Set(current);
+                          if (isOpen) next.add(lesson.id);
+                          else next.delete(lesson.id);
+                          return next;
+                        });
+                      }}
+                      className="group/lesson flex flex-col"
+                    >
+                      <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary">
+                              {`Lesson ${lesson.lessonNumber}: ${lesson.title}`}
+                            </h3>
+                            {lesson.completedAt ? (
+                              <StatusPill tone="success">
+                                {`Completed ${formatManilaDate(lesson.completedAt)}`}
+                              </StatusPill>
+                            ) : (
+                              <StatusPill tone="neutral">Not completed</StatusPill>
+                            )}
+                          </span>
+                          <span className="text-xs text-text-secondary">
+                            {quizSummary(lesson)}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          aria-hidden
+                          className="mt-1 size-4 shrink-0 text-text-muted transition-transform group-open/lesson:rotate-90"
+                        />
+                      </summary>
+                      <div className="mt-3 flex flex-col gap-3">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
+                            {lesson.missionTie}
+                          </p>
+                          {!lesson.completedAt && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="w-fit shrink-0"
+                              disabled={completingLessonId === lesson.id}
+                              aria-busy={completingLessonId === lesson.id || undefined}
+                              onClick={() => void completeLesson(lesson.id)}
+                            >
+                              {completingLessonId === lesson.id
+                                ? "Completing."
+                                : "Mark lesson complete"}
+                            </Button>
                           )}
                         </div>
-                        <p className="text-sm leading-relaxed text-text-secondary">
-                          {lesson.missionTie}
-                        </p>
+                        <div className="flex flex-col gap-1 rounded-field border border-primary/20 bg-primary-subtle/60 px-3.5 py-3">
+                          <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                            One win
+                          </p>
+                          <p className="text-sm leading-relaxed font-medium text-text-primary">
+                            {lesson.oneWin}
+                          </p>
+                        </div>
+                        <MarkdownView markdown={lesson.bodyMarkdown} size="lesson" headingOffset={2} />
+                        <details className="group/explain">
+                          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                            <ChevronRight
+                              aria-hidden
+                              className="size-4 shrink-0 transition-transform group-open/explain:rotate-90"
+                            />
+                            Need another explanation?
+                          </summary>
+                          <div className="mt-2">
+                            <GroundedExplainer
+                              sourceLabel={`Lesson ${lesson.lessonNumber}: ${lesson.title}`}
+                              sections={lessonSections(lesson.bodyMarkdown)}
+                              request={({ mode, sectionIndex }) =>
+                                requestStudyLessonExplainer(lesson.id, mode, sectionIndex)
+                              }
+                            />
+                          </div>
+                        </details>
+                        <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-sm leading-relaxed text-text-secondary">
+                          <p>
+                            {`Primary source: ${
+                              lesson.primaryResourceTitle ??
+                              (lesson.primaryResourceId ? "Resource unavailable" : "No primary source")
+                            }`}
+                          </p>
+                          <CitationList citations={lesson.citations} />
+                          <p>{`Follow-up: ${lesson.followUpReminder}`}</p>
+                          {lesson.attemptCount > 0 && lesson.latestAttempt && (
+                            <p className="text-text-muted">
+                              {`Quiz attempts: ${lesson.attemptCount} · Latest: ${lesson.latestAttempt.correctCount}/${lesson.latestAttempt.totalCount}`}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex flex-col gap-3 rounded-tile border border-border bg-background/50 p-2 sm:p-3.5">
+                          <StudyExplainBack
+                            workspaceId={workspace.id}
+                            lessonId={lesson.id}
+                            lessonNumber={lesson.lessonNumber}
+                            prompts={lesson.explainBack}
+                            onSaved={() => void reload().catch(() => undefined)}
+                          />
+                          <StudyQuiz
+                            lessonId={lesson.id}
+                            quiz={lesson.quiz}
+                            onAttempt={() => void reload().catch(() => undefined)}
+                          />
+                          {lesson.attemptCount > 0 && (
+                            <StudyQuizHistory
+                              lessonId={lesson.id}
+                              quiz={lesson.quiz}
+                              attemptCount={lesson.attemptCount}
+                            />
+                          )}
+                        </div>
                       </div>
-                      {!lesson.completedAt && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="w-fit shrink-0"
-                          disabled={completingLessonId === lesson.id}
-                          aria-busy={completingLessonId === lesson.id || undefined}
-                          onClick={() => void completeLesson(lesson.id)}
-                        >
-                          {completingLessonId === lesson.id ? "Completing." : "Mark lesson complete"}
-                        </Button>
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-1 rounded-field border border-primary/20 bg-primary-subtle/60 px-3.5 py-3">
-                      <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-                        One win
-                      </p>
-                      <p className="text-sm leading-relaxed font-medium text-text-primary">
-                        {lesson.oneWin}
-                      </p>
-                    </div>
-                    <MarkdownView markdown={lesson.bodyMarkdown} size="lesson" headingOffset={2} />
-                    <GroundedExplainer
-                      sourceLabel={`Lesson ${lesson.lessonNumber}: ${lesson.title}`}
-                      sections={lessonSections(lesson.bodyMarkdown)}
-                      request={({ mode, sectionIndex }) =>
-                        requestStudyLessonExplainer(lesson.id, mode, sectionIndex)
-                      }
-                    />
-                    <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-xs leading-relaxed text-text-secondary">
-                      <p>
-                        {`Primary source: ${
-                          lesson.primaryResourceTitle ??
-                          (lesson.primaryResourceId ? "Resource unavailable" : "No primary source")
-                        }`}
-                      </p>
-                      <CitationList citations={lesson.citations} />
-                      <p>{`Follow-up: ${lesson.followUpReminder}`}</p>
-                      {lesson.attemptCount > 0 && lesson.latestAttempt && (
-                        <p className="text-text-muted">
-                          {`Quiz attempts: ${lesson.attemptCount} · Latest: ${lesson.latestAttempt.correctCount}/${lesson.latestAttempt.totalCount}`}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-3 rounded-tile border border-border bg-background/50 p-2 sm:p-3.5">
-                      <StudyExplainBack
-                        workspaceId={workspace.id}
-                        lessonId={lesson.id}
-                        lessonNumber={lesson.lessonNumber}
-                        prompts={lesson.explainBack}
-                        onSaved={() => void reload().catch(() => undefined)}
-                      />
-                      <StudyQuiz
-                        lessonId={lesson.id}
-                        quiz={lesson.quiz}
-                        onAttempt={() => void reload().catch(() => undefined)}
-                      />
-                      {lesson.attemptCount > 0 && (
-                        <StudyQuizHistory
-                          lessonId={lesson.id}
-                          quiz={lesson.quiz}
-                          attemptCount={lesson.attemptCount}
-                        />
-                      )}
-                    </div>
+                    </details>
                   </li>
                 ))}
               </ol>
@@ -1282,7 +1370,7 @@ export function StudyWorkspace({
                           {resource.notes.trim() ? (
                             <MarkdownView markdown={resource.notes} className="max-w-[68ch]" />
                           ) : (
-                            <p className="text-xs text-text-muted">No resource notes.</p>
+                            <p className="text-sm text-text-muted">No resource notes.</p>
                           )}
                         </>
                       )}
@@ -1319,12 +1407,12 @@ export function StudyWorkspace({
               </Button>
             </div>
             {aiBlocked ? (
-              <p id="study-reference-disabled-reason" className="text-xs text-text-secondary">
+              <p id="study-reference-disabled-reason" className="max-w-prose text-sm text-text-secondary">
                 Needs a Gemini key.
               </p>
             ) : (
               referenceDisabledReason && (
-                <p id="study-reference-disabled-reason" className="text-xs text-text-secondary">
+                <p id="study-reference-disabled-reason" className="max-w-prose text-sm text-text-secondary">
                   {referenceDisabledReason}
                   {consentBlocked && (
                     <>
@@ -1338,7 +1426,7 @@ export function StudyWorkspace({
               )
             )}
             {generatingReference && (
-              <p role="status" className="text-xs text-text-muted">
+              <p role="status" className="text-sm text-text-muted">
                 Generating reference from your saved resources.
               </p>
             )}
@@ -1393,7 +1481,7 @@ export function StudyWorkspace({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-col gap-0.5">
                 <CardTitle>Learning records</CardTitle>
-                <p className="text-xs text-text-muted">
+                <p className="max-w-prose text-sm text-text-muted">
                   {aiBlocked
                     ? "Write what you learned in your own words and keep it here for review."
                     : "Write what you learned in your own words so future lessons build on it."}

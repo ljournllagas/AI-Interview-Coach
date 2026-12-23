@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { AnswerDiffView } from "./answer-diff";
@@ -20,35 +20,50 @@ describe("AnswerDiffView", () => {
     const points = screen.getByRole("list", { name: "Added points" });
     expect(within(points).getByText("New.")).toBeTruthy();
 
+    const details = screen.getByText("Full comparison").closest("details") as HTMLDetailsElement;
+    expect(details).toBeTruthy();
+    expect(details.open).toBe(false);
+
+    fireEvent.click(screen.getByText("Full comparison"));
+    expect(details.open).toBe(true);
+
     const changes = screen.getByRole("list", { name: "Answer changes" });
     const items = within(changes).getAllByRole("listitem");
     expect(items).toHaveLength(2);
     const changedItem = screen.getByText("Changed").closest("li");
     expect(changedItem).toBeTruthy();
-    expect(changedItem?.textContent).toContain("Before:");
+    expect(changedItem?.textContent).toContain("Your answer:");
     expect(changedItem?.textContent).toContain("Old.");
-    expect(changedItem?.textContent).toContain("After:");
+    expect(changedItem?.textContent).toContain("Stronger answer:");
     expect(changedItem?.textContent).toContain("New.");
     expect(changedItem?.className).toContain("border-warning/30");
     expect(changedItem?.className).toContain("bg-warning/5");
-    expect(changedItem?.querySelector("del")?.textContent).toBe("Old.");
-    expect(changedItem?.querySelector("ins")?.textContent).toBe("New.");
-    expect(container.querySelectorAll("button")).toHaveLength(0);
+    expect(changedItem?.querySelector("del")).toBeNull();
+    expect(changedItem?.querySelector("ins")).toBeNull();
+    expect(changedItem?.textContent).not.toContain("Removed");
+    expect(container.querySelector("button")).toBeNull();
     expect(container.querySelectorAll("a")).toHaveLength(0);
   });
 
-  it("renders_a_custom_heading", () => {
+  it("renders_a_custom_heading_and_labels", () => {
     render(
       <AnswerDiffView
         original="Keep. Old."
         stronger="Keep. New."
         heading="What the new answer adds"
+        originalLabel="First answer"
+        strongerLabel="New answer"
+        onlyOriginalLabel="Only in your first answer"
       />,
     );
 
     const section = screen.getByRole("region", { name: "What the new answer adds" });
     expect(section.getAttribute("aria-label")).toBe("What the new answer adds");
     expect(screen.getByRole("heading", { level: 4, name: "What the new answer adds" })).toBeTruthy();
+    const changedItem = screen.getByText("Changed").closest("li");
+    expect(changedItem?.textContent).toContain("First answer:");
+    expect(changedItem?.textContent).toContain("New answer:");
+    expect(changedItem?.querySelector("del, s")).toBeNull();
   });
 
   it("renders_an_added_item_with_success_tint", () => {
@@ -61,19 +76,40 @@ describe("AnswerDiffView", () => {
     const item = label.closest("li");
     expect(item?.className).toContain("border-success/30");
     expect(item?.className).toContain("bg-success/5");
+    expect(
+      (screen.getByText("Full comparison").closest("details") as HTMLDetailsElement).open,
+    ).toBe(false);
   });
 
-  it("renders_removals_only_with_heading_and_changes_but_no_added_points", () => {
+  it("labels_a_removal_as_only_in_your_answer_without_danger_colour", () => {
     render(<AnswerDiffView original="Keep. Drop." stronger="Keep." />);
 
     expect(screen.getByRole("heading", { level: 4, name: "What the stronger answer adds" })).toBeTruthy();
     const changes = screen.getByRole("list", { name: "Answer changes" });
-    expect(within(changes).getByText("Removed")).toBeTruthy();
+    expect(within(changes).getByText("Only in your answer")).toBeTruthy();
     expect(within(changes).getByText("Drop.")).toBeTruthy();
+    expect(within(changes).queryByText("Removed")).toBeNull();
+    expect(screen.queryByText("Removed")).toBeNull();
     expect(screen.queryByRole("list", { name: "Added points" })).toBeNull();
-    const item = screen.getByText("Removed").closest("li");
-    expect(item?.className).toContain("border-danger/30");
-    expect(item?.className).toContain("bg-danger/5");
+    const item = screen.getByText("Only in your answer").closest("li");
+    expect(item?.className).not.toContain("danger");
+    expect(item?.querySelector("del, s")).toBeNull();
+  });
+
+  it("renders_a_custom_only_in_label_for_first_answer_removals", () => {
+    render(
+      <AnswerDiffView
+        original="Keep. Drop."
+        stronger="Keep."
+        originalLabel="First answer"
+        strongerLabel="New answer"
+        onlyOriginalLabel="Only in your first answer"
+      />,
+    );
+
+    const changes = screen.getByRole("list", { name: "Answer changes" });
+    expect(within(changes).getByText("Only in your first answer")).toBeTruthy();
+    expect(within(changes).queryByText("Removed")).toBeNull();
   });
 
   it("renders_nothing_for_identical_blank_missing_or_over_limit_answers", () => {

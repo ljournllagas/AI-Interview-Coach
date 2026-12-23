@@ -152,7 +152,7 @@ function ManualLevelForm({
           ))}
         </select>
         {errors.proficiency && (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-sm text-danger">
             {errors.proficiency}
           </p>
         )}
@@ -174,13 +174,13 @@ function ManualLevelForm({
           className="field-textarea min-h-16"
         />
         {errors.explanation && (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-sm text-danger">
             {errors.explanation}
           </p>
         )}
       </div>
       {errors.general && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-sm text-danger">
           {errors.general}
         </p>
       )}
@@ -189,7 +189,7 @@ function ManualLevelForm({
           {busy ? "Saving…" : "Save proficiency"}
         </Button>
         {saved && (
-          <p role="status" className="flex items-center gap-1.5 text-xs text-success">
+          <p role="status" className="flex items-center gap-1.5 text-sm text-success">
             <CheckCircle2 aria-hidden className="size-4" />
             Saved
           </p>
@@ -214,7 +214,7 @@ export function SkillCatalogue({
             <span className="font-heading text-base leading-snug font-semibold text-text-primary">
               Skill catalogue
             </span>
-            <span className="text-xs text-text-muted">
+            <span className="max-w-prose text-sm leading-snug text-text-muted">
               {skills.length === 0
                 ? "The skill catalogue for this profile is not available right now."
                 : `${skills.length} ${skills.length === 1 ? "skill" : "skills"} in this Career Profile. Open to see proficiency, history and manual updates.`}
@@ -260,7 +260,7 @@ export function SkillCatalogue({
                     {skill.lastAssessedAt ? formatManilaDate(skill.lastAssessedAt) : "Never"}
                   </p>
                   {skill.manualExplanation && (
-                    <p className="text-xs text-text-secondary">
+                    <p className="max-w-prose text-sm text-text-secondary">
                       Manual explanation: {skill.manualExplanation}
                     </p>
                   )}
@@ -269,7 +269,7 @@ export function SkillCatalogue({
                       History ({skill.history.length})
                     </summary>
                     {skill.history.length === 0 ? (
-                      <p className="pb-1 text-xs text-text-secondary">No assessments yet.</p>
+                      <p className="pb-1 text-sm text-text-secondary">No assessments yet.</p>
                     ) : (
                       <ul className="flex flex-col gap-2 pb-1">
                         {skill.history.map((entry) => (
@@ -284,7 +284,7 @@ export function SkillCatalogue({
                               {labelFor(confidenceLabels, entry.confidence)}
                             </span>
                             {(entry.evidence ?? entry.explanation) && (
-                              <span className="text-text-primary">
+                              <span className="text-sm text-text-primary">
                                 {entry.evidence ?? entry.explanation}
                               </span>
                             )}

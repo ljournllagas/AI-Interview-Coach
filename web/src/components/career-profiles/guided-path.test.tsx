@@ -281,28 +281,66 @@ describe("GuidedPath", () => {
     );
   });
 
-  it("shows honest fallbacks when prep, drill and coding content is missing", () => {
+  it("drops_empty_lines_and_keeps_each_step_useful_when_content_is_missing", () => {
     renderPath({
       view: hub({ prepQuestions: [], drills: [], codingChallenges: [] }),
     });
     fireEvent.click(screen.getByRole("button", { name: "20 min" }));
 
+    expect(screen.queryByText(/No Prep Bank question/)).toBeNull();
+    expect(screen.queryByText(/No Interview Drill is linked/)).toBeNull();
+    expect(screen.queryByText(/No Coding Lab challenge is linked/)).toBeNull();
     expect(
-      screen.getByText("No Prep Bank question is available for this competency yet."),
-    ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open curated resources" }).getAttribute("href")).toBe(
+      screen.getByRole("link", { name: "Open Prep Bank" }).getAttribute("href"),
+    ).toBe("/drills?view=prep-bank&profile=dotnet-backend-engineer");
+    expect(
+      screen.getByRole("link", { name: "Practice Prep Bank" }).getAttribute("href"),
+    ).toBe("/drills?view=prep-bank&profile=dotnet-backend-engineer");
+    expect(screen.getByRole("link", { name: "Curated resources" }).getAttribute("href")).toBe(
       "#hub-resources",
     );
-    expect(
-      screen.getByText("No Interview Drill is linked to this competency yet."),
-    ).toBeTruthy();
-    expect(
-      screen.getByText("No Coding Lab challenge is linked to this competency yet."),
-    ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Practice Prep Bank question" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Open Interview Drill:/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Practice Coding Lab:/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Read target expectation" })).toBeTruthy();
+  });
+
+  it("never_links_to_hub_resources_when_there_are_no_resources", () => {
+    renderPath({
+      view: hub({ studyResources: [], prepQuestions: [], drills: [], codingChallenges: [] }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    const hashLinks = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("href") === "#hub-resources");
+    expect(hashLinks).toHaveLength(0);
+    expect(screen.queryByRole("link", { name: "Curated resources" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open curated resources" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Open Prep Bank" }).getAttribute("href"),
+    ).toBe("/drills?view=prep-bank&profile=dotnet-backend-engineer");
+    expect(
+      screen.getByRole("link", { name: "Practice Prep Bank" }).getAttribute("href"),
+    ).toBe("/drills?view=prep-bank&profile=dotnet-backend-engineer");
+    expect(screen.getByRole("link", { name: "Open glossary for this competency" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Read target expectation" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Study" })).toBeTruthy();
+  });
+
+  it("omits_a_filtered_prep_bank_link_when_another_practice_action_exists", () => {
+    renderPath({
+      view: hub({ prepQuestions: [] }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "20 min" }));
+
+    expect(screen.queryByRole("link", { name: "Practice Prep Bank" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Practice Prep Bank question" })).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: "Open Interview Drill: Diagnosing an N+1 query" })
+        .getAttribute("href"),
+    ).toBe("/drills?profile=dotnet-backend-engineer&drill=dotnet-ef-n-plus-one");
   });
 
   it("shows the Gemini API key settings link with locked copy when AI is blocked", () => {

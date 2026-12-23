@@ -218,7 +218,7 @@ export function StudyExplainBack({
   return (
     <section aria-label="Explain it back" className="flex flex-col gap-3">
       <p className="text-sm font-semibold text-text-primary">Explain it back</p>
-      <p className="text-xs leading-relaxed text-text-secondary">
+      <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
         Write 2 to 3 sentences from memory, then reveal the key points and compare your answer.
       </p>
       {validPrompts.map((prompt, index) => (
@@ -235,7 +235,7 @@ export function StudyExplainBack({
         />
       ))}
       {historyLoading && (
-        <p role="status" className="text-xs text-text-secondary">
+        <p role="status" className="max-w-prose text-sm text-text-secondary">
           Loading past attempts…
         </p>
       )}
@@ -505,7 +505,7 @@ function ExplainBackPrompt({
         </p>
       )}
       {attemptSaved && (
-        <p role="status" className="text-xs text-success">
+        <p role="status" className="text-sm text-success">
           Attempt saved.
         </p>
       )}
@@ -542,7 +542,7 @@ function ExplainBackPrompt({
                   </li>
                 ))}
               </ol>
-              <p className="text-xs text-text-muted">
+              <p className="max-w-prose text-sm text-text-muted">
                 Self-checked practice. This is not a mastery score.
               </p>
             </div>
@@ -555,7 +555,7 @@ function ExplainBackPrompt({
         </p>
       )}
       {saved && (
-        <p role="status" className="text-xs text-success">
+        <p role="status" className="text-sm text-success">
           Saved as learning record.
         </p>
       )}
