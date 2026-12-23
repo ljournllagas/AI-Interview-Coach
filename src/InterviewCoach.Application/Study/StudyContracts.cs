@@ -43,7 +43,8 @@ public sealed record StoredStudyQuizQuestion(
     string Prompt,
     IReadOnlyList<string> Options,
     int CorrectOptionIndex,
-    string Explanation);
+    string Explanation,
+    IReadOnlyList<string>? OptionExplanations = null);
 
 public sealed record StoredStudyExplainBackPrompt(
     string Id,
@@ -189,7 +190,8 @@ public sealed record StudyQuizQuestionModel(
     string? Prompt,
     IReadOnlyList<string>? Options,
     int? CorrectOptionIndex,
-    string? Explanation);
+    string? Explanation,
+    IReadOnlyList<string>? OptionExplanations = null);
 
 public sealed record StudyReferenceModel(
     string? Title,

@@ -30,6 +30,7 @@ public static class StudyValidation
     private const int MaxQuizPrompt = 300;
     private const int MaxOption = 200;
     private const int MaxExplanation = 500;
+    private const int MaxOptionExplanation = 300;
     private const int MinExplainBack = 1;
     private const int MaxExplainBack = 2;
     private const int MaxExplainBackPrompt = 400;
@@ -228,7 +229,7 @@ public static class StudyValidation
             return null;
         }
 
-        var normalized = new List<(string Prompt, List<string> Options, int CorrectIndex, string Explanation)>();
+        var normalized = new List<(string Prompt, List<string> Options, int CorrectIndex, string Explanation, List<string>? Rationales)>();
         foreach (var question in raw)
         {
             if (question is null)
@@ -269,7 +270,17 @@ public static class StudyValidation
                 continue;
             }
 
-            normalized.Add((prompt, options, question.CorrectOptionIndex.Value, explanation));
+            List<string>? rationales = null;
+            if (question.OptionExplanations is not null
+                && question.OptionExplanations.Count == options.Count
+                && question.OptionExplanations.All(entry => !string.IsNullOrWhiteSpace(entry)))
+            {
+                rationales = question.OptionExplanations
+                    .Select(entry => PrepTruncate(entry.Trim(), MaxOptionExplanation))
+                    .ToList();
+            }
+
+            normalized.Add((prompt, options, question.CorrectOptionIndex.Value, explanation, rationales));
             if (normalized.Count == MaxQuiz)
             {
                 break;
@@ -292,12 +303,19 @@ public static class StudyValidation
                 .Concat(question.Options.Take(delta))
                 .ToList();
             var correctIndex = (question.CorrectIndex - delta + question.Options.Count) % question.Options.Count;
+            var rotatedRationales = question.Rationales is null
+                ? null
+                : question.Rationales
+                    .Skip(delta)
+                    .Concat(question.Rationales.Take(delta))
+                    .ToList();
             result.Add(new StoredStudyQuizQuestion(
                 $"q{index + 1}",
                 question.Prompt,
                 rotated,
                 correctIndex,
-                question.Explanation));
+                question.Explanation,
+                rotatedRationales));
         }
 
         return result;

@@ -68,7 +68,8 @@
           "prompt",
           "options",
           "correctOptionIndex",
-          "explanation"
+          "explanation",
+          "optionExplanations"
         ],
         "properties": {
           "prompt": {
@@ -87,6 +88,14 @@
           },
           "explanation": {
             "type": "string"
+          },
+          "optionExplanations": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 4,
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
