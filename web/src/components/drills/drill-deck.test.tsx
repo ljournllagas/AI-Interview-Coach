@@ -225,8 +225,8 @@ function chooseProfile(key: string) {
 }
 
 async function waitForPanelReady() {
-  await screen.findByRole("group", {
-    name: "Filter prep questions by status",
+  await screen.findByRole("combobox", {
+    name: "Status",
     hidden: true,
   });
 }
@@ -244,7 +244,9 @@ async function renderReadyDeck(
     null,
     initialView,
   );
-  await screen.findByText(/^\d+ of \d+ drilled$/);
+  if (initialView === "drills") {
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+  }
   await waitForPanelReady();
   return view;
 }
@@ -377,7 +379,11 @@ describe("DrillDeck", () => {
     expect(picker.value).toBe("ai-engineer");
     expect(screen.getAllByLabelText("Career Profile")).toHaveLength(1);
     expect(screen.getByText("0 of 5 drilled")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Drills for AI Engineer" })).toBeTruthy();
+    const drillListHeading = screen.getByRole("heading", {
+      level: 2,
+      name: "Drills for AI Engineer",
+    });
+    expect(drillListHeading.className).toContain("sr-only");
     expect(screen.getByRole("heading", { level: 2, name: aiDrills[0].title })).toBeTruthy();
 
     expect(screen.queryByText(aiDrills[0].keyPoints[0])).toBeNull();
@@ -585,11 +591,15 @@ describe("DrillDeck", () => {
       "ai-engineer:sample.competency:mid:1",
       "prep-bank",
     );
-    await screen.findByText(/^\d+ of \d+ drilled$/);
     await waitForPanelReady();
 
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "sample.competency",
+    );
+    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByRole("button", { name: "Saved only" }).getAttribute("aria-pressed")).toBe(
+      "false",
     );
     expect(
       screen.getByRole("heading", {
@@ -609,7 +619,6 @@ describe("DrillDeck", () => {
       "ai-engineer:other.competency:senior:1",
       "prep-bank",
     );
-    await screen.findByText(/^\d+ of \d+ drilled$/);
 
     expect(
       await screen.findByRole("heading", {
@@ -632,7 +641,6 @@ describe("DrillDeck", () => {
       "ai-engineer:other.competency:senior:1",
       "prep-bank",
     );
-    await screen.findByText(/^\d+ of \d+ drilled$/);
     await waitForPanelReady();
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "other.competency",
@@ -1319,6 +1327,8 @@ describe("DrillDeck", () => {
     const textarea = drillAnswerTextarea();
     expect(textarea.id).toBe(`drill-answer-ai-engineer-${drill.id}`);
     expect(textarea.getAttribute("maxlength")).toBe("2000");
+    expect(textarea.className).toContain("field-textarea");
+    expect(textarea.className).not.toContain("field-input");
     expect(
       within(draftSection).getByText(
         "Your draft stays on this page until you request AI feedback. Requesting feedback saves your answer with the feedback.",
@@ -1777,6 +1787,8 @@ describe("DrillDeck", () => {
       screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reveal key points" })).toBeNull();
+    expect(screen.queryByText("0 of 5 drilled")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reset progress/ })).toBeNull();
     const prepDraft = screen.getByLabelText(
       "Write your answer first (optional)",
     ) as HTMLTextAreaElement;
@@ -1788,6 +1800,7 @@ describe("DrillDeck", () => {
     );
     expect(drillAnswerTextarea().value).toBe("Drill draft survives");
     expect(screen.queryByRole("heading", { level: 2, name: /Interview Prep Bank/ })).toBeNull();
+    expect(screen.getByText("0 of 5 drilled")).toBeTruthy();
 
     fireEvent.click(prepLink);
     expect(
@@ -1811,10 +1824,14 @@ describe("DrillDeck", () => {
 
   it("opens the Prep Bank for a #prep-bank hash link without a view query", async () => {
     window.history.replaceState(null, "", "/drills#prep-bank");
-    await renderReadyDeck("ai-engineer");
+    renderDeck("ai-engineer");
     expect(
-      screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Interview Prep Bank for AI Engineer",
+      }),
     ).toBeTruthy();
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
+    expect(screen.queryByText("0 of 5 drilled")).toBeNull();
   });
 });

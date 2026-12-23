@@ -62,6 +62,10 @@ Learners who prepare for technical interviews meet avoidable friction between a 
 - **R35:** axe must report no WCAG 2.2 AA violation in light and dark themes on `/`, `/career-profiles`, `/interviews/new`, `/coding`, `/drills?view=drills`, `/drills?view=prep-bank`, `/study`, one study workspace, `/glossary`, `/review`, `/progress`, `/answers`, `/settings` and one report. The orchestrator runs this check with the axe-core copy that `eslint-config-next` already installs.
 - **R36:** Every existing deep link must still reach its target, including links that the API builds.
 - **R37:** Unit tests, type check, lint, production build and the Playwright suite must pass.
+- **R38:** If a returning learner has no AI access, the primary dashboard action must need no key. It must be "Start today's review" if a review is due, else "Practice an interview drill". The key or consent link must be secondary.
+- **R39:** At 1440 × 900, the selected Prep Bank question must be fully visible without scrolling, and the Drills view must show the question, the answer box and "Reveal key points".
+- **R40:** Answer boxes for drills and the Prep Bank must be at least 96 px high.
+- **R41:** On a phone (390 × 844), the drill or Prep Bank question must start within the first screen. The question list, and the Prep Bank filters, must be in closed disclosures below the `xl` breakpoint. When the learner picks a question, the list must close and focus must move to that question.
 
 ## Decisions
 

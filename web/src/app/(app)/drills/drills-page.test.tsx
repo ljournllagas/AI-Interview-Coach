@@ -158,8 +158,8 @@ describe("DrillsPage", () => {
     ).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Drills for Engineering Manager" })).toBeTruthy();
     expect(await screen.findByText("0 of 6 drilled")).toBeTruthy();
-    await screen.findByRole("group", {
-      name: "Filter prep questions by status",
+    await screen.findByRole("combobox", {
+      name: "Status",
       hidden: true,
     });
     expect(screen.getByLabelText("Career Profile").tagName).toBe("SELECT");
@@ -237,7 +237,7 @@ describe("DrillsPage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
     ).toBeTruthy();
-    await screen.findByRole("group", { name: "Filter prep questions by status" });
+    await screen.findByRole("combobox", { name: "Status" });
     expect(screen.getByText("Sample prep question?")).toBeTruthy();
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interview-prep/ai-engineer");
   });
@@ -258,10 +258,15 @@ describe("DrillsPage", () => {
     expect(
       await screen.findByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
     ).toBeTruthy();
-    await screen.findByRole("group", { name: "Filter prep questions by status" });
+    await screen.findByRole("combobox", { name: "Status" });
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "sample.competency",
+    );
+    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByRole("button", { name: "Saved only" }).getAttribute("aria-pressed")).toBe(
+      "false",
     );
     expect(
       screen.getByRole("heading", { level: 3, name: "Sample mid prep question?" }),

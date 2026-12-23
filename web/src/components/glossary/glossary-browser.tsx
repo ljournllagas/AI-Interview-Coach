@@ -442,8 +442,8 @@ export function GlossaryBrowser({
     <div className="flex flex-col gap-6">
       {practice === null && (
         <>
-          <div className="grid gap-3 rounded-panel border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+          <div className="grid gap-3 rounded-panel border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+            <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
               <label htmlFor="glossary-search" className="text-sm font-medium text-text-primary">
                 Search glossary
               </label>
@@ -454,7 +454,7 @@ export function GlossaryBrowser({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search terms or definitions"
-                className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="field-input min-h-11 w-full min-w-0 text-sm"
               />
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
@@ -474,7 +474,7 @@ export function GlossaryBrowser({
                     setCompetencyKey(glossaryAllOption);
                   }
                 }}
-                className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="field-input min-h-11 w-full min-w-0 text-sm"
               >
                 <option value={glossaryAllOption}>All profiles</option>
                 {profileOptions.map((option) => (
@@ -492,7 +492,7 @@ export function GlossaryBrowser({
                 id="glossary-competency"
                 value={competencyKey}
                 onChange={(event) => setCompetencyKey(event.target.value)}
-                className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="field-input min-h-11 w-full min-w-0 text-sm"
               >
                 <option value={glossaryAllOption}>All competencies</option>
                 {competencyOptions.map((option) => (
@@ -530,7 +530,6 @@ export function GlossaryBrowser({
             <Button
               ref={practiceTermsButtonRef}
               type="button"
-              variant="outline"
               className="min-h-11"
               aria-label="Practice terms"
               disabled={progressState !== "ready" || practiceBusy || articleBusy}
@@ -655,7 +654,11 @@ export function GlossaryBrowser({
               )}
               <div className="flex flex-wrap items-center gap-2">
                 {practice.revealed && (
-                  <>
+                  <div
+                    role="group"
+                    aria-label="Rate this term"
+                    className="flex flex-wrap items-center gap-2"
+                  >
                     <Button
                       type="button"
                       variant="outline"
@@ -684,7 +687,7 @@ export function GlossaryBrowser({
                     >
                       Got it
                     </Button>
-                  </>
+                  </div>
                 )}
                 <Button
                   type="button"
@@ -700,16 +703,9 @@ export function GlossaryBrowser({
                 >
                   {practiceEntryProgress?.saved ? "Saved" : "Save term"}
                 </Button>
-              </div>
-              {practice.error && (
-                <p role="alert" className="text-sm text-danger">
-                  {practice.error}
-                </p>
-              )}
-              <div>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant={practiceEntryProgress?.rating ? "default" : "outline"}
                   size="sm"
                   className="min-h-11"
                   disabled={practiceBusy}
@@ -718,6 +714,11 @@ export function GlossaryBrowser({
                   {practice.index >= practice.session.length - 1 ? "Finish practice" : "Next term"}
                 </Button>
               </div>
+              {practice.error && (
+                <p role="alert" className="text-sm text-danger">
+                  {practice.error}
+                </p>
+              )}
             </>
           ) : null}
         </section>

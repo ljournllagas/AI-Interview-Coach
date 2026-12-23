@@ -578,7 +578,7 @@ export function DrillDeck({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <nav aria-label="Practice type" className="flex flex-wrap items-center gap-2">
         {(
           [
@@ -608,9 +608,9 @@ export function DrillDeck({
 
       <section
         aria-label="Career Profile and drill progress"
-        className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-4 shadow-[var(--shadow-low)] sm:p-5"
+        className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-3 shadow-[var(--shadow-low)] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-3.5"
       >
-        <div className="flex min-w-0 flex-col gap-1.5 sm:max-w-sm">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
           <label
             htmlFor="drills-career-profile"
             className="text-sm font-medium text-text-primary"
@@ -622,7 +622,7 @@ export function DrillDeck({
             value={activeProfileKey}
             disabled={resetting}
             onChange={(event) => switchProfile(event.target.value)}
-            className="field-input min-h-11 w-full text-sm"
+            className="field-input min-h-11 w-full text-sm sm:w-64"
           >
             {profiles.map((entry) => (
               <option key={entry.key} value={entry.key}>
@@ -632,8 +632,8 @@ export function DrillDeck({
           </select>
         </div>
 
-        {drills.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+        {view === "drills" && drills.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 sm:flex-1 sm:justify-end sm:border-t-0 sm:pt-0">
             <p
               ref={progressStatusRef}
               tabIndex={-1}
@@ -723,12 +723,12 @@ export function DrillDeck({
               ))}
           </div>
         )}
-        {saveError && (
+        {view === "drills" && saveError && (
           <p role="alert" className="text-sm text-danger">
             Couldn&apos;t save your rating. Try again.
           </p>
         )}
-        {resetError && (
+        {view === "drills" && resetError && (
           <p role="alert" className="text-sm text-danger">
             Couldn&apos;t reset progress. Try again.
           </p>
@@ -755,14 +755,7 @@ export function DrillDeck({
               data-profile-accent={presentation.accent}
               className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-24"
             >
-              <div className="flex items-center gap-2.5">
-                <span className="profile-icon grid size-9 shrink-0 place-items-center rounded-tile">
-                  <ProfileIcon aria-hidden className="size-4" />
-                </span>
-                <h2 className="font-heading text-xl leading-snug font-semibold tracking-[-0.03em] text-text-primary">
-                  Drills for {profileName}
-                </h2>
-              </div>
+              <h2 className="sr-only">Drills for {profileName}</h2>
               <ol className="flex flex-col gap-2">
                 {drills.map((drill, index) => {
                   const current = drill.id === currentDrill.id;
@@ -813,7 +806,10 @@ export function DrillDeck({
               </ol>
             </aside>
 
-            <Card data-profile-accent={presentation.accent} className="min-w-0">
+            <Card
+              data-profile-accent={presentation.accent}
+              className="min-w-0 [--card-spacing:--spacing(4)]"
+            >
               <CardHeader>
                 <CardTitle
                   ref={drillTitleRef}
@@ -831,8 +827,8 @@ export function DrillDeck({
                   <span>Rubric focus: {currentDrill.rubricFocus}</span>
                 </div>
               </CardHeader>
-              <CardContent className="flex min-w-0 flex-col gap-4">
-                <div className="rounded-tile border border-border bg-background/50 p-4">
+              <CardContent className="flex min-w-0 flex-col gap-3">
+                <div className="rounded-tile border border-border bg-background/50 p-3.5">
                   <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                     Interview prompt
                   </p>
@@ -840,7 +836,7 @@ export function DrillDeck({
                     {currentDrill.prompt}
                   </p>
                   {!revealed && (
-                    <p className="mt-3 text-sm leading-relaxed text-text-secondary">
+                    <p className="mt-2 text-sm leading-relaxed text-text-secondary">
                       Think through your answer out loud or jot down your structure before revealing
                       the key points.
                     </p>
@@ -864,7 +860,7 @@ export function DrillDeck({
                     }
                     maxLength={AnswerCoachAnswerMaxLength}
                     rows={4}
-                    className="field-input min-h-11 text-sm"
+                    className="field-textarea"
                   />
                   <p className="text-sm leading-relaxed text-text-muted">
                     Your draft stays on this page until you request AI feedback. Requesting feedback

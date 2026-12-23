@@ -202,6 +202,8 @@ describe("GlossaryBrowser rendering and filters", () => {
     const profile = screen.getByLabelText("Career Profile") as HTMLSelectElement;
     const competency = screen.getByLabelText("Competency") as HTMLSelectElement;
 
+    expect(profile.className).toContain("field-input");
+    expect(competency.className).toContain("field-input");
     expect([...profile.options].map((option) => [option.value, option.textContent])).toEqual([
       ["all", "All profiles"],
       ["dotnet-backend-engineer", ".NET Backend Engineer"],
@@ -305,6 +307,20 @@ describe("GlossaryBrowser rendering and filters", () => {
     expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
     expect(screen.getByRole("status").textContent).toBe("Showing 2 of 2 terms.");
+  });
+
+  it("keeps Clear filters in the same desktop row as the styled filter controls", () => {
+    render(<GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />);
+    fireEvent.change(screen.getByLabelText("Search glossary"), { target: { value: "alpha" } });
+    const search = screen.getByLabelText("Search glossary");
+    const profile = screen.getByLabelText("Career Profile");
+    const competency = screen.getByLabelText("Competency");
+    const clear = screen.getByRole("button", { name: "Clear filters" });
+    const grid = search.parentElement?.parentElement;
+    expect(grid?.className).toContain("lg:grid-cols");
+    expect(grid?.contains(profile)).toBe(true);
+    expect(grid?.contains(competency)).toBe(true);
+    expect(grid?.contains(clear)).toBe(true);
   });
 
   it("shows the empty catalog copy when there are no entries", () => {
@@ -774,7 +790,9 @@ describe("GlossaryBrowser practice mode", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const practiceTrigger = screen.getByRole("button", { name: "Practice terms" });
+    expect(practiceTrigger.className.split(/\s+/)).toContain("bg-primary");
+    fireEvent.click(practiceTrigger);
     const panel = screen.getByRole("region", { name: "Glossary practice" });
     expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
     expect(within(panel).getByRole("heading", { level: 3, name: "Beta Target" })).toBeTruthy();
@@ -871,6 +889,55 @@ describe("GlossaryBrowser practice mode", () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice terms" })),
     );
+  });
+
+  it("groups practice ratings and makes Next term and Finish practice solid once rated", async () => {
+    mockSaveSuccess();
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    const firstTerm = within(panel).getByRole("heading", { level: 3 });
+    expect(firstTerm.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(firstTerm);
+    fireEvent.click(
+      within(panel).getByRole("button", { name: `Reveal definition for ${firstTerm.textContent}` }),
+    );
+
+    const group = within(panel).getByRole("group", { name: "Rate this term" });
+    expect(within(group).getByRole("button", { name: /^Needs practice for / })).toBeTruthy();
+    expect(within(group).getByRole("button", { name: /^Got it for / })).toBeTruthy();
+    const nextButton = () => within(panel).getByRole("button", { name: "Next term" });
+    expect(nextButton().className.split(/\s+/)).not.toContain("bg-primary");
+    expect((nextButton() as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(within(group).getByRole("button", { name: /^Got it for / }));
+    await waitFor(() =>
+      expect(within(group).getByRole("button", { name: /^Got it for / }).getAttribute("aria-pressed")).toBe(
+        "true",
+      ),
+    );
+    expect(nextButton().className.split(/\s+/)).toContain("bg-primary");
+
+    fireEvent.click(nextButton());
+    const secondTerm = within(panel).getByRole("heading", { level: 3 });
+    expect(document.activeElement).toBe(secondTerm);
+    fireEvent.click(
+      within(panel).getByRole("button", { name: `Reveal definition for ${secondTerm.textContent}` }),
+    );
+    const finishButton = () => within(panel).getByRole("button", { name: "Finish practice" });
+    expect(finishButton().className.split(/\s+/)).not.toContain("bg-primary");
+    expect((finishButton() as HTMLButtonElement).disabled).toBe(false);
+    const secondGroup = within(panel).getByRole("group", { name: "Rate this term" });
+    fireEvent.click(within(secondGroup).getByRole("button", { name: /^Got it for / }));
+    await waitFor(() => expect(finishButton().className.split(/\s+/)).toContain("bg-primary"));
   });
 
   it("toggles practice bookmarks preserving rating and scopes practice errors", async () => {

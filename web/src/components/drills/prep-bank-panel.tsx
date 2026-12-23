@@ -80,7 +80,7 @@ function renderQuestion(question: string): ReactNode {
     index % 2 === 1 && part.length > 0 ? (
       <code
         key={index}
-        className="rounded bg-surface px-1 py-0.5 font-mono text-xs text-text-primary"
+        className="rounded bg-surface px-1 py-0.5 font-mono text-[0.9em] text-text-primary"
       >
         {part}
       </code>
@@ -465,59 +465,21 @@ export function PrepBankPanel({
     <section
       id="prep-bank"
       aria-label="Interview Prep Bank"
-      className="flex scroll-mt-32 flex-col gap-4 border-t border-border pt-5"
+      className="flex scroll-mt-32 flex-col gap-3 border-t border-border pt-5"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-            Source-validated questions
-          </p>
-          <h2 className="font-heading text-xl leading-snug font-semibold tracking-[-0.03em] text-text-primary sm:text-2xl">
-            Interview Prep Bank for {profileName}
-          </h2>
-          <p className="text-sm leading-relaxed text-text-secondary">
-            {loading
-              ? "Loading prep questions for this Career Profile."
-              : error
-                ? "The prep bank could not be loaded for this Career Profile."
-                : bank && items.length > 0
-                  ? `${items.length} questions across ${competencyOptions.length} competencies and junior, mid and senior levels. Write a draft answer, reveal the model answer, rubric signal and source, then rate and save questions you want to revisit.`
-                  : "No prep questions are available for this Career Profile yet."}
-          </p>
-        </div>
-
-        {bank && items.length > 0 && (
-          <div
-            role="group"
-            aria-label="Filter prep questions by level"
-            className="flex flex-wrap items-center gap-2"
-          >
-            {levelFilters.map((level) => {
-              const count =
-                level === "all" ? items.length : items.filter((item) => item.level === level).length;
-              const active = levelFilter === level;
-              return (
-                <button
-                  key={level}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setLevelFilter(level);
-                    resetSelection();
-                  }}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                    active
-                      ? "border-primary bg-primary-subtle text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                      : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:text-text-primary",
-                  )}
-                >
-                  {level === "all" ? "All levels" : levelLabel(level)} ({count})
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <div className="flex flex-col gap-1">
+        <h2 className="font-heading text-xl leading-snug font-semibold tracking-[-0.03em] text-text-primary sm:text-2xl">
+          Interview Prep Bank for {profileName}
+        </h2>
+        <p className="text-sm leading-relaxed text-text-secondary">
+          {loading
+            ? "Loading prep questions for this Career Profile."
+            : error
+              ? "The prep bank could not be loaded for this Career Profile."
+              : bank && items.length > 0
+                ? `${items.length} questions across ${competencyOptions.length} competencies and junior, mid and senior levels. Write a draft answer, reveal the model answer, rubric signal and source, then rate and save questions you want to revisit.`
+                : "No prep questions are available for this Career Profile yet."}
+        </p>
       </div>
 
       {progressState === "loading" && (
@@ -575,79 +537,110 @@ export function PrepBankPanel({
         </Card>
       ) : bank && items.length > 0 ? (
         <>
-          <div className="flex flex-col gap-1.5 sm:max-w-sm">
-            <label
-              htmlFor={`prep-competency-${bank.profileKey}`}
-              className="text-sm font-medium text-text-primary"
-            >
-              Competency
-            </label>
-            <select
-              id={`prep-competency-${bank.profileKey}`}
-              value={competencyFilter}
-              onChange={(event) => {
-                setCompetencyFilter(event.target.value);
-                resetSelection();
-              }}
-              className="field-input min-h-11 text-sm"
-            >
-              <option value="all">All competencies ({competencyOptions.length})</option>
-              {competencyOptions.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {option.displayName}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {ready && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                role="group"
-                aria-label="Filter prep questions by status"
-                className="flex flex-wrap items-center gap-2"
+          <div
+            role="group"
+            aria-label="Filter prep questions"
+            className="flex flex-wrap items-end gap-2.5"
+          >
+            <div className="flex min-w-[9.5rem] flex-1 flex-col gap-1 sm:max-w-[12rem]">
+              <label
+                htmlFor={`prep-level-${bank.profileKey}`}
+                className="text-sm font-medium text-text-primary"
               >
-                {statusFilters.map((status) => {
-                  const active = statusFilter === status;
-                  return (
-                    <button
-                      key={status}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setStatusFilter(status);
-                        resetSelection();
-                      }}
-                      className={cn(
-                        "inline-flex min-h-11 items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                        active
-                          ? "border-primary bg-primary-subtle text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                          : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:text-text-primary",
-                      )}
-                    >
-                      {statusFilterLabels[status]} ({statusCounts[status]})
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                aria-pressed={savedOnly}
-                onClick={() => {
-                  setSavedOnly((value) => !value);
+                Level
+              </label>
+              <select
+                id={`prep-level-${bank.profileKey}`}
+                value={levelFilter}
+                onChange={(event) => {
+                  setLevelFilter(event.target.value as LevelFilter);
                   resetSelection();
                 }}
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                  savedOnly
-                    ? "border-primary bg-primary-subtle text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                    : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:text-text-primary",
-                )}
+                className="field-input min-h-11 text-sm"
               >
-                Saved only
-              </button>
+                {levelFilters.map((level) => {
+                  const count =
+                    level === "all"
+                      ? items.length
+                      : items.filter((item) => item.level === level).length;
+                  return (
+                    <option key={level} value={level}>
+                      {level === "all" ? "All levels" : levelLabel(level)} ({count})
+                    </option>
+                  );
+                })}
+              </select>
             </div>
-          )}
+
+            <div className="flex min-w-[11rem] flex-1 flex-col gap-1 sm:max-w-[16rem]">
+              <label
+                htmlFor={`prep-competency-${bank.profileKey}`}
+                className="text-sm font-medium text-text-primary"
+              >
+                Competency
+              </label>
+              <select
+                id={`prep-competency-${bank.profileKey}`}
+                value={competencyFilter}
+                onChange={(event) => {
+                  setCompetencyFilter(event.target.value);
+                  resetSelection();
+                }}
+                className="field-input min-h-11 text-sm"
+              >
+                <option value="all">All competencies ({competencyOptions.length})</option>
+                {competencyOptions.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.displayName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {ready && (
+              <>
+                <div className="flex min-w-[10rem] flex-1 flex-col gap-1 sm:max-w-[13rem]">
+                  <label
+                    htmlFor={`prep-status-${bank.profileKey}`}
+                    className="text-sm font-medium text-text-primary"
+                  >
+                    Status
+                  </label>
+                  <select
+                    id={`prep-status-${bank.profileKey}`}
+                    value={statusFilter}
+                    onChange={(event) => {
+                      setStatusFilter(event.target.value as "all" | PrepBankStatus);
+                      resetSelection();
+                    }}
+                    className="field-input min-h-11 text-sm"
+                  >
+                    {statusFilters.map((status) => (
+                      <option key={status} value={status}>
+                        {statusFilterLabels[status]} ({statusCounts[status]})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  aria-pressed={savedOnly}
+                  onClick={() => {
+                    setSavedOnly((value) => !value);
+                    resetSelection();
+                  }}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-1 rounded-field border px-3.5 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    savedOnly
+                      ? "border-primary bg-primary-subtle text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                      : "border-border-control bg-surface text-text-primary hover:border-primary/45 hover:bg-primary-subtle",
+                  )}
+                >
+                  Saved only
+                </button>
+              </>
+            )}
+          </div>
 
           <p className="text-sm text-text-secondary">
             Showing {filteredItems.length} of {items.length} questions for {profileName}.
@@ -763,7 +756,7 @@ export function PrepBankPanel({
                       maxLength={PrepBankDraftMaxLength}
                       disabled={!ready || selectedPending}
                       rows={4}
-                      className="field-input min-h-11 text-sm"
+                      className="field-textarea"
                     />
                     <p className="text-sm leading-relaxed text-text-muted">
                       Saved to your account so you can compare it with the model answer.
