@@ -1,6 +1,6 @@
 # Misconception Feedback for Retrieval Quizzes Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 
 **Spec:** `docs/superpowers/specs/2026-12-23-quiz-misconceptions-design.md`
 
