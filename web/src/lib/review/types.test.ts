@@ -49,7 +49,7 @@ describe("normalizeReviewQueue recall content", () => {
     );
 
     expect(normalized.totalCount).toBe(1);
-    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, glossary: 0, total: 1 });
+    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, total: 1 });
     expect(normalized.items).toHaveLength(1);
     expect(normalized.items[0]).toEqual({
       ...baseItem(),
@@ -80,7 +80,7 @@ describe("normalizeReviewQueue recall content", () => {
       rawQueue(prepItem, { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 }),
     );
 
-    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, glossary: 0, total: 1 });
+    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, glossary: 0, explainBack: 0, total: 1 });
     expect(normalized.items[0]).toEqual({
       ...prepItem,
       quizQuestion: null,
@@ -147,7 +147,7 @@ describe("normalizeReviewQueue recall content", () => {
     expect(normalizeReviewQueue(null)).toEqual({
       today: "",
       totalCount: 0,
-      counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, total: 0 },
+      counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, total: 0 },
       nextReviewAt: null,
       items: [],
     });
@@ -191,6 +191,7 @@ describe("normalizeReviewQueue recall content", () => {
       drill: 0,
       prepBank: 1,
       glossary: 2,
+      explainBack: 0,
       total: 3,
     });
     expect(normalized.totalCount).toBe(3);
@@ -216,5 +217,71 @@ describe("normalizeReviewQueue recall content", () => {
     );
     expect(negative.counts.glossary).toBe(0);
     expect(negative.counts.total).toBe(1);
+  });
+
+  it("normalizes explain_back counts, summary, label and Explained due label", () => {
+    const explainBackItem = baseItem({
+      source: "explain_back",
+      itemKey: "lesson-1:e1",
+      quizQuestionId: null,
+      explainBackPromptId: "e1",
+      explainBackContent: {
+        prompt: "Explain caching",
+        keyPoints: ["Stores results", "Cuts latency"],
+        modelAnswer: "Caching keeps results.",
+      },
+    });
+    const normalized = normalizeReviewQueue(
+      rawQueue(explainBackItem, {
+        learningPlan: 0,
+        quizMiss: 0,
+        drill: 0,
+        prepBank: 0,
+        glossary: 0,
+        explainBack: 3,
+        total: 3,
+      }),
+    );
+
+    expect(normalized.counts).toEqual({
+      learningPlan: 0,
+      quizMiss: 0,
+      drill: 0,
+      prepBank: 0,
+      glossary: 0,
+      explainBack: 3,
+      total: 3,
+    });
+    expect(normalized.totalCount).toBe(3);
+    expect(normalized.counts.explainBack).toBe(3);
+    expect(reviewSourceLabel("explain_back")).toBe("Explain it back");
+    expect(formatReviewDueLabel(explainBackItem)).toBe("Explained Dec 20, 2026");
+    expect(formatReviewBreakdown(normalized.counts)).toBe("3 explanations");
+    expect(
+      formatReviewBreakdown({
+        learningPlan: 0,
+        quizMiss: 0,
+        drill: 0,
+        prepBank: 0,
+        glossary: 0,
+        explainBack: 1,
+        total: 1,
+      }),
+    ).toBe("1 explanation");
+
+    const missing = normalizeReviewQueue(
+      rawQueue(baseItem(), { learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, total: 1 }),
+    );
+    expect(missing.counts.explainBack).toBe(0);
+    const negative = normalizeReviewQueue(
+      rawQueue(baseItem(), { learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, explainBack: -2, total: 1 }),
+    );
+    expect(negative.counts.explainBack).toBe(0);
+    expect(negative.counts.total).toBe(1);
+    const explainBackOnly = normalizeReviewQueue(
+      rawQueue(explainBackItem, { explainBack: 2 }),
+    );
+    expect(explainBackOnly.counts.explainBack).toBe(2);
+    expect(explainBackOnly.totalCount).toBe(2);
   });
 });
