@@ -16,7 +16,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-6
 - **Weak coding item:** a coding item whose latest attempt has `Status` other than `passed` (for example `failed`, `compile_error`, `runtime_error`, `timeout`).
 - **Drill source question:** the question a practice drill retries. For an interview drill it is `SourceTurnId`; for a Prep Brief drill it is the pair `(SourcePrepBriefId, SourceQuestionIndex)`. A drill with none of these is its own source question.
 - **Latest evaluated drill:** for one drill source question, the drill with `Status = evaluated` and the greatest `(EvaluatedAt, Id)`. Drills that are `ready` or `answered` are ignored.
-- **Weak practice drill:** a latest evaluated drill whose stored `Evaluation` JSON reads as `PracticeDrillEvaluationView` and has at least one dimension with `Assessed = true` and `Score` between 1 and 10, and whose mean score over those dimensions is below 7. In integers: `sum < 7 × count`. On the 0–100 scale this is below 70, the Proficiency line in `LearningPlanRules.ComputeMastery`.
+- **Weak practice drill:** a latest evaluated drill whose stored `Evaluation` JSON reads as `PracticeDrillEvaluationView` and has at least one dimension with `Assessed = true` and `Score` between 1 and 10, and whose mean score over those dimensions is below 7. In integers: `sum < 7 × count`. On the 0–100 scale this is below 70, the Mastery `proficient` threshold in `LearningPlanRules`. The match is not exact: Mastery rounds the scaled mean, so a mean from 6.95 to 6.99 counts as 70 there but is weak here. Every other value of a stored drill evaluation that is not such an object (a JSON `null`, `dimensions` null or missing, or a `null` entry in `dimensions`) means not weak; a `null` entry is ignored and the other dimensions still count.
 
 ## Requirements
 
@@ -35,25 +35,25 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-6
 
 **R3 — Coding items.**
 - Read `CodingAttempts` with `AsNoTracking`, which is user-scoped by the existing query filter. Take the latest attempt for each `(CareerProfileKey, ChallengeKey)`, selecting only `CareerProfileKey`, `ChallengeKey`, `Status`, `PassedTests`, `TotalTests`, `CreatedAt` and `Id`; never load `Code`, `Result` or `Feedback`.
-- An item is due when the latest attempt is weak. Skip it when `CodingChallengeCatalog.Find(challengeKey)` is null or the entry's `CareerProfileKey` differs from the row's.
+- An item is due when the latest attempt is weak. Skip it when `CodingChallengeCatalog.Find(challengeKey)` is null or `entry.Challenge.CareerProfileKey` differs from the row's.
 - Suppress it with `ReviewQueueRules.IsFixedIntervalSuppressed(completion.CompletedAt, latestAttempt.CreatedAt, completion.NextReviewAt, now)`, using the `coding_attempt` completion for its key. So a new failing attempt after `Mark reviewed` makes it due again at once, and a new pass removes it.
 - Item fields:
   - `Source` `coding_attempt`; `ItemKey` from `CodingAttemptKey`.
-  - `ProfileKey` = the row's profile key; `ProfileDisplayName` = the catalog entry's `CareerProfileDisplayName`.
+  - `ProfileKey` = the row's profile key; `ProfileDisplayName` = `entry.Challenge.CareerProfileDisplayName`.
   - `CompetencyKey` and `CompetencyDisplayName` = null.
-  - `Title` = the catalog entry's `Title`.
+  - `Title` = `entry.Challenge.Title`.
   - `Description` = "Latest attempt passed {PassedTests} of {TotalTests} tests." when `TotalTests > 0`, else "Latest attempt did not run its tests."
   - `DueAt` = latest attempt `CreatedAt`; `CodingChallengeKey` = the challenge key; every other optional field null.
 - Order: `DueAt` ascending, then profile key ordinal, then challenge key ordinal.
 
 **R4 — Practice drill items.**
-- Read `PracticeDrills` with `AsNoTracking` and `Status = evaluated`, selecting `Id`, `SourceInterviewId`, `SourceTurnId`, `SourcePrepBriefId`, `SourceQuestionIndex`, `CareerProfileId`, `CareerProfileVersionId`, `CompetencyKey`, `Question`, `Evaluation`, `EvaluatedAt` and `UpdatedAt`; never load `Answer`. Group by drill source question and keep the latest evaluated drill; `EvaluatedAt` null counts as `UpdatedAt`.
-- An item is due when the latest evaluated drill is weak. A null `Evaluation`, JSON that fails to parse (`JsonException` caught, nothing logged), or no assessed dimension with a 1–10 score means not weak, and the drill is skipped.
+- Read `PracticeDrills` with `AsNoTracking` and `Status = evaluated`. Pick the latest evaluated drill per drill source question in the database, with a correlated subquery as `BuildExplainBackItemsAsync` does, so `Evaluation` is loaded only for those rows. Select `Id`, `SourceInterviewId`, `SourceTurnId`, `SourcePrepBriefId`, `SourceQuestionIndex`, `CareerProfileId`, `CareerProfileVersionId`, `CompetencyKey`, `Question`, `Evaluation`, `EvaluatedAt` and `UpdatedAt`; never load `Answer`. `EvaluatedAt` null counts as `UpdatedAt` for ordering and for the item date.
+- An item is due when the latest evaluated drill is weak. A null `Evaluation`, JSON that fails to parse (`JsonException` caught, nothing logged), any null case named under **Weak practice drill**, or no assessed dimension with a 1–10 score means not weak, and the drill is skipped. No malformed row may make `GET /review` fail.
 - Suppress it with `IsFixedIntervalSuppressed(completion.CompletedAt, evaluatedAt, completion.NextReviewAt, now)`, using the `practice_drill` completion for its key.
 - Item fields:
   - `Source` `practice_drill`; `ItemKey` from `PracticeDrillKey(drill.Id)`; `PracticeDrillId` = drill id.
   - `ProfileKey` from `CareerProfiles.ProfileKey` for `CareerProfileId`, and `ProfileDisplayName` from `CareerProfileVersions.DisplayName` for `CareerProfileVersionId`; null when not found.
-  - `CompetencyKey` = drill `CompetencyKey` when non-empty, else null. `CompetencyDisplayName`: for a Prep Brief drill, "Prep brief question"; else the competency display name for the drill's profile version, found the way `PracticeDrillService.ViewAsync` finds it, falling back to the key.
+  - For a Prep Brief drill (`SourcePrepBriefId` not null), `CompetencyKey` is null, because these drills store the placeholder key `prep-brief`, and `CompetencyDisplayName` is "Prep brief question". For an interview drill, `CompetencyKey` = drill `CompetencyKey` when non-empty, else null, and `CompetencyDisplayName` is the competency display name for the drill's profile version, found the way `PracticeDrillService.ViewAsync` finds it, falling back to the key.
   - `Title` = the drill `Question`, trimmed.
   - `Description` = "Scored below target in your latest practice drill."
   - `DueAt` = the evaluated-at time.
@@ -85,7 +85,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-6
 - `review-queue-board.tsx`:
   - A `coding_attempt` item with `codingChallengeKey` gets an `Open challenge` link to `/coding?challenge={encodeURIComponent(key)}`, with accessible name `Open challenge {suffix}`.
   - A `practice_drill` item with `practiceDrillId` gets an `Open practice drill` link to `/practice/{id}`, with accessible name `Open practice drill {suffix}`. It also gets an `Open report` link to `/interviews/{practiceDrillSourceInterviewId}#report-questions` when that id is present, or an `Open prep brief` link to `/job-descriptions/{practiceDrillSourceJobDescriptionId}#prep-brief` when that id is present, with accessible names `Open report {suffix}` and `Open prep brief {suffix}`.
-  - Links use the board's existing link classes (`min-h-11` tap target). `suffix` is the existing `itemAriaSuffix(item)`.
+  - Links use the board's existing link classes (`min-h-11` tap target). `suffix` is `itemAriaSuffix(item)`. For `practice_drill` items, `itemAriaSuffix` appends the item's `formatReviewDueLabel` text (for example `Evaluated 23 Dec 2026`), because the same question can be drilled from two sources. Two drills of the same question evaluated on the same Manila day still share a name; that is accepted.
 - `review-recall-card.tsx` renders nothing new for these sources. `Mark reviewed` uses the existing completion flow unchanged.
 - An item whose link fields are missing shows no link and still offers `Mark reviewed`.
 
@@ -93,12 +93,12 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-6
 - Unit (`ReviewQueueRulesTests`): both sources canonicalize; key canonicalization for both (valid, extra segment, whitespace, non-GUID, uppercase GUID → lowercase); eight-list round-robin order and the cap; the old overloads still return the same items; the `new ReviewSourceCounts(...)` call updated.
 - Integration (`ReviewQueueTests` or a new `WeakEvidenceReviewTests`):
   - Coding: a latest failing attempt is due; a later pass removes it; an earlier fail with a later pass is not due; each non-passed status is due; a stale challenge key and a profile-key mismatch are skipped; suppression after completion; a new failing attempt after completion is due again; other user's attempts never appear; the description text for `TotalTests > 0` and `= 0`.
-  - Practice drills: mean below 7 is due; mean exactly 7 is not due; unassessed dimensions and null scores are ignored; no assessed dimension is skipped; malformed JSON and null `Evaluation` are skipped and the queue returns 200; `ready` and `answered` drills are ignored; a newer strong evaluated drill for the same turn removes the older weak one; a newer weak drill replaces it with its own key; Prep Brief drills group by brief and question index and carry the job description id; interview drills carry the source interview id; other user's drills never appear.
-  - Completion for both sources: 400 for a malformed key; each 404 case in R6; upsert sets `NextReviewAt` 2 days later; a repeat call while suppressed returns the same completion; `coding_attempts` and `practice_drills` rows are unchanged after completion (compare before and after).
+  - Practice drills: mean below 7 is due; mean exactly 7 is not due; unassessed dimensions and null scores are ignored; no assessed dimension is skipped; malformed JSON, null `Evaluation`, a stored JSON `null`, `dimensions` null and a `null` dimension entry are each handled and the queue returns 200; a Prep Brief drill item has a null competency key; `ready` and `answered` drills are ignored; a newer strong evaluated drill for the same turn removes the older weak one; a newer weak drill replaces it with its own key; Prep Brief drills group by brief and question index and carry the job description id; interview drills carry the source interview id; other user's drills never appear.
+  - Completion for both sources: 400 for a malformed key; each 404 case in R6; another user's challenge attempts or drill id → 404; upsert sets `NextReviewAt` 2 days later; a repeat call while suppressed returns the same completion; `coding_attempts` and `practice_drills` rows are unchanged after completion (compare before and after).
   - Counts, `totalCount`, and the cap with items from all eight sources.
   - Lifecycle: export contains both sources; `DELETE /data`, account deletion and test reset each leave zero rows of both sources.
   - Migration: a new `WeakEvidenceReviewSourceMigrationTests.cs` modelled on `StudyExplainBackAttemptMigrationTests.cs`, asserting the eight-value constraint after `Up`, that `coding_attempt` and `practice_drill` rows insert, and an isolated `Down` to `AddStudyExplainBackAttempts` that deletes those rows, keeps the other six sources' rows, and restores the six-value constraint. Update existing source-constraint asserts in other migration tests only as needed for them to pass after the new migration; do not drop any assertion.
-- Web: `types` tests for counts, normalization, labels, breakdown and due labels; `review-queue-board.test.tsx` for each new link, its href, its accessible name, the missing-field cases, and `Mark reviewed` on a new-source item; the card count text if it renders the breakdown.
+- Web: `types` tests for counts, normalization, labels, breakdown and due labels; `review-queue-board.test.tsx` for each new link, its href, its accessible name, the missing-field cases, the practice-drill accessible-name suffix, and `Mark reviewed` on a new-source item; `review-queue-card.test.tsx` for the breakdown text with the new counts.
 
 **R10 — Docs.**
 - `docs/API_SPEC.md`: review sources, keys, counts and the new item fields.
@@ -114,7 +114,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-6
 - Source names `coding_attempt` and `practice_drill`. (default) `drill` already means Interview Drills, so the new names must differ.
 - Coding key `{profileKey}:{challengeKey}`. (default) The handoff asks for one item per (profile, challenge), and the `drill` key uses the same two-segment shape.
 - Practice drill key is the drill id, and only the latest evaluated drill per source question can be due. (default) Each retry creates a new drill, so the drill id is stable and canonical; grouping by source question lets a later strong retry clear the item.
-- Weak drill means mean assessed score below 7 of 10. (default) It uses stored rubric scores only and matches the existing Proficiency line of 70. `TargetLevel` is not used, because Prep Brief drills store `ai_assessed` and `JudgedLevel` comes from the source answer, not the drill.
+- Weak drill means mean assessed score below 7 of 10. (default) It uses stored rubric scores only and follows the Mastery `proficient` threshold of 70 (except the rounding edge in Terms). `TargetLevel` is not used, because Prep Brief drills store `ai_assessed` and `JudgedLevel` comes from the source answer, not the drill.
 - Both sources use the 2-day `WeakReviewInterval` and are due as soon as the weak evidence exists. (default) Same rule as `quiz_miss` and `explain_back`.
 - A drill with no assessed dimensions is not due. (default) There is no evidence to call it weak.
 - Deep links only; no in-place recall card. (default) Coding and drill work needs the full Coding Lab and drill room.
