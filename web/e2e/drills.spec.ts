@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { signIn } from "./helpers";
+import { signIn, signOutFromHeader } from "./helpers";
 import { resetAppState } from "./reset";
 
 test.beforeEach(async ({ request }) => {
@@ -119,7 +119,7 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await expect(announcement).toContainText("Saved rating: Solid.");
   await expect(page.getByRole("radio", { name: "Solid" })).toBeEnabled();
 
-  await page.getByRole("banner").getByRole("button", { name: "Sign out" }).click();
+  await signOutFromHeader(page);
   await expect(page).toHaveURL(/\/signin$/);
   await signIn(page);
   await page.goto("/drills");
@@ -228,7 +228,7 @@ test("prep bank active practice works without an AI key and persists across relo
   await page.reload();
   await assertPersistedPractice();
 
-  await page.getByRole("banner").getByRole("button", { name: "Sign out" }).click();
+  await signOutFromHeader(page);
   await expect(page).toHaveURL(/\/signin$/);
   await signIn(page);
   await page.goto("/drills");

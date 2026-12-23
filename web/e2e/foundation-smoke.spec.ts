@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { signIn } from "./helpers";
+import { signIn, signOutFromHeader } from "./helpers";
 import { resetAppState } from "./reset";
 
 test.beforeEach(async ({ request }) => {
@@ -68,7 +68,7 @@ test("sign in, complete onboarding, edit the Developer Profile, accept AI Consen
   await expect(privacy.getByText("You accepted the current AI notice.")).toBeVisible();
 
   // 6. Sign out returns to the sign-in page.
-  await page.getByRole("banner").getByRole("button", { name: "Sign out" }).click();
+  await signOutFromHeader(page);
   await expect(page).toHaveURL(/\/signin$/);
   await expect(page.getByRole("link", { name: /Continue with Google/ })).toBeVisible();
 });

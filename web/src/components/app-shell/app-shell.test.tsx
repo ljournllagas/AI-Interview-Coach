@@ -88,7 +88,7 @@ describe("AppShell", () => {
     expect(pageShortTitle("/")).toBe("Home");
   });
 
-  it("reserves narrow-header width for every short route title and hides the avatar below 400px", () => {
+  it("reserves narrow-header width for every short route title and the account menu", () => {
     const cases: Array<[string, string]> = [
       ["/", "Home"],
       ["/review", "Review"],
@@ -114,12 +114,14 @@ describe("AppShell", () => {
       expect(titleSpans[0]?.className).toContain("max-[400px]:inline");
       expect(header.className).toContain("max-[400px]:px-3");
       expect(header.className).toContain("max-[400px]:gap-1");
-      const avatar = header.querySelector<HTMLSpanElement>('span[title="dev@example.com"]');
-      expect(avatar?.className).toContain("max-[400px]:hidden");
+      const avatar = screen.getByRole("button", { name: "Account menu" });
+      expect(avatar.className).toContain("size-11");
+      expect(avatar.className).not.toContain("max-[400px]:hidden");
       expect(screen.getByRole("button", { name: "Open menu" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Search" })).toBeTruthy();
       expect(screen.getByRole("switch", { name: "Dark theme" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+      expect(screen.queryByText("dev@example.com")).toBeNull();
       view.unmount();
     }
   });
@@ -233,13 +235,6 @@ describe("AppShell", () => {
 
     expect(link.getAttribute("href")).toBe("/interviews/new");
     expect(link.querySelector("svg")).toBeTruthy();
-  });
-
-  it("header_shows_email_and_sign_out", () => {
-    renderShell();
-
-    expect(screen.getByText("dev@example.com")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
   });
 
   it("header_announces_a_pending_route_once_until_it_settles", async () => {

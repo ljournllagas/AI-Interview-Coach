@@ -376,7 +376,7 @@ it("page_lists_every_update_newest_first_with_h1_whats_new")
   - `AccountMenu({ email }: { email: string })`; its trigger has `data-tour="account-menu"`
   - e2e helper `signOutFromHeader(page: Page): Promise<void>`
 
-- [ ] **Step 1: Write the failing unit tests** in `account-menu.test.tsx`:
+- [x] **Step 1: Write the failing unit tests** in `account-menu.test.tsx`:
 
 ```ts
 it("opens_from_the_avatar_with_items_in_order") // email, What's new, Settings, Sign out
@@ -390,20 +390,20 @@ it("reopens_after_discard_and_then_signs_out") // dirty page; use findBy because
 
 In `app-shell.test.tsx`, replace the avatar and Sign out assertions. At each route, the header has a button "Account menu" with the class `size-11`, no class `max-[400px]:hidden`, no "Sign out" button and no visible email.
 
-- [ ] **Step 2: See them fail.** Run `rtk npx vitest run src/components/app-shell`. Expected: FAIL, `account-menu` cannot be resolved.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: See them fail.** Run `rtk npx vitest run src/components/app-shell`. Expected: FAIL, `account-menu` cannot be resolved.
+- [x] **Step 3: Implement.**
   - Build the menu on `web/src/components/ui/popover.tsx` with a controlled `open` value. Ignore each close request while `status` is `pending`.
   - Move `initials` from `header.tsx` into `account-menu.tsx`.
   - Close the menu when the user activates "What's new" or "Settings".
   - `SignOutButton` is now used only in Settings. Remove its `showLabel` prop and its header styles.
-- [ ] **Step 4: See them pass.** Run the same command, plus `src/components/settings`. Expected: PASS.
-- [ ] **Step 5: Write the e2e tests.** `signOutFromHeader` opens "Account menu" and clicks "Sign out". Use it at the three existing places. In `account-menu.spec.ts`, use `resetAppState` and `signIn`, then cover:
+- [x] **Step 4: See them pass.** Run the same command, plus `src/components/settings`. Expected: PASS.
+- [x] **Step 5: Write the e2e tests.** `signOutFromHeader` opens "Account menu" and clicks "Sign out". Use it at the three existing places. In `account-menu.spec.ts`, use `resetAppState` and `signIn`, then cover:
   - 320px and 1280px: the avatar is visible, at least 44 by 44 pixels, and the page has no horizontal overflow with the menu open
   - logout returns 503 through `page.route`: the alert is visible, the URL is unchanged and `/auth/me` returns 200
   - logout is aborted through `page.route`: the same result
   - the first logout request has a changed `X-CSRF-TOKEN` header: the retry succeeds, the URL is `/signin` and `/auth/me` returns 401
-- [ ] **Step 6: Run them.** Run `rtk proxy pwsh scripts/e2e-up.ps1`, then `rtk npx playwright test account-menu foundation-smoke drills` from `web/`. Expected: PASS.
-- [ ] **Step 7: Commit** `feat(shell): move account actions into an Account menu (R8-R12, R23, R47, R48)`.
+- [x] **Step 6: Run them.** Run `rtk proxy pwsh scripts/e2e-up.ps1`, then `rtk npx playwright test account-menu foundation-smoke drills` from `web/`. Expected: PASS.
+- [x] **Step 7: Commit** `feat(shell): move account actions into an Account menu (R8-R12, R23, R47, R48)`.
 
 ### Task 8: Tour stops, page state and geometry
 

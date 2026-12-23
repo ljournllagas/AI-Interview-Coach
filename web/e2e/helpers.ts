@@ -85,6 +85,12 @@ export async function signIn(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
 }
 
+/** Clicks Sign out in the Account menu. */
+export async function signOutFromHeader(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Account menu/ }).click();
+  await page.getByRole("dialog", { name: "Account" }).getByRole("button", { name: "Sign out" }).click();
+}
+
 /** Signs in without completing onboarding (fresh account lands on onboarding). */
 export async function enterOnboarding(page: Page): Promise<void> {
   await page.goto("/signin");

@@ -11,17 +11,9 @@ import { useNavPending } from "@/lib/nav-pending";
 import type { SearchProfileOption } from "@/lib/search/types";
 import { applyThemePreference, themeChangeEvent, type Theme } from "@/lib/theme-preference";
 
+import { AccountMenu } from "./account-menu";
 import { MobileDrawer } from "./mobile-drawer";
 import { pageShortTitle, pageTitle } from "./nav";
-import { SignOutButton } from "./sign-out-button";
-
-function initials(email: string): string {
-  const local = email.split("@")[0] ?? email;
-  const parts = local.split(/[._-]+/).filter(Boolean);
-  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : local.slice(0, 2);
-
-  return letters.toUpperCase();
-}
 
 /** `localOnly` is for the sign-in route: it must not call the API before a session exists. */
 function subscribeToTheme(onChange: () => void): () => void {
@@ -144,15 +136,7 @@ export function Header({
         </span>
         <GlobalSearch profiles={searchProfiles} />
         <ThemeToggle />
-        <span className="hidden max-w-56 truncate text-sm text-text-secondary xl:inline">{email}</span>
-        <span
-          aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-full border border-primary/25 bg-primary-subtle text-xs font-semibold text-primary max-[400px]:hidden"
-          title={email}
-        >
-          {initials(email)}
-        </span>
-        <SignOutButton />
+        <AccountMenu email={email} />
       </div>
 
       <MobileDrawer
