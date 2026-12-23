@@ -10,6 +10,8 @@ import type {
   StudyQuizQuestionView,
 } from "@/lib/study/types";
 
+import { QuizOptionRationales } from "./quiz-option-rationales";
+
 function optionText(question: StudyQuizQuestionView | undefined, index: number): string {
   return question?.options[index] ?? `Option ${index + 1}`;
 }
@@ -153,6 +155,12 @@ export function StudyQuizHistory({
                             <p className="text-text-secondary">
                               {`Correct answer: ${optionText(question, entry.correctOptionIndex)}`}
                             </p>
+                            {!entry.correct && (
+                              <QuizOptionRationales
+                                selected={entry.selectedOptionExplanation}
+                                correct={entry.correctOptionExplanation}
+                              />
+                            )}
                             {explanation && <p className="text-text-secondary">{explanation}</p>}
                           </li>
                         );

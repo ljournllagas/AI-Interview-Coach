@@ -1,6 +1,8 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using InterviewCoach.Application.Study;
 using InterviewCoach.Infrastructure.Study;
+using Json.Schema;
 
 namespace InterviewCoach.UnitTests.Study;
 
@@ -35,7 +37,7 @@ public sealed class StudyPromptsAndValidationTests
     [Fact]
     public void Prompts_are_versioned_with_embedded_schemas_and_unique_operation_ids()
     {
-        Assert.Equal("study-lesson-4", StudyPrompts.LessonPromptVersion);
+        Assert.Equal("study-lesson-5", StudyPrompts.LessonPromptVersion);
         Assert.Equal("study-reference-2", StudyPrompts.ReferencePromptVersion);
         Assert.Contains("\"title\"", StudyPrompts.LessonSchemaJson);
         Assert.Contains("\"quiz\"", StudyPrompts.LessonSchemaJson);
@@ -242,6 +244,35 @@ public sealed class StudyPromptsAndValidationTests
     }
 
     [Fact]
+    public void Lesson_prompt_asks_for_option_explanations()
+    {
+        var content = StudyPrompts.LessonUserContent(PromptInput());
+
+        Assert.Contains("optionExplanations", StudyPrompts.LessonSystemInstruction);
+        Assert.Contains("optionExplanations", content);
+        Assert.Contains("in the same order as options", content);
+    }
+
+    [Fact]
+    public void Lesson_prompt_example_has_aligned_option_explanations()
+    {
+        var content = StudyPrompts.LessonUserContent(PromptInput());
+        var line = content.ReplaceLineEndings("\n")
+            .Split('\n')
+            .Single(candidate => candidate.StartsWith("{\"title\":\"Short title\"", StringComparison.Ordinal));
+        using var document = JsonDocument.Parse(line);
+        var quiz = document.RootElement.GetProperty("quiz").EnumerateArray().ToList();
+
+        Assert.InRange(quiz.Count, 2, 4);
+        Assert.All(quiz, item =>
+        {
+            var options = item.GetProperty("options").EnumerateArray().ToList();
+            var explanations = item.GetProperty("optionExplanations").EnumerateArray().ToList();
+            Assert.Equal(options.Count, explanations.Count);
+        });
+    }
+
+    [Fact]
     public void Truncate_keeps_limit_without_splitting_surrogate_pairs()
     {
         var value = new string('a', 9) + "\U0001F600" + "z";
@@ -336,6 +367,150 @@ public sealed class StudyPromptsAndValidationTests
         Assert.Equal("A", normalized.Quiz[0].Options[normalized.Quiz[0].CorrectOptionIndex]);
         Assert.Equal("A", normalized.Quiz[1].Options[normalized.Quiz[1].CorrectOptionIndex]);
         Assert.Equal("D", normalized.Quiz[2].Options[normalized.Quiz[2].CorrectOptionIndex]);
+    }
+
+    private static StudyLessonModel ValidLesson(IReadOnlyList<StudyQuizQuestionModel> quiz) => new(
+        "Title",
+        "Mission tie",
+        "Win",
+        "Body",
+        ResourceId.ToString("D"),
+        [new StudyCitationModel(ResourceId.ToString("D"))],
+        "Follow up",
+        quiz,
+        [
+            new StudyExplainBackPromptModel("Prompt", ["A point", "B point"], "Reference answer", null),
+        ]);
+
+    private static NormalizedStudyLesson? NormalizeValidLesson(IReadOnlyList<StudyQuizQuestionModel> quiz)
+    {
+        var allowed = new Dictionary<string, StudyCitation>(StringComparer.OrdinalIgnoreCase)
+        {
+            [ResourceId.ToString("D")] = new("resource", ResourceId.ToString("D"), "Queue guide"),
+        };
+        return StudyValidation.NormalizeLesson(ValidLesson(quiz), allowed, new HashSet<Guid> { ResourceId });
+    }
+
+    [Fact]
+    public void Quiz_option_explanations_are_stored_aligned_after_rotation()
+    {
+        var normalized = NormalizeValidLesson(
+        [
+            new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1", ["ra", "rb", "rc"]),
+            new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 0, "E2", ["ra", "rb", "rc"]),
+            new StudyQuizQuestionModel("Q3", ["A", "B", "C", "D"], 3, "E3", ["why A", "why B", "why C", "why D"]),
+        ]);
+
+        Assert.NotNull(normalized);
+        Assert.Equal(3, normalized!.Quiz.Count);
+        Assert.Equal(["A", "B", "C"], normalized.Quiz[0].Options);
+        Assert.Equal(["ra", "rb", "rc"], normalized.Quiz[0].OptionExplanations);
+        Assert.Equal(["C", "A", "B"], normalized.Quiz[1].Options);
+        Assert.Equal(1, normalized.Quiz[1].CorrectOptionIndex);
+        Assert.Equal(["rc", "ra", "rb"], normalized.Quiz[1].OptionExplanations);
+        var third = normalized.Quiz[2];
+        Assert.Equal(third.Options.Count, third.OptionExplanations!.Count);
+        for (var index = 0; index < third.Options.Count; index++)
+        {
+            Assert.Equal("why " + third.Options[index], third.OptionExplanations[index]);
+        }
+    }
+
+    public static IEnumerable<object[]> InvalidRationales()
+    {
+        yield return [null!];
+        yield return [new[] { "ra", "rb" }];
+        yield return [new[] { "ra", "  ", "rc" }];
+        yield return [new[] { "ra", null!, "rc" }];
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidRationales))]
+    public void Quiz_option_explanations_become_null_and_keep_the_question(IReadOnlyList<string>? rationales)
+    {
+        var normalized = NormalizeValidLesson(
+        [
+            new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1", rationales),
+            new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+        ]);
+
+        Assert.NotNull(normalized);
+        Assert.Equal(2, normalized!.Quiz.Count);
+        var question = normalized.Quiz[0];
+        Assert.Equal("Q1", question.Prompt);
+        Assert.Equal(["A", "B", "C"], question.Options);
+        Assert.Equal("E1", question.Explanation);
+        Assert.Null(question.OptionExplanations);
+    }
+
+    [Fact]
+    public void Quiz_option_explanations_are_trimmed_and_truncated()
+    {
+        var normalized = NormalizeValidLesson(
+        [
+            new StudyQuizQuestionModel("Q1", ["A", "B", "C"], 0, "E1", ["  ra  ", new string('x', 450), "rc"]),
+            new StudyQuizQuestionModel("Q2", ["A", "B", "C"], 1, "E2"),
+        ]);
+
+        Assert.NotNull(normalized);
+        Assert.Equal(
+            ["ra", new string('x', 299) + ".", "rc"],
+            normalized!.Quiz[0].OptionExplanations);
+    }
+
+    [Fact]
+    public void Lesson_schema_requires_option_explanations()
+    {
+        var schema = JsonSchema.FromText(StudyPrompts.LessonSchemaJson);
+
+        JsonObject ValidLessonJson() => new()
+        {
+            ["title"] = "Short title",
+            ["missionTie"] = "Mission tie",
+            ["oneWin"] = "One win",
+            ["bodyMarkdown"] = "**Summary.** Body.",
+            ["primaryResourceId"] = ResourceId.ToString("D"),
+            ["citations"] = new JsonArray(new JsonObject { ["sourceId"] = ResourceId.ToString("D") }),
+            ["followUpReminder"] = "Review tomorrow.",
+            ["quiz"] = new JsonArray(
+                new JsonObject
+                {
+                    ["prompt"] = "Q1",
+                    ["options"] = new JsonArray("A", "B", "C"),
+                    ["correctOptionIndex"] = 0,
+                    ["explanation"] = "E1",
+                    ["optionExplanations"] = new JsonArray("why A", "why B", "why C"),
+                },
+                new JsonObject
+                {
+                    ["prompt"] = "Q2",
+                    ["options"] = new JsonArray("A", "B", "C"),
+                    ["correctOptionIndex"] = 1,
+                    ["explanation"] = "E2",
+                    ["optionExplanations"] = new JsonArray("why A", "why B", "why C"),
+                }),
+            ["explainBack"] = new JsonArray(
+                new JsonObject
+                {
+                    ["prompt"] = "Explain it.",
+                    ["keyPoints"] = new JsonArray("Point A", "Point B"),
+                    ["modelAnswer"] = "Reference answer.",
+                }),
+        };
+
+        Assert.True(schema.Evaluate(JsonSerializer.SerializeToElement(ValidLessonJson())).IsValid);
+
+        var missing = ValidLessonJson();
+        missing["quiz"]![0]!.AsObject().Remove("optionExplanations");
+        Assert.False(schema.Evaluate(JsonSerializer.SerializeToElement(missing)).IsValid);
+
+        var tooFew = ValidLessonJson();
+        tooFew["quiz"]![0]!["optionExplanations"] = new JsonArray("why A", "why B");
+        Assert.False(schema.Evaluate(JsonSerializer.SerializeToElement(tooFew)).IsValid);
+
+        var tooMany = ValidLessonJson();
+        tooMany["quiz"]![0]!["optionExplanations"] = new JsonArray("1", "2", "3", "4", "5");
+        Assert.False(schema.Evaluate(JsonSerializer.SerializeToElement(tooMany)).IsValid);
     }
 
     [Fact]

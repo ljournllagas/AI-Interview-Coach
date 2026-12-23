@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { MarkdownView } from "@/components/markdown/markdown-view";
+import { QuizOptionRationales } from "@/components/study/quiz-option-rationales";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
@@ -269,6 +270,12 @@ function QuizRecall({
                 <p className="text-sm leading-relaxed text-text-secondary">
                   {`Correct answer: ${content.options[result.correctOptionIndex] ?? ""}`}
                 </p>
+                {!result.correct && (
+                  <QuizOptionRationales
+                    selected={result.selectedOptionExplanation}
+                    correct={result.correctOptionExplanation}
+                  />
+                )}
                 {explanation !== "" && (
                   <p className="text-sm leading-relaxed text-text-secondary">{explanation}</p>
                 )}

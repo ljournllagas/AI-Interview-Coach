@@ -161,6 +161,154 @@ describe("StudyQuiz", () => {
     expect(screen.queryByRole("button", { name: "Check answer for question 1" })).toBeNull();
   });
 
+  it("shows why the selected answer is wrong and why the correct one is right after a check", async () => {
+    apiFetchMock.mockResolvedValueOnce({
+      questionId: "q1",
+      selectedOptionIndex: 1,
+      correctOptionIndex: 0,
+      correct: false,
+      explanation: "Retries can duplicate.",
+      selectedOptionExplanation: "This ignores retries.",
+      correctOptionExplanation: "Retries can repeat delivery.",
+    });
+    render(<StudyQuiz lessonId="lesson-1" quiz={quiz} />);
+    fireEvent.click(screen.getByLabelText("No delivery"));
+    fireEvent.click(screen.getByRole("button", { name: "Check answer for question 1" }));
+
+    const selectedLine = await screen.findByText(
+      "Why your answer is not right: This ignores retries.",
+    );
+    const correctLine = screen.getByText(
+      "Why the correct answer is right: Retries can repeat delivery.",
+    );
+    const correctAnswer = screen.getByText("Correct answer: Duplicates");
+    const explanation = screen.getByText("Retries can duplicate.");
+    expect(correctAnswer.compareDocumentPosition(selectedLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(selectedLine.compareDocumentPosition(correctLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(correctLine.compareDocumentPosition(explanation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows targeted feedback after a full submit", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      attempt({
+        correctCount: 0,
+        totalCount: 2,
+        results: [
+          {
+            questionId: "q1",
+            selectedOptionIndex: 1,
+            correctOptionIndex: 0,
+            correct: false,
+            explanation: "Retries can duplicate.",
+            selectedOptionExplanation: "This ignores retries.",
+            correctOptionExplanation: "Retries can repeat delivery.",
+          },
+          {
+            questionId: "q2",
+            selectedOptionIndex: 0,
+            correctOptionIndex: 1,
+            correct: false,
+            explanation: "Idempotency keys deduplicate.",
+          },
+        ],
+        missedQuestionIds: ["q1", "q2"],
+      }),
+    );
+    render(<StudyQuiz lessonId="lesson-1" quiz={quiz} />);
+    fireEvent.click(screen.getByLabelText("No delivery"));
+    fireEvent.click(screen.getByLabelText("Timestamp"));
+    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+
+    expect(await screen.findByText("Score: 0 of 2")).toBeTruthy();
+    const selectedLine = screen.getByText(
+      "Why your answer is not right: This ignores retries.",
+    );
+    const correctLine = screen.getByText(
+      "Why the correct answer is right: Retries can repeat delivery.",
+    );
+    const correctAnswer = screen.getByText("Correct answer: Duplicates");
+    const explanation = screen.getByText("Retries can duplicate.");
+    expect(correctAnswer.compareDocumentPosition(selectedLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(selectedLine.compareDocumentPosition(correctLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(correctLine.compareDocumentPosition(explanation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("omits rationale lines when they are missing, null or blank", async () => {
+    const threeQuestionQuiz = [
+      ...quiz,
+      { id: "q3", prompt: "Third question?", options: ["Alpha", "Beta", "Gamma"] },
+    ];
+    apiFetchMock.mockResolvedValueOnce(
+      attempt({
+        correctCount: 0,
+        totalCount: 3,
+        results: [
+          {
+            questionId: "q1",
+            selectedOptionIndex: 1,
+            correctOptionIndex: 0,
+            correct: false,
+            explanation: "Explanation absent.",
+          },
+          {
+            questionId: "q2",
+            selectedOptionIndex: 0,
+            correctOptionIndex: 1,
+            correct: false,
+            explanation: "Explanation null.",
+            selectedOptionExplanation: null,
+            correctOptionExplanation: null,
+          },
+          {
+            questionId: "q3",
+            selectedOptionIndex: 0,
+            correctOptionIndex: 1,
+            correct: false,
+            explanation: "Explanation blank.",
+            selectedOptionExplanation: "  ",
+            correctOptionExplanation: "  ",
+          },
+        ],
+        missedQuestionIds: ["q1", "q2", "q3"],
+      }),
+    );
+    render(<StudyQuiz lessonId="lesson-1" quiz={threeQuestionQuiz} />);
+    fireEvent.click(screen.getByLabelText("No delivery"));
+    fireEvent.click(screen.getByLabelText("Timestamp"));
+    fireEvent.click(screen.getByLabelText("Alpha"));
+    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+
+    expect(await screen.findByText("Score: 0 of 3")).toBeTruthy();
+    expect(screen.queryByText(/Why your answer is not right/)).toBeNull();
+    expect(screen.queryByText(/Why the correct answer is right/)).toBeNull();
+    expect(screen.getByText("Correct answer: Duplicates")).toBeTruthy();
+    expect(screen.getByText("Correct answer: Idempotency key")).toBeTruthy();
+    expect(screen.getByText("Correct answer: Beta")).toBeTruthy();
+    expect(screen.getByText("Explanation absent.")).toBeTruthy();
+    expect(screen.getByText("Explanation null.")).toBeTruthy();
+    expect(screen.getByText("Explanation blank.")).toBeTruthy();
+
+    cleanup();
+    apiFetchMock.mockResolvedValueOnce({
+      questionId: "q1",
+      selectedOptionIndex: 1,
+      correctOptionIndex: 0,
+      correct: false,
+      explanation: "Retries can duplicate.",
+      correctOptionExplanation: "Retries can repeat delivery.",
+    });
+    render(<StudyQuiz lessonId="lesson-1" quiz={quiz} />);
+    fireEvent.click(screen.getByLabelText("No delivery"));
+    fireEvent.click(screen.getByRole("button", { name: "Check answer for question 1" }));
+
+    expect(
+      await screen.findByText("Why the correct answer is right: Retries can repeat delivery."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Why your answer is not right/)).toBeNull();
+    expect(screen.getByText("Correct answer: Duplicates")).toBeTruthy();
+    expect(screen.getByText("Retries can duplicate.")).toBeTruthy();
+  });
+
   it("shows busy state while checking and disables other checks and full submission", async () => {
     const pending = deferred<StudyQuizAnswerResultView>();
     apiFetchMock.mockReturnValueOnce(pending.promise);
