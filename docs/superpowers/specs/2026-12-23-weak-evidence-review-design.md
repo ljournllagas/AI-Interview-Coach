@@ -1,6 +1,6 @@
 # Weak-Evidence Review for Coding Lab and Practice Drills (R3-6)
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/r3-weak-review (from feat/learning-round-3)
+**Tier:** Full · **Status:** approved · **Branch:** feat/r3-weak-review (from feat/learning-round-3)
 
 **Goal:** A learner's failed Coding Lab attempts and below-target Practice Drill answers stay buried in history. Today's Review never brings them back, so the evidence of a weak spot does not turn into spaced practice. After this change, the latest failing attempt at a coding challenge and the latest weak practice drill for a source question become due items in Today's Review, with deep links back to the work. Success: these items appear only for the signed-in user and only under the rules below; a later pass or a strong evaluation removes them; `Mark reviewed` hides them for 2 days and changes nothing else; and the six existing sources behave as before.
 
