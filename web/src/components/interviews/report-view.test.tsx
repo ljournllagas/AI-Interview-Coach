@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
+import { requestReportItemExplainer } from "@/lib/explainer/client";
 import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
 import type {
   ComparableInterview,
@@ -29,7 +30,12 @@ vi.mock("@/lib/api/client", () => ({
   invalidateBootstrap: vi.fn(),
 }));
 
+vi.mock("@/lib/explainer/client", () => ({
+  requestReportItemExplainer: vi.fn(),
+}));
+
 const apiFetchMock = vi.mocked(apiFetch);
+const requestReportItemExplainerMock = vi.mocked(requestReportItemExplainer);
 
 function detail(overrides: Partial<InterviewDetail> = {}): InterviewDetail {
   return {
@@ -95,7 +101,7 @@ function evaluation(overrides: Partial<ReportEvaluation> = {}): ReportEvaluation
       }),
     ],
     strengths: ["Clear trade-offs"],
-    weaknesses: ["No failure modes"],
+    weaknesses: ["Name the trade-off.", " "],
     improvedAnswer: "Mention the read replica lag.",
     directive: { type: "none", competencyKey: null, note: null },
     isHinted: false,
@@ -136,9 +142,18 @@ function document(overrides: Partial<InterviewReportDocument> = {}): InterviewRe
   return {
     overall: 7.4,
     assessedLevel: "senior",
-    dimensions: [dimension()],
+    dimensions: [
+      dimension(),
+      dimension({
+        key: "communication_clarity",
+        displayName: "Communication clarity",
+        score: 7,
+        weight: 0.25,
+        evidence: "Clear delivery.",
+      }),
+    ],
     strengths: ["Explains trade-offs clearly"],
-    weaknesses: ["Rarely mentions monitoring"],
+    weaknesses: ["Rarely mentions monitoring", "—"],
     improvedAnswers: [{ turnId: "turn-1", example: "Mention the read replica lag." }],
     recommendedPractice: "Practice failure-mode walkthroughs.",
     coverage: { coveredCompetencies: ["system-design"], missedCompetencies: [] },
@@ -170,6 +185,21 @@ function report(overrides: Partial<InterviewReportView> = {}): InterviewReportVi
     updatedAt: "2026-12-12T00:30:05Z",
     ...overrides,
   };
+}
+
+function placementReport(): InterviewReportView {
+  return report({
+    evaluations: [
+      evaluation(),
+      evaluation({
+        turnId: "turn-2",
+        sequence: 2,
+        question: "How do you cache?",
+        weaknesses: [" "],
+        improvedAnswer: "",
+      }),
+    ],
+  });
 }
 
 function rubricFor(
@@ -234,6 +264,14 @@ const originalClipboard = Object.getOwnPropertyDescriptor(globalThis.navigator, 
 
 beforeEach(() => {
   apiFetchMock.mockReset();
+  requestReportItemExplainerMock.mockReset();
+  requestReportItemExplainerMock.mockResolvedValue({
+    mode: "simpler",
+    explanation: "x",
+    citations: [
+      { kind: "report", sourceId: "report:priority:1", label: "Report: priority improvement 1" },
+    ],
+  });
   push.mockReset();
 });
 
@@ -1172,5 +1210,115 @@ describe("ReportView", () => {
     renderReport(missedReport, { interview, studyHubCompetencyKeys: ["dotnet.other"] });
     expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
     expect(screen.getAllByText("Testing").length).toBeGreaterThan(0);
+  });
+
+  it("renders_report_item_explainer_toggles_for_the_completed_report_items", () => {
+    renderReport(placementReport());
+
+    expect(
+      screen.getAllByRole("button", { name: "Explain this (System design evidence)" }),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: "Explain this (Communication clarity evidence)" }),
+    ).toHaveLength(2);
+    expect(
+      screen.getAllByRole("button", { name: "Explain this (priority improvement 1)" }),
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: "Explain this (priority improvement 2)" }),
+    ).toBeNull();
+    expect(
+      screen.getAllByRole("button", { name: "Explain this (question 1, improvement 1)" }),
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: "Explain this (question 1, improvement 2)" }),
+    ).toBeNull();
+    expect(
+      screen.getAllByRole("button", { name: "Explain this (question 1, stronger answer)" }),
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: "Explain this (question 2, stronger answer)" }),
+    ).toBeNull();
+    expect(requestReportItemExplainerMock).not.toHaveBeenCalled();
+  });
+
+  it("omits_report_item_toggles_for_unassessed_or_blank_dimensions", () => {
+    renderReport(
+      report({
+        report: document({
+          dimensions: [
+            dimension({
+              key: "unassessed",
+              displayName: "Unassessed",
+              assessed: false,
+              score: null,
+              evidence: "Text.",
+            }),
+            dimension({ key: "blank", displayName: "Blank", evidence: "  " }),
+          ],
+          weaknesses: [],
+        }),
+        evaluations: [],
+      }),
+    );
+
+    expect(screen.queryByRole("button", { name: /^Explain this \(/ })).toBeNull();
+  });
+
+  it("omits_report_item_toggles_for_pending_and_failed_reports", () => {
+    for (const status of ["pending", "failed"] as const) {
+      cleanup();
+      const view = renderReport(report({ status, report: null, evaluations: [] }));
+      expect(view.queryAllByRole("button", { name: /^Explain this \(/ })).toHaveLength(0);
+    }
+  });
+
+  it("requests_a_report_item_explainer_only_on_a_mode_click", async () => {
+    renderReport(placementReport());
+
+    expect(requestReportItemExplainerMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Explain this (priority improvement 1)" }));
+    expect(requestReportItemExplainerMock).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Explain this simply for priority improvement 1" }),
+    );
+
+    await waitFor(() => expect(requestReportItemExplainerMock).toHaveBeenCalledTimes(1));
+    expect(requestReportItemExplainerMock).toHaveBeenCalledWith("interview-1", "simpler", {
+      itemKind: "priority_improvement",
+      itemIndex: 0,
+    });
+  });
+
+  it("resets_report_item_toggles_collapsed_for_a_newer_report_attempt", () => {
+    const first = placementReport();
+    const view = renderReport(first);
+    fireEvent.click(screen.getByRole("button", { name: "Explain this (priority improvement 1)" }));
+    expect(
+      screen.getByRole("button", { name: "Explain this simply for priority improvement 1" }),
+    ).toBeTruthy();
+
+    view.rerender(
+      <ReportView
+        interview={detail()}
+        turns={[]}
+        report={{ ...first, id: "report-2" }}
+        error={null}
+        loadFailed={false}
+        hasAnsweredTurn
+        onRetry={vi.fn()}
+        onReload={vi.fn()}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Explain this simply for priority improvement 1" }),
+    ).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "Explain this (priority improvement 1)" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 });

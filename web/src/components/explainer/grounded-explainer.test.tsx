@@ -333,6 +333,39 @@ describe("GroundedExplainer", () => {
     }
   });
 
+  it("maps report item gone and field errors", async () => {
+    const expected = "This report item is no longer available for an explanation.";
+    const cases: Array<[unknown, string]> = [
+      [new ApiError(404, "x", "INTERVIEW_NOT_FOUND"), expected],
+      [new ApiError(404, "x", "REPORT_NOT_FOUND"), expected],
+      [
+        new ApiError(400, "x", "VALIDATION_ERROR", { itemIndex: ["Choose a report item."] }),
+        expected,
+      ],
+      [
+        new ApiError(400, "x", "VALIDATION_ERROR", { itemKind: ["Choose a report item."] }),
+        expected,
+      ],
+      [
+        new ApiError(400, "x", "VALIDATION_ERROR", { dimensionKey: ["Choose a report item."] }),
+        expected,
+      ],
+      [
+        new ApiError(400, "x", "VALIDATION_ERROR", { turnId: ["Choose a report item."] }),
+        expected,
+      ],
+    ];
+
+    for (const [error, message] of cases) {
+      cleanup();
+      const request = vi.fn().mockRejectedValue(error);
+      renderExplainer({ request });
+      fireEvent.click(modeButton("Explain this simply"));
+      expect((await screen.findByRole("alert")).textContent).toBe(message);
+      expect(getBootstrapMock).not.toHaveBeenCalled();
+    }
+  });
+
   it("uses the coded message and refreshes AI access for key and consent errors", async () => {
     const consentRequest = vi
       .fn()

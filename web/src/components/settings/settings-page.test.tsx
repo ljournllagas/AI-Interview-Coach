@@ -72,7 +72,7 @@ const onboardingView = {
       primaryProfileKey: "ai-engineer",
     },
     geminiKey: { complete: true, state: "missing", source: "none", limitedModeAcknowledged: true },
-    consent: { complete: true, state: "current", currentVersion: "2026-12-22-grounded-explainer" },
+    consent: { complete: true, state: "current", currentVersion: "2026-12-23-report-explainer" },
   },
 };
 

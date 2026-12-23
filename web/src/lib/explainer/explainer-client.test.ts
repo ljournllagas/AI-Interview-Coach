@@ -5,9 +5,11 @@ import { apiFetch } from "@/lib/api/client";
 
 import {
   requestPrepBankExplainer,
+  requestReportItemExplainer,
   requestStudyLessonExplainer,
   requestStudyReferenceExplainer,
 } from "./client";
+import type { ReportExplainerItem } from "./types";
 
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
 
@@ -88,6 +90,25 @@ describe("explainer client requests", () => {
       "/api/v1/explainer/prep-bank/dotnet-backend-engineer/p%20q",
       expect.objectContaining({ method: "POST" }),
     );
+  });
+
+  it.each<[mode: "simpler" | "example" | "why", item: ReportExplainerItem]>([
+    ["why", { itemKind: "report_dimension", dimensionKey: "dotnet.caching" }],
+    ["simpler", { itemKind: "priority_improvement", itemIndex: 0 }],
+    ["example", { itemKind: "turn_improvement", turnId: "t1", itemIndex: 0 }],
+    ["why", { itemKind: "stronger_answer", turnId: "t1" }],
+  ])("requests a %s report item explanation with only its own fields", async (mode, item) => {
+    apiFetchMock.mockResolvedValue(payload(mode));
+
+    const result = await requestReportItemExplainer("i/1", mode, item);
+
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/explainer/interviews/i%2F1/report-items", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, ...item }),
+    });
+    expect(result).toEqual({ mode, explanation: "Text", citations: [validCitation] });
   });
 });
 

@@ -30,7 +30,7 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
     private const string DrillProfile = "ai-engineer";
     private const string DrillId = "ai-rag-retrieval-quality";
     private const string DrillCompetency = "ai.retrieval-search";
-    private const string CurrentConsent = "2026-12-22-grounded-explainer";
+    private const string CurrentConsent = "2026-12-23-report-explainer";
 
     private static readonly DateTimeOffset Base = new(2026, 12, 22, 9, 0, 0, TimeSpan.Zero);
 

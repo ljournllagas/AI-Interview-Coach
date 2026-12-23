@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { getNotice, getVoiceNotice, noticeUpdatedLabel } from "@/lib/consent/notices";
 
-const consentVersion = "2026-12-22-grounded-explainer";
+const consentVersion = "2026-12-23-report-explainer";
 const voiceConsentVersion = "2026-12-19-user-keys";
 const notice = getNotice(consentVersion);
 const voiceNotice = getVoiceNotice(voiceConsentVersion);

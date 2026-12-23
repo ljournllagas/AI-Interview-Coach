@@ -397,7 +397,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             settings.MonthlyBudgetPhp = 500m;
             settings.DefaultDurationMinutes = 45;
             settings.AiConsentAt = seededAt;
-            settings.AiConsentVersion = "2026-12-22-grounded-explainer";
+            settings.AiConsentVersion = "2026-12-23-report-explainer";
             settings.AiConsentWithdrawnAt = seededAt;
             settings.VoiceConsentAt = seededAt;
             settings.VoiceConsentVersion = "2026-12-19-user-keys";

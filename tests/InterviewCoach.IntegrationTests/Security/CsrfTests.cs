@@ -90,7 +90,7 @@ public sealed class CsrfTests(ApiFactory factory)
                 channel = "text",
             }
         },
-        { "POST", "/api/v1/settings/consent", new { version = "2026-12-22-grounded-explainer" } },
+        { "POST", "/api/v1/settings/consent", new { version = "2026-12-23-report-explainer" } },
         { "DELETE", "/api/v1/settings/consent", null },
     };
 

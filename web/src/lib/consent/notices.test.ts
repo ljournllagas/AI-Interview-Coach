@@ -16,6 +16,13 @@ const newParagraphs = [
   oldParagraphs[3],
 ];
 
+const reportParagraphs = [
+  oldParagraphs[0],
+  "The data sent can include your Developer Profile fields, job description and resume content, the interview plan and context, your answers and transcripts, submitted code, and Guided Study workspace topics, mission and notes, any requested lesson focus or style, resource titles, notes and links, learning records, prior lesson content and quiz outcomes, the lesson section, reference document, Prep Bank question, model answer and rubric signal, or interview report evidence, improvement point or stronger answer with its question that you choose to explain, together with the explanation type you select, and optional Career Profile competency and progress evidence.",
+  oldParagraphs[2],
+  oldParagraphs[3],
+];
+
 describe("consent notices", () => {
   it("keeps the previous study-focus notice unchanged", () => {
     const notice = getNotice("2026-12-21-study-focus");
@@ -33,6 +40,21 @@ describe("consent notices", () => {
     expect(notice!.paragraphs[2]).toBe(oldParagraphs[2]);
     expect(notice!.paragraphs[3]).toBe(oldParagraphs[3]);
     expect(noticeUpdatedLabel("2026-12-22-grounded-explainer")).toBe("December 22, 2026");
+  });
+
+  it("adds the report explainer category in the current notice", () => {
+    const notice = getNotice("2026-12-23-report-explainer");
+    const previous = getNotice("2026-12-22-grounded-explainer");
+    expect(notice).toBeDefined();
+    expect(previous).toBeDefined();
+    expect(notice!.paragraphs).toEqual(reportParagraphs);
+    notice!.paragraphs.forEach((paragraph, index) => {
+      if (index !== 1) expect(paragraph).toBe(previous!.paragraphs[index]);
+    });
+    expect(notice!.paragraphs[1]).toContain(
+      "the lesson section, reference document, Prep Bank question, model answer and rubric signal, or interview report evidence, improvement point or stronger answer with its question that you choose to explain, together with the explanation type you select,",
+    );
+    expect(noticeUpdatedLabel("2026-12-23-report-explainer")).toBe("December 23, 2026");
   });
 
   it("keeps older notice entries resolvable", () => {

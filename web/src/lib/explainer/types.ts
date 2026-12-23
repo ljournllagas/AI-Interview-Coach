@@ -1,5 +1,11 @@
 export type ExplainerMode = "simpler" | "example" | "why";
 
+export type ReportExplainerItem =
+  | { itemKind: "report_dimension"; dimensionKey: string }
+  | { itemKind: "priority_improvement"; itemIndex: number }
+  | { itemKind: "turn_improvement"; turnId: string; itemIndex: number }
+  | { itemKind: "stronger_answer"; turnId: string };
+
 export type ExplainerCitation = {
   kind: string;
   sourceId: string;

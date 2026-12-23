@@ -34,6 +34,17 @@ function describeError(caught: unknown): string {
     ) {
       return "This Prep Bank question is no longer available for an explanation.";
     }
+
+    if (
+      caught.code === "INTERVIEW_NOT_FOUND" ||
+      caught.code === "REPORT_NOT_FOUND" ||
+      (["itemKind", "dimensionKey", "turnId", "itemIndex"] as const).some((field) => {
+        const errors = caught.fieldErrors?.[field];
+        return Array.isArray(errors) && errors.length > 0;
+      })
+    ) {
+      return "This report item is no longer available for an explanation.";
+    }
   }
 
   return aiErrorMessage(caught, "Couldn't explain this content. Try again.");

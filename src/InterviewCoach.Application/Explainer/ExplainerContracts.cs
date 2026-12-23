@@ -8,7 +8,23 @@ public static class ExplainerSources
 
     public const string PrepBank = "prep_bank";
 
-    public static readonly string[] All = [Lesson, Reference, PrepBank];
+    public const string Report = "report";
+
+    public static readonly string[] All = [Lesson, Reference, PrepBank, Report];
+}
+
+public static class ReportExplainerItemKinds
+{
+    public const string ReportDimension = "report_dimension";
+
+    public const string PriorityImprovement = "priority_improvement";
+
+    public const string TurnImprovement = "turn_improvement";
+
+    public const string StrongerAnswer = "stronger_answer";
+
+    public static readonly string[] All =
+        [ReportDimension, PriorityImprovement, TurnImprovement, StrongerAnswer];
 }
 
 public static class ExplainerModes
@@ -23,6 +39,13 @@ public static class ExplainerModes
 }
 
 public sealed record ExplainerRequestInput(string? Mode, int? SectionIndex);
+
+public sealed record ReportExplainerRequestInput(
+    string? Mode,
+    string? ItemKind,
+    string? DimensionKey,
+    Guid? TurnId,
+    int? ItemIndex);
 
 public sealed record ExplainerCitation(string Kind, string SourceId, string Label);
 

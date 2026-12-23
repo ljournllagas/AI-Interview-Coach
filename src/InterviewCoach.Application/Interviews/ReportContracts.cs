@@ -2,6 +2,8 @@ using System.Text.Json;
 
 namespace InterviewCoach.Application.Interviews;
 
+public sealed record ReportSnapshot(ReportDocument Document, IReadOnlyList<ReportEvaluationView> Evaluations);
+
 public sealed record ReportEvaluationView(
     Guid TurnId,
     int Sequence,

@@ -220,6 +220,51 @@ public sealed class ReportService(
         return Ok(await ViewAsync(report, interview, ct));
     }
 
+    public async Task<DocumentOutcome<ReportSnapshot>> ReadSnapshotAsync(Guid interviewId, CancellationToken ct)
+    {
+        var interview = await db.Interviews
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+        if (interview is null)
+        {
+            return Failed<ReportSnapshot>(InterviewErrors.NotFound);
+        }
+
+        var report = await LatestAsync(interviewId, ct);
+        if (interview.Status != InterviewStatuses.Ended || report is null)
+        {
+            return Failed<ReportSnapshot>(InterviewErrors.ReportNotFound);
+        }
+
+        if (report.Status != ReportStatuses.Completed || report.Report is null)
+        {
+            return Failed<ReportSnapshot>(InterviewErrors.ReportNotFound);
+        }
+
+        ReportDocument? document;
+        try
+        {
+            document = JsonSerializer.Deserialize<ReportDocument>(report.Report, JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return Failed<ReportSnapshot>(InterviewErrors.ReportNotFound);
+        }
+
+        if (document is null)
+        {
+            return Failed<ReportSnapshot>(InterviewErrors.ReportNotFound);
+        }
+
+        document = document with
+        {
+            Dimensions = document.Dimensions ?? [],
+            Weaknesses = document.Weaknesses ?? [],
+        };
+
+        return Ok(new ReportSnapshot(document, await LoadEvaluationViewsAsync(interviewId, ct)));
+    }
+
     public async Task<DocumentOutcome<ReportView>> RetryAsync(Guid interviewId, CancellationToken ct)
     {
         await sweep.RunAsync(ct);

@@ -1220,7 +1220,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
             HttpMethod.Post,
             "/api/v1/settings/consent",
             token,
-            new { version = "2026-12-22-grounded-explainer" });
+            new { version = "2026-12-23-report-explainer" });
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 

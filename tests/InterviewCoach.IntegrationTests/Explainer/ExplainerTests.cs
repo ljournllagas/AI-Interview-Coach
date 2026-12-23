@@ -5,8 +5,10 @@ using System.Text.RegularExpressions;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Explainer;
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.Study;
 using InterviewCoach.Domain.Ai;
+using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.Study;
 using InterviewCoach.Infrastructure.Explainer;
 using InterviewCoach.Infrastructure.Persistence;
@@ -27,7 +29,7 @@ public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
     private const string BasePath = "/api/v1/explainer";
     private const string Dotnet = "dotnet-backend-engineer";
     private const string PrepItem = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1";
-    private const string CurrentConsent = "2026-12-22-grounded-explainer";
+    private const string CurrentConsent = "2026-12-23-report-explainer";
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
     private const string EndData = "----- END UNTRUSTED DATA -----";
 
@@ -82,7 +84,14 @@ public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
         var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-binding");
         var (lessonId, _) = await SeedLessonAsync(client, token, userId);
         var (referenceId, _) = await SeedReferenceAsync(client, token, userId);
-        var paths = new[] { LessonPath(lessonId), ReferencePath(referenceId), PrepPath(Dotnet, PrepItem) };
+        var (reportInterviewId, _, _) = await SeedReportAsync(userId);
+        var paths = new[]
+        {
+            LessonPath(lessonId),
+            ReferencePath(referenceId),
+            PrepPath(Dotnet, PrepItem),
+            ReportItemPath(reportInterviewId),
+        };
 
         foreach (var path in paths)
         {
@@ -119,11 +128,16 @@ public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
 
         var getLesson = await client.GetAsync(LessonPath(lessonId), Ct);
         Assert.Contains(getLesson.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+        var getReport = await client.GetAsync(ReportItemPath(reportInterviewId), Ct);
+        Assert.Contains(getReport.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
         foreach (var (method, path, body) in new[]
         {
             (HttpMethod.Put, PrepPath(Dotnet, PrepItem), (object?)new { mode = "simpler" }),
             (HttpMethod.Patch, PrepPath(Dotnet, PrepItem), new { mode = "simpler" }),
             (HttpMethod.Delete, ReferencePath(referenceId), null),
+            (HttpMethod.Put, ReportItemPath(reportInterviewId), new { mode = "simpler" }),
+            (HttpMethod.Patch, ReportItemPath(reportInterviewId), new { mode = "simpler" }),
+            (HttpMethod.Delete, ReportItemPath(reportInterviewId), (object?)null),
             (HttpMethod.Get, PrepPath(Dotnet, PrepItem), null),
             (HttpMethod.Get, ReferencePath(referenceId), null),
         })
@@ -1058,6 +1072,637 @@ public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(6, ai.CallCount);
     }
 
+    [Fact]
+    public async Task Report_items_succeed_with_citation_and_request_identity()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai, recordLedger: true);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-items");
+        var (interviewId, turn1Id, _) = await SeedReportAsync(userId);
+
+        var cases = new (string Name, object Body, string SourceId, string Label)[]
+        {
+            (
+                "dimension",
+                new { mode = "simpler", itemKind = "report_dimension", dimensionKey = " dotnet.caching " },
+                "report:dimension:dotnet.caching",
+                "Report: Caching evidence"),
+            (
+                "priority",
+                new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 },
+                "report:priority:1",
+                "Report: priority improvement 1"),
+            (
+                "turn improvement",
+                new { mode = "simpler", itemKind = "turn_improvement", turnId = turn1Id, itemIndex = 1 },
+                "report:turn:1:improvement:2",
+                "Report: question 1, improvement 2"),
+            (
+                "stronger answer",
+                new { mode = "simpler", itemKind = "stronger_answer", turnId = turn1Id },
+                "report:turn:1:stronger",
+                "Report: question 1, stronger answer"),
+        };
+
+        var expectedLedgerRows = 0;
+        foreach (var (name, body, sourceId, label) in cases)
+        {
+            var response = await ApiClient.SendAsync(client, HttpMethod.Post, ReportItemPath(interviewId), token, body);
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected 200 for {name}.");
+            AssertNoStore(response);
+            var responseBody = await ReadBodyAsync(response);
+            Assert.Equal(["mode", "explanation", "citations"], responseBody.EnumerateObject().Select(property => property.Name));
+            Assert.Equal("simpler", responseBody.GetProperty("mode").GetString());
+            Assert.Equal("A plain explanation.", responseBody.GetProperty("explanation").GetString());
+            var citation = responseBody.GetProperty("citations").EnumerateArray().Single();
+            Assert.Equal("report", citation.GetProperty("kind").GetString());
+            Assert.Equal(sourceId, citation.GetProperty("sourceId").GetString());
+            Assert.Equal(label, citation.GetProperty("label").GetString());
+
+            var call = ai.Calls[^1];
+            Assert.Matches($"^explainer:report:{interviewId:D}:simpler:gen:[0-9a-f]{{8}}$", call.OperationId);
+            Assert.Equal(TaskAliases.TextEconomy, call.TaskAlias);
+            Assert.Null(call.InterviewId);
+            expectedLedgerRows++;
+            Assert.Equal(expectedLedgerRows, await WithUserDbAsync(userId, db => db.AiUsageLedger.CountAsync(Ct)));
+        }
+
+        Assert.Equal(cases.Length, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task Report_prompt_contains_only_the_selected_item()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-boundary");
+        var (interviewId, turn1Id, _) = await SeedReportAsync(userId);
+        var rubricAnchor = await WithUserDbAsync(userId, async db =>
+        {
+            var interview = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == interviewId, Ct);
+            var version = await db.CareerProfileVersions.AsNoTracking().SingleAsync(
+                row => row.Id == interview.CareerProfileVersionId,
+                Ct);
+            using var rubric = JsonDocument.Parse(version.RubricDefinition);
+            var anchor = rubric.RootElement.GetProperty("dimensions")[0]
+                .GetProperty("anchors").GetProperty("7-8").GetString();
+            Assert.False(string.IsNullOrWhiteSpace(anchor));
+            return anchor!;
+        });
+
+        var turnResponse = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "turn_improvement", turnId = turn1Id, itemIndex = 1 });
+        Assert.Equal(HttpStatusCode.OK, turnResponse.StatusCode);
+        var turnPrompt = ai.Calls[^1].UserContent;
+        Assert.Contains("Report item: question 1, improvement 2", turnPrompt);
+        Assert.Contains("Question: Q1 How do you cache?", turnPrompt);
+        Assert.Contains("Text: Mention TTL.", turnPrompt);
+        foreach (var excluded in new[]
+        {
+            "ANSWERMARK",
+            "SECONDANSWERMARK",
+            "HINTMARK",
+            "PLANMARK",
+            "DIRECTIVEMARK",
+            "EVALDIMMARK",
+            "STRENGTHMARK",
+            "PRACTICEMARK",
+            "COVERAGEMARK",
+            "RECOMMARK",
+            "OTHERDIMMARK",
+            "OTHERQUESTIONMARK",
+            "OTHERTURNWEAKMARK",
+            "OTHERREPORTWEAKMARK",
+            "Name the trade-off.",
+            "LEVELMARK",
+            rubricAnchor,
+        })
+        {
+            Assert.DoesNotContain(excluded, turnPrompt);
+            Assert.DoesNotContain(excluded, ai.Calls[^1].SystemInstruction);
+        }
+
+        var dimensionResponse = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "why", itemKind = "report_dimension", dimensionKey = "dotnet.caching" });
+        Assert.Equal(HttpStatusCode.OK, dimensionResponse.StatusCode);
+        var dimensionPrompt = ai.Calls[^1].UserContent;
+        Assert.Contains("Source type: report.", dimensionPrompt);
+        Assert.Contains("Report item: Caching evidence", dimensionPrompt);
+        Assert.Contains("Text: Explained cache-aside.", dimensionPrompt);
+        Assert.DoesNotContain("Question:", dimensionPrompt);
+        Assert.Contains("report:dimension:dotnet.caching", dimensionPrompt);
+    }
+
+    [Fact]
+    public async Task Report_prompt_escapes_markers()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-markers");
+        var (interviewId, turn1Id, _) = await SeedReportAsync(
+            userId,
+            question1: $"Q {BeginData} mid {EndData}",
+            reportWeaknesses: [$"W {BeginData} mid {EndData}", "OTHERREPORTWEAKMARK", " "],
+            turn1Weaknesses: [$"TW {BeginData} mid {EndData}", "Mention TTL.", " "]);
+
+        var priority = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 });
+        Assert.Equal(HttpStatusCode.OK, priority.StatusCode);
+        var priorityPrompt = ai.Calls[^1].UserContent;
+        Assert.Contains("Text: W [data marker removed] mid [data marker removed]", priorityPrompt);
+        Assert.Equal(2, Regex.Matches(priorityPrompt, Regex.Escape(BeginData)).Count);
+        Assert.Equal(2, Regex.Matches(priorityPrompt, Regex.Escape(EndData)).Count);
+
+        var turn = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "turn_improvement", turnId = turn1Id, itemIndex = 0 });
+        Assert.Equal(HttpStatusCode.OK, turn.StatusCode);
+        var turnPrompt = ai.Calls[^1].UserContent;
+        Assert.Contains("Question: Q [data marker removed] mid [data marker removed]", turnPrompt);
+        Assert.Contains("Text: TW [data marker removed] mid [data marker removed]", turnPrompt);
+        Assert.Equal(2, Regex.Matches(turnPrompt, Regex.Escape(BeginData)).Count);
+        Assert.Equal(2, Regex.Matches(turnPrompt, Regex.Escape(EndData)).Count);
+    }
+
+    [Fact]
+    public async Task Report_resolution_404s_precede_validation()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai);
+        var (clientA, tokenA, userIdA) = await SignedInWithConsentAsync(host, "explainer-report-res-a");
+        var (_, _, userIdB) = await SignedInWithConsentAsync(host, "explainer-report-res-b");
+        const string invalidBody = "{\"mode\":\"nope\"}";
+
+        var unknown = await PostRawAsync(clientA, ReportItemPath(Guid.NewGuid()), tokenA, invalidBody);
+        await AssertProblem(unknown, HttpStatusCode.NotFound, "INTERVIEW_NOT_FOUND", "Interview not found.");
+        AssertNoStore(unknown);
+
+        var (otherInterviewId, _, _) = await SeedReportAsync(userIdB);
+        var other = await PostRawAsync(clientA, ReportItemPath(otherInterviewId), tokenA, invalidBody);
+        await AssertProblem(other, HttpStatusCode.NotFound, "INTERVIEW_NOT_FOUND", "Interview not found.");
+        AssertNoStore(other);
+
+        var (statusInterviewId, _, _) = await SeedReportAsync(userIdA);
+        foreach (var status in new[] { InterviewStatuses.Active, InterviewStatuses.Abandoned, InterviewStatuses.Paused })
+        {
+            await SetInterviewStatusAsync(userIdA, statusInterviewId, status);
+            var response = await PostRawAsync(clientA, ReportItemPath(statusInterviewId), tokenA, invalidBody);
+            await AssertProblem(response, HttpStatusCode.NotFound, "REPORT_NOT_FOUND", "Report not found.");
+            AssertNoStore(response);
+        }
+
+        var (noReportId, _, _) = await SeedReportAsync(userIdA, includeReport: false);
+        var noReport = await PostRawAsync(clientA, ReportItemPath(noReportId), tokenA, invalidBody);
+        await AssertProblem(noReport, HttpStatusCode.NotFound, "REPORT_NOT_FOUND", "Report not found.");
+        AssertNoStore(noReport);
+
+        foreach (var latestStatus in new[] { ReportStatuses.Pending, ReportStatuses.Failed })
+        {
+            var (latestId, _, _) = await SeedReportAsync(
+                userIdA,
+                reportStatus: latestStatus,
+                olderCompletedReport: true);
+            var response = await PostRawAsync(clientA, ReportItemPath(latestId), tokenA, invalidBody);
+            await AssertProblem(response, HttpStatusCode.NotFound, "REPORT_NOT_FOUND", "Report not found.");
+            AssertNoStore(response);
+        }
+
+        foreach (var malformedJson in new[] { "[]", "null" })
+        {
+            var (malformedId, _, _) = await SeedReportAsync(userIdA, reportJson: malformedJson);
+            var response = await PostRawAsync(clientA, ReportItemPath(malformedId), tokenA, invalidBody);
+            await AssertProblem(response, HttpStatusCode.NotFound, "REPORT_NOT_FOUND", "Report not found.");
+            AssertNoStore(response);
+        }
+
+        Assert.Equal(0, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task Report_request_does_not_run_the_sweep()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-no-sweep");
+        var (interviewId, _, _) = await SeedReportAsync(userId);
+        var (activeId, _, _) = await SeedReportAsync(
+            userId,
+            status: InterviewStatuses.Active,
+            includeReport: false,
+            lastSeenAt: DateTimeOffset.UtcNow.AddDays(-2));
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var status = await WithUserDbAsync(userId, db => db.Interviews.AsNoTracking()
+            .Where(row => row.Id == activeId)
+            .Select(row => row.Status)
+            .SingleAsync(Ct));
+        Assert.Equal(InterviewStatuses.Active, status);
+    }
+
+    [Fact]
+    public async Task Report_validation_collects_field_errors()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-validate");
+        var (interviewId, turn1Id, turn2Id) = await SeedReportAsync(userId);
+
+        var cases = new (object Body, string[] Keys)[]
+        {
+            (new { }, ["mode", "itemKind"]),
+            (new { mode = "simpler", itemKind = "nope" }, ["itemKind"]),
+            (new { mode = "simpler", itemKind = "report_dimension" }, ["dimensionKey"]),
+            (new { mode = "simpler", itemKind = "report_dimension", dimensionKey = "unknown" }, ["dimensionKey"]),
+            (new { mode = "simpler", itemKind = "report_dimension", dimensionKey = "dotnet.unassessed" }, ["dimensionKey"]),
+            (new { mode = "simpler", itemKind = "report_dimension", dimensionKey = "dotnet.blank" }, ["dimensionKey"]),
+            (new { mode = "simpler", itemKind = "report_dimension", dimensionKey = "DOTNET.CACHING" }, ["dimensionKey"]),
+            (new { mode = "simpler", itemKind = "report_dimension", dimensionKey = "dotnet.caching", turnId = turn1Id }, ["turnId"]),
+            (new { mode = "simpler", itemKind = "report_dimension", dimensionKey = "dotnet.caching", itemIndex = 0 }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "priority_improvement" }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "priority_improvement", itemIndex = -1 }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 3 }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 2 }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0, dimensionKey = "x" }, ["dimensionKey"]),
+            (new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0, turnId = turn1Id }, ["turnId"]),
+            (new { mode = "simpler", itemKind = "turn_improvement", itemIndex = 99 }, ["turnId"]),
+            (new { mode = "simpler", itemKind = "turn_improvement", turnId = Guid.NewGuid(), itemIndex = 99 }, ["turnId"]),
+            (new { mode = "simpler", itemKind = "turn_improvement", turnId = turn1Id }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "turn_improvement", turnId = turn1Id, itemIndex = 2 }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "turn_improvement", turnId = turn1Id, itemIndex = 3 }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "turn_improvement", turnId = turn1Id, itemIndex = -1 }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "turn_improvement", turnId = turn1Id, itemIndex = 0, dimensionKey = "x" }, ["dimensionKey"]),
+            (new { mode = "simpler", itemKind = "stronger_answer" }, ["turnId"]),
+            (new { mode = "simpler", itemKind = "stronger_answer", turnId = Guid.NewGuid() }, ["turnId"]),
+            (new { mode = "simpler", itemKind = "stronger_answer", turnId = turn2Id }, ["turnId"]),
+            (new { mode = "simpler", itemKind = "stronger_answer", turnId = turn1Id, itemIndex = 0 }, ["itemIndex"]),
+            (new { mode = "simpler", itemKind = "stronger_answer", turnId = turn1Id, dimensionKey = "x" }, ["dimensionKey"]),
+        };
+
+        foreach (var (body, keys) in cases)
+        {
+            var response = await PostRawAsync(
+                client,
+                ReportItemPath(interviewId),
+                token,
+                JsonSerializer.Serialize(body, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            await AssertReportValidation(response, keys);
+        }
+
+        Assert.Equal(0, ai.CallCount);
+
+        var bound = await PostRawAsync(
+            client,
+            ReportItemPath(interviewId),
+            token,
+            "{\"mode\":\"simpler\",\"itemKind\":\"priority_improvement\",\"itemIndex\":\"1\"}");
+        Assert.Equal(HttpStatusCode.OK, bound.StatusCode);
+        Assert.Equal(1, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task Report_binding_failures_are_framework_400s()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-binding");
+        var (interviewId, _, _) = await SeedReportAsync(userId);
+
+        foreach (var payload in new[]
+        {
+            "{not-json",
+            "[]",
+            "{\"mode\":\"simpler\",\"itemKind\":\"stronger_answer\",\"turnId\":\"abc\"}",
+            "{\"mode\":\"simpler\",\"itemKind\":\"priority_improvement\",\"itemIndex\":1.5}",
+            "{\"mode\":\"simpler\",\"itemKind\":\"priority_improvement\",\"itemIndex\":\"one\"}",
+        })
+        {
+            var response = await PostRawAsync(client, ReportItemPath(interviewId), token, payload);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        Assert.Equal(0, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task Report_consent_and_auth()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-auth");
+        var (interviewId, _, _) = await SeedReportAsync(userId);
+        var validBody = new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 };
+
+        using (var anonymous = host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        }))
+        {
+            var anonymousResponse = await ApiClient.SendAsync(
+                anonymous, HttpMethod.Post, ReportItemPath(interviewId), null, validBody);
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
+        }
+
+        var (onboardingClient, onboardingToken) = await ApiClient.SignedInAsync(
+            host,
+            email: UniqueEmail("explainer-report-onboarding"),
+            completeOnboarding: false);
+        var onboardingBlocked = await ApiClient.SendAsync(
+            onboardingClient, HttpMethod.Post, ReportItemPath(interviewId), onboardingToken, validBody);
+        Assert.Equal(HttpStatusCode.Forbidden, onboardingBlocked.StatusCode);
+        Assert.Equal("ONBOARDING_REQUIRED", (await ReadBodyAsync(onboardingBlocked)).GetProperty("code").GetString());
+
+        var missingToken = await ApiClient.SendAsync(client, HttpMethod.Post, ReportItemPath(interviewId), null, validBody);
+        Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
+
+        await SetConsentAsync(userId, Base, "2026-12-19-user-keys", null);
+        var outdated = await ApiClient.SendAsync(client, HttpMethod.Post, ReportItemPath(interviewId), token, validBody);
+        await AssertProblem(outdated, HttpStatusCode.Forbidden, "CONSENT_REQUIRED", "AI consent is required.");
+        AssertNoStore(outdated);
+        await SeedConsentAsync(userId);
+
+        var get = await client.GetAsync(ReportItemPath(interviewId), Ct);
+        Assert.Contains(get.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+        foreach (var method in new[] { HttpMethod.Put, HttpMethod.Patch, HttpMethod.Delete })
+        {
+            var response = await ApiClient.SendAsync(
+                client,
+                method,
+                ReportItemPath(interviewId),
+                token,
+                method == HttpMethod.Delete ? null : validBody);
+            Assert.Contains(response.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+        }
+
+        Assert.Equal(0, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task Report_provider_failure_and_invalid_output()
+    {
+        var ai = new FakeAiProvider();
+        using var host = CreateHost(ai, recordLedger: true);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-ai");
+        var (interviewId, _, _) = await SeedReportAsync(userId);
+        var validBody = new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 };
+
+        ai.Fail = new AiProviderException();
+        var failed = await ApiClient.SendAsync(client, HttpMethod.Post, ReportItemPath(interviewId), token, validBody);
+        await AssertProblem(failed, HttpStatusCode.BadGateway, "AI_PROVIDER_ERROR", "The AI provider returned an error.");
+        AssertNoStore(failed);
+        var failedCall = ai.Calls[^1];
+        await WithUserDbAsync(userId, async db =>
+        {
+            Assert.Equal(1, await db.AiUsageLedger.CountAsync(Ct));
+            Assert.True(await db.AiUsageLedger.AnyAsync(entry => entry.OperationId == $"{failedCall.OperationId}#1", Ct));
+            return true;
+        });
+
+        ai.Fail = null;
+        var invalidModels = new Func<ExplainerModel>[]
+        {
+            () => new ExplainerModel(string.Empty, [new ExplainerCitationModel("report:priority:1")]),
+            () => new ExplainerModel(new string('x', 2001), [new ExplainerCitationModel("report:priority:1")]),
+            () => new ExplainerModel("Text", [new ExplainerCitationModel("report:priority:9")]),
+        };
+        foreach (var model in invalidModels)
+        {
+            ai.Respond = _ => model();
+            var response = await ApiClient.SendAsync(client, HttpMethod.Post, ReportItemPath(interviewId), token, validBody);
+            await AssertProblem(
+                response,
+                HttpStatusCode.BadGateway,
+                "AI_OUTPUT_INVALID",
+                "The AI provider returned output that could not be used.");
+            AssertNoStore(response);
+        }
+    }
+
+    [Fact]
+    public async Task Report_writes_only_ledger_rows()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai, recordLedger: true);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-writes");
+        var (interviewId, _, _) = await SeedReportAsync(userId);
+        var before = await SnapshotAsync(userId);
+        var reportBefore = await WithUserDbAsync(userId, db => db.InterviewReports.AsNoTracking()
+            .SingleAsync(row => row.InterviewId == interviewId, Ct));
+        var evaluationsBefore = await WithUserDbAsync(userId, db => db.AnswerEvaluations.AsNoTracking()
+            .Where(row => row.InterviewId == interviewId)
+            .OrderBy(row => row.Id)
+            .Select(row => new { row.Id, row.Scores, row.Directive, row.UpdatedAt })
+            .ToListAsync(Ct));
+        var interviewBefore = await WithUserDbAsync(userId, db => db.Interviews.AsNoTracking()
+            .SingleAsync(row => row.Id == interviewId, Ct));
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var after = await SnapshotAsync(userId);
+        Assert.Equal(before with { AiUsageLedger = before.AiUsageLedger + 1 }, after);
+        var reportAfter = await WithUserDbAsync(userId, db => db.InterviewReports.AsNoTracking()
+            .SingleAsync(row => row.InterviewId == interviewId, Ct));
+        Assert.Equal(
+            (reportBefore.Status, reportBefore.Report, reportBefore.UpdatedAt),
+            (reportAfter.Status, reportAfter.Report, reportAfter.UpdatedAt));
+        var evaluationsAfter = await WithUserDbAsync(userId, db => db.AnswerEvaluations.AsNoTracking()
+            .Where(row => row.InterviewId == interviewId)
+            .OrderBy(row => row.Id)
+            .Select(row => new { row.Id, row.Scores, row.Directive, row.UpdatedAt })
+            .ToListAsync(Ct));
+        Assert.Equal(evaluationsBefore, evaluationsAfter);
+        var interviewAfter = await WithUserDbAsync(userId, db => db.Interviews.AsNoTracking()
+            .SingleAsync(row => row.Id == interviewId, Ct));
+        Assert.Equal(
+            (interviewBefore.Status, interviewBefore.Plan, interviewBefore.UpdatedAt, interviewBefore.LastSeenAt),
+            (interviewAfter.Status, interviewAfter.Plan, interviewAfter.UpdatedAt, interviewAfter.LastSeenAt));
+    }
+
+    [Fact]
+    public async Task Report_logs_and_problems_hold_no_content()
+    {
+        const string outputMarker = "report-output-marker-123";
+        const string modeMarker = "report-mode-marker-123";
+        var ai = new FakeAiProvider();
+        var logger = new CapturingLoggerProvider();
+        using var host = CreateHost(ai, logger);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-logs");
+        var (interviewId, turn1Id, _) = await SeedReportAsync(userId);
+        var markers = new[]
+        {
+            "ANSWERMARK",
+            "SECONDANSWERMARK",
+            "HINTMARK",
+            "PLANMARK",
+            "DIRECTIVEMARK",
+            "EVALDIMMARK",
+            "STRENGTHMARK",
+            "PRACTICEMARK",
+            "COVERAGEMARK",
+            "RECOMMARK",
+            "OTHERDIMMARK",
+            "OTHERQUESTIONMARK",
+            "OTHERTURNWEAKMARK",
+            "OTHERREPORTWEAKMARK",
+            "LEVELMARK",
+            "Name the trade-off.",
+            "Mention TTL.",
+            "Explained cache-aside.",
+            outputMarker,
+            modeMarker,
+        };
+        var problemBodies = new List<string>();
+
+        ai.Respond = _ => new ExplainerModel(outputMarker, [new ExplainerCitationModel("report:priority:1")]);
+        var success = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 });
+        Assert.Equal(HttpStatusCode.OK, success.StatusCode);
+
+        var unknown = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(Guid.NewGuid()),
+            token,
+            new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 });
+        await AssertProblem(unknown, HttpStatusCode.NotFound, "INTERVIEW_NOT_FOUND", "Interview not found.");
+        problemBodies.Add(await unknown.Content.ReadAsStringAsync(Ct));
+
+        var validation = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = modeMarker, itemKind = "report_dimension", dimensionKey = "Name the trade-off." });
+        Assert.Equal(HttpStatusCode.BadRequest, validation.StatusCode);
+        problemBodies.Add(await validation.Content.ReadAsStringAsync(Ct));
+
+        var validationMissing = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "turn_improvement", turnId = turn1Id, itemIndex = 99 });
+        Assert.Equal(HttpStatusCode.BadRequest, validationMissing.StatusCode);
+        problemBodies.Add(await validationMissing.Content.ReadAsStringAsync(Ct));
+
+        await SetConsentAsync(userId, null, null, null);
+        var consent = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 });
+        await AssertProblem(consent, HttpStatusCode.Forbidden, "CONSENT_REQUIRED", "AI consent is required.");
+        problemBodies.Add(await consent.Content.ReadAsStringAsync(Ct));
+        await SeedConsentAsync(userId);
+
+        ai.Fail = new AiProviderException();
+        var providerFailure = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 });
+        await AssertProblem(providerFailure, HttpStatusCode.BadGateway, "AI_PROVIDER_ERROR", "The AI provider returned an error.");
+        problemBodies.Add(await providerFailure.Content.ReadAsStringAsync(Ct));
+        ai.Fail = null;
+
+        ai.Respond = _ => new ExplainerModel(" ", []);
+        var invalidOutput = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 });
+        await AssertProblem(
+            invalidOutput,
+            HttpStatusCode.BadGateway,
+            "AI_OUTPUT_INVALID",
+            "The AI provider returned output that could not be used.");
+        problemBodies.Add(await invalidOutput.Content.ReadAsStringAsync(Ct));
+
+        foreach (var marker in markers)
+        {
+            foreach (var bodyText in problemBodies)
+            {
+                Assert.DoesNotContain(marker, bodyText);
+            }
+
+            foreach (var message in logger.Messages)
+            {
+                Assert.DoesNotContain(marker, message);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Report_null_lists_count_as_empty()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-report-null-lists");
+        var (interviewId, _, _) = await SeedReportAsync(userId, reportJson: "{}");
+
+        var dimension = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "report_dimension", dimensionKey = "x" });
+        await AssertReportValidation(dimension, ["dimensionKey"]);
+
+        var priority = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "priority_improvement", itemIndex = 0 });
+        await AssertReportValidation(priority, ["itemIndex"]);
+        Assert.Equal(0, ai.CallCount);
+    }
+
     private sealed record TableCounts(
         int StudyWorkspaces,
         int StudyLessons,
@@ -1137,6 +1782,9 @@ public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
 
     private static string PrepPath(string profileKey, string questionId) =>
         $"{BasePath}/prep-bank/{Uri.EscapeDataString(profileKey)}/{Uri.EscapeDataString(questionId)}";
+
+    private static string ReportItemPath(Guid interviewId) =>
+        $"{BasePath}/interviews/{interviewId:D}/report-items";
 
     private static string UniqueEmail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@example.test";
 
@@ -1262,6 +1910,239 @@ public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
         return (lessonId, workspaceId);
     }
 
+    private async Task SetInterviewStatusAsync(Guid userId, Guid interviewId, string status) =>
+        await WithUserDbAsync(userId, async db =>
+        {
+            await db.Interviews
+                .Where(row => row.Id == interviewId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, status), Ct);
+            return true;
+        });
+
+    private async Task<(Guid InterviewId, Guid Turn1Id, Guid Turn2Id)> SeedReportAsync(
+        Guid userId,
+        string status = InterviewStatuses.Ended,
+        string plan = "PLANMARK",
+        string question1 = "Q1 How do you cache?",
+        string[]? reportWeaknesses = null,
+        string[]? turn1Weaknesses = null,
+        bool includeReport = true,
+        string reportStatus = ReportStatuses.Completed,
+        string? reportJson = null,
+        bool olderCompletedReport = false,
+        DateTimeOffset? lastSeenAt = null)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var interviewId = Guid.NewGuid();
+        var turn1Id = Guid.NewGuid();
+        var turn2Id = Guid.NewGuid();
+        var weaknesses = turn1Weaknesses ?? ["Name the trade-off.", "Mention TTL.", " "];
+        var reportWeaknessList = reportWeaknesses ?? ["Practise eviction.", "OTHERREPORTWEAKMARK", " "];
+        var defaultReportJson = JsonSerializer.Serialize(
+            new ReportDocument(
+                7.0m,
+                "LEVELMARK",
+                [
+                    new ReportDimensionView("dotnet.caching", "Caching", 8, true, 0.5m, "Explained cache-aside."),
+                    new ReportDimensionView("communication", "Communication", 7, true, 0.25m, "OTHERDIMMARK"),
+                    new ReportDimensionView("dotnet.unassessed", "Unassessed", null, false, 0m, "x"),
+                    new ReportDimensionView("dotnet.blank", "Blank", 7, true, 0.25m, "  "),
+                ],
+                ["STRENGTHMARK"],
+                reportWeaknessList,
+                [],
+                "PRACTICEMARK",
+                new ReportCoverageView(["COVERAGEMARK"], []),
+                [
+                    new ReportRecommendationView(
+                        "dotnet.caching",
+                        "caching",
+                        "RECOMMARK",
+                        "RECOMMARK activity",
+                        "RECOMMARK rationale"),
+                ]),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        await WithUserDbAsync(userId, async db =>
+        {
+            var profile = await db.CareerProfiles.SingleAsync(row => row.ProfileKey == Dotnet, Ct);
+            var version = await db.CareerProfileVersions.FirstAsync(
+                row => row.CareerProfileId == profile.Id
+                    && row.VersionNumber == (profile.CurrentVersionNumber ?? 1),
+                Ct);
+            db.Interviews.Add(new Interview
+            {
+                Id = interviewId,
+                UserId = userId,
+                Status = status,
+                CareerProfileKey = profile.ProfileKey,
+                CareerProfileId = profile.Id,
+                CareerProfileVersionId = version.Id,
+                ProfileVersionNumber = version.VersionNumber,
+                RubricVersion = version.RubricVersion,
+                Mode = InterviewModes.Interview,
+                Channel = InterviewChannels.Text,
+                TargetLevel = InterviewTargetLevels.Mid,
+                StartingLevel = InterviewTargetLevels.Mid,
+                TargetRoleTitle = "Engineer",
+                DurationLimitMinutes = 30,
+                Plan = $$"""{"marker":"{{plan}}"}""",
+                LastCheckpointAt = now,
+                LastSeenAt = lastSeenAt ?? now,
+                CreatedAt = now,
+                UpdatedAt = now,
+                StartedAt = status == InterviewStatuses.Ready ? null : now,
+                EndedAt = status == InterviewStatuses.Ended ? now : null,
+            });
+            await db.SaveChangesAsync(Ct);
+
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = turn1Id,
+                UserId = userId,
+                InterviewId = interviewId,
+                Sequence = 1,
+                Question = question1,
+                Answer = "ANSWERMARK",
+                CompetencyKey = "dotnet.async-concurrency",
+                QuestionType = "concept",
+                CreatedAt = now,
+                AnsweredAt = now,
+            });
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = turn2Id,
+                UserId = userId,
+                InterviewId = interviewId,
+                Sequence = 2,
+                Question = "OTHERQUESTIONMARK",
+                Answer = "SECONDANSWERMARK",
+                CompetencyKey = "dotnet.csharp-type-system",
+                QuestionType = "concept",
+                CreatedAt = now,
+                AnsweredAt = now,
+            });
+            db.InterviewTurnHints.Add(new InterviewTurnHint
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                InterviewId = interviewId,
+                TurnId = turn1Id,
+                HintId = Guid.NewGuid(),
+                Level = 1,
+                Text = "HINTMARK",
+                PromptVersion = "interview-hint-1",
+                ModelId = "test-economy",
+                CreatedAt = now,
+            });
+            db.AnswerEvaluations.Add(new AnswerEvaluation
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                InterviewId = interviewId,
+                TurnId = turn1Id,
+                JudgedLevel = InterviewTargetLevels.Mid,
+                RubricVersion = "1",
+                Scores = JsonSerializer.Serialize(new
+                {
+                    dimensions = new[]
+                    {
+                        new
+                        {
+                            key = "technical_accuracy",
+                            displayName = "Technical Accuracy",
+                            score = 8,
+                            assessed = true,
+                            evidence = "EVALDIMMARK",
+                        },
+                    },
+                    strengths = new[] { "STRENGTHMARK" },
+                    weaknesses,
+                    improvedAnswer = "Use a cache-aside pattern.",
+                }),
+                Directive = JsonSerializer.Serialize(new { type = "none", note = "DIRECTIVEMARK" }),
+                ModelId = "test-economy",
+                PromptVersion = "answer-eval-6",
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+            db.AnswerEvaluations.Add(new AnswerEvaluation
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                InterviewId = interviewId,
+                TurnId = turn2Id,
+                JudgedLevel = InterviewTargetLevels.Mid,
+                RubricVersion = "1",
+                Scores = JsonSerializer.Serialize(new
+                {
+                    dimensions = new[]
+                    {
+                        new
+                        {
+                            key = "technical_accuracy",
+                            displayName = "Technical Accuracy",
+                            score = 8,
+                            assessed = true,
+                            evidence = "EVALDIMMARK",
+                        },
+                    },
+                    strengths = new[] { "STRENGTHMARK" },
+                    weaknesses = new[] { "OTHERTURNWEAKMARK" },
+                    improvedAnswer = string.Empty,
+                }),
+                Directive = JsonSerializer.Serialize(new { type = "none", note = "DIRECTIVEMARK" }),
+                ModelId = "test-economy",
+                PromptVersion = "answer-eval-6",
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+
+            if (includeReport)
+            {
+                if (olderCompletedReport)
+                {
+                    db.InterviewReports.Add(new InterviewReport
+                    {
+                        Id = Guid.NewGuid(),
+                        UserId = userId,
+                        InterviewId = interviewId,
+                        Version = 1,
+                        Status = ReportStatuses.Completed,
+                        Report = defaultReportJson,
+                        CoveragePartial = false,
+                        AssessedLevel = "mid",
+                        ModelId = "test-economy",
+                        PromptVersion = "report-4",
+                        CreatedAt = now,
+                        UpdatedAt = now,
+                    });
+                }
+
+                db.InterviewReports.Add(new InterviewReport
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    InterviewId = interviewId,
+                    Version = olderCompletedReport ? 2 : 1,
+                    Status = reportStatus,
+                    Report = reportStatus == ReportStatuses.Completed ? reportJson ?? defaultReportJson : null,
+                    CoveragePartial = false,
+                    AssessedLevel = reportStatus == ReportStatuses.Completed ? "LEVELMARK" : null,
+                    ModelId = "test-economy",
+                    PromptVersion = "report-4",
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                });
+            }
+
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        return (interviewId, turn1Id, turn2Id);
+    }
+
     private async Task<(Guid ReferenceId, Guid WorkspaceId)> SeedReferenceAsync(
         HttpClient client,
         string token,
@@ -1374,5 +2255,21 @@ public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
             .ToList();
         Assert.Contains(message, messages);
         return body;
+    }
+
+    private static async Task AssertReportValidation(HttpResponseMessage response, string[] expectedKeys)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        AssertNoStore(response);
+        var body = await ReadBodyAsync(response);
+        var errors = body.GetProperty("errors");
+        Assert.Equal(
+            expectedKeys.Order(StringComparer.Ordinal).ToArray(),
+            errors.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
+        foreach (var property in errors.EnumerateObject())
+        {
+            var expectedMessage = property.Name == "mode" ? "Choose an explanation type." : "Choose a report item.";
+            Assert.Contains(expectedMessage, property.Value.EnumerateArray().Select(item => item.GetString()));
+        }
     }
 }
