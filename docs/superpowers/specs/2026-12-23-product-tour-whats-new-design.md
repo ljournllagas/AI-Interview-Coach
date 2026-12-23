@@ -1,6 +1,6 @@
 # Product Tour, What's New and Account Menu
 
-**Tier:** Full · **Status:** approved · **Branch:** feat/product-tour-whats-new (from main)
+**Tier:** Full · **Status:** built · **Branch:** feat/product-tour-whats-new (from main)
 
 ## Goal
 
