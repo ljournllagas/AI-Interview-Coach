@@ -106,6 +106,7 @@ const envelope: InterviewEnvelope = {
 function renderForm() {
   return render(
     <NewInterviewForm
+      account="ada@example.com"
       profiles={profiles}
       developerProfile={developerProfile}
       defaultDurationMinutes={60}
@@ -123,6 +124,7 @@ it("submits_a_trimmed_capped_target_competency_key", async () => {
   const longKey = `  ${"a".repeat(140)}  `;
   render(
     <NewInterviewForm
+      account="ada@example.com"
       profiles={profiles}
       developerProfile={developerProfile}
       defaultDurationMinutes={60}
@@ -175,6 +177,7 @@ describe("NewInterviewForm", () => {
   it("names_only_the_choice_that_is_missing", () => {
     render(
       <NewInterviewForm
+        account="ada@example.com"
         profiles={profiles}
         developerProfile={{ primaryCareerProfileKey: "dotnet-backend-engineer", defaultTargetLevel: null }}
         defaultDurationMinutes={60}
@@ -192,6 +195,7 @@ describe("NewInterviewForm", () => {
   it("keeps_the_disabled_reason_out_of_the_mobile_start_bar", () => {
     render(
       <NewInterviewForm
+        account="ada@example.com"
         profiles={profiles}
         developerProfile={{ primaryCareerProfileKey: "dotnet-backend-engineer", defaultTargetLevel: null }}
         defaultDurationMinutes={60}
@@ -234,6 +238,7 @@ describe("NewInterviewForm", () => {
   it("explains_an_empty_profile_list_and_offers_no_start", () => {
     render(
       <NewInterviewForm
+        account="ada@example.com"
         profiles={[]}
         developerProfile={developerProfile}
         defaultDurationMinutes={60}
@@ -251,6 +256,7 @@ describe("NewInterviewForm", () => {
   it("uses_the_setup_choices_carried_back_from_the_review", () => {
     render(
       <NewInterviewForm
+        account="ada@example.com"
         profiles={profiles}
         developerProfile={developerProfile}
         defaultDurationMinutes={60}
@@ -300,6 +306,25 @@ describe("NewInterviewForm", () => {
       (screen.getByRole("radio", { name: /30 minutes/ }) as HTMLInputElement).checked,
     ).toBe(true);
     expect(screen.getByText("Restored your unsaved setup.")).toBeTruthy();
+  });
+
+  it("does_not_restore_the_draft_of_another_account", () => {
+    const first = renderForm();
+    fireEvent.click(screen.getByRole("radio", { name: /30 minutes/ }));
+    first.unmount();
+
+    render(
+      <NewInterviewForm
+        account="grace@example.com"
+        profiles={profiles}
+        developerProfile={developerProfile}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+      />,
+    );
+
+    expect(screen.queryByText("Restored your unsaved setup.")).toBeNull();
   });
 
   it("preselects_the_developer_profile_defaults_and_settings_duration", () => {
@@ -500,6 +525,7 @@ describe("NewInterviewForm", () => {
     const { container } = render(
       <AiAccessProvider initialAiAccess={limited} initialAiConsentState="current">
         <NewInterviewForm
+          account="ada@example.com"
           profiles={profiles}
           developerProfile={developerProfile}
           defaultDurationMinutes={60}
@@ -545,6 +571,7 @@ describe("NewInterviewForm", () => {
     render(
       <AiAccessProvider initialAiAccess={limited} initialAiConsentState="current">
         <NewInterviewForm
+          account="ada@example.com"
           profiles={[
             ...profiles,
             {
@@ -587,6 +614,7 @@ describe("NewInterviewForm", () => {
     render(
       <AiAccessProvider initialAiAccess={activeKey} initialAiConsentState="outdated">
         <NewInterviewForm
+          account="ada@example.com"
           profiles={profiles}
           developerProfile={developerProfile}
           defaultDurationMinutes={60}
@@ -608,6 +636,7 @@ describe("NewInterviewForm", () => {
   it("links_selected_profile_to_explorer_with_valid_level_only", () => {
     render(
       <NewInterviewForm
+        account="ada@example.com"
         profiles={profiles}
         developerProfile={developerProfile}
         defaultDurationMinutes={60}
@@ -624,6 +653,7 @@ describe("NewInterviewForm", () => {
     cleanup();
     render(
       <NewInterviewForm
+        account="ada@example.com"
         profiles={profiles}
         developerProfile={developerProfile}
         defaultDurationMinutes={60}

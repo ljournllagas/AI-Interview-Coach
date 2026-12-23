@@ -81,8 +81,6 @@ export type InterviewSetupDraft = {
   resumeId: string;
 };
 
-const draftKey = "new-interview";
-
 type DocumentDetail = { latestVersion: { id: string } };
 
 const durationChoices: readonly number[] = interviewDurations;
@@ -90,6 +88,7 @@ const modeValues = modes.map((option) => option.value);
 const channelValues = channels.map((option) => option.value);
 
 export function NewInterviewForm({
+  account,
   profiles,
   developerProfile,
   defaultDurationMinutes,
@@ -98,6 +97,7 @@ export function NewInterviewForm({
   initial,
   codingProfileKeys,
 }: {
+  account: string;
   profiles: { key: string; displayName: string; description: string }[];
   developerProfile: {
     primaryCareerProfileKey: string | null;
@@ -110,6 +110,8 @@ export function NewInterviewForm({
   initial?: Partial<InterviewSetupDraft> & { competencyKey?: string };
   codingProfileKeys?: string[] | null;
 }) {
+  // The draft names its account, so another account in the same tab never sees it.
+  const draftKey = `new-interview:${account}`;
   const router = useRouter();
   const { run, consent } = useConsentGate();
   const { aiAccess, aiConsentState, refreshAiAccess } = useAiAccess();
@@ -218,7 +220,7 @@ export function NewInterviewForm({
       resumeId: draft.resumeId,
     });
     setRestored(true);
-  }, [selectableProfiles]);
+  }, [draftKey, selectableProfiles]);
 
   const dirty = baseline !== null && JSON.stringify(setup) !== JSON.stringify(baseline);
   useUnsavedChanges(dirty);
@@ -232,7 +234,7 @@ export function NewInterviewForm({
 
     writeDraft(draftKey, setup);
     // The fields above are the whole setup; comparing their JSON covers every control.
-  }, [baseline, dirty, setup]);
+  }, [draftKey, baseline, dirty, setup]);
 
   const latestVersionId = async (kind: "job-descriptions" | "resumes", id: string) => {
     if (!id) return null;

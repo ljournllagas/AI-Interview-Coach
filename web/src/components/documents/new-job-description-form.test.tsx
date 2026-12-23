@@ -43,7 +43,7 @@ describe("NewJobDescriptionForm", () => {
   it("names_a_saved_record_through_the_update_it_lands_with", async () => {
     apiFetchMock.mockResolvedValue(detail);
 
-    render(<NewJobDescriptionForm />);
+    render(<NewJobDescriptionForm account="ada@example.com" />);
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Senior .NET Engineer" },
     });
@@ -66,7 +66,7 @@ describe("NewJobDescriptionForm", () => {
     apiFetchMock.mockResolvedValue(detail);
     const text = "We need a .NET engineer";
 
-    render(<NewJobDescriptionForm />);
+    render(<NewJobDescriptionForm account="ada@example.com" />);
     fireEvent.change(screen.getByLabelText("Job description text"), { target: { value: text } });
 
     expect(screen.getByText(`${text.length} / 50,000`)).toBeTruthy();
@@ -85,7 +85,7 @@ describe("NewJobDescriptionForm", () => {
       new ApiError(422, "Invalid", undefined, { text: ["Paste between 1 and 50,000 characters."] }),
     );
 
-    render(<NewJobDescriptionForm />);
+    render(<NewJobDescriptionForm account="ada@example.com" />);
     const field = screen.getByLabelText("Job description text") as HTMLTextAreaElement;
     fireEvent.change(field, { target: { value: "x" } });
 
@@ -98,7 +98,7 @@ describe("NewJobDescriptionForm", () => {
   it("busy_button_disabled_while_submitting", async () => {
     apiFetchMock.mockImplementation(() => new Promise<never>(() => {}));
 
-    render(<NewJobDescriptionForm />);
+    render(<NewJobDescriptionForm account="ada@example.com" />);
     fireEvent.change(screen.getByLabelText("Job description text"), { target: { value: "Text" } });
     fireEvent.click(screen.getByRole("button", { name: "Save & analyse" }));
 
@@ -110,24 +110,36 @@ describe("NewJobDescriptionForm", () => {
   });
 
   it("names_the_consent_step_when_ai_features_are_off", () => {
-    render(<NewJobDescriptionForm aiConsentCurrent={false} />);
+    render(<NewJobDescriptionForm account="ada@example.com" aiConsentCurrent={false} />);
 
     expect(screen.getByText(/uses your AI budget/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save & set up AI consent" })).toBeTruthy();
   });
 
   it("keeps_pasted_text_in_a_draft_when_the_form_is_left", () => {
-    const first = render(<NewJobDescriptionForm />);
+    const first = render(<NewJobDescriptionForm account="ada@example.com" />);
     fireEvent.change(screen.getByLabelText("Job description text"), {
       target: { value: "Pasted text that must survive" },
     });
     first.unmount();
 
-    render(<NewJobDescriptionForm />);
+    render(<NewJobDescriptionForm account="ada@example.com" />);
 
     expect(
       (screen.getByLabelText("Job description text") as HTMLTextAreaElement).value,
     ).toBe("Pasted text that must survive");
+  });
+
+  it("does_not_show_the_draft_of_another_account", () => {
+    const first = render(<NewJobDescriptionForm account="ada@example.com" />);
+    fireEvent.change(screen.getByLabelText("Job description text"), {
+      target: { value: "Text of the first account" },
+    });
+    first.unmount();
+
+    render(<NewJobDescriptionForm account="grace@example.com" />);
+
+    expect((screen.getByLabelText("Job description text") as HTMLTextAreaElement).value).toBe("");
   });
 
   it("shows_server_validation_message", async () => {
@@ -137,7 +149,7 @@ describe("NewJobDescriptionForm", () => {
       }),
     );
 
-    render(<NewJobDescriptionForm />);
+    render(<NewJobDescriptionForm account="ada@example.com" />);
     fireEvent.click(screen.getByRole("button", { name: "Save & analyse" }));
 
     await waitFor(() =>
@@ -155,7 +167,7 @@ describe("NewJobDescriptionForm", () => {
   });
 
   it("marks_the_job_description_as_required_before_any_submit", () => {
-    render(<NewJobDescriptionForm />);
+    render(<NewJobDescriptionForm account="ada@example.com" />);
 
     expect(screen.getByText("Required")).toBeTruthy();
     expect(screen.getByLabelText("Job description text").getAttribute("aria-required")).toBe(

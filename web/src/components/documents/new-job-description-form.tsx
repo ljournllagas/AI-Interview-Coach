@@ -10,11 +10,17 @@ import type { JobDescriptionDetail } from "@/lib/documents/types";
 import { clearDraft, readDraft, writeDraft } from "@/lib/unsaved-drafts";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
-const draftKey = "new-job-description";
-
 type JobDescriptionDraft = { text: string; name: string };
 
-export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCurrent?: boolean }) {
+export function NewJobDescriptionForm({
+  account,
+  aiConsentCurrent = true,
+}: {
+  account: string;
+  aiConsentCurrent?: boolean;
+}) {
+  // The draft names its account, so another account in the same tab never sees it.
+  const draftKey = `new-job-description:${account}`;
   const router = useRouter();
   const [name, setName] = useState("");
   const [text, setText] = useState("");
@@ -29,7 +35,7 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
     const draft = readDraft<JobDescriptionDraft>(draftKey);
     if (draft?.text) setText(draft.text);
     if (draft?.name) setName(draft.name);
-  }, []);
+  }, [draftKey]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const dirty = text.length > 0 || name.length > 0;
@@ -42,7 +48,7 @@ export function NewJobDescriptionForm({ aiConsentCurrent = true }: { aiConsentCu
     }
 
     writeDraft(draftKey, { text, name });
-  }, [dirty, text, name]);
+  }, [draftKey, dirty, text, name]);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

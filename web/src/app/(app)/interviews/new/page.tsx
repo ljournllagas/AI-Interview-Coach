@@ -37,6 +37,7 @@ export default async function NewInterviewPage({
 }) {
   const path = (await headers()).get("x-pathname") ?? "/interviews/new";
   const params = await searchParams;
+  let account: { email: string };
   let interviews: InterviewHistoryItem[];
   let profiles: CareerProfileOption[];
   let developerProfile: DeveloperProfile;
@@ -48,6 +49,7 @@ export default async function NewInterviewPage({
 
   try {
     [
+      account,
       interviews,
       profiles,
       developerProfile,
@@ -57,6 +59,7 @@ export default async function NewInterviewPage({
       resumes,
       codingChallenges,
     ] = await Promise.all([
+      serverApiJson<{ email: string }>("/auth/me"),
       serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews"),
       serverApiJson<CareerProfileOption[]>("/api/v1/career-profiles"),
       serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
@@ -104,6 +107,7 @@ export default async function NewInterviewPage({
         description="Choose the Career Profile and level you want to be challenged at. You can pause at any point."
       />
       <NewInterviewForm
+        account={account.email}
         profiles={profiles}
         developerProfile={{
           defaultTargetLevel: developerProfile.defaultTargetLevel,
