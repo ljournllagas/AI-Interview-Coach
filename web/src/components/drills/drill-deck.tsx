@@ -2,6 +2,7 @@
 
 import { ArrowRight, ChevronRight, Lightbulb, RotateCcw } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
@@ -39,6 +40,58 @@ import { useWideLayout } from "./use-wide-layout";
 
 export type DrillView = "drills" | "prep-bank";
 
+type PracticeNavigation = {
+  profileKey: string;
+  view: DrillView;
+  requestedDrillId: string | null;
+  competencyKey: string | null;
+  questionId: string | null;
+};
+
+function resolvedProfileKey(
+  profiles: { key: string; displayName: string }[],
+  requestedProfileKey: string | null | undefined,
+  fallbackProfileKey: string,
+): string {
+  if (requestedProfileKey && profiles.some((profile) => profile.key === requestedProfileKey)) {
+    return requestedProfileKey;
+  }
+  if (profiles.some((profile) => profile.key === fallbackProfileKey)) return fallbackProfileKey;
+  return profiles[0]?.key ?? "";
+}
+
+function resolvedDrillId(
+  profileKey: string,
+  requestedDrillId: string | null | undefined,
+): string | null {
+  const drills = drillsForProfile(profileKey);
+  return (
+    drills.find((drill) => drill.id === requestedDrillId)?.id ?? drills[0]?.id ?? null
+  );
+}
+
+function navigationFromSearch(
+  search: string,
+  hash: string,
+  profiles: { key: string; displayName: string }[],
+  fallbackProfileKey: string,
+): PracticeNavigation {
+  const params = new URLSearchParams(search);
+  const rawView = params.get("view")?.trim();
+  const explicitView = rawView === "drills" || rawView === "prep-bank" ? rawView : null;
+  const competencyKey = params.get("competency")?.trim() || null;
+  const questionId = params.get("question")?.trim() || null;
+  return {
+    profileKey: resolvedProfileKey(profiles, params.get("profile"), fallbackProfileKey),
+    view:
+      explicitView ??
+      (competencyKey || questionId || hash === "#prep-bank" ? "prep-bank" : "drills"),
+    requestedDrillId: params.get("drill")?.trim() || null,
+    competencyKey,
+    questionId,
+  };
+}
+
 export function DrillDeck({
   profiles,
   initialProfileKey,
@@ -59,18 +112,25 @@ export function DrillDeck({
   const startingProfileKey = profiles.some((profile) => profile.key === initialProfileKey)
     ? initialProfileKey
     : (profiles[0]?.key ?? "");
+  const startingDrillId = resolvedDrillId(startingProfileKey, initialDrillId);
   const [activeProfileKey, setActiveProfileKey] = useState(startingProfileKey);
   const [view, setView] = useState<DrillView>(initialView);
+  const searchString = useSearchParams().toString();
   const wideLayout = useWideLayout();
   const [listOpen, setListOpen] = useState(false);
   const activeProfileKeyRef = useRef(startingProfileKey);
   const pendingPrepBankScrollRef = useRef(false);
   const [pendingPrepFocus, setPendingPrepFocus] = useState<{
+    profileKey: string;
     competencyKey: string | null;
     questionId: string | null;
   } | null>(() =>
     initialCompetencyKey || initialQuestionId
-      ? { competencyKey: initialCompetencyKey, questionId: initialQuestionId }
+      ? {
+          profileKey: startingProfileKey,
+          competencyKey: initialCompetencyKey,
+          questionId: initialQuestionId,
+        }
       : null,
   );
   const clearPendingPrepFocus = useCallback(() => setPendingPrepFocus(null), []);
@@ -98,12 +158,7 @@ export function DrillDeck({
     error: null,
   }));
   const [prepReloadToken, setPrepReloadToken] = useState(0);
-  const [activeDrillId, setActiveDrillId] = useState<string | null>(
-    () =>
-      drillsForProfile(startingProfileKey).find((drill) => drill.id === initialDrillId)?.id ??
-      drillsForProfile(startingProfileKey)[0]?.id ??
-      null,
-  );
+  const [activeDrillId, setActiveDrillId] = useState<string | null>(startingDrillId);
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -125,6 +180,8 @@ export function DrillDeck({
   const revealedHeadingRef = useRef<HTMLHeadingElement>(null);
   const pendingRevealFocusRef = useRef<"revealed-heading" | "reveal-button" | null>(null);
   const pendingResetFocus = useRef<"keep" | "confirm" | "trigger" | "progress" | null>(null);
+  const activeDrillIdRef = useRef<string | null>(startingDrillId);
+  const lastSearchStringRef = useRef(searchString);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -132,6 +189,66 @@ export function DrillDeck({
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    activeProfileKeyRef.current = activeProfileKey;
+  }, [activeProfileKey]);
+
+  useEffect(() => {
+    activeDrillIdRef.current = activeDrillId;
+  }, [activeDrillId]);
+
+  useEffect(() => {
+    if (searchString === lastSearchStringRef.current) return;
+    lastSearchStringRef.current = searchString;
+    const next = navigationFromSearch(
+      searchString,
+      window.location.hash,
+      profiles,
+      initialProfileKey,
+    );
+    const previousProfile = activeProfileKeyRef.current;
+    const previousDrill = activeDrillIdRef.current;
+    const profileChanged = next.profileKey !== previousProfile;
+    const drills = drillsForProfile(next.profileKey);
+    const nextDrillId = next.requestedDrillId
+      ? resolvedDrillId(next.profileKey, next.requestedDrillId)
+      : previousDrill && drills.some((drill) => drill.id === previousDrill)
+        ? previousDrill
+        : (drills[0]?.id ?? null);
+    activeProfileKeyRef.current = next.profileKey;
+    activeDrillIdRef.current = nextDrillId;
+    activeKeyRef.current = nextDrillId ? `${next.profileKey}:${nextDrillId}` : "";
+    setActiveProfileKey(next.profileKey);
+    setView(next.view);
+    setActiveDrillId(nextDrillId);
+    const hasFocus = Boolean(next.competencyKey || next.questionId);
+    setPendingPrepFocus(
+      hasFocus
+        ? {
+            profileKey: next.profileKey,
+            competencyKey: next.competencyKey,
+            questionId: next.questionId,
+          }
+        : null,
+    );
+    if (next.view === "prep-bank" && window.location.hash === "#prep-bank") {
+      pendingPrepBankScrollRef.current = true;
+    }
+    const drillChanged = nextDrillId !== previousDrill;
+    if (profileChanged || drillChanged) {
+      pendingRevealFocusRef.current = null;
+      setRevealedFor(null);
+      setConfirmingReset(false);
+      setSaveError(false);
+      setResetError(false);
+      setCoachError(null);
+    }
+    if (profileChanged) {
+      const nextProfile = profiles.find((entry) => entry.key === next.profileKey);
+      setAnnouncement(`Switched to ${nextProfile?.displayName ?? next.profileKey} drills.`);
+    }
+  }, [searchString, profiles, initialProfileKey]);
 
   useEffect(() => {
     const applyHash = () => {
@@ -151,22 +268,6 @@ export function DrillDeck({
     pendingPrepBankScrollRef.current = false;
     document.getElementById("prep-bank")?.scrollIntoView?.({ block: "start" });
   }, [view]);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      const params = new URLSearchParams(window.location.search);
-      const requested = params.get("view");
-      if (requested === "drills" || requested === "prep-bank") {
-        setView(requested);
-      } else if (params.get("competency")?.trim() || params.get("question")?.trim()) {
-        setView("prep-bank");
-      } else {
-        setView("drills");
-      }
-    };
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -319,7 +420,6 @@ export function DrillDeck({
       return;
     }
     event.preventDefault();
-    setView(target);
     const href = viewHref(target);
     if (`${window.location.pathname}${window.location.search}` !== href) {
       window.history.pushState(null, "", href);
@@ -334,8 +434,9 @@ export function DrillDeck({
     const nextDrill = nextDrills.find((drill) => !nextProgress[drill.id]) ?? nextDrills[0];
     pendingRevealFocusRef.current = null;
     activeProfileKeyRef.current = key;
+    activeDrillIdRef.current = nextDrill?.id ?? null;
     setActiveProfileKey(key);
-    if (key !== startingProfileKey) setPendingPrepFocus(null);
+    setPendingPrepFocus(null);
     setActiveDrillId(nextDrill?.id ?? null);
     activeKeyRef.current = nextDrill ? `${key}:${nextDrill.id}` : "";
     setRevealedFor(null);
@@ -344,6 +445,13 @@ export function DrillDeck({
     setResetError(false);
     setCoachError(null);
     setAnnouncement(`Switched to ${nextProfile?.displayName ?? key} drills.`);
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", view);
+    url.searchParams.set("profile", key);
+    url.searchParams.delete("drill");
+    url.searchParams.delete("competency");
+    url.searchParams.delete("question");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   };
 
   const openDrill = (drillId: string, title?: string, focusTitle = false) => {
@@ -1105,17 +1213,17 @@ export function DrillDeck({
           error={prepState.profileKey === activeProfileKey ? prepState.error : null}
           onRetry={retryPrepBank}
           initialCompetencyKey={
-            activeProfileKey === startingProfileKey && pendingPrepFocus
+            pendingPrepFocus?.profileKey === activeProfileKey
               ? pendingPrepFocus.competencyKey
               : null
           }
           initialQuestionId={
-            activeProfileKey === startingProfileKey && pendingPrepFocus
+            pendingPrepFocus?.profileKey === activeProfileKey
               ? pendingPrepFocus.questionId
               : null
           }
           onInitialPrefillApplied={
-            activeProfileKey === startingProfileKey && pendingPrepFocus
+            pendingPrepFocus?.profileKey === activeProfileKey
               ? clearPendingPrepFocus
               : undefined
           }

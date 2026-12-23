@@ -12,11 +12,48 @@ import type { PrepBank } from "@/lib/prep-bank/types";
 
 import { DrillDeck } from "./drill-deck";
 
+const navigationMock = vi.hoisted(() => {
+  let search = "";
+  const listeners = new Set<() => void>();
+  return {
+    get: () => search,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    sync: () => {
+      const next = window.location.search.replace(/^\?/, "");
+      if (next === search) return;
+      search = next;
+      for (const listener of listeners) listener();
+    },
+  };
+});
+
+vi.mock("next/navigation", async () => {
+  const React = await import("react");
+  return {
+    useSearchParams: () => {
+      const search = React.useSyncExternalStore(
+        navigationMock.subscribe,
+        navigationMock.get,
+        navigationMock.get,
+      );
+      return React.useMemo(() => new URLSearchParams(search), [search]);
+    },
+  };
+});
+
 vi.mock("@/lib/api/client", () => ({
   apiFetch: vi.fn(),
   getBootstrap: vi.fn(),
   invalidateBootstrap: vi.fn(),
 }));
+
+const originalPushState = window.history.pushState;
+const originalReplaceState = window.history.replaceState;
 
 const apiFetchMock = vi.mocked(apiFetch);
 const getBootstrapMock = vi.mocked(getBootstrap);
@@ -138,6 +175,14 @@ const aiDrills = interviewDrills["ai-engineer"];
 const managerDrills = interviewDrills["engineering-manager"];
 
 beforeEach(() => {
+  window.history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
+    originalPushState.call(window.history, data, unused, url);
+    navigationMock.sync();
+  };
+  window.history.replaceState = (data: unknown, unused: string, url?: string | URL | null) => {
+    originalReplaceState.call(window.history, data, unused, url);
+    navigationMock.sync();
+  };
   window.localStorage.clear();
   window.history.replaceState(null, "", "/drills");
   progressRows = [];
@@ -195,6 +240,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.history.pushState = originalPushState;
+  window.history.replaceState = originalReplaceState;
   window.localStorage.clear();
   vi.unstubAllGlobals();
 });
@@ -231,6 +278,36 @@ function renderDeck(
       initialQuestionId={initialQuestionId}
     />,
   );
+}
+
+async function navigateTo(url: string) {
+  await act(async () => {
+    window.history.pushState(null, "", url);
+  });
+}
+
+function propsFromLocation(fallbackProfileKey: string) {
+  const params = new URLSearchParams(window.location.search);
+  const requestedProfile = params.get("profile");
+  const initialProfileKey =
+    requestedProfile && profiles.some((profile) => profile.key === requestedProfile)
+      ? requestedProfile
+      : fallbackProfileKey;
+  const rawView = params.get("view")?.trim();
+  const initialView: "drills" | "prep-bank" =
+    rawView === "drills" || rawView === "prep-bank"
+      ? rawView
+      : params.get("competency")?.trim() || params.get("question")?.trim()
+        ? "prep-bank"
+        : "drills";
+  return {
+    initialProfileKey,
+    initialPrepBank: prepBankFor(initialProfileKey),
+    initialView,
+    initialDrillId: params.get("drill")?.trim() || null,
+    initialCompetencyKey: params.get("competency")?.trim() || null,
+    initialQuestionId: params.get("question")?.trim() || null,
+  };
 }
 
 function chooseProfile(key: string) {
@@ -1869,8 +1946,9 @@ describe("DrillDeck", () => {
       "/drills?view=prep-bank&profile=engineering-manager",
     );
 
-    window.history.replaceState(null, "", "/drills?view=drills&profile=ai-engineer");
-    fireEvent.popState(window);
+    await act(async () => {
+      window.history.replaceState(null, "", "/drills?view=drills&profile=ai-engineer");
+    });
     expect(screen.getByRole("button", { name: "Reveal key points" })).toBeTruthy();
   });
 
@@ -1885,5 +1963,346 @@ describe("DrillDeck", () => {
     ).toBeTruthy();
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
     expect(screen.queryByText("0 of 5 drilled")).toBeNull();
+  });
+
+  it("follows in-app navigation back to /drills and closes Prep Bank with unchanged props", async () => {
+    window.history.replaceState(null, "", "/drills?profile=ai-engineer");
+    renderDeck("ai-engineer");
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+    await waitForPanelReady();
+    const nav = screen.getByRole("navigation", { name: "Practice type" });
+    const drillsLink = within(nav).getByRole("link", { name: "Practice drills" });
+    const prepLink = within(nav).getByRole("link", { name: "Prep Bank" });
+
+    fireEvent.click(prepLink);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+    ).toBeTruthy();
+    expect(prepLink.getAttribute("aria-current")).toBe("page");
+
+    await navigateTo("/drills");
+
+    expect(screen.getByRole("button", { name: "Reveal key points" })).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+    ).toBeNull();
+    expect(drillsLink.getAttribute("aria-current")).toBe("page");
+    expect(window.location.pathname + window.location.search).toBe("/drills");
+  });
+
+  it("keeps a Prep Bank draft through a skip-link hash change", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/drills?view=prep-bank&competency=sample.competency",
+    );
+    renderDeck(
+      "ai-engineer",
+      null,
+      prepBankFor("ai-engineer"),
+      "sample.competency",
+      null,
+      "prep-bank",
+    );
+    await waitForPanelReady();
+    const draft = screen.getByLabelText(
+      "Write your answer first (optional)",
+    ) as HTMLTextAreaElement;
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "sample.competency",
+    );
+    fireEvent.change(draft, { target: { value: "unsaved prep text" } });
+
+    await act(async () => {
+      window.history.replaceState(
+        null,
+        "",
+        "/drills?view=prep-bank&competency=sample.competency#main-content",
+      );
+      window.dispatchEvent(new Event("popstate"));
+      window.dispatchEvent(new Event("hashchange"));
+    });
+
+    expect(
+      (screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement).value,
+    ).toBe("unsaved prep text");
+    expect(screen.getByLabelText("Write your answer first (optional)")).toBe(draft);
+  });
+
+  it("keeps a chosen profile through a skip-link hash change", async () => {
+    window.history.replaceState(null, "", "/drills?view=drills&profile=engineering-manager");
+    renderDeck("engineering-manager");
+    await screen.findByText("0 of 6 drilled");
+    await waitForPanelReady();
+    chooseProfile("ai-engineer");
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "ai-engineer",
+    );
+
+    await act(async () => {
+      window.history.replaceState(null, "", `/drills${window.location.search}#main-content`);
+      window.dispatchEvent(new Event("popstate"));
+      window.dispatchEvent(new Event("hashchange"));
+    });
+
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "ai-engineer",
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Drills for AI Engineer" })).toBeTruthy();
+  });
+
+  it("keeps a chosen profile on Back after switching to Prep Bank", async () => {
+    window.history.replaceState(null, "", "/drills?view=drills&profile=engineering-manager");
+    renderDeck("engineering-manager");
+    await screen.findByText("0 of 6 drilled");
+    await waitForPanelReady();
+    chooseProfile("ai-engineer");
+    fireEvent.click(screen.getByRole("link", { name: "Prep Bank" }));
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+    ).toBeTruthy();
+
+    await act(async () => {
+      window.history.back();
+    });
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get("view")).toBe("drills"),
+    );
+    await act(async () => {
+      navigationMock.sync();
+    });
+
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "ai-engineer",
+    );
+    expect(new URLSearchParams(window.location.search).get("profile")).toBe("ai-engineer");
+    expect(screen.getByRole("button", { name: "Reveal key points" })).toBeTruthy();
+  });
+
+  it("applies a global-search Prep Bank question target on the same profile without new props", async () => {
+    window.history.replaceState(null, "", "/drills?view=prep-bank&profile=ai-engineer");
+    renderDeck("ai-engineer", null, prepBankFor("ai-engineer"), null, null, "prep-bank");
+    await waitForPanelReady();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Sample prep question for ai-engineer?" }),
+    ).toBeTruthy();
+    const draft = () =>
+      screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement;
+    fireEvent.change(draft(), { target: { value: "First draft" } });
+
+    await navigateTo(
+      "/drills?profile=ai-engineer&competency=sample.competency&question=ai-engineer%3Asample.competency%3Amid%3A1#prep-bank",
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Sample mid prep question for ai-engineer?",
+      }),
+    ).toBeTruthy();
+    await waitFor(() => expect(draft().value).toBe(""));
+    fireEvent.change(draft(), { target: { value: "Second draft" } });
+
+    await navigateTo("/drills?view=prep-bank&profile=ai-engineer");
+    fireEvent.click(
+      screen.getByRole("button", { name: /^1\. Sample prep question for ai-engineer/ }),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Sample prep question for ai-engineer?",
+      }),
+    ).toBeTruthy();
+    expect(draft().value).toBe("First draft");
+    fireEvent.click(
+      screen.getByRole("button", { name: /^2\. Sample mid prep question for ai-engineer/ }),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Sample mid prep question for ai-engineer?",
+      }),
+    ).toBeTruthy();
+    expect(draft().value).toBe("Second draft");
+  });
+
+  it("reopens the same global-search Prep Bank question after moving to another view", async () => {
+    const targetUrl =
+      "/drills?profile=ai-engineer&competency=sample.competency&question=ai-engineer%3Asample.competency%3Amid%3A1#prep-bank";
+    window.history.replaceState(null, "", "/drills?view=prep-bank&profile=ai-engineer");
+    renderDeck("ai-engineer", null, prepBankFor("ai-engineer"), null, null, "prep-bank");
+    await waitForPanelReady();
+
+    await navigateTo(targetUrl);
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Sample mid prep question for ai-engineer?",
+      }),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /^1\. Sample prep question for ai-engineer/ }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Sample prep question for ai-engineer?" }),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("link", { name: "Practice drills" }));
+    expect(await screen.findByRole("button", { name: "Reveal key points" })).toBeTruthy();
+    await navigateTo(targetUrl);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Sample mid prep question for ai-engineer?",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("keeps a Prep Bank draft when Back restores a deep link", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/drills?view=prep-bank&profile=ai-engineer&competency=sample.competency",
+    );
+    renderDeck(
+      "ai-engineer",
+      null,
+      prepBankFor("ai-engineer"),
+      "sample.competency",
+      null,
+      "prep-bank",
+    );
+    await waitForPanelReady();
+    const draft = screen.getByLabelText(
+      "Write your answer first (optional)",
+    ) as HTMLTextAreaElement;
+    expect(draft.id).toBe("prep-bank-draft-ai-engineer:sample:junior:1");
+    fireEvent.change(draft, { target: { value: "unsaved B" } });
+
+    fireEvent.click(screen.getByRole("link", { name: "Practice drills" }));
+    expect(await screen.findByRole("button", { name: "Reveal key points" })).toBeTruthy();
+    await act(async () => {
+      window.history.back();
+    });
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get("view")).toBe("prep-bank"),
+    );
+    await act(async () => {
+      navigationMock.sync();
+    });
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Interview Prep Bank for AI Engineer",
+      }),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement)
+          .value,
+      ).toBe("unsaved B"),
+    );
+    expect(screen.getByLabelText("Write your answer first (optional)")).toBe(draft);
+  });
+
+  it("applies a global-search Prep Bank question target without new props", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/drills?view=prep-bank&profile=engineering-manager",
+    );
+    renderDeck(
+      "engineering-manager",
+      null,
+      prepBankFor("engineering-manager"),
+      null,
+      null,
+      "prep-bank",
+    );
+    await waitForPanelReady();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Interview Prep Bank for Engineering Manager",
+      }),
+    ).toBeTruthy();
+
+    await navigateTo(
+      "/drills?profile=ai-engineer&competency=sample.competency&question=ai-engineer%3Asample.competency%3Amid%3A1#prep-bank",
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Interview Prep Bank for AI Engineer",
+      }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Sample mid prep question for ai-engineer?",
+      }),
+    ).toBeTruthy();
+    await waitForPanelReady();
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "ai-engineer",
+    );
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "sample.competency",
+    );
+  });
+
+  it("applies a global-search drill target without new props", async () => {
+    window.history.replaceState(null, "", "/drills?view=prep-bank&profile=ai-engineer");
+    renderDeck("ai-engineer", null, prepBankFor("ai-engineer"), null, null, "prep-bank");
+    await waitForPanelReady();
+    const requested = aiDrills[2];
+
+    await navigateTo(`/drills?profile=ai-engineer&drill=${encodeURIComponent(requested.id)}`);
+
+    expect(screen.getByRole("heading", { level: 2, name: requested.title })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reveal key points" })).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+    ).toBeNull();
+  });
+
+  it("keeps the chosen profile, first unrated drill and URL through router.refresh with the same parameters", async () => {
+    progressRows = [progressRow("ai-engineer", aiDrills[0].id, "solid")];
+    window.history.replaceState(null, "", "/drills?view=drills&profile=engineering-manager");
+    const view = renderDeck("engineering-manager");
+    await screen.findByText("0 of 6 drilled");
+    await waitForPanelReady();
+
+    chooseProfile("ai-engineer");
+
+    expect(window.location.search).toBe("?view=drills&profile=ai-engineer");
+    expect(await screen.findByText("1 of 5 drilled")).toBeTruthy();
+    const firstUnrated = aiDrills[1];
+    expect(screen.getByRole("heading", { level: 2, name: firstUnrated.title })).toBeTruthy();
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Keep during refresh" } });
+
+    const refreshed = propsFromLocation("engineering-manager");
+    expect(refreshed.initialProfileKey).toBe("ai-engineer");
+    view.rerender(
+      <DrillDeck
+        profiles={[...profiles]}
+        initialProfileKey={refreshed.initialProfileKey}
+        initialPrepBank={refreshed.initialPrepBank}
+        initialView={refreshed.initialView}
+        initialDrillId={refreshed.initialDrillId}
+        initialCompetencyKey={refreshed.initialCompetencyKey}
+        initialQuestionId={refreshed.initialQuestionId}
+      />,
+    );
+
+    expect(window.location.search).toBe("?view=drills&profile=ai-engineer");
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "ai-engineer",
+    );
+    expect(screen.getByRole("heading", { level: 2, name: firstUnrated.title })).toBeTruthy();
+    expect(drillAnswerTextarea().value).toBe("Keep during refresh");
   });
 });

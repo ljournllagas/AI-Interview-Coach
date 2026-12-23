@@ -122,6 +122,11 @@ export function PrepBankPanel({
     bank && initialPending
       ? resolveInitialPrefill(bank, initialPending.competencyKey, initialPending.questionId)
       : null;
+  const prefillTargetKey =
+    initialCompetencyKey || initialQuestionId
+      ? `${initialCompetencyKey ?? ""}\0${initialQuestionId ?? ""}`
+      : null;
+  const lastPrefillTargetRef = useRef(prefillTargetKey);
   const wideLayout = useWideLayout();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
@@ -168,6 +173,16 @@ export function PrepBankPanel({
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (prefillTargetKey === lastPrefillTargetRef.current) return;
+    lastPrefillTargetRef.current = prefillTargetKey;
+    setPendingPrefill(
+      initialCompetencyKey || initialQuestionId
+        ? { competencyKey: initialCompetencyKey, questionId: initialQuestionId }
+        : null,
+    );
+  }, [initialCompetencyKey, initialQuestionId, prefillTargetKey]);
 
   useEffect(() => {
     if (!mountPrefillResolved || notifiedMountPrefill.current) return;

@@ -14,11 +14,45 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-pathname": "/drills" }),
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw new Error(`redirect:${url}`);
-  },
-}));
+const navigationMock = vi.hoisted(() => {
+  let search = "";
+  const listeners = new Set<() => void>();
+  return {
+    get: () => search,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    sync: () => {
+      const next = window.location.search.replace(/^\?/, "");
+      if (next === search) return;
+      search = next;
+      for (const listener of listeners) listener();
+    },
+  };
+});
+
+vi.mock("next/navigation", async () => {
+  const React = await import("react");
+  return {
+    redirect: (url: string) => {
+      throw new Error(`redirect:${url}`);
+    },
+    useSearchParams: () => {
+      const search = React.useSyncExternalStore(
+        navigationMock.subscribe,
+        navigationMock.get,
+        navigationMock.get,
+      );
+      return React.useMemo(() => new URLSearchParams(search), [search]);
+    },
+  };
+});
+
+const originalPushState = window.history.pushState;
+const originalReplaceState = window.history.replaceState;
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({
@@ -113,6 +147,14 @@ function mockApi(primaryCareerProfileKey: string | null, profileList = profiles)
 }
 
 beforeEach(() => {
+  window.history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
+    originalPushState.call(window.history, data, unused, url);
+    navigationMock.sync();
+  };
+  window.history.replaceState = (data: unknown, unused: string, url?: string | URL | null) => {
+    originalReplaceState.call(window.history, data, unused, url);
+    navigationMock.sync();
+  };
   serverApiJsonMock.mockReset();
   apiFetchMock.mockReset();
   getBootstrapMock.mockReset();
@@ -143,6 +185,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.history.pushState = originalPushState;
+  window.history.replaceState = originalReplaceState;
   window.localStorage.clear();
 });
 

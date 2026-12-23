@@ -638,6 +638,76 @@ describe("PrepBankPanel", () => {
     expect(applied).toHaveBeenCalledTimes(1);
   });
 
+  it("applies a new non-null prefill after mount without losing each question's draft", async () => {
+    const applied = vi.fn();
+    const props = {
+      profileName: "AI Engineer",
+      bank,
+      loading: false,
+      error: null,
+      onRetry: () => undefined,
+      onInitialPrefillApplied: applied,
+    };
+    const { rerender } = renderPanel(props);
+    await waitReady();
+    const draft = () =>
+      screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement;
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Explain how tokens shape model behaviour.",
+      }),
+    ).toBeTruthy();
+    fireEvent.change(draft(), { target: { value: "First draft" } });
+
+    rerender(
+      <PrepBankPanel
+        {...props}
+        initialCompetencyKey="ai.llm-mechanics"
+        initialQuestionId="ai-engineer:ai.llm-mechanics:mid:1"
+      />,
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Debug a request that overflows the context window.",
+      }),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+        "ai.llm-mechanics",
+      ),
+    );
+    expect(draft().value).toBe("");
+    fireEvent.change(draft(), { target: { value: "Second draft" } });
+
+    rerender(<PrepBankPanel {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: /^1\. Explain how tokens/ }));
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Explain how tokens shape model behaviour.",
+      }),
+    ).toBeTruthy();
+    expect(draft().value).toBe("First draft");
+
+    rerender(
+      <PrepBankPanel
+        {...props}
+        initialCompetencyKey="ai.llm-mechanics"
+        initialQuestionId="ai-engineer:ai.llm-mechanics:mid:1"
+      />,
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Debug a request that overflows the context window.",
+      }),
+    ).toBeTruthy();
+    expect(draft().value).toBe("Second draft");
+    expect(applied).toHaveBeenCalledTimes(2);
+  });
+
   it("renders loading state with progress and coach statuses, hidden filters and markers, and disabled practice controls", async () => {
     const load = deferred<PrepBankProgressRow[]>();
     apiFetchMock.mockImplementation(async (path: string) =>
