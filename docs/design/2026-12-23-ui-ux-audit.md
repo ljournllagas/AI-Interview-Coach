@@ -56,3 +56,23 @@ This is an expert review of a seeded local build. It includes no testing with re
 16. Raw backticks in Prep Bank questions.
 17. Contrast failure on the key link in Settings.
 18. The score change reads +1.4 on the report and +1.5 on Progress.
+
+## Round 1 reassessment
+
+Same accounts, sizes and tools. The orchestrator scored the screens. The workers did not.
+Evidence: 33 of 33 acceptance checks pass, axe reports no violation on 26 page and theme pairs for two accounts, and no captured page overflows.
+
+| Criterion | Round 0 | Round 1 | What still limits the score |
+|---|---|---|---|
+| Learning effectiveness | 7.0 | 8.5 | A lesson starts below its generator form. Glossary practice starts with topic areas, not terms. |
+| Career-specific UX | 7.0 | 8.0 | Career Profiles still leads with the key. A plan item without a key offers no practice on its own topic. |
+| Readability | 6.5 | 8.0 | Raw backticks remain in the competency hub. The report prints the raw study prompt. |
+| Visual hierarchy | 6.0 | 8.0 | "Due for review" is a wide card that is mostly empty. The report has two solid primary buttons. |
+| Consistency | 8.0 | 8.5 | "Study" and "Study this gap" sit side by side and open different pages. |
+| Alignment | 8.0 | 8.5 | Unequal column ends on the dashboard and the report. |
+| Responsiveness | 8.0 | 9.0 | The report and the profile-scoped Glossary are still long on phones. |
+| Accessibility | 8.0 | 9.0 | No test with a screen reader user. |
+| Usability | 6.5 | 8.0 | A one-question quiz shows "Check answer" and "Check answers". The Glossary has no letter index. |
+| **Overall** | **7.2** | **8.4** | Mean of the nine criteria, rounded |
+
+Requirements R42 to R51 cover the defects that code can fix.
