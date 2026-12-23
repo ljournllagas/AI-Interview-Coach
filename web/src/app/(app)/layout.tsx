@@ -8,6 +8,7 @@ import { TabletRail } from "@/components/app-shell/tablet-rail";
 import { UnsavedChangesGuard } from "@/components/app-shell/unsaved-changes-guard";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { GlossaryProvider } from "@/components/glossary/glossary-provider";
+import { WhatsNewProvider } from "@/components/whats-new/whats-new-provider";
 import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
@@ -17,6 +18,7 @@ import {
   sidebarCollapsedCookie,
   sidebarCollapsedFromCookie,
 } from "@/lib/sidebar-preference";
+import { isLatestUnread } from "@/lib/whats-new/updates";
 
 // The session decides what renders, so this layout is never prerendered.
 
@@ -70,6 +72,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       initialAiConsentState={bootstrap?.aiConsentState}
     >
     <GlossaryProvider entries={glossaryEntries}>
+    <WhatsNewProvider initialUnread={isLatestUnread(bootstrap ?? {})}>
     <div className="flex min-h-screen">
       <a
         href="#main-content"
@@ -91,6 +94,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
       </div>
     </div>
+    </WhatsNewProvider>
     </GlossaryProvider>
     </AiAccessProvider>
   );

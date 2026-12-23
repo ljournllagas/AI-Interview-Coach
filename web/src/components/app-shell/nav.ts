@@ -132,6 +132,7 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
   { match: (pathname) => pathname.startsWith("/drills"), title: "Interview Drills" },
   { match: (pathname) => pathname.startsWith("/progress"), title: "Progress & Insights" },
   { match: (pathname) => pathname === "/answers", title: "My Answers" },
+  { match: (pathname) => pathname === "/whats-new", title: "What's new" },
   { match: (pathname) => pathname.startsWith("/settings"), title: "Settings" },
 ];
 

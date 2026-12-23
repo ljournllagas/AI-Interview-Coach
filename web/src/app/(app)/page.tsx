@@ -26,6 +26,7 @@ import { ScoreBar } from "@/components/ui/score-bar";
 import { SignalOrb } from "@/components/ui/signal-orb";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatusPill } from "@/components/ui/status-pill";
+import { WhatsNewCard } from "@/components/whats-new/whats-new-card";
 import type { Bootstrap } from "@/lib/api/client";
 import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
@@ -318,6 +319,8 @@ export default async function DashboardPage() {
           className="pointer-events-none absolute -top-10 -right-12 w-48 opacity-35 sm:opacity-45 lg:hidden"
         />
       </section>
+
+      <WhatsNewCard />
 
       {aiBlocked && (
         <section aria-label="AI access status">

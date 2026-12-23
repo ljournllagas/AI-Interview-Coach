@@ -26,6 +26,10 @@ export type Bootstrap = {
   primaryCareerProfileKey: string | null;
   selectedCareerProfileKeys: string[];
   aiAccess: AiAccess;
+  // An older API does not send these.
+  tourSeen?: boolean;
+  whatsNewSeenId?: string | null;
+  accountCreatedAt?: string;
 };
 
 let bootstrapRequest: Promise<Bootstrap> | undefined;

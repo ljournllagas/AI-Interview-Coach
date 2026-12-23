@@ -214,7 +214,7 @@ export function requestLeave(leave: () => void, options?: { keepDrafts?: boolean
 export function takeLeaveRequest(): { leave: () => void; keepDrafts: boolean } | null;
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 `sign-out.test.ts` stubs `fetch` and covers `endSession`:
 
@@ -241,15 +241,15 @@ it("keeps_the_drafts_when_sign_out_fails_after_discard")
 // dirty page → "Discard and leave" → logout returns 503 → the unsaved-draft key is still in sessionStorage
 ```
 
-- [ ] **Step 2: See them fail.** Run `rtk npx vitest run src/lib/sign-out.test.ts src/components/app-shell/sign-out-button.test.tsx`. Expected: FAIL, `sign-out` cannot be resolved.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: See them fail.** Run `rtk npx vitest run src/lib/sign-out.test.ts src/components/app-shell/sign-out-button.test.tsx`. Expected: FAIL, `sign-out` cannot be resolved.
+- [x] **Step 3: Implement.**
   - `endSession` uses plain `fetch`. It sends `POST /auth/logout` with `redirect: "manual"`. It reads the token from `getCachedBootstrap()`, or from a new `GET /api/v1/bootstrap` if there is none.
   - Success is an opaque redirect, a 2xx status or a 401.
   - `useSignOut` clears drafts, drill progress and the bootstrap cache only when `endSession` returns `true`. It then calls `router.push("/signin")` and `router.refresh()`.
   - The guard skips `discardDrafts()` if `keepDrafts` is true. Sign out passes `keepDrafts: true`.
   - `SignOutButton` shows the error directly below the button, in an element with `role="alert"`.
-- [ ] **Step 4: See them pass.** Run the same command, plus `src/components/app-shell/unsaved-changes-guard.test.tsx` and `src/components/settings/account-section.test.tsx`. Expected: PASS.
-- [ ] **Step 5: Commit** `fix(auth): sign out only when the session ends (R2-R6, R12)`.
+- [x] **Step 4: See them pass.** Run the same command, plus `src/components/app-shell/unsaved-changes-guard.test.tsx` and `src/components/settings/account-section.test.tsx`. Expected: PASS.
+- [x] **Step 5: Commit** `fix(auth): sign out only when the session ends (R2-R6, R12)`.
 
 ### Task 5: Account email in the delete dialogs
 
@@ -306,7 +306,7 @@ export function WhatsNewProvider(props: { initialUnread: boolean; children: Reac
 export function useWhatsNew(): { unread: boolean; markSeen: () => void }; // default: { unread: false, markSeen: no-op }
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 `updates.test.ts` checks the real file (R20):
 
@@ -339,8 +339,8 @@ it("page_lists_every_update_newest_first_with_h1_whats_new")
 
 `app-shell.test.tsx`: `pageTitle("/whats-new")` and `pageShortTitle("/whats-new")` are `What's new`. `navItems` still has 12 entries.
 
-- [ ] **Step 2: See them fail.** Run `rtk npx vitest run src/lib/whats-new src/components/whats-new src/components/app-shell/app-shell.test.tsx`. Expected: FAIL, the modules do not exist.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: See them fail.** Run `rtk npx vitest run src/lib/whats-new src/components/whats-new src/components/app-shell/app-shell.test.tsx`. Expected: FAIL, the modules do not exist.
+- [x] **Step 3: Implement.**
   - The layout computes `initialUnread` with `isLatestUnread(bootstrap)` and wraps the shell in `WhatsNewProvider`.
   - `markSeen` does nothing if `unread` is false. Otherwise it sets `unread` to false first, then sends the `PUT` and ignores a failure.
   - `markSeen` also sets a module-level variable. While it is set, a new mount of the provider starts with `unread` false, whatever `initialUnread` is. The layout mounts again after "Re-run guided setup" without a page load, and R26 still applies then. Call `vi.resetModules()` between tests.
@@ -356,8 +356,8 @@ it("page_lists_every_update_newest_first_with_h1_whats_new")
 | `2026-12-my-answers` | `2026-12-22T03:29:10Z` | My Answers | Find the answers from your past practice in one place. | `/answers` "Open My Answers" |
 | `2026-12-answer-coach` | `2026-12-22T02:35:34Z` | AI answer coach | Write an answer to a practice question and get feedback on it. | `/drills` "Open Interview Drills" |
 
-- [ ] **Step 4: See them pass.** Run the same command, plus `"src/app/(app)/app-layout.test.tsx"` and `"src/app/(app)/dashboard.test.tsx"`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(whats-new): add the updates page and Dashboard card (R19-R22, R24-R27, R49)`.
+- [x] **Step 4: See them pass.** Run the same command, plus `"src/app/(app)/app-layout.test.tsx"` and `"src/app/(app)/dashboard.test.tsx"`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(whats-new): add the updates page and Dashboard card (R19-R22, R24-R27, R49)`.
 
 ### Task 7: Account menu
 
