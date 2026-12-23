@@ -89,9 +89,10 @@ The work succeeds when:
   - the app error screen
   - the "Connecting" screen
   - a path that is neither the page that was open when the stop began nor the page of the stop
+- **R57:** Escape and a click outside must close the Account menu during the load in R53 and after its error. If the user closes the menu during the load, the tour must not start.
 - **R56:** R51 has priority over R36. A Back or Forward action follows R30 or R31, not R51.
 - **R52:** If the tour code fails to load on an automatic start, the app must show nothing and must not save `tourSeen`.
-- **R53:** If the tour code fails to load after "Take the tour", the Account menu must stay open. The menu must close only when the tour code has loaded. If the load fails, the menu must show "Couldn't start the tour. Reload the page and try again." in an element with `role="alert"`.
+- **R53:** If the tour code fails to load after "Take the tour", the Account menu must stay open. When the tour code has loaded, the menu must close and the tour must start. If the load fails, the menu must show "Couldn't start the tour. Reload the page and try again." in an element with `role="alert"`.
 
 ### Product Tour: stops
 
@@ -110,13 +111,13 @@ The work succeeds when:
 | 9 | `/` | Avatar button | Find updates, this tour and Sign out here. That's it. Start whenever you're ready. |
 
 - **R34:** Below 768px, stops 2 to 7 must light the `h1` of the page, because the menu is hidden.
-- **R35:** When the tour starts, it must request `GET /api/v1/interviews`, or use the result from R28. Stop 4 must follow this result, which overrides R34. Until the request finishes, stop 4 must show "Loading…" as in R43:
-  - No open Interview: stop 4 follows the table in R33.
+- **R35:** When the tour starts, it must request `GET /api/v1/interviews`, or use the result from R28. Until the request finishes, stop 4 must show "Loading…" as in R43. Stop 4 must then follow the result:
+  - No open Interview: stop 4 follows the table in R33, and R34 below 768px.
   - An open Interview: stop 4 must not open a page. It must light the New Interview or Resume interview menu item, or nothing below 768px. The message must be "You have an interview in progress. Resume it from the menu."
   - The request failed: stop 4 must not open a page. It must light the same item, or nothing below 768px, with the message in R33.
 - **R36:** A page is ready when the browser path is the page of the stop and the main content contains an `h1`. The loading skeleton has no `h1`. If a stop opens no page, the current page is ready. The tour must not light an element or show the bubble before the page is ready.
-- **R54:** If the page is ready and the lit element does not exist, the tour must light the `h1` of the page.
-- **R55:** If stop 4 lights nothing, the bubble must appear in the centre of the screen.
+- **R54:** If the page is ready and the lit element does not exist or is not visible, the tour must light the `h1` of the page.
+- **R55:** If R35 says that stop 4 lights nothing, R34 and R54 do not apply, and the bubble must appear in the centre of the screen.
 
 ### Product Tour: look and controls
 
@@ -174,7 +175,7 @@ The work succeeds when:
 - **Existing tests:** the Playwright sign-in helper must save `tourSeen: true`, so the tour does not cover other tests. Tests that click "Sign out" in the header must open the Account menu first. These specs finish onboarding through the UI, so they must skip the tour on the Dashboard before they continue: `foundation-smoke`, `onboarding-limited`, `drills` and `explainer`.
 - **Documents:** the build must update these files:
   - `docs/DESIGN_SYSTEM.md`: the avatar, the header controls below 400px, the tour and What's New
-  - `docs/design-tokens.json` and `web/src/app/tokens.css`: a `tour` duration of 600ms
+  - `docs/design-tokens.json`: a `tour` duration of 600ms. The `tokens` script in `web/package.json` then regenerates `web/src/app/tokens.css`
   - `docs/API_SPEC.md`, `docs/DATABASE_SCHEMA.md` and `docs/database/schema.sql`: the new fields and columns
   - `docs/DECISION_LOG.md`: the decisions of this spec
 - **Manual check:** after deployment, confirm the real Google account picker. The local stack uses a fake sign-in.
