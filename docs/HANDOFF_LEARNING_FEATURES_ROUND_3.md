@@ -424,10 +424,10 @@ Use this per worktree/agent:
 
 | R3 ID | Feature | Status | Spec / Plan | Commits | Review + gates |
 |---|---|---|---|---|---|
-| R3-1 | Report-item grounded explainer | Todo | — | — | — |
-| R3-2 | Prep Brief gaps → linked study path + Learning Plan | Todo | — | — | — |
-| R3-3 | Misconception feedback for retrieval quizzes | Todo | — | — | — |
-| R3-4 | Coding Lab reference-solution diff and guided debugging | Todo | — | — | — |
+| R3-1 | Report-item grounded explainer | Merged to `feat/learning-round-3` | `specs/2026-12-23-report-item-explainer-design.md` (3 review rounds) / `plans/2026-12-23-report-item-explainer.md` (4 rounds) | `93bea3d..ba18546` | Separate DeepSeek review clean (3 NITs); D-119 |
+| R3-2 | Prep Brief gaps → linked study path + Learning Plan | Merged to `feat/learning-round-3` | `specs/2026-12-23-prep-brief-study-paths-design.md` (3) / `plans/2026-12-23-prep-brief-study-paths.md` (3) | `2052e84..0b8560a` | Separate DeepSeek review clean (3 NITs); D-120 |
+| R3-3 | Misconception feedback for retrieval quizzes | Merged to `feat/learning-round-3` | `specs/2026-12-23-quiz-misconceptions-design.md` (2) / `plans/2026-12-23-quiz-misconceptions.md` (3) | `1fa592c..52383c4` | Separate DeepSeek review clean (1 NIT); D-121 |
+| R3-4 | Coding Lab reference-solution diff and guided debugging | Merged to `feat/learning-round-3` | `specs/2026-12-23-coding-reference-diff-design.md` (2) / `plans/2026-12-23-coding-reference-diff.md` (2) | `2336184..32627e0` | Separate DeepSeek review clean (3 NITs); D-122 |
 | R3-5 | Persisted Explain-it-back attempts + recall review | Todo | — | — | — |
 | R3-6 | Weak-evidence review for Coding Lab and Practice Drills | Todo | — | — | — |
 

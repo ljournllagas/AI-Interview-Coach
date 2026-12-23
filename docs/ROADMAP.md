@@ -262,6 +262,15 @@
 - [x] Integrated explainers into Study lessons/references after Markdown and revealed Prep Bank questions after rubric signal before source (`key={selected.id}`), with web integration tests and Playwright `explainer.spec.ts` limited-mode/no-AI-on-reveal coverage (live Gemini key and generated Study lesson e2e caveats recorded).
 - [x] Documented in `API_SPEC`, `AI_INTEGRATION`, `SECURITY_PRIVACY`, `DESIGN_SYSTEM`, `PRODUCT_SPEC`, `GLOSSARY`, `DECISION_LOG` D-117/2.27.0, this roadmap and the round-2 handoff row; schema stays 2.8 with no migration, table, persistence, export/deletion/test-reset/replay, content or package change; report-item explainer deferred.
 
+## Phase 30 - Learning features round 3 (In progress on `feat/learning-round-3`)
+
+- [x] R3-1 report-item grounded explainer: `Explain this` on dimension evidence, improvements and the stronger answer, grounded in the frozen report snapshot; prompt `explainer-2`; AI consent `2026-12-23-report-explainer` (D-119).
+- [x] R3-2 Prep Brief study links: confident deterministic gap/requirement/action matches to Competency Hub, Prep Bank, glossary and `Add to Learning Plan` (D-120).
+- [x] R3-3 quiz misconception feedback: `study-lesson-5` per-option rationales shown only after a wrong answer, frozen into attempts and shown in Today's Review recall (D-121).
+- [x] R3-4 Coding Lab reference-solution line diff and per-status debugging checklist, frontend only (D-122).
+- [ ] R3-5 persisted Explain it back attempts and `explain_back` Today's Review source.
+- [ ] R3-6 weak-evidence review for Coding Lab and Practice Drills.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 36-challenge role-grounded library (16 priority-profile challenges plus 20 role-linked technical-profile challenges).
