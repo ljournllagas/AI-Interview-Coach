@@ -36,6 +36,7 @@ The work succeeds when:
 - **R5:** If sign-out fails for any other reason, the app must stay on the current page. It must show "Couldn't sign you out. Check your connection and try again." in an element with `role="alert"`.
 - **R6:** The app must clear drafts, saved drill progress and the cached bootstrap only after sign-out succeeds. It must then open `/signin` without a `returnUrl`.
 - **R7:** The Delete account dialog and the Delete all data dialog must show the email address of the signed-in account.
+- **R58:** The saved drafts of the New Interview form and the new job description form must belong to one account. Another account in the same browser tab must not see them.
 
 ### Account menu
 
@@ -154,6 +155,7 @@ The work succeeds when:
 - The tour asks the API for open Interviews. The value in the layout can be out of date or missing after a failed request. (default)
 - An unknown `whatsNewSeenId` means that a newer version of the app saved it, so the older app shows no dot. (default)
 - Browser Back counts as a skip when the page does not unload. Otherwise Back to the Dashboard would restart the tour at once. When the page unloads, the app cannot tell Back from a reload. (default)
+- R58 is part of this work, because the account picker makes a change of account in one tab easy, and a job description can hold private text. The two Settings forms already name the account in their drafts. (default)
 
 ## States
 
