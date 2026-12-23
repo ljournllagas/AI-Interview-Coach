@@ -1,48 +1,43 @@
 "use client";
 
-import { LogOut } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Loader2, LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/api/client";
-import { clearAllDrillProgress } from "@/lib/drills/progress";
-import { discardDrafts } from "@/lib/unsaved-drafts";
+import { signOutError, useSignOut } from "@/lib/sign-out";
 import { hasUnsavedChanges, requestLeave } from "@/lib/use-unsaved-changes";
 
-/** Clears the session through the API, whose response already points at the sign-in page. */
+/** Ends the session and opens the sign-in page, or stays here and says that it failed. */
 export function SignOutButton({ showLabel = false }: { showLabel?: boolean }) {
-  const router = useRouter();
-
-  const signOut = async () => {
-    try {
-      await apiFetch("/auth/logout", { method: "POST" });
-    } catch {
-      // An expired session is still a sign-out: leave the page either way.
-    }
-
-    discardDrafts();
-    clearAllDrillProgress();
-    router.push("/signin");
-    router.refresh();
-  };
+  const { status, signOut } = useSignOut();
+  const pending = status === "pending";
+  const label = pending ? "Signing out…" : "Sign out";
 
   return (
-    <Button
-      variant="ghost"
-      size={showLabel ? "default" : "icon-lg"}
-      className={showLabel ? undefined : "sm:w-auto sm:px-3"}
-      aria-label="Sign out"
-      onClick={() => {
-        if (hasUnsavedChanges()) {
-          requestLeave(() => void signOut());
-          return;
-        }
+    <div className="flex flex-col items-start gap-2">
+      <Button
+        variant="ghost"
+        size={showLabel ? "default" : "icon-lg"}
+        className={showLabel ? undefined : "sm:w-auto sm:px-3"}
+        aria-label={label}
+        aria-disabled={pending}
+        onClick={() => {
+          if (pending) return;
+          if (hasUnsavedChanges()) {
+            requestLeave(() => void signOut(), { keepDrafts: true });
+            return;
+          }
 
-        void signOut();
-      }}
-    >
-      <LogOut aria-hidden />
-      <span className={showLabel ? undefined : "hidden sm:inline"}>Sign out</span>
-    </Button>
+          void signOut();
+        }}
+      >
+        {pending ? <Loader2 aria-hidden className="animate-spin" /> : <LogOut aria-hidden />}
+        <span className={showLabel ? undefined : "hidden sm:inline"}>{label}</span>
+      </Button>
+      {status === "failed" && (
+        <p role="alert" className="text-sm text-danger">
+          {signOutError}
+        </p>
+      )}
+    </div>
   );
 }

@@ -70,12 +70,14 @@ describe("UnsavedChangesGuard", () => {
   });
 
   it("leaves_the_page_when_the_reader_discards", () => {
+    sessionStorage.setItem("unsaved-draft:form", "{}");
     renderPage(true);
 
     leaveByLink();
     fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
 
     expect(push).toHaveBeenCalledWith("/elsewhere");
+    expect(sessionStorage.getItem("unsaved-draft:form")).toBeNull();
   });
 
   it("lets_the_link_through_when_nothing_is_dirty", () => {

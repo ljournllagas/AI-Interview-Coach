@@ -3,7 +3,9 @@ import { useEffect } from "react";
 const dirtySources = new Set<symbol>();
 const listeners = new Set<() => void>();
 let confirmationOpen = false;
-let leaveRequest: (() => void) | null = null;
+type LeaveRequest = { leave: () => void; keepDrafts: boolean };
+
+let leaveRequest: LeaveRequest | null = null;
 
 function changed() {
   for (const listener of listeners) listener();
@@ -19,11 +21,14 @@ export function isConfirmationOpen() {
   return confirmationOpen;
 }
 
-/** Asks the guard to confirm before running an action that leaves the page. */
-export function requestLeave(leave: () => void) {
+/**
+ * Asks the guard to confirm before running an action that leaves the page. An action that can
+ * fail passes `keepDrafts` and clears the drafts itself when it succeeds.
+ */
+export function requestLeave(leave: () => void, { keepDrafts = false }: { keepDrafts?: boolean } = {}) {
   if (confirmationOpen) return;
 
-  leaveRequest = leave;
+  leaveRequest = { leave, keepDrafts };
   confirmationOpen = true;
   changed();
 }
@@ -38,11 +43,11 @@ export function cancelLeave() {
 }
 
 /** Closes the confirmation and returns the action it was holding, or null. */
-export function takeLeaveRequest(): (() => void) | null {
-  const leave = leaveRequest;
+export function takeLeaveRequest(): LeaveRequest | null {
+  const request = leaveRequest;
   cancelLeave();
 
-  return leave;
+  return request;
 }
 
 export function subscribeToUnsavedChanges(listener: () => void) {

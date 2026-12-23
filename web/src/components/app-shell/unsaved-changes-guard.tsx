@@ -90,11 +90,11 @@ export function UnsavedChangesGuard() {
             type="button"
             variant="destructive"
             onClick={() => {
-              const leave = takeLeaveRequest();
-              if (!leave) return;
+              const request = takeLeaveRequest();
+              if (!request) return;
 
-              discardDrafts();
-              leave();
+              if (!request.keepDrafts) discardDrafts();
+              request.leave();
             }}
           >
             Discard and leave

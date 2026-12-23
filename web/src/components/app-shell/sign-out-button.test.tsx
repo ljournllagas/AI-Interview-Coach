@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch } from "@/lib/api/client";
+import { invalidateBootstrap } from "@/lib/api/client";
+import { signOutError } from "@/lib/sign-out";
 import { writeDraft } from "@/lib/unsaved-drafts";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
@@ -16,9 +17,14 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/settings",
 }));
 
-vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({
+  getCachedBootstrap: () => ({ csrfToken: "token" }),
+  invalidateBootstrap: vi.fn(),
+}));
 
-const apiFetchMock = vi.mocked(apiFetch);
+const fetchMock = vi.fn();
+const signedOut = { type: "opaqueredirect", ok: false, status: 0 };
+const unavailable = { type: "basic", ok: false, status: 503 };
 
 function Page({ dirty }: { dirty: boolean }) {
   useUnsavedChanges(dirty);
@@ -36,8 +42,10 @@ function page({ dirty }: { dirty: boolean }) {
 }
 
 beforeEach(() => {
-  apiFetchMock.mockReset();
-  apiFetchMock.mockResolvedValue(undefined as never);
+  fetchMock.mockReset();
+  fetchMock.mockResolvedValue(signedOut);
+  vi.stubGlobal("fetch", fetchMock);
+  vi.mocked(invalidateBootstrap).mockReset();
   push.mockReset();
   sessionStorage.clear();
   window.localStorage.clear();
@@ -52,12 +60,12 @@ describe("SignOutButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(screen.getByText("Leave without saving?")).toBeTruthy();
-    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Stay" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -70,10 +78,8 @@ describe("SignOutButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
 
-    await waitFor(() =>
-      expect(apiFetchMock).toHaveBeenCalledWith("/auth/logout", { method: "POST" }),
-    );
-    expect(push).toHaveBeenCalledWith("/signin");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/signin"));
+    expect(invalidateBootstrap).toHaveBeenCalled();
     expect(sessionStorage.getItem("unsaved-draft:settings-profile:ada@example.com")).toBeNull();
     expect(sessionStorage.getItem("unrelated")).toBe("kept");
   });
@@ -102,5 +108,48 @@ describe("SignOutButton", () => {
     expect(window.localStorage.getItem("interview-drills-v1")).toBeNull();
     expect(window.localStorage.getItem("interview-drills-v1:account-a")).toBeNull();
     expect(window.localStorage.getItem("theme")).toBe("dark");
+  });
+
+  it("shows_progress_and_ignores_more_clicks", async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    render(page({ dirty: false }));
+
+    const button = screen.getByRole("button", { name: "Sign out" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(await screen.findByRole("button", { name: "Signing out…" })).toBeTruthy();
+    fireEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows_the_error_and_stays_when_sign_out_fails", async () => {
+    window.localStorage.setItem("interview-drills-v1:account-a", "{}");
+    fetchMock.mockResolvedValue(unavailable);
+    render(page({ dirty: false }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(signOutError);
+    expect(push).not.toHaveBeenCalled();
+    expect(invalidateBootstrap).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("interview-drills-v1:account-a")).toBe("{}");
+
+    fetchMock.mockResolvedValue(signedOut);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/signin"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps_the_drafts_when_sign_out_fails_after_discard", async () => {
+    writeDraft("settings-profile:ada@example.com", { displayName: "Ada" });
+    fetchMock.mockResolvedValue(unavailable);
+    render(page({ dirty: true }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(signOutError);
+    expect(sessionStorage.getItem("unsaved-draft:settings-profile:ada@example.com")).not.toBeNull();
   });
 });
