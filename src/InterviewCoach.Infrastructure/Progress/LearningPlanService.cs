@@ -61,6 +61,43 @@ public sealed class LearningPlanService(
         return Ok(await BuildViewAsync(profile, cancellationToken));
     }
 
+    public async Task<DocumentOutcome<LearningPlanView>> AddItemAsync(
+        string? careerProfileKey,
+        string? competencyKey,
+        CancellationToken cancellationToken)
+    {
+        var (profile, failure) = await LoadProfileAsync(careerProfileKey, cancellationToken);
+        if (profile is null)
+        {
+            return failure!;
+        }
+
+        var key = competencyKey?.Trim();
+        var competencies = await LoadCompetenciesAsync(profile, cancellationToken);
+        if (string.IsNullOrEmpty(key)
+            || !competencies.Any(row => string.Equals(row.CompetencyKey, key, StringComparison.Ordinal)))
+        {
+            return new DocumentOutcome<LearningPlanView>.Invalid(
+                new Dictionary<string, string[]>
+                {
+                    ["competencyKey"] = [ProgressErrors.LearningPlanCompetencyInvalid],
+                });
+        }
+
+        var now = clock.GetUtcNow();
+        var id = Guid.NewGuid();
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO learning_plan_items (
+                id, user_id, career_profile_id, competency_key, status, created_at, updated_at, completed_at)
+            VALUES ({id}, {db.RequireUserId()}, {profile.ProfileId}, {key}, 'active', {now}, {now}, NULL)
+            ON CONFLICT (user_id, career_profile_id, competency_key) DO NOTHING
+            """,
+            cancellationToken);
+
+        return Ok(await BuildViewAsync(profile, cancellationToken));
+    }
+
     public async Task<DocumentOutcome<LearningPlanView>> CompleteAsync(
         Guid id,
         string? careerProfileKey,

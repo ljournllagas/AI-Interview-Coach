@@ -595,6 +595,189 @@ public sealed class LearningPlanTests(ApiFactory factory) : InterviewTestBase(fa
             afterCompletion.GetProperty("lastPracticedAt").GetDateTimeOffset());
     }
 
+    [Fact]
+    public async Task Add_item_requires_auth_and_antiforgery()
+    {
+        using var host = Factory.WithConfig();
+        using (var anonymous = host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        }))
+        {
+            var unauthorized = await ApiClient.SendAsync(
+                anonymous,
+                HttpMethod.Post,
+                $"/api/v1/learning-plan/items?careerProfileKey={Dotnet}&competencyKey=dotnet.secure-coding",
+                null,
+                null);
+            Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+        }
+
+        var (client, _) = await ApiClient.SignedInAsync(host);
+        var missingToken = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/learning-plan/items?careerProfileKey={Dotnet}&competencyKey=dotnet.secure-coding",
+            null,
+            null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
+        Assert.Equal("application/problem+json", missingToken.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Add_item_inserts_one_active_row_idempotently()
+    {
+        using var host = Factory.WithConfig();
+        const string email = "learning-plan-add@example.test";
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        using var lookup = Factory.CreateDbContext();
+        var userId = await lookup.Users.Where(row => row.Email == email).Select(row => row.Id).SingleAsync(Ct);
+        var (profile, _) = await ProfileAsync(lookup, Dotnet);
+
+        var first = await PostPlanAsync(
+            client,
+            token,
+            $"/api/v1/learning-plan/items?careerProfileKey={Dotnet}&competencyKey=dotnet.secure-coding");
+        var item = first.GetProperty("items").EnumerateArray()
+            .Single(row => row.GetProperty("competencyKey").GetString() == "dotnet.secure-coding");
+        var second = await PostPlanAsync(
+            client,
+            token,
+            $"/api/v1/learning-plan/items?careerProfileKey={Dotnet}&competencyKey=%20dotnet.secure-coding%20");
+        Assert.Equal(
+            item.GetProperty("id").GetGuid(),
+            second.GetProperty("items").EnumerateArray()
+                .Single(row => row.GetProperty("competencyKey").GetString() == "dotnet.secure-coding")
+                .GetProperty("id").GetGuid());
+
+        using (ApiFactory.UserScope(userId))
+        {
+            await using var db = Factory.CreateDbContextForUser(userId);
+            var rows = await db.LearningPlanItems.AsNoTracking()
+                .Where(row => row.CareerProfileId == profile.Id && row.CompetencyKey == "dotnet.secure-coding")
+                .ToListAsync(Ct);
+            var stored = Assert.Single(rows);
+            Assert.Equal("active", stored.Status);
+        }
+    }
+
+    [Fact]
+    public async Task Add_item_leaves_completed_row_completed()
+    {
+        using var host = Factory.WithConfig();
+        const string email = "learning-plan-add-completed@example.test";
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        using var lookup = Factory.CreateDbContext();
+        var userId = await lookup.Users.Where(row => row.Email == email).Select(row => row.Id).SingleAsync(Ct);
+        var (profile, _) = await ProfileAsync(lookup, Dotnet);
+        var addPath = $"/api/v1/learning-plan/items?careerProfileKey={Dotnet}&competencyKey=dotnet.secure-coding";
+
+        var first = await PostPlanAsync(client, token, addPath);
+        var itemId = first.GetProperty("items").EnumerateArray()
+            .Single(row => row.GetProperty("competencyKey").GetString() == "dotnet.secure-coding")
+            .GetProperty("id").GetGuid();
+        var completed = await PostPlanAsync(
+            client,
+            token,
+            $"/api/v1/learning-plan/items/{itemId}/complete?careerProfileKey={Dotnet}");
+        Assert.Equal(1, completed.GetProperty("completedCount").GetInt32());
+        DateTimeOffset? completedAt;
+        using (ApiFactory.UserScope(userId))
+        {
+            await using var db = Factory.CreateDbContextForUser(userId);
+            completedAt = (await db.LearningPlanItems.AsNoTracking().SingleAsync(row => row.Id == itemId, Ct)).CompletedAt;
+        }
+        Assert.NotNull(completedAt);
+
+        var again = await PostPlanAsync(client, token, addPath);
+        Assert.DoesNotContain(
+            again.GetProperty("items").EnumerateArray(),
+            row => row.GetProperty("competencyKey").GetString() == "dotnet.secure-coding");
+        Assert.Equal(1, again.GetProperty("completedCount").GetInt32());
+
+        using (ApiFactory.UserScope(userId))
+        {
+            await using var db = Factory.CreateDbContextForUser(userId);
+            var rows = await db.LearningPlanItems.AsNoTracking()
+                .Where(row => row.CareerProfileId == profile.Id && row.CompetencyKey == "dotnet.secure-coding")
+                .ToListAsync(Ct);
+            var stored = Assert.Single(rows);
+            Assert.Equal("completed", stored.Status);
+            Assert.Equal(completedAt, stored.CompletedAt);
+        }
+    }
+
+    [Fact]
+    public async Task Add_item_validates_profile_and_competency()
+    {
+        using var host = Factory.WithConfig();
+        const string email = "learning-plan-add-validation@example.test";
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        using var lookup = Factory.CreateDbContext();
+        var userId = await lookup.Users.Where(row => row.Email == email).Select(row => row.Id).SingleAsync(Ct);
+
+        foreach (var query in new[]
+        {
+            "",
+            "?competencyKey=",
+            "?competencyKey=%20%20%20",
+            "?competencyKey=DOTNET.SECURE-CODING",
+            "?competencyKey=unknown.key",
+            "?competencyKey=ai.agent-patterns",
+        })
+        {
+            var path = $"/api/v1/learning-plan/items?careerProfileKey={Dotnet}"
+                + (query.Length == 0 ? string.Empty : "&" + query.TrimStart('?'));
+            await AssertValidationAsync(
+                await ApiClient.SendAsync(client, HttpMethod.Post, path, token, null),
+                "competencyKey",
+                "Choose a competency from this career profile.");
+        }
+
+        await AssertValidationAsync(
+            await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                "/api/v1/learning-plan/items?competencyKey=dotnet.secure-coding",
+                token,
+                null),
+            "careerProfileKey",
+            "Choose a career profile.");
+        await AssertProblemAsync(
+            await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                "/api/v1/learning-plan/items?careerProfileKey=unknown-profile&competencyKey=dotnet.secure-coding",
+                token,
+                null),
+            HttpStatusCode.NotFound,
+            "CAREER_PROFILE_NOT_FOUND",
+            "Career Profile not found.");
+
+        using (ApiFactory.UserScope(userId))
+        {
+            await using var db = Factory.CreateDbContextForUser(userId);
+            Assert.Equal(0, await db.LearningPlanItems.CountAsync(Ct));
+        }
+    }
+
+    [Fact]
+    public async Task Add_item_does_not_touch_another_user()
+    {
+        using var host = Factory.WithConfig();
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host);
+        await PostPlanAsync(
+            clientA,
+            tokenA,
+            $"/api/v1/learning-plan/items?careerProfileKey={Dotnet}&competencyKey=dotnet.secure-coding");
+
+        var (clientB, _) = await ApiClient.SignedInAsync(host, email: "learning-plan-add-b@example.test");
+        var plan = await GetPlanAsync(clientB, Dotnet);
+        Assert.Equal(0, plan.GetProperty("items").GetArrayLength());
+    }
+
     private static async Task<(CareerProfile Profile, CareerProfileVersion Version)> ProfileAsync(
         AppDbContext db,
         string profileKey)

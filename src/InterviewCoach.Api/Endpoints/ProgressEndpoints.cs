@@ -24,6 +24,8 @@ public static class ProgressEndpoints
         plan.MapGet("", GetLearningPlan);
         plan.MapPost("/sync", SyncLearningPlan)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
+        plan.MapPost("/items", AddLearningPlanItem)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
         plan.MapPost("/items/{id:guid}/complete", CompleteLearningPlanItem)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
     }
@@ -93,6 +95,15 @@ public static class ProgressEndpoints
         CancellationToken cancellationToken) =>
         DocumentResults.ToHttp(
             await service.SyncAsync(careerProfileKey, cancellationToken),
+            view => Results.Ok(view));
+
+    private static async Task<IResult> AddLearningPlanItem(
+        string? careerProfileKey,
+        string? competencyKey,
+        LearningPlanService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.AddItemAsync(careerProfileKey, competencyKey, cancellationToken),
             view => Results.Ok(view));
 
     private static async Task<IResult> CompleteLearningPlanItem(
