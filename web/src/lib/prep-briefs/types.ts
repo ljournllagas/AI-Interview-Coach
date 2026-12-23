@@ -49,6 +49,13 @@ export type PrepBriefCodingRecommendation = {
   latestAttempt: PrepBriefCodingAttempt | null;
 };
 
+export type PrepBriefStudyLink = {
+  section: "gap" | "requirement" | "study_action";
+  index: number;
+  competencyKey: string;
+  competencyDisplayName: string;
+};
+
 export type PrepBriefView = {
   id: string;
   jobDescriptionId: string;
@@ -66,6 +73,7 @@ export type PrepBriefView = {
   updatedAt: string;
   recommendedCodingChallengeKey: string | null;
   recommendedCodingChallenges: PrepBriefCodingRecommendation[];
+  studyLinks?: PrepBriefStudyLink[];
 };
 
 export type PrepBriefProfileOption = {

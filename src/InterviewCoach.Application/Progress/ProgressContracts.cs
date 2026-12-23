@@ -165,6 +165,8 @@ public static class ProgressErrors
 {
     public const string CareerProfileRequired = "Choose a career profile.";
 
+    public const string LearningPlanCompetencyInvalid = "Choose a competency from this career profile.";
+
     public const string ProficiencyRequired = "Choose a proficiency level.";
 
     public const string ExplanationInvalid = "Explain this change in 1 to 500 characters.";

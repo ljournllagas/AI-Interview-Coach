@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import {
+  competencyHubHref,
+  glossaryCompetencyHref,
+  prepBankQuestionHref,
+} from "@/lib/career-profiles/links";
 import type { PrepBriefCodingRecommendation, PrepBriefView } from "@/lib/prep-briefs/types";
+import type { LearningPlanView } from "@/lib/progress/types";
 
 import { PrepBriefPanel } from "./prep-brief-panel";
 
@@ -136,6 +142,68 @@ function props(overrides: Partial<Parameters<typeof PrepBriefPanel>[0]> = {}) {
 
 function notFoundError(): ApiError {
   return new ApiError(404, "Prep brief not found.", "PREP_BRIEF_NOT_FOUND");
+}
+
+function studyLinkBrief(overrides: Partial<PrepBriefView> = {}): PrepBriefView {
+  return brief({
+    studyLinks: [
+      {
+        section: "gap",
+        index: 0,
+        competencyKey: "dotnet.efcore-data-access",
+        competencyDisplayName: "EF Core data access",
+      },
+      {
+        section: "study_action",
+        index: 0,
+        competencyKey: "dotnet.efcore-data-access",
+        competencyDisplayName: "EF Core data access",
+      },
+    ],
+    ...overrides,
+  });
+}
+
+function withSummary(view: PrepBriefView, summary: string): PrepBriefView {
+  return { ...view, content: { ...view.content, summary } };
+}
+
+function planWith(competencyKeys: string[]): LearningPlanView {
+  return {
+    careerProfileKey: "dotnet-backend-engineer",
+    displayName: ".NET Backend Engineer",
+    profileVersionNumber: 1,
+    completedCount: 0,
+    items: competencyKeys.map((competencyKey) => ({
+      id: `item-${competencyKey}`,
+      competencyKey,
+      competencyDisplayName: "EF Core data access",
+      category: "Data",
+      coverageWeight: 0.1,
+      mastery: "not_started",
+      masteryScore: null,
+      evidenceCount: 0,
+      interviewEvidenceCount: 0,
+      drillEvidenceCount: 0,
+      codingEvidenceCount: 0,
+      lastPracticedAt: null,
+      nextReviewAt: null,
+      reviewDue: false,
+      createdAt: "2026-12-16T00:00:00Z",
+      updatedAt: "2026-12-16T00:00:00Z",
+    })),
+    suggested: [],
+  };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
 }
 
 beforeEach(() => {
@@ -347,6 +415,74 @@ describe("PrepBriefPanel", () => {
     expect(within(item).getAllByText("Unknown")).toHaveLength(2);
     expect(screen.getByText("Not attempted yet")).toBeTruthy();
     expect(screen.getByText("Next action")).toBeTruthy();
+  });
+
+  it("renders_study_this_gap_links_for_linked_items", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        studyLinks: [
+          {
+            section: "gap",
+            index: 0,
+            competencyKey: "dotnet.efcore-data-access",
+            competencyDisplayName: "EF Core data access",
+          },
+        ],
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
+    const gapItem = screen.getByText("Distributed systems").closest("li")!;
+    const group = within(gapItem).getByRole("group", { name: "Study this gap" });
+    expect(within(group).getByText("Study this gap")).toBeTruthy();
+    expect(within(group).getByText("Linked competency: EF Core data access")).toBeTruthy();
+    const links = [
+      {
+        name: "Open competency hub for EF Core data access",
+        href: competencyHubHref("dotnet-backend-engineer", "dotnet.efcore-data-access"),
+      },
+      {
+        name: "Practice Prep Bank questions for EF Core data access",
+        href: prepBankQuestionHref("dotnet-backend-engineer", "dotnet.efcore-data-access"),
+      },
+      {
+        name: "Browse glossary terms for EF Core data access",
+        href: glossaryCompetencyHref("dotnet-backend-engineer", "dotnet.efcore-data-access"),
+      },
+    ];
+    for (const { name, href } of links) {
+      const link = within(group).getByRole("link", { name });
+      expect(link.getAttribute("href")).toBe(href);
+      expect(link.classList.contains("min-h-11")).toBe(true);
+    }
+  });
+
+  it("items_without_links_render_unchanged", async () => {
+    apiFetchMock.mockResolvedValueOnce(brief({ studyLinks: [] }));
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
+    expect(screen.queryByText("Study this gap")).toBeNull();
+  });
+
+  it("malformed_study_links_are_ignored", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        studyLinks: [
+          {
+            section: "gap",
+            index: 9,
+            competencyKey: "x",
+            competencyDisplayName: "X",
+          },
+        ],
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Requirement match" })).toBeTruthy();
+    expect(screen.queryByText("Study this gap")).toBeNull();
   });
 
   it("renders_hard_recommendation_difficulty", async () => {
@@ -731,6 +867,338 @@ describe("PrepBriefPanel", () => {
     expect(apiFetchMock).toHaveBeenCalledTimes(2);
     resolveDrill({ id: "drill-9" });
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/practice/drill-9"));
+  });
+
+  it("makes_no_add_request_on_render", async () => {
+    apiFetchMock.mockImplementation(async () => studyLinkBrief());
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findAllByText("Study this gap");
+
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => String(path).includes("/api/v1/learning-plan/items")),
+    ).toBe(false);
+  });
+
+  it("adds_on_click_with_busy_state_and_added_message", async () => {
+    const pending = deferred<LearningPlanView>();
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path.includes("/api/v1/learning-plan/items")) return pending.promise;
+      return studyLinkBrief();
+    });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findAllByText("Study this gap");
+
+    const buttons = screen.getAllByRole("button", {
+      name: "Add to learning plan (EF Core data access)",
+    });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[0]);
+
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/learning-plan/items?careerProfileKey=dotnet-backend-engineer&competencyKey=dotnet.efcore-data-access",
+      { method: "POST" },
+    );
+    const busy = screen.getAllByRole("button", { name: "Adding… (EF Core data access)" });
+    expect(busy).toHaveLength(2);
+    for (const button of busy) {
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+    }
+
+    pending.resolve(planWith(["dotnet.efcore-data-access"]));
+    await waitFor(() => {
+      const statuses = screen.getAllByRole("status");
+      expect(statuses).toHaveLength(2);
+      for (const status of statuses) {
+        expect(status.textContent).toContain("Added to your learning plan.");
+      }
+    });
+    const links = screen.getAllByRole("link", { name: "Open learning plan" });
+    expect(links[0].getAttribute("href")).toBe("/progress?profile=dotnet-backend-engineer");
+  });
+
+  it("shows_completed_message_when_plan_has_no_item", async () => {
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path.includes("/api/v1/learning-plan/items")) return planWith([]);
+      return studyLinkBrief();
+    });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findAllByText("Study this gap");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" })[0],
+    );
+
+    await waitFor(() => {
+      const statuses = screen.getAllByRole("status");
+      expect(statuses).toHaveLength(2);
+      for (const status of statuses) {
+        expect(status.textContent).toContain(
+          "This competency is already completed in your learning plan.",
+        );
+      }
+    });
+    expect(screen.getAllByRole("link", { name: "Open learning plan" })[0].getAttribute("href")).toBe(
+      "/progress?profile=dotnet-backend-engineer",
+    );
+  });
+
+  it("shows_error_and_re_enables", async () => {
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path.includes("/api/v1/learning-plan/items")) {
+        throw new ApiError(400, "Choose a competency from this career profile.", "VALIDATION_ERROR");
+      }
+      return studyLinkBrief();
+    });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findAllByText("Study this gap");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" })[0],
+    );
+
+    await waitFor(() => {
+      const alerts = screen.getAllByRole("alert");
+      expect(alerts).toHaveLength(2);
+      for (const alert of alerts) {
+        expect(alert.textContent).toContain("Choose a competency from this career profile.");
+      }
+    });
+    const enabled = screen.getAllByRole("button", {
+      name: "Add to learning plan (EF Core data access)",
+    });
+    expect(enabled).toHaveLength(2);
+    for (const button of enabled) {
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+    }
+
+    cleanup();
+    apiFetchMock.mockReset();
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path.includes("/api/v1/learning-plan/items")) throw new Error("x");
+      return studyLinkBrief();
+    });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findAllByText("Study this gap");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" })[0],
+    );
+
+    await waitFor(() => {
+      const alerts = screen.getAllByRole("alert");
+      expect(alerts).toHaveLength(2);
+      for (const alert of alerts) {
+        expect(alert.textContent).toContain("Couldn't add to the learning plan. Try again.");
+      }
+    });
+    expect(
+      (
+        screen.getAllByRole("button", {
+          name: "Add to learning plan (EF Core data access)",
+        })[0] as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
+
+  it("resets_add_state_for_new_brief", async () => {
+    let loads = 0;
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path.includes("/api/v1/learning-plan/items")) {
+        return planWith(["dotnet.efcore-data-access"]);
+      }
+      loads += 1;
+      return loads === 1
+        ? studyLinkBrief({ id: "brief-1" })
+        : withSummary(
+            studyLinkBrief({ id: "brief-2", careerProfileKey: "ai-engineer" }),
+            "Second brief.",
+          );
+    });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findAllByText("Study this gap");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" })[0],
+    );
+    await waitFor(() =>
+      expect(screen.getAllByText("Added to your learning plan.")).toHaveLength(2),
+    );
+
+    fireEvent.change(screen.getByLabelText("Career Profile"), {
+      target: { value: "ai-engineer" },
+    });
+    await screen.findByText("Second brief.");
+    expect(screen.queryByText("Added to your learning plan.")).toBeNull();
+    const buttons = screen.getAllByRole("button", {
+      name: "Add to learning plan (EF Core data access)",
+    });
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+    }
+  });
+
+  it("resets_add_state_after_regenerate", async () => {
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path.includes("/api/v1/learning-plan/items")) {
+        return planWith(["dotnet.efcore-data-access"]);
+      }
+      if (path === "/api/v1/job-descriptions/job-1/prep-briefs" && init?.method === "POST") {
+        return withSummary(studyLinkBrief({ id: "brief-2" }), "Regenerated brief.");
+      }
+      return studyLinkBrief({ id: "brief-1" });
+    });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findAllByText("Study this gap");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" })[0],
+    );
+    await waitFor(() =>
+      expect(screen.getAllByText("Added to your learning plan.")).toHaveLength(2),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Regenerate prep brief" }));
+    await screen.findByText("Regenerated brief.");
+    expect(screen.queryByText("Added to your learning plan.")).toBeNull();
+    const enabled = screen.getAllByRole("button", {
+      name: "Add to learning plan (EF Core data access)",
+    });
+    expect(enabled).toHaveLength(2);
+    for (const button of enabled) {
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+    }
+
+    cleanup();
+    apiFetchMock.mockReset();
+    const pendingAdd = deferred<LearningPlanView>();
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path.includes("/api/v1/learning-plan/items")) return pendingAdd.promise;
+      if (path === "/api/v1/job-descriptions/job-1/prep-briefs" && init?.method === "POST") {
+        return withSummary(studyLinkBrief({ id: "brief-2" }), "Regenerated brief.");
+      }
+      return studyLinkBrief({ id: "brief-1" });
+    });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findAllByText("Study this gap");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" })[0],
+    );
+    expect(screen.getAllByRole("button", { name: "Adding… (EF Core data access)" })).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Regenerate prep brief" }));
+    await screen.findByText("Regenerated brief.");
+    expect(screen.queryByText("Added to your learning plan.")).toBeNull();
+    const refreshed = screen.getAllByRole("button", {
+      name: "Add to learning plan (EF Core data access)",
+    });
+    expect(refreshed).toHaveLength(2);
+    for (const button of refreshed) {
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+    }
+
+    await act(async () => {
+      pendingAdd.resolve(planWith(["dotnet.efcore-data-access"]));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByText("Added to your learning plan.")).toBeNull();
+    expect(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" }),
+    ).toHaveLength(2);
+  });
+
+  it("late_response_for_old_brief_is_ignored", async () => {
+    let loads = 0;
+    let adds = 0;
+    const pendingA = deferred<LearningPlanView>();
+    const pendingB = deferred<LearningPlanView>();
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path.includes("/api/v1/learning-plan/items")) {
+        adds += 1;
+        return adds === 1 ? pendingA.promise : pendingB.promise;
+      }
+      loads += 1;
+      return loads === 1
+        ? withSummary(studyLinkBrief({ id: "brief-a" }), "Brief A.")
+        : withSummary(
+            studyLinkBrief({ id: "brief-b", careerProfileKey: "ai-engineer" }),
+            "Brief B.",
+          );
+    });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findByText("Brief A.");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" })[0],
+    );
+    expect(screen.getAllByRole("button", { name: "Adding… (EF Core data access)" })).toHaveLength(2);
+
+    fireEvent.change(screen.getByLabelText("Career Profile"), {
+      target: { value: "ai-engineer" },
+    });
+    await screen.findByText("Brief B.");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" })[0],
+    );
+    const busy = screen.getAllByRole("button", { name: "Adding… (EF Core data access)" });
+    expect(busy).toHaveLength(2);
+    for (const button of busy) {
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+    }
+
+    await act(async () => {
+      pendingA.resolve(planWith(["dotnet.efcore-data-access"]));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    const stillBusy = screen.getAllByRole("button", { name: "Adding… (EF Core data access)" });
+    expect(stillBusy).toHaveLength(2);
+    for (const button of stillBusy) {
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect(screen.queryByText("Added to your learning plan.")).toBeNull();
+
+    await act(async () => {
+      pendingB.resolve(planWith(["dotnet.efcore-data-access"]));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getAllByText("Added to your learning plan.")).toHaveLength(2);
+  });
+
+  it("resets_add_state_when_the_same_brief_reloads", async () => {
+    let loads = 0;
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path.includes("/api/v1/learning-plan/items")) {
+        return planWith(["dotnet.efcore-data-access"]);
+      }
+      loads += 1;
+      if (loads === 2) {
+        return withSummary(
+          studyLinkBrief({ id: "brief-b", careerProfileKey: "ai-engineer" }),
+          "Brief B.",
+        );
+      }
+      return studyLinkBrief({ id: "brief-1" });
+    });
+    render(<PrepBriefPanel {...props()} />);
+    await screen.findAllByText("Study this gap");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add to learning plan (EF Core data access)" })[0],
+    );
+    await waitFor(() =>
+      expect(screen.getAllByText("Added to your learning plan.")).toHaveLength(2),
+    );
+
+    fireEvent.change(screen.getByLabelText("Career Profile"), {
+      target: { value: "ai-engineer" },
+    });
+    await screen.findByText("Brief B.");
+    fireEvent.change(screen.getByLabelText("Career Profile"), {
+      target: { value: "dotnet-backend-engineer" },
+    });
+    await screen.findAllByText("Study this gap");
+    expect(screen.queryByText("Added to your learning plan.")).toBeNull();
+    const buttons = screen.getAllByRole("button", {
+      name: "Add to learning plan (EF Core data access)",
+    });
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+    }
   });
 
   it("practice_failure_shows_alert_and_re_enables", async () => {
