@@ -95,9 +95,9 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
         var (client, _) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
         await SeedCodingAttemptAsync(userId, "distinct-in-order", "failed", 2, 5, Base);
-        await SeedCodingAttemptAsync(userId, "chunk-by-size", "compile_error", 0, 0, Base);
         await SeedCodingAttemptAsync(userId, "top-k-tokens", "runtime_error", 3, 4, Base);
         await SeedCodingAttemptAsync(userId, "merge-intervals", "timeout", 1, 3, Base);
+        await SeedCodingAttemptAsync(userId, "chunk-by-size", "compile_error", 0, 0, Base.AddMinutes(-5));
 
         var queue = await GetReviewAsync(client);
         Assert.Equal(4, queue.GetProperty("totalCount").GetInt32());
@@ -106,12 +106,15 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
         Assert.All(items, item => Assert.Equal("coding_attempt", item.GetProperty("source").GetString()));
         Assert.Equal(
             [
+                "dotnet-backend-engineer:chunk-by-size",
                 "ai-engineer:merge-intervals",
                 "ai-engineer:top-k-tokens",
-                "dotnet-backend-engineer:chunk-by-size",
                 "dotnet-backend-engineer:distinct-in-order",
             ],
-            items.Select(item => item.GetProperty("itemKey").GetString()!).Order(StringComparer.Ordinal).ToList());
+            items.Select(item => item.GetProperty("itemKey").GetString()!).ToList());
+        Assert.Equal(
+            [Base.AddMinutes(-5), Base, Base, Base],
+            items.Select(item => item.GetProperty("dueAt").GetDateTimeOffset()).ToList());
     }
 
     [Fact]
