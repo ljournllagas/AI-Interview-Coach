@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.CareerProfiles;
+using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
@@ -43,6 +45,8 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
     {
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM coding_attempts;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM practice_drills;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM prep_bank_progress;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM glossary_term_progress;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM study_explain_back_attempts;", Ct);
@@ -52,6 +56,8 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
     {
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"DELETE FROM review_completions;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM coding_attempts;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM practice_drills;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM prep_bank_progress;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM glossary_term_progress;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM study_explain_back_attempts;", Ct);
@@ -1970,6 +1976,95 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal("quiz_miss", items[0].GetProperty("source").GetString());
     }
 
+    [Fact]
+    public async Task Queue_counts_and_cap_with_all_sources()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-all-sources");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+
+        await SeedPlanItemAsync(userId, Dotnet, "dotnet.performance-reliability");
+        await SeedInterviewEvidenceAsync(userId, Dotnet, "dotnet.performance-reliability", 8, Base.AddDays(-4));
+
+        var (_, quizLessonId) = await SeedWorkspaceAndLessonAsync(
+            userId, Dotnet, "dotnet.async-concurrency", "Quiz lesson");
+        await SeedAttemptAsync(userId, quizLessonId, Base.AddHours(-1), AnswersJson("q1"));
+
+        await SeedDrillRowAsync(
+            userId,
+            Ai,
+            "ai-rag-retrieval-quality",
+            "ai.retrieval-search",
+            InterviewDrillRatings.NeedsPractice,
+            Base.AddHours(-3));
+
+        const string prepBankKey = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1";
+        await SeedPrepBankRowAsync(
+            userId,
+            Dotnet,
+            prepBankKey,
+            "dotnet.csharp-type-system",
+            PrepBankRatings.NeedsPractice,
+            Base.AddHours(-3));
+
+        await SeedGlossaryRowAsync(
+            userId,
+            "ai-llm-mechanics",
+            GlossaryTermRatings.NeedsPractice,
+            Base.AddHours(-3));
+
+        var (_, explainBackLessonId) = await SeedWorkspaceAndLessonAsync(
+            userId,
+            Dotnet,
+            "dotnet.async-concurrency",
+            "Explain back lesson",
+            explainBackJson: ExplainBackJson);
+        await SeedExplainBackAttemptAsync(userId, explainBackLessonId, "e1", 1, 3, Base.AddHours(-1));
+
+        await SeedCodingAttemptAsync(userId, "distinct-in-order", "failed", 2, 5, Base.AddHours(-2));
+        await SeedCodingAttemptAsync(userId, "chunk-by-size", "compile_error", 0, 0, Base.AddHours(-1));
+
+        foreach (var (question, at) in new[]
+                 {
+                     ("Question one?", Base.AddHours(-2)),
+                     ("Question two?", Base.AddHours(-1)),
+                 })
+        {
+            var (interviewId, turnId, profileId, versionId) = await SeedEndedInterviewAsync(userId, Dotnet);
+            await SeedPracticeDrillAsync(
+                userId,
+                interviewId,
+                turnId,
+                profileId,
+                versionId,
+                question,
+                "dotnet.async-concurrency",
+                "evaluated",
+                WeakDrillEvaluationJson((6, true), (7, true)),
+                at);
+        }
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(10, queue.GetProperty("totalCount").GetInt32());
+        var counts = queue.GetProperty("counts");
+        Assert.Equal(1, counts.GetProperty("learningPlan").GetInt32());
+        Assert.Equal(1, counts.GetProperty("quizMiss").GetInt32());
+        Assert.Equal(1, counts.GetProperty("drill").GetInt32());
+        Assert.Equal(1, counts.GetProperty("prepBank").GetInt32());
+        Assert.Equal(1, counts.GetProperty("glossary").GetInt32());
+        Assert.Equal(1, counts.GetProperty("explainBack").GetInt32());
+        Assert.Equal(2, counts.GetProperty("codingAttempt").GetInt32());
+        Assert.Equal(2, counts.GetProperty("practiceDrill").GetInt32());
+        Assert.Equal(10, counts.GetProperty("total").GetInt32());
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(5, items.Count);
+        Assert.Equal(
+            ["learning_plan", "quiz_miss", "drill", "prep_bank", "glossary"],
+            items.Select(item => item.GetProperty("source").GetString()).ToList());
+    }
+
     private WebApplicationFactory<Program> HostWithClockAndDocumentFakes(TimeProvider clock) =>
         factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage())
             .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -2497,5 +2592,134 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
             });
             await db.SaveChangesAsync(Ct);
         });
+    }
+
+    private async Task SeedCodingAttemptAsync(
+        Guid userId,
+        string challengeKey,
+        string status,
+        int passed,
+        int total,
+        DateTimeOffset createdAt)
+    {
+        var profileKey = CodingChallengeCatalog.Find(challengeKey)?.Challenge.CareerProfileKey
+            ?? "dotnet-backend-engineer";
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.CodingAttempts.Add(new CodingAttempt
+            {
+                Id = Guid.NewGuid(),
+                ChallengeKey = challengeKey,
+                Language = "csharp",
+                CareerProfileKey = profileKey,
+                Code = "code",
+                Status = status,
+                PassedTests = passed,
+                TotalTests = total,
+                Result = $$"""{"status":"{{status}}","passedTests":{{passed}},"totalTests":{{total}},"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                CreatedAt = createdAt,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+    }
+
+    private async Task<(Guid InterviewId, Guid TurnId, Guid CareerProfileId, Guid CareerProfileVersionId)> SeedEndedInterviewAsync(
+        Guid userId,
+        string profileKey)
+    {
+        var interviewId = Guid.NewGuid();
+        var turnId = Guid.NewGuid();
+        Guid profileId = Guid.Empty;
+        Guid versionId = Guid.Empty;
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            var (profile, version) = await ProfileAsync(db, profileKey);
+            profileId = profile.Id;
+            versionId = version.Id;
+            db.Interviews.Add(new Interview
+            {
+                Id = interviewId,
+                Status = InterviewStatuses.Ended,
+                CareerProfileKey = profile.ProfileKey,
+                CareerProfileId = profile.Id,
+                CareerProfileVersionId = version.Id,
+                ProfileVersionNumber = version.VersionNumber,
+                RubricVersion = version.RubricVersion,
+                Mode = InterviewModes.Interview,
+                Channel = InterviewChannels.Text,
+                TargetLevel = InterviewTargetLevels.Mid,
+                StartingLevel = InterviewTargetLevels.Mid,
+                TargetRoleTitle = "Engineer",
+                DurationLimitMinutes = 30,
+                Plan = "{}",
+                EndedAt = Base,
+                LastCheckpointAt = Base,
+                CreatedAt = Base,
+                UpdatedAt = Base,
+            });
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = turnId,
+                InterviewId = interviewId,
+                Sequence = 1,
+                Question = "Question?",
+                Answer = "Answer.",
+                CompetencyKey = "dotnet.async-concurrency",
+                QuestionType = "concept",
+                CreatedAt = Base,
+                AnsweredAt = Base,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+        return (interviewId, turnId, profileId, versionId);
+    }
+
+    private async Task SeedPracticeDrillAsync(
+        Guid userId,
+        Guid sourceInterviewId,
+        Guid sourceTurnId,
+        Guid careerProfileId,
+        Guid careerProfileVersionId,
+        string question,
+        string competencyKey,
+        string status,
+        string? evaluationJson,
+        DateTimeOffset? evaluatedAt)
+    {
+        await ExecuteUserDbAsync(userId, async db =>
+        {
+            db.PracticeDrills.Add(new PracticeDrill
+            {
+                Id = Guid.NewGuid(),
+                SourceInterviewId = sourceInterviewId,
+                SourceTurnId = sourceTurnId,
+                CareerProfileId = careerProfileId,
+                CareerProfileVersionId = careerProfileVersionId,
+                Question = question,
+                CompetencyKey = competencyKey,
+                QuestionType = "concept",
+                TargetLevel = "mid",
+                JudgedLevel = "mid",
+                Status = status,
+                Evaluation = evaluationJson,
+                EvaluatedAt = evaluatedAt,
+                CreatedAt = evaluatedAt ?? Base,
+                UpdatedAt = evaluatedAt ?? Base,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+    }
+
+    private static string WeakDrillEvaluationJson(params (int? Score, bool Assessed)[] dimensions)
+    {
+        var entries = dimensions.Select(dimension =>
+        {
+            var score = dimension.Score is { } value
+                ? value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : "null";
+            var assessed = dimension.Assessed ? "true" : "false";
+            return $$"""{"key":"k","displayName":"K","score":{{score}},"assessed":{{assessed}},"evidence":""}""";
+        });
+        return $$"""{"dimensions":[{{string.Join(",", entries)}}],"strengths":[],"weaknesses":[],"improvedAnswer":""}""";
     }
 }

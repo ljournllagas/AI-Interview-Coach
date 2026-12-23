@@ -28,7 +28,8 @@ function itemId(item: ReviewItemView): string {
 
 function itemAriaSuffix(item: ReviewItemView): string {
   const identifier = item.quizQuestionId ?? item.explainBackPromptId;
-  return identifier ? `${item.title} ${identifier}` : item.title;
+  const base = identifier ? `${item.title} ${identifier}` : item.title;
+  return item.source === "practice_drill" ? `${base} ${formatReviewDueLabel(item)}` : base;
 }
 
 function itemMeta(item: ReviewItemView): string {
@@ -375,6 +376,51 @@ export function ReviewQueueBoard({
                         Practice term
                       </LinkButton>
                     )}
+                    {item.source === "coding_attempt" && item.codingChallengeKey && (
+                      <LinkButton
+                        href={`/coding?challenge=${encodeURIComponent(item.codingChallengeKey)}`}
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 w-full justify-center sm:w-auto"
+                        aria-label={`Open challenge ${suffix}`}
+                      >
+                        Open challenge
+                      </LinkButton>
+                    )}
+                    {item.source === "practice_drill" && item.practiceDrillId && (
+                      <LinkButton
+                        href={`/practice/${item.practiceDrillId}`}
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 w-full justify-center sm:w-auto"
+                        aria-label={`Open practice drill ${suffix}`}
+                      >
+                        Open practice drill
+                      </LinkButton>
+                    )}
+                    {item.source === "practice_drill" && item.practiceDrillSourceInterviewId && (
+                      <LinkButton
+                        href={`/interviews/${item.practiceDrillSourceInterviewId}#report-questions`}
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 w-full justify-center sm:w-auto"
+                        aria-label={`Open report ${suffix}`}
+                      >
+                        Open report
+                      </LinkButton>
+                    )}
+                    {item.source === "practice_drill" &&
+                      item.practiceDrillSourceJobDescriptionId && (
+                        <LinkButton
+                          href={`/job-descriptions/${item.practiceDrillSourceJobDescriptionId}#prep-brief`}
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11 w-full justify-center sm:w-auto"
+                          aria-label={`Open prep brief ${suffix}`}
+                        >
+                          Open prep brief
+                        </LinkButton>
+                      )}
                     <Button
                       type="button"
                       variant="outline"

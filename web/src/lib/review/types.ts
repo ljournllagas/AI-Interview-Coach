@@ -17,6 +17,8 @@ export type ReviewSourceCounts = {
   prepBank: number;
   glossary?: number;
   explainBack?: number;
+  codingAttempt?: number;
+  practiceDrill?: number;
   total: number;
 };
 
@@ -38,6 +40,10 @@ export type ReviewItemView = {
   prepBankContent?: ReviewPrepBankContent | null;
   explainBackPromptId?: string | null;
   explainBackContent?: ReviewExplainBackContent | null;
+  codingChallengeKey?: string | null;
+  practiceDrillId?: string | null;
+  practiceDrillSourceInterviewId?: string | null;
+  practiceDrillSourceJobDescriptionId?: string | null;
 };
 
 export type ReviewQuizQuestion = {
@@ -78,7 +84,7 @@ function emptyQueue(today = "", nextReviewAt: string | null = null): ReviewQueue
   return {
     today,
     totalCount: 0,
-    counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, total: 0 },
+    counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, codingAttempt: 0, practiceDrill: 0, total: 0 },
     nextReviewAt,
     items: [],
   };
@@ -167,14 +173,33 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
   const prepBank = toCount(rawCounts.prepBank);
   const glossary = toCount(rawCounts.glossary);
   const explainBack = toCount(rawCounts.explainBack);
+  const codingAttempt = toCount(rawCounts.codingAttempt);
+  const practiceDrill = toCount(rawCounts.practiceDrill);
   const totalCount = Math.max(
-    learningPlan + quizMiss + drill + prepBank + glossary + explainBack,
+    learningPlan +
+      quizMiss +
+      drill +
+      prepBank +
+      glossary +
+      explainBack +
+      codingAttempt +
+      practiceDrill,
     items.length,
   );
   return {
     today,
     totalCount,
-    counts: { learningPlan, quizMiss, drill, prepBank, glossary, explainBack, total: totalCount },
+    counts: {
+      learningPlan,
+      quizMiss,
+      drill,
+      prepBank,
+      glossary,
+      explainBack,
+      codingAttempt,
+      practiceDrill,
+      total: totalCount,
+    },
     nextReviewAt,
     items,
   };
@@ -187,6 +212,8 @@ const sourceLabels: Record<string, string> = {
   prep_bank: "Prep Bank",
   glossary: "Glossary",
   explain_back: "Explain it back",
+  coding_attempt: "Coding Lab",
+  practice_drill: "Practice drill",
 };
 
 export function reviewSourceLabel(source: string): string {
@@ -219,6 +246,16 @@ export function formatReviewBreakdown(counts: ReviewSourceCounts): string {
   if (explainBack > 0) {
     parts.push(explainBack === 1 ? "1 explanation" : `${explainBack} explanations`);
   }
+  const codingAttempt = counts.codingAttempt ?? 0;
+  if (codingAttempt > 0) {
+    parts.push(
+      codingAttempt === 1 ? "1 coding challenge" : `${codingAttempt} coding challenges`,
+    );
+  }
+  const practiceDrill = counts.practiceDrill ?? 0;
+  if (practiceDrill > 0) {
+    parts.push(practiceDrill === 1 ? "1 practice drill" : `${practiceDrill} practice drills`);
+  }
   return parts.join(" · ");
 }
 
@@ -232,6 +269,8 @@ export function formatReviewDueLabel(item: Pick<ReviewItemView, "source" | "dueA
   const date = formatManilaDate(item.dueAt);
   if (item.source === "quiz_miss") return `Missed ${date}`;
   if (item.source === "explain_back") return `Explained ${date}`;
+  if (item.source === "coding_attempt") return `Attempted ${date}`;
+  if (item.source === "practice_drill") return `Evaluated ${date}`;
   if (item.source === "drill" || item.source === "prep_bank" || item.source === "glossary") {
     return `Rated ${date}`;
   }

@@ -1,9 +1,13 @@
 using System.Globalization;
+using System.Text.Json;
+using InterviewCoach.Application.Interviews;
 
 namespace InterviewCoach.Application.Progress;
 
 public static class ReviewQueueRules
 {
+    private static readonly JsonSerializerOptions EvaluationJsonOptions = new(JsonSerializerDefaults.Web);
+
     public const string SourceLearningPlan = "learning_plan";
 
     public const string SourceQuizMiss = "quiz_miss";
@@ -15,6 +19,10 @@ public static class ReviewQueueRules
     public const string SourceGlossary = "glossary";
 
     public const string SourceExplainBack = "explain_back";
+
+    public const string SourceCodingAttempt = "coding_attempt";
+
+    public const string SourcePracticeDrill = "practice_drill";
 
     public const int MaxSessionItems = 5;
 
@@ -52,10 +60,64 @@ public static class ReviewQueueRules
     public static string ExplainBackKey(Guid lessonId, string promptId) =>
         $"{lessonId.ToString("D").ToLowerInvariant()}:{promptId}";
 
+    public static string CodingAttemptKey(string profileKey, string challengeKey) =>
+        $"{profileKey}:{challengeKey}";
+
+    public static string PracticeDrillKey(Guid drillId) => drillId.ToString("D").ToLowerInvariant();
+
+    public static bool IsWeakPracticeDrillEvaluation(string? evaluationJson)
+    {
+        if (string.IsNullOrWhiteSpace(evaluationJson))
+        {
+            return false;
+        }
+
+        PracticeDrillEvaluationView? evaluation;
+        try
+        {
+            evaluation = JsonSerializer.Deserialize<PracticeDrillEvaluationView>(
+                evaluationJson,
+                EvaluationJsonOptions);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+
+        if (evaluation?.Dimensions is null)
+        {
+            return false;
+        }
+
+        var count = 0;
+        var sum = 0;
+        foreach (var dimension in evaluation.Dimensions)
+        {
+            if (dimension is null
+                || !dimension.Assessed
+                || dimension.Score is not (>= 1 and <= 10))
+            {
+                continue;
+            }
+
+            sum += dimension.Score.Value;
+            count++;
+        }
+
+        return count > 0 && sum < 7 * count;
+    }
+
     public static string? CanonicalizeSource(string? source)
     {
         var trimmed = source?.Trim();
-        return trimmed is SourceLearningPlan or SourceQuizMiss or SourceDrill or SourcePrepBank or SourceGlossary or SourceExplainBack
+        return trimmed is SourceLearningPlan
+            or SourceQuizMiss
+            or SourceDrill
+            or SourcePrepBank
+            or SourceGlossary
+            or SourceExplainBack
+            or SourceCodingAttempt
+            or SourcePracticeDrill
             ? trimmed
             : null;
     }
@@ -216,6 +278,24 @@ public static class ReviewQueueRules
                 canonicalKey = ExplainBackKey(explainBackLessonId, promptId);
                 return true;
 
+            case SourceCodingAttempt:
+                if (!TrySplitTwoSegments(trimmedKey, out var codingProfileKey, out var challengeKey))
+                {
+                    return false;
+                }
+
+                canonicalKey = CodingAttemptKey(codingProfileKey, challengeKey);
+                return true;
+
+            case SourcePracticeDrill:
+                if (!TryParseGuidSegment(trimmedKey, out var practiceDrillId))
+                {
+                    return false;
+                }
+
+                canonicalKey = PracticeDrillKey(practiceDrillId);
+                return true;
+
             default:
                 return false;
         }
@@ -245,9 +325,40 @@ public static class ReviewQueueRules
         IReadOnlyList<T> prepBank,
         IReadOnlyList<T> glossary,
         IReadOnlyList<T> explainBack,
+        int maxItems = MaxSessionItems) =>
+        SelectSession(
+            learningPlan,
+            quizMiss,
+            drill,
+            prepBank,
+            glossary,
+            explainBack,
+            Array.Empty<T>(),
+            Array.Empty<T>(),
+            maxItems);
+
+    public static IReadOnlyList<T> SelectSession<T>(
+        IReadOnlyList<T> learningPlan,
+        IReadOnlyList<T> quizMiss,
+        IReadOnlyList<T> drill,
+        IReadOnlyList<T> prepBank,
+        IReadOnlyList<T> glossary,
+        IReadOnlyList<T> explainBack,
+        IReadOnlyList<T> codingAttempt,
+        IReadOnlyList<T> practiceDrill,
         int maxItems = MaxSessionItems)
     {
-        IReadOnlyList<T>[] sources = [learningPlan, quizMiss, drill, prepBank, glossary, explainBack];
+        IReadOnlyList<T>[] sources =
+        [
+            learningPlan,
+            quizMiss,
+            drill,
+            prepBank,
+            glossary,
+            explainBack,
+            codingAttempt,
+            practiceDrill,
+        ];
         var indices = new int[sources.Length];
         var selected = new List<T>(maxItems);
         var progressed = true;

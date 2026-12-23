@@ -49,7 +49,7 @@ describe("normalizeReviewQueue recall content", () => {
     );
 
     expect(normalized.totalCount).toBe(1);
-    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, total: 1 });
+    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 1, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, codingAttempt: 0, practiceDrill: 0, total: 1 });
     expect(normalized.items).toHaveLength(1);
     expect(normalized.items[0]).toEqual({
       ...baseItem(),
@@ -80,7 +80,7 @@ describe("normalizeReviewQueue recall content", () => {
       rawQueue(prepItem, { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 }),
     );
 
-    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, glossary: 0, explainBack: 0, total: 1 });
+    expect(normalized.counts).toEqual({ learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, glossary: 0, explainBack: 0, codingAttempt: 0, practiceDrill: 0, total: 1 });
     expect(normalized.items[0]).toEqual({
       ...prepItem,
       quizQuestion: null,
@@ -147,7 +147,7 @@ describe("normalizeReviewQueue recall content", () => {
     expect(normalizeReviewQueue(null)).toEqual({
       today: "",
       totalCount: 0,
-      counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, total: 0 },
+      counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, codingAttempt: 0, practiceDrill: 0, total: 0 },
       nextReviewAt: null,
       items: [],
     });
@@ -192,6 +192,8 @@ describe("normalizeReviewQueue recall content", () => {
       prepBank: 1,
       glossary: 2,
       explainBack: 0,
+      codingAttempt: 0,
+      practiceDrill: 0,
       total: 3,
     });
     expect(normalized.totalCount).toBe(3);
@@ -250,6 +252,8 @@ describe("normalizeReviewQueue recall content", () => {
       prepBank: 0,
       glossary: 0,
       explainBack: 3,
+      codingAttempt: 0,
+      practiceDrill: 0,
       total: 3,
     });
     expect(normalized.totalCount).toBe(3);
@@ -283,5 +287,110 @@ describe("normalizeReviewQueue recall content", () => {
     );
     expect(explainBackOnly.counts.explainBack).toBe(2);
     expect(explainBackOnly.totalCount).toBe(2);
+  });
+
+  it("normalizes coding_attempt and practice_drill counts, labels, breakdown, due labels and fields", () => {
+    const codingItem = baseItem({
+      source: "coding_attempt",
+      itemKey: "dotnet-backend-engineer:distinct-in-order",
+      title: "Distinct values in order",
+      description: "Latest attempt passed 2 of 5 tests.",
+      dueAt: "2026-12-20T06:00:00Z",
+      codingChallengeKey: "distinct-in-order",
+      practiceDrillId: null,
+      practiceDrillSourceInterviewId: null,
+      practiceDrillSourceJobDescriptionId: null,
+    });
+    const practiceItem = baseItem({
+      source: "practice_drill",
+      itemKey: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      title: "How do you prevent deadlocks?",
+      description: "Scored below target in your latest practice drill.",
+      dueAt: "2026-12-20T07:00:00Z",
+      codingChallengeKey: null,
+      practiceDrillId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      practiceDrillSourceInterviewId: "11111111-1111-1111-1111-111111111111",
+      practiceDrillSourceJobDescriptionId: null,
+    });
+
+    const normalized = normalizeReviewQueue(
+      rawQueue(codingItem, {
+        learningPlan: 0,
+        quizMiss: 0,
+        drill: 0,
+        prepBank: 0,
+        codingAttempt: 2,
+        practiceDrill: 3,
+      }),
+    );
+    expect(normalized.counts).toEqual({
+      learningPlan: 0,
+      quizMiss: 0,
+      drill: 0,
+      prepBank: 0,
+      glossary: 0,
+      explainBack: 0,
+      codingAttempt: 2,
+      practiceDrill: 3,
+      total: 5,
+    });
+    expect(normalized.totalCount).toBe(5);
+    expect(normalized.items[0]).toMatchObject({
+      codingChallengeKey: "distinct-in-order",
+      practiceDrillId: null,
+      practiceDrillSourceInterviewId: null,
+      practiceDrillSourceJobDescriptionId: null,
+    });
+
+    const missing = normalizeReviewQueue(rawQueue(codingItem, { quizMiss: 1 }));
+    expect(missing.counts.codingAttempt).toBe(0);
+    expect(missing.counts.practiceDrill).toBe(0);
+    expect(missing.counts.total).toBe(1);
+
+    const negative = normalizeReviewQueue(
+      rawQueue(codingItem, { codingAttempt: -2, practiceDrill: 0 }),
+    );
+    expect(negative.counts.codingAttempt).toBe(0);
+    expect(negative.counts.practiceDrill).toBe(0);
+
+    const normalizedPractice = normalizeReviewQueue(rawQueue(practiceItem));
+    expect(normalizedPractice.items[0]).toMatchObject({
+      practiceDrillId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      practiceDrillSourceInterviewId: "11111111-1111-1111-1111-111111111111",
+      practiceDrillSourceJobDescriptionId: null,
+      codingChallengeKey: null,
+    });
+    expect(reviewSourceLabel("coding_attempt")).toBe("Coding Lab");
+    expect(reviewSourceLabel("practice_drill")).toBe("Practice drill");
+    expect(formatReviewDueLabel(codingItem)).toBe("Attempted Dec 20, 2026");
+    expect(formatReviewDueLabel(practiceItem)).toBe("Evaluated Dec 20, 2026");
+
+    expect(
+      formatReviewBreakdown({
+        learningPlan: 1,
+        quizMiss: 1,
+        drill: 1,
+        prepBank: 1,
+        glossary: 1,
+        explainBack: 1,
+        codingAttempt: 2,
+        practiceDrill: 3,
+        total: 11,
+      }),
+    ).toBe(
+      "1 learning plan · 1 quiz miss · 1 drill · 1 Prep Bank question · 1 glossary term · 1 explanation · 2 coding challenges · 3 practice drills",
+    );
+    expect(
+      formatReviewBreakdown({
+        learningPlan: 0,
+        quizMiss: 0,
+        drill: 0,
+        prepBank: 0,
+        explainBack: 1,
+        codingAttempt: 1,
+        practiceDrill: 1,
+        total: 3,
+      }),
+    ).toBe("1 explanation · 1 coding challenge · 1 practice drill");
   });
 });

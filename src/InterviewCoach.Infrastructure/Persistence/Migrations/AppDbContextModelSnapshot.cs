@@ -2539,7 +2539,7 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.ToTable("review_completions", null, t =>
                         {
-                            t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary','explain_back')");
+                            t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary','explain_back','coding_attempt','practice_drill')");
                         });
                 });
 

@@ -825,7 +825,7 @@ CREATE TABLE review_completions (
     completed_at timestamp with time zone NOT NULL,
     next_review_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_review_completions PRIMARY KEY (id),
-    CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary','explain_back')),
+    CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary','explain_back','coding_attempt','practice_drill')),
     CONSTRAINT fk_review_completions_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
