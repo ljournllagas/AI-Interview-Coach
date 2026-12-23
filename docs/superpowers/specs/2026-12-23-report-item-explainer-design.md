@@ -1,6 +1,6 @@
 # Report-Item Grounded Explainer (R3-1)
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/r3-report-explainer (from feat/learning-round-3)
+**Tier:** Full · **Status:** approved · **Branch:** feat/r3-report-explainer (from feat/learning-round-3)
 
 **Goal:** An interview report gives dimension evidence, priority improvements, per-question improvements and a stronger answer. The learner cannot ask what one of these items means. The grounded explainer (D-117) explains Study lessons, reference documents and revealed Prep Bank answers only. It deferred report items, because a report also holds the hidden interview plan, directives and rubric instructions. This change adds an explicit-click explainer to four kinds of report items. The server resolves the item from the learner's own latest completed report and sends only that item's text, its label and, for per-question items, the question. Success: the learner opens `Explain this` next to an item, chooses one of the three fixed modes, and gets a short plain-text explanation with a citation back to that report item. Nothing is saved except the existing usage-ledger row.
 
