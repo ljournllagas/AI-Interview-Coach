@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using InterviewCoach.Application.Coding;
@@ -934,6 +935,146 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(drillB.ToString("D").ToLowerInvariant(), itemB.GetProperty("itemKey").GetString());
     }
 
+    [Fact]
+    public async Task Export_contains_weak_evidence_completions_and_is_isolated()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClockAndDocumentFakes(clock);
+        var emailA = UniqueEmail("weak-export-a");
+        var emailB = UniqueEmail("weak-export-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, email: emailA);
+        var (clientB, _) = await ApiClient.SignedInAsync(host, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+
+        var (codingKey, practiceKey) = await SeedAndCompleteWeakItemsAsync(userIdA, clientA, tokenA);
+
+        var exportAResponse = await clientA.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportAResponse.StatusCode);
+        var exportAText = await exportAResponse.Content.ReadAsStringAsync(Ct);
+        Assert.Contains("\"coding_attempt\"", exportAText, StringComparison.Ordinal);
+        Assert.Contains("\"practice_drill\"", exportAText, StringComparison.Ordinal);
+        Assert.Contains(codingKey, exportAText, StringComparison.Ordinal);
+        Assert.Contains(practiceKey, exportAText, StringComparison.Ordinal);
+        using (var document = JsonDocument.Parse(exportAText))
+        {
+            var rows = document.RootElement.GetProperty("reviewCompletions").EnumerateArray().ToList();
+            Assert.Equal(2, rows.Count);
+        }
+
+        var exportBResponse = await clientB.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, exportBResponse.StatusCode);
+        var exportBText = await exportBResponse.Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain(codingKey, exportBText, StringComparison.Ordinal);
+        Assert.DoesNotContain(practiceKey, exportBText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Delete_all_data_removes_weak_evidence_completions_and_keeps_other_user()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClockAndDocumentFakes(clock);
+        var issuedAt = Base.ToString("O", CultureInfo.InvariantCulture);
+        var emailA = UniqueEmail("weak-delete-data-a");
+        var emailB = UniqueEmail("weak-delete-data-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, issuedAt: issuedAt, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, issuedAt: issuedAt, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+        await SeedAndCompleteWeakItemsAsync(userIdA, clientA, tokenA);
+        await SeedAndCompleteWeakItemsAsync(userIdB, clientB, tokenB);
+
+        var deleted = await ApiClient.SendAsync(
+            clientA,
+            HttpMethod.Delete,
+            "/api/v1/data",
+            tokenA,
+            new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        Assert.Equal(0, await WithUserDbAsync(userIdA, db => db.ReviewCompletions.CountAsync(Ct)));
+        await WithUserDbAsync(userIdB, async db =>
+        {
+            var sources = await db.ReviewCompletions
+                .Select(row => row.Source)
+                .OrderBy(source => source)
+                .ToListAsync(Ct);
+            Assert.Equal(["coding_attempt", "practice_drill"], sources);
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Account_delete_removes_weak_evidence_completions_and_keeps_other_user()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClockAndDocumentFakes(clock);
+        var issuedAt = Base.ToString("O", CultureInfo.InvariantCulture);
+        var emailA = UniqueEmail("weak-account-delete-a");
+        var emailB = UniqueEmail("weak-account-delete-b");
+        var (clientA, tokenA) = await ApiClient.SignedInAsync(host, issuedAt: issuedAt, email: emailA);
+        var (clientB, tokenB) = await ApiClient.SignedInAsync(host, issuedAt: issuedAt, email: emailB);
+        var userIdA = await UserIdAsync(emailA);
+        var userIdB = await UserIdAsync(emailB);
+        await SeedAndCompleteWeakItemsAsync(userIdA, clientA, tokenA);
+        await SeedAndCompleteWeakItemsAsync(userIdB, clientB, tokenB);
+
+        var deleted = await ApiClient.SendAsync(
+            clientA,
+            HttpMethod.Delete,
+            "/api/v1/account",
+            tokenA,
+            new { confirm = "DELETE" });
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var remainingA = await db.Database
+                .SqlQuery<Guid>($"SELECT id FROM review_completions WHERE user_id = {userIdA}")
+                .ToListAsync(Ct);
+            Assert.Empty(remainingA);
+            var remainingB = await db.Database
+                .SqlQuery<Guid>($"SELECT id FROM review_completions WHERE user_id = {userIdB}")
+                .ToListAsync(Ct);
+            Assert.Equal(2, remainingB.Count);
+        }
+
+        await WithUserDbAsync(userIdB, async db =>
+        {
+            var sources = await db.ReviewCompletions
+                .Select(row => row.Source)
+                .OrderBy(source => source)
+                .ToListAsync(Ct);
+            Assert.Equal(["coding_attempt", "practice_drill"], sources);
+            return true;
+        });
+    }
+
+    private async Task<(string CodingKey, string PracticeKey)> SeedAndCompleteWeakItemsAsync(
+        Guid userId,
+        HttpClient client,
+        string token)
+    {
+        await SeedCodingAttemptAsync(userId, "distinct-in-order", "failed", 2, 5, Base);
+        var source = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+        var drillId = await SeedPracticeDrillAsync(
+            userId,
+            source.InterviewId,
+            source.TurnId,
+            null,
+            null,
+            source.CareerProfileId,
+            source.CareerProfileVersionId,
+            "Question?",
+            "dotnet.async-concurrency",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((6, true), (7, true)),
+            Base);
+        var practiceKey = drillId.ToString("D").ToLowerInvariant();
+        await CompleteAsync(client, token, "coding_attempt", CodingKey);
+        await CompleteAsync(client, token, "practice_drill", practiceKey);
+        return (CodingKey, practiceKey);
+    }
+
     private static async Task CleanupAsync(AppDbContext db)
     {
         await db.Database.ExecuteSqlAsync(
@@ -956,6 +1097,11 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
     private WebApplicationFactory<Program> HostWithClock(TimeProvider clock) =>
         factory.WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.AddSingleton(clock)));
+
+    private WebApplicationFactory<Program> HostWithClockAndDocumentFakes(TimeProvider clock) =>
+        factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage())
+            .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                services.AddSingleton(clock)));
 
     private async Task<Guid> UserIdAsync(string email)
     {

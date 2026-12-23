@@ -267,6 +267,22 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CompletedAt = seededAt,
                 NextReviewAt = seededAt.AddDays(1),
             });
+            db.ReviewCompletions.Add(new ReviewCompletion
+            {
+                Id = Guid.NewGuid(),
+                Source = "coding_attempt",
+                ItemKey = "dotnet-backend-engineer:distinct-in-order",
+                CompletedAt = seededAt,
+                NextReviewAt = seededAt.AddDays(2),
+            });
+            db.ReviewCompletions.Add(new ReviewCompletion
+            {
+                Id = Guid.NewGuid(),
+                Source = "practice_drill",
+                ItemKey = Guid.NewGuid().ToString("D").ToLowerInvariant(),
+                CompletedAt = seededAt,
+                NextReviewAt = seededAt.AddDays(2),
+            });
             db.GlossaryTermProgresses.Add(new GlossaryTermProgress
             {
                 Id = Guid.NewGuid(),
@@ -456,6 +472,11 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.GlossaryTermProgresses.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachEvaluations.AnyAsync(Ct));
             Assert.False(await db.ReviewCompletions.AnyAsync(Ct));
+            var remainingWeakEvidenceCompletions = await db.Database
+                .SqlQuery<string>(
+                    $"SELECT source FROM review_completions WHERE source IN ('coding_attempt','practice_drill')")
+                .ToListAsync(Ct);
+            Assert.Empty(remainingWeakEvidenceCompletions);
             Assert.False(await db.LearningRecommendationSources.AnyAsync(Ct));
             Assert.False(await db.LearningRecommendations.AnyAsync(Ct));
             Assert.False(await db.LearningPlanItems.AnyAsync(Ct));
