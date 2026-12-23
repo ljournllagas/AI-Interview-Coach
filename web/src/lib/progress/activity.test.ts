@@ -69,10 +69,10 @@ describe("progressActivityLabels", () => {
 });
 
 describe("progressActivityWeekLabel", () => {
-  it("formats the Manila week label from the week start", () => {
+  it("formats the Manila week label from the week start without a visible timezone name", () => {
     const label = progressActivityWeekLabel(weekStart);
-    expect(label).toBe(`This week (week of ${formatManilaDate(weekStart)}, Asia/Manila)`);
-    expect(label).toContain("Asia/Manila");
+    expect(label).toBe(`This week (week of ${formatManilaDate(weekStart)})`);
+    expect(label).not.toContain("Asia/Manila");
   });
 });
 

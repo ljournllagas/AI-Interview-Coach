@@ -127,7 +127,20 @@ function putCalls() {
 }
 
 async function waitReady() {
-  await screen.findByRole("group", { name: "Filter prep questions by status" });
+  await screen.findByLabelText("Status");
+}
+
+function chooseLevel(value: string) {
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+}
+
+function chooseStatus(value: string) {
+  fireEvent.change(screen.getByLabelText("Status"), { target: { value } });
+}
+
+function optionText(label: "Level" | "Status", value: string): string | undefined {
+  const select = screen.getByLabelText(label) as HTMLSelectElement;
+  return [...select.options].find((option) => option.value === value)?.textContent ?? undefined;
 }
 
 function coachEvaluation(overrides: Partial<AnswerCoachEvaluation> = {}): AnswerCoachEvaluation {
@@ -219,16 +232,33 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
+
+function mockWideLayout(wide: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: wide && query.includes("1280px"),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+}
 
 describe("PrepBankPanel", () => {
   it("renders every question, filters by level and competency, and reveals answer, rubric and source", async () => {
     renderPanel();
     await waitReady();
 
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
-    ).toBeTruthy();
+    const prepHeading = screen.getByRole("heading", {
+      level: 2,
+      name: "Interview Prep Bank for AI Engineer",
+    });
+    expect(prepHeading).toBeTruthy();
+    expect(prepHeading.querySelector("span")?.className).toContain("hidden");
     expect(screen.getByText(/3 questions across 2 competencies/)).toBeTruthy();
     expect(screen.getByText(/Write a draft answer, reveal the model answer/)).toBeTruthy();
     expect(screen.getByText("Showing 3 of 3 questions for AI Engineer.")).toBeTruthy();
@@ -238,7 +268,24 @@ describe("PrepBankPanel", () => {
       screen.getByText(/Design a chunking evaluation for a production RAG pipeline\./),
     ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Mid (1)" }));
+    const filterRow = screen.getByRole("group", { name: "Filter prep questions" });
+    for (const label of ["Level", "Competency", "Status"]) {
+      const select = within(filterRow).getByLabelText(label) as HTMLSelectElement;
+      expect(select.tagName).toBe("SELECT");
+      expect(select.className).toContain("field-input");
+    }
+    expect(within(filterRow).getByRole("button", { name: "Saved only" })).toBeTruthy();
+    expect(optionText("Level", "all")).toBe("All levels (3)");
+    expect(optionText("Level", "mid")).toBe("Mid (1)");
+    expect(optionText("Status", "all")).toBe("All statuses (3)");
+    expect(optionText("Status", "needs-review")).toBe("Needs review (0)");
+    const textarea = screen.getByLabelText(
+      "Write your answer first (optional)",
+    ) as HTMLTextAreaElement;
+    expect(textarea.className).toContain("field-textarea");
+    expect(textarea.className).not.toContain("field-input");
+
+    chooseLevel("mid");
     expect(screen.getByText("Showing 1 of 3 questions for AI Engineer.")).toBeTruthy();
     expect(
       screen.getByRole("heading", {
@@ -263,7 +310,7 @@ describe("PrepBankPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hide answer" }));
     expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "All levels (3)" }));
+    chooseLevel("all");
     fireEvent.change(screen.getByLabelText("Competency"), {
       target: { value: "ai.rag-ingestion-chunking" },
     });
@@ -274,6 +321,76 @@ describe("PrepBankPanel", () => {
         name: "Design a chunking evaluation for a production RAG pipeline.",
       }),
     ).toBeTruthy();
+  });
+
+  it("puts filters and the question list in closed phone disclosures and focuses the picked question", async () => {
+    mockWideLayout(false);
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value: scrollIntoView,
+    });
+    renderPanel();
+    await waitReady();
+
+    const filtersSummary = screen.getByText("Filters");
+    const filtersDisclosure = filtersSummary.closest("details");
+    expect(filtersDisclosure?.open).toBe(false);
+
+    const listSummary = screen.getByText(/^Question 1 of 3:/);
+    const listDisclosure = listSummary.closest("details");
+    expect(listDisclosure?.open).toBe(false);
+    fireEvent.click(listSummary);
+    expect(listDisclosure?.open).toBe(true);
+    expect(screen.getByText("Choose another question")).toBeTruthy();
+
+    const list = screen.getByRole("complementary", { name: "Prep question list" });
+    expect(screen.getAllByRole("complementary", { name: "Prep question list" })).toHaveLength(1);
+    fireEvent.click(within(list).getAllByRole("button")[1]);
+    expect(listDisclosure?.open).toBe(false);
+    expect(listSummary.textContent).toContain("Question 2 of 3: Debug a request");
+    const heading = screen.getByRole("heading", {
+      level: 3,
+      name: "Debug a request that overflows the context window.",
+    });
+    expect(document.activeElement).toBe(heading);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+
+    fireEvent.click(filtersSummary);
+    expect(filtersDisclosure?.open).toBe(true);
+    chooseLevel("mid");
+    expect(screen.getByText("Filters (1 active)")).toBeTruthy();
+  });
+
+  it("shows active filters in the closed phone Filters label for a deep link", async () => {
+    mockWideLayout(false);
+    renderPanel({
+      initialCompetencyKey: "ai.rag-ingestion-chunking",
+      initialQuestionId: "ai-engineer:ai.rag-ingestion-chunking:senior:1",
+    });
+    await waitReady();
+
+    const summary = screen.getByText("Filters (1 active)");
+    expect(summary.closest("details")?.open).toBe(false);
+    expect(screen.getByText(/^Question 1 of 1: Design a chunking evaluation/)).toBeTruthy();
+    expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+      "ai.rag-ingestion-chunking",
+    );
+  });
+
+  it("keeps desktop filters and the question list visible without phone disclosures", async () => {
+    mockWideLayout(true);
+    renderPanel();
+    await waitReady();
+
+    expect(screen.queryByText("Filters")).toBeNull();
+    expect(screen.queryByText(/^Question 1 of 3:/)).toBeNull();
+    expect(screen.getAllByRole("group", { name: "Filter prep questions" })).toHaveLength(1);
+    expect(screen.getAllByRole("complementary", { name: "Prep question list" })).toHaveLength(1);
+    expect(screen.getByLabelText("Level")).toBeTruthy();
+    expect(screen.getByLabelText("Competency")).toBeTruthy();
+    expect(screen.getByLabelText("Status")).toBeTruthy();
   });
 
   it("renders the revealed model answer as safe Markdown with code blocks and no raw HTML", async () => {
@@ -344,7 +461,7 @@ describe("PrepBankPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
     expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Mid (1)" }));
+    chooseLevel("mid");
     expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
     expect(
       screen.getByRole("heading", {
@@ -353,7 +470,7 @@ describe("PrepBankPanel", () => {
       }),
     ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "All levels (3)" }));
+    chooseLevel("all");
     fireEvent.change(screen.getByLabelText("Competency"), {
       target: { value: "ai.llm-mechanics" },
     });
@@ -425,6 +542,11 @@ describe("PrepBankPanel", () => {
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "ai.rag-ingestion-chunking",
     );
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
+    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByRole("button", { name: "Saved only" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
     expect(screen.getByText("Showing 1 of 3 questions for AI Engineer.")).toBeTruthy();
     expect(
       screen.getByRole("heading", {
@@ -432,9 +554,6 @@ describe("PrepBankPanel", () => {
         name: "Design a chunking evaluation for a production RAG pipeline.",
       }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "All levels (3)" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
     expect(applied).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
   });
@@ -501,10 +620,8 @@ describe("PrepBankPanel", () => {
     );
     expect(applied).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Senior (1)" }));
-    expect(screen.getByRole("button", { name: "Senior (1)" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    chooseLevel("senior");
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("senior");
     rerender(
       <PrepBankPanel
         profileName="AI Engineer"
@@ -517,10 +634,78 @@ describe("PrepBankPanel", () => {
         onInitialPrefillApplied={applied}
       />,
     );
-    expect(screen.getByRole("button", { name: "Senior (1)" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("senior");
     expect(applied).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies a new non-null prefill after mount without losing each question's draft", async () => {
+    const applied = vi.fn();
+    const props = {
+      profileName: "AI Engineer",
+      bank,
+      loading: false,
+      error: null,
+      onRetry: () => undefined,
+      onInitialPrefillApplied: applied,
+    };
+    const { rerender } = renderPanel(props);
+    await waitReady();
+    const draft = () =>
+      screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement;
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Explain how tokens shape model behaviour.",
+      }),
+    ).toBeTruthy();
+    fireEvent.change(draft(), { target: { value: "First draft" } });
+
+    rerender(
+      <PrepBankPanel
+        {...props}
+        initialCompetencyKey="ai.llm-mechanics"
+        initialQuestionId="ai-engineer:ai.llm-mechanics:mid:1"
+      />,
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Debug a request that overflows the context window.",
+      }),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
+        "ai.llm-mechanics",
+      ),
+    );
+    expect(draft().value).toBe("");
+    fireEvent.change(draft(), { target: { value: "Second draft" } });
+
+    rerender(<PrepBankPanel {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: /^1\. Explain how tokens/ }));
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Explain how tokens shape model behaviour.",
+      }),
+    ).toBeTruthy();
+    expect(draft().value).toBe("First draft");
+
+    rerender(
+      <PrepBankPanel
+        {...props}
+        initialCompetencyKey="ai.llm-mechanics"
+        initialQuestionId="ai-engineer:ai.llm-mechanics:mid:1"
+      />,
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Debug a request that overflows the context window.",
+      }),
+    ).toBeTruthy();
+    expect(draft().value).toBe("Second draft");
+    expect(applied).toHaveBeenCalledTimes(2);
   });
 
   it("renders loading state with progress and coach statuses, hidden filters and markers, and disabled practice controls", async () => {
@@ -536,7 +721,7 @@ describe("PrepBankPanel", () => {
     expect(statuses).toContain("Loading saved AI feedback.");
     expect(within(panel).getAllByRole("status")).toHaveLength(2);
     expect(screen.queryByLabelText("Prep Bank practice updates")).toBeNull();
-    expect(screen.queryByRole("group", { name: "Filter prep questions by status" })).toBeNull();
+    expect(screen.queryByLabelText("Status")).toBeNull();
     expect(screen.queryByRole("button", { name: "Saved only" })).toBeNull();
     expect(screen.queryByText("Not practiced")).toBeNull();
     expect(screen.queryByText("Saved")).toBeNull();
@@ -559,14 +744,35 @@ describe("PrepBankPanel", () => {
     await act(async () => {
       load.resolve([]);
     });
-    expect(
-      await screen.findByRole("group", { name: "Filter prep questions by status" }),
-    ).toBeTruthy();
+    expect(await screen.findByLabelText("Status")).toBeTruthy();
     expect(screen.queryByText("Loading saved practice progress.")).toBeNull();
     expect(
       (screen.getByRole("button", { name: "Needs practice" }) as HTMLButtonElement).disabled,
     ).toBe(false);
     expect(screen.getAllByText("Not practiced").length).toBeGreaterThan(0);
+  });
+
+  it("shows list status pills only for rated questions and keeps Not practiced in the detail panel", async () => {
+    mockProgressGet([
+      progressRow({ questionId: bank.items[0].id, rating: "needs-practice", saved: false }),
+      progressRow({ questionId: bank.items[1].id, rating: "got-it", saved: false }),
+    ]);
+    renderPanel();
+    await waitReady();
+
+    const list = screen.getByRole("complementary", { name: "Prep question list" });
+    const buttons = within(list).getAllByRole("button");
+    expect(buttons).toHaveLength(3);
+    expect(within(buttons[0]).getByText("Needs review")).toBeTruthy();
+    expect(buttons[0].textContent).toContain("Needs review");
+    expect(within(buttons[1]).getByText("Strong")).toBeTruthy();
+    expect(buttons[1].textContent).toContain("Strong");
+    expect(within(buttons[2]).queryByText("Not practiced")).toBeNull();
+    expect(buttons[2].textContent).not.toContain("Not practiced");
+
+    fireEvent.click(buttons[2]);
+    expect(screen.getByRole("heading", { level: 3, name: bank.items[2].question })).toBeTruthy();
+    expect(screen.getAllByText("Not practiced")).toHaveLength(1);
   });
 
   it("shows progress error, retries through loading and success, and stays in error on repeated failure", async () => {
@@ -588,7 +794,7 @@ describe("PrepBankPanel", () => {
     ).toBe("Couldn't load saved practice progress. Try again.");
     const retry = screen.getByRole("button", { name: "Retry prep practice progress" });
     expect(retry.className).toContain("min-h-11");
-    expect(screen.queryByRole("group", { name: "Filter prep questions by status" })).toBeNull();
+    expect(screen.queryByLabelText("Status")).toBeNull();
     expect(screen.queryByText("Not practiced")).toBeNull();
     expect(
       (screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement).disabled,
@@ -807,6 +1013,9 @@ describe("PrepBankPanel", () => {
     expect(screen.queryByRole("button", { name: "Needs practice" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    const modelHeading = screen.getByRole("heading", { level: 4, name: "Model answer" });
+    expect(modelHeading.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(modelHeading);
     const needsPractice = screen.getByRole("button", { name: "Needs practice" });
     const gotIt = screen.getByRole("button", { name: "Got it" });
     expect(needsPractice.getAttribute("aria-pressed")).toBe("false");
@@ -931,16 +1140,14 @@ describe("PrepBankPanel", () => {
     renderPanel();
     await waitReady();
 
-    expect(screen.getByRole("button", { name: "All statuses (3)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Not practiced (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Needs review (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Strong (1)" })).toBeTruthy();
+    expect(optionText("Status", "all")).toBe("All statuses (3)");
+    expect(optionText("Status", "not-practiced")).toBe("Not practiced (1)");
+    expect(optionText("Status", "needs-review")).toBe("Needs review (1)");
+    expect(optionText("Status", "strong")).toBe("Strong (1)");
 
-    fireEvent.click(screen.getByRole("button", { name: "Needs review (1)" }));
+    chooseStatus("needs-review");
     expect(screen.getByText("Showing 1 of 3 questions for AI Engineer.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Needs review (1)" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("needs-review");
     expect(screen.getByRole("button", { name: /1\. Explain how tokens/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /2\. Debug a request/ })).toBeNull();
 
@@ -948,31 +1155,31 @@ describe("PrepBankPanel", () => {
     expect(screen.getByRole("button", { name: "Saved only" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    expect(screen.getByRole("button", { name: "All statuses (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Not practiced (0)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Needs review (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Strong (0)" })).toBeTruthy();
+    expect(optionText("Status", "all")).toBe("All statuses (1)");
+    expect(optionText("Status", "not-practiced")).toBe("Not practiced (0)");
+    expect(optionText("Status", "needs-review")).toBe("Needs review (1)");
+    expect(optionText("Status", "strong")).toBe("Strong (0)");
 
     fireEvent.click(screen.getByRole("button", { name: "Saved only" }));
-    fireEvent.click(screen.getByRole("button", { name: "All statuses (3)" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mid (1)" }));
-    expect(screen.getByRole("button", { name: "All statuses (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Strong (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Not practiced (0)" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "All levels (3)" }));
+    chooseStatus("all");
+    chooseLevel("mid");
+    expect(optionText("Status", "all")).toBe("All statuses (1)");
+    expect(optionText("Status", "strong")).toBe("Strong (1)");
+    expect(optionText("Status", "not-practiced")).toBe("Not practiced (0)");
+    chooseLevel("all");
     fireEvent.change(screen.getByLabelText("Competency"), {
       target: { value: "ai.rag-ingestion-chunking" },
     });
-    expect(screen.getByRole("button", { name: "All statuses (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Not practiced (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Strong (0)" })).toBeTruthy();
+    expect(optionText("Status", "all")).toBe("All statuses (1)");
+    expect(optionText("Status", "not-practiced")).toBe("Not practiced (1)");
+    expect(optionText("Status", "strong")).toBe("Strong (0)");
   });
 
   it("shows the empty-filter copy when filters exclude every question", async () => {
     mockProgressGet([]);
     renderPanel();
     await waitReady();
-    fireEvent.click(screen.getByRole("button", { name: "Strong (0)" }));
+    chooseStatus("strong");
     expect(
       screen.getByText(
         "No prep questions match these filters. Choose another level, competency or status filter.",
@@ -1009,26 +1216,22 @@ describe("PrepBankPanel", () => {
     });
     renderPanel();
     await waitReady();
-    expect(screen.getByRole("button", { name: "Needs review (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Strong (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Not practiced (1)" })).toBeTruthy();
+    expect(optionText("Status", "needs-review")).toBe("Needs review (1)");
+    expect(optionText("Status", "strong")).toBe("Strong (1)");
+    expect(optionText("Status", "not-practiced")).toBe("Not practiced (1)");
 
     fireEvent.click(screen.getByRole("button", { name: /2\. Debug a request/ }));
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
     expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Needs review (2)" })).toBeTruthy(),
-    );
-    expect(screen.getByRole("button", { name: "Strong (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Not practiced (0)" })).toBeTruthy();
+    await waitFor(() => expect(optionText("Status", "needs-review")).toBe("Needs review (2)"));
+    expect(optionText("Status", "strong")).toBe("Strong (1)");
+    expect(optionText("Status", "not-practiced")).toBe("Not practiced (0)");
     expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Needs review (2)" }));
+    chooseStatus("needs-review");
     expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Needs review (2)" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("needs-review");
     expect(
       screen.getByRole("heading", {
         level: 3,
@@ -1058,7 +1261,7 @@ describe("PrepBankPanel", () => {
     renderPanel();
     await waitReady();
 
-    fireEvent.click(screen.getByRole("button", { name: "Needs review (2)" }));
+    chooseStatus("needs-review");
     expect(
       screen.getByRole("heading", {
         level: 3,
@@ -1068,9 +1271,7 @@ describe("PrepBankPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
     expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Clear rating" }));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Needs review (1)" })).toBeTruthy(),
-    );
+    await waitFor(() => expect(optionText("Status", "needs-review")).toBe("Needs review (1)"));
     expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
     expect(
       screen.getByRole("heading", {
@@ -1098,11 +1299,11 @@ describe("PrepBankPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
     fireEvent.click(screen.getByRole("button", { name: "Hide answer" }));
     fireEvent.click(screen.getByRole("button", { name: /2\. Debug a request/ }));
-    fireEvent.click(screen.getByRole("button", { name: "All levels (3)" }));
+    chooseLevel("all");
     fireEvent.change(screen.getByLabelText("Competency"), {
       target: { value: "ai.llm-mechanics" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "All statuses (2)" }));
+    chooseStatus("all");
     fireEvent.click(screen.getByRole("button", { name: "Saved only" }));
     fireEvent.click(screen.getByRole("button", { name: "Saved only" }));
     expect(calls).toBe(1);
@@ -1166,12 +1367,118 @@ describe("PrepBankPanel", () => {
     const saveDraftButton = screen.getByRole("button", { name: "Save draft" });
     const revealButton = screen.getByRole("button", { name: "Reveal model answer" });
     expect(
-      saveDraftButton.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
+      saveDraftButton.compareDocumentPosition(revealButton) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      panel.compareDocumentPosition(revealButton) & Node.DOCUMENT_POSITION_FOLLOWING,
+      revealButton.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(coachPostCalls()).toHaveLength(0);
+  });
+
+  it("orders the draft save actions, reveal, revealed content and rating before the answer coach", async () => {
+    renderPanel();
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+
+    const textarea = screen.getByLabelText("Write your answer first (optional)");
+    const saveDraft = screen.getByRole("button", { name: "Save draft" });
+    const saveQuestion = screen.getByRole("button", { name: "Save question" });
+    const reveal = screen.getByRole("button", { name: "Reveal model answer" });
+    expect(reveal.className.split(/\s+/)).toContain("bg-primary");
+    const panel = screen.getByRole("region", { name: "AI answer coach" });
+    expect(
+      textarea.compareDocumentPosition(saveDraft) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      saveDraft.compareDocumentPosition(saveQuestion) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      saveQuestion.compareDocumentPosition(reveal) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      reveal.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(reveal);
+    const modelAnswer = screen.getByRole("region", { name: "Model answer" });
+    const rating = screen.getByRole("region", { name: "Rate this answer" });
+    expect(
+      reveal.compareDocumentPosition(modelAnswer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      modelAnswer.compareDocumentPosition(rating) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      rating.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("never shows raw backticks in question text and renders the full question with inline code", async () => {
+    const backtickBank: PrepBank = {
+      ...bank,
+      items: [
+        {
+          ...bank.items[0],
+          question: "How does `async/await` handle a `Task<T>` result?",
+        },
+        ...bank.items.slice(1),
+      ],
+    };
+    const { container } = renderPanel({}, backtickBank);
+    await waitReady();
+
+    const row = screen.getByRole("button", {
+      name: /1\. How does async\/await handle a Task<T> result\?/,
+    });
+    expect(row.textContent).not.toContain("`");
+    expect([...row.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "async/await",
+      "Task<T>",
+    ]);
+
+    const questionHeading = screen.getByRole("heading", {
+      level: 3,
+      name: "How does async/await handle a Task<T> result?",
+    });
+    expect(questionHeading.textContent).not.toContain("`");
+    const code = [...questionHeading.querySelectorAll("code")].map((node) => node.textContent);
+    expect(code).toEqual(["async/await", "Task<T>"]);
+    const codeNodes = [...questionHeading.querySelectorAll("code")];
+    for (const node of codeNodes) {
+      expect(node.className).toContain("font-mono");
+      expect(node.className).toContain("text-[0.9em]");
+      expect(node.className).not.toContain("text-xs");
+    }
+    expect(questionHeading.tagName).toBe("H3");
+    expect(questionHeading.querySelector("button")).toBeNull();
+    expect(container.querySelector("script")).toBeNull();
+
+    chooseLevel("all");
+    const list = screen.getByRole("complementary", { name: "Prep question list" });
+    expect(list.textContent).not.toContain("`");
+  });
+
+  it("keeps the inline-code scale local to the question heading", async () => {
+    const codeBank: PrepBank = {
+      ...bank,
+      items: [
+        {
+          ...bank.items[0],
+          question: "How does `async/await` work?",
+          modelAnswer: "Use `async/await` here.",
+        },
+        ...bank.items.slice(1),
+      ],
+    };
+    const { container } = renderPanel({}, codeBank);
+    await waitReady();
+    const heading = screen.getByRole("heading", { level: 3, name: "How does async/await work?" });
+    expect(heading.querySelector("code")?.className).toContain("text-[0.9em]");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    const bodyCode = container.querySelector(
+      'section[aria-label="Model answer"] [data-markdown-view] code',
+    );
+    expect(bodyCode?.className).not.toContain("text-[0.9em]");
   });
 
   it("requires a saved unchanged draft before requesting feedback", async () => {
@@ -1482,7 +1789,7 @@ describe("PrepBankPanel", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Couldn't get AI feedback. Try again.",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Senior (1)" }));
+    chooseLevel("senior");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -1507,7 +1814,7 @@ describe("PrepBankPanel", () => {
     expect(coachPostCalls()).toHaveLength(1);
   });
 
-  it("shows the limited-mode notice in the answer coach panel and keeps feedback disabled", async () => {
+  it("shows the compact limited-mode notice in the answer coach panel without a request button", async () => {
     const stored = progressRow({ answerDraft: "Stored draft", rating: null, saved: false });
     apiFetchMock.mockImplementation(async (path: string) => {
       if (path === progressPath) return [stored];
@@ -1529,15 +1836,12 @@ describe("PrepBankPanel", () => {
     const panel = screen.getByRole("region", { name: "AI answer coach" });
     const notice = within(panel).getByRole("status");
     expect(notice.getAttribute("data-feature")).toBe("answer-coach");
-    expect(notice.textContent).toContain("AI features need your own Gemini API key");
+    expect(notice.textContent).toContain("AI features need your own Gemini API key.");
     expect(
       within(panel).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
     ).toBe("/settings#gemini-key");
-    const button = within(panel).getByRole("button", {
-      name: "Get AI feedback",
-    }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    fireEvent.click(button);
+    expect(within(panel).queryByRole("button", { name: "Get AI feedback" })).toBeNull();
+    expect(within(panel).queryByText(/Uses your Gemini API key and monthly AI budget/)).toBeNull();
     expect(coachPostCalls()).toHaveLength(0);
   });
 

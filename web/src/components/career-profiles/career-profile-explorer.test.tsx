@@ -353,13 +353,17 @@ describe("CareerProfileExplorer", () => {
     expect(screen.getByText(/Version 2 · Rubric 1 · Published/)).toBeTruthy();
     expect(screen.getByText(new RegExp(formatManilaDate(detail.publishedAt)))).toBeTruthy();
 
-    expect(screen.getByRole("link", { name: "Start interview" }).getAttribute("href")).toBe(
+    const startInterview = screen.getByRole("link", { name: "Start interview" });
+    expect(startInterview.getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=mid",
     );
-    expect(screen.getByRole("link", { name: "Interview Drills" }).getAttribute("href")).toBe(
-      "/drills?profile=dotnet-backend-engineer",
-    );
-    expect(screen.getByRole("link", { name: "Interview Drills" }).className).toContain("bg-surface");
+    expect(startInterview.className.split(/\s+/)).toContain("bg-primary");
+    const drills = screen.getByRole("link", { name: "Interview Drills" });
+    expect(drills.getAttribute("href")).toBe("/drills?profile=dotnet-backend-engineer");
+    expect(drills.className).toContain("bg-surface");
+    expect(
+      startInterview.compareDocumentPosition(drills) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "View progress" }).getAttribute("href")).toBe(
       "/progress?profile=dotnet-backend-engineer",
     );
@@ -382,20 +386,65 @@ describe("CareerProfileExplorer", () => {
     }
   });
 
-  it("replaces the solid Start interview CTA with the key unlock for limited users", () => {
+  it("makes Interview Drills the solid primary and the key link outline for limited users", () => {
     renderExplorerLimited();
 
     expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
     const unlock = screen.getByRole("link", { name: "Add Gemini API key" });
     expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
-    expect(unlock.className.split(/\s+/)).toContain("bg-primary");
-    expect(screen.getByRole("link", { name: "Interview Drills" }).getAttribute("href")).toBe(
-      "/drills?profile=dotnet-backend-engineer",
-    );
+    expect(unlock.className.split(/\s+/)).toContain("bg-surface");
+    expect(unlock.className.split(/\s+/)).not.toContain("bg-primary");
+    const drills = screen.getByRole("link", { name: "Interview Drills" });
+    expect(drills.getAttribute("href")).toBe("/drills?profile=dotnet-backend-engineer");
+    expect(drills.className.split(/\s+/)).toContain("bg-primary");
+    expect(
+      drills.compareDocumentPosition(unlock) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const solid = [...document.querySelectorAll("a[data-slot='button'], button[data-slot='button']")].filter(
       (element) => element.classList.contains("bg-primary"),
     );
     expect(solid).toHaveLength(1);
+    expect(solid[0].textContent).toContain("Interview Drills");
+  });
+
+  it("offers Review AI consent when only consent blocks AI", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "active",
+          keySource: "personal",
+          maskedKey: "••••••••1234",
+          tier: "paid",
+          limitedMode: false,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="never"
+      >
+        <CareerProfileExplorer
+          profiles={profiles}
+          primaryProfileKey="dotnet-backend-engineer"
+          selectedProfileKeys={["dotnet-backend-engineer"]}
+          selectedProfile={profiles[0]}
+          detail={detail}
+          competencies={competencies}
+          skillsProgress={skillsProgress}
+          selectedLevel="mid"
+          codingChallenges={[]}
+          rubricStudy={null}
+        />
+      </AiAccessProvider>,
+    );
+
+    const consent = screen.getByRole("link", { name: "Review AI consent" });
+    expect(consent.getAttribute("href")).toBe("/settings#privacy");
+    expect(consent.className.split(/\s+/)).toContain("bg-surface");
+    expect(consent.className.split(/\s+/)).not.toContain("bg-primary");
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
+    const drills = screen.getByRole("link", { name: "Interview Drills" });
+    expect(drills.className.split(/\s+/)).toContain("bg-primary");
+    expect(
+      drills.compareDocumentPosition(consent) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("renders_rubric_dimensions_with_formatted_weights", () => {
@@ -405,6 +454,20 @@ describe("CareerProfileExplorer", () => {
     expect(screen.getByText("35%")).toBeTruthy();
     expect(screen.getByText("Depth of Knowledge")).toBeTruthy();
     expect(screen.getByText("25%")).toBeTruthy();
+  });
+
+  it("uses_readable_measures_for_explanatory_copy", () => {
+    renderExplorer();
+
+    const expectations = screen.getByText(/Expectations below reflect the/);
+    expect(expectations.className).toContain("text-sm");
+    expect(expectations.className).toContain("max-w-prose");
+    const startHere = screen.getByText(/Start here: the topics that carry/);
+    expect(startHere.className).toContain("text-sm");
+    expect(startHere.className).toContain("max-w-prose");
+    const rubricHint = screen.getByText("How your answers are scored overall.");
+    expect(rubricHint.className).toContain("text-sm");
+    expect(rubricHint.className).toContain("max-w-prose");
   });
 
   it("renders_empty_rubric_message", () => {
@@ -535,9 +598,11 @@ describe("CareerProfileExplorer", () => {
 
     expect(screen.getByText("Coding capability")).toBeTruthy();
     expect(screen.getByText("C#")).toBeTruthy();
-    expect(screen.getByText("Static review only")).toBeTruthy();
+    const staticPill = screen.getByText("Static review only");
+    expect(staticPill.className).toContain("w-fit");
     expect(screen.getByText("Python")).toBeTruthy();
-    expect(screen.getByText("Verified test execution")).toBeTruthy();
+    const verifiedPill = screen.getByText("Verified test execution");
+    expect(verifiedPill.className).toContain("w-fit");
     expect(screen.queryByText("static-review")).toBeNull();
   });
 
@@ -661,8 +726,9 @@ describe("CareerProfileExplorer", () => {
       );
     }
 
-    const hubLinks = screen.getAllByRole("link", { name: "Open learning hub for Alpha one" });
+    const hubLinks = screen.getAllByRole("link", { name: "Open competency hub for Alpha one" });
     expect(hubLinks).toHaveLength(1);
+    expect(hubLinks[0].textContent).toContain("Open competency hub");
     for (const link of hubLinks) {
       expect(link.getAttribute("href")).toBe(
         "/career-profiles/dotnet-backend-engineer/competencies/alpha.one",
@@ -670,9 +736,24 @@ describe("CareerProfileExplorer", () => {
     }
     expect(
       screen
-        .getByRole("link", { name: "Open learning hub for Beta one" })
+        .getByRole("link", { name: "Open competency hub for Beta one" })
         .getAttribute("href"),
     ).toBe("/career-profiles/dotnet-backend-engineer/competencies/beta.one");
+  });
+
+  it("keeps closed competency summaries within the compact card height", () => {
+    renderExplorer();
+
+    const summary = screen
+      .getAllByText("Alpha one")
+      .map((element) => element.closest("summary"))
+      .find(Boolean) as HTMLElement;
+    expect(summary).toBeTruthy();
+    expect(summary.className).toContain("min-h-14");
+    const card = summary.closest("[data-slot='card']") as HTMLElement;
+    expect(card).toBeTruthy();
+    expect(card.className).toContain("py-0");
+    expect(card.className).toContain("gap-0");
   });
 
   it("ranks_learning_priorities_with_rounding_ties_and_null_progress", () => {
@@ -826,8 +907,8 @@ describe("CareerProfileExplorer", () => {
     renderExplorer({
       skillsProgress: progressWith([
         skillEntry("skill-matched", "certain", {
-          confidence: "certain",
-          lastAssessedAt: null,
+          confidence: "high",
+          lastAssessedAt: "2026-12-12T00:30:00Z",
           evidenceCount: 0,
         }),
       ]),
@@ -836,7 +917,8 @@ describe("CareerProfileExplorer", () => {
       .getByRole("heading", { level: 4, name: "Alpha one" })
       .closest("[data-slot='card']") as HTMLElement;
     expect(within(unknown).getAllByText("Not yet assessed")).toHaveLength(2);
-    expect(within(unknown).getByText("Evidence: 0")).toBeTruthy();
+    expect(within(unknown).queryByText("Evidence details")).toBeNull();
+    expect(within(unknown).queryByText("Evidence: 0")).toBeNull();
     expect(within(unknown).queryByText(/Confidence:/)).toBeNull();
     expect(within(unknown).queryByText(/Last assessed/)).toBeNull();
   });

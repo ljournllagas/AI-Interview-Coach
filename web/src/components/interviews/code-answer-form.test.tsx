@@ -100,8 +100,8 @@ describe("CodeAnswerForm", () => {
     expect(
       screen.getByText(
         "Static review only — your code is not compiled or run, and tests are not executed.",
-      ),
-    ).toBeTruthy();
+      ).className,
+    ).toContain("text-sm");
 
     act(() => {
       document.documentElement.dataset.theme = "light";

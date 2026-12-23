@@ -75,6 +75,11 @@ describe("ReportItemExplainer", () => {
     expect(screen.queryByRole("button", { name: new RegExp(`^Explain this simply for`) })).toBeNull();
     expect(requestMock).not.toHaveBeenCalled();
     expect(button.parentElement?.className).toContain("print:hidden");
+    expect(button.className).toContain("min-h-11");
+    expect(button.className).toContain("text-primary");
+    expect(button.className).not.toContain("border-border-control");
+    expect(button.querySelector("svg")).toBeTruthy();
+    expect(button.querySelector("svg")?.classList.contains("rotate-90")).toBe(false);
   });
 
   it("opens the controlled panel without making a request", () => {
@@ -84,6 +89,7 @@ describe("ReportItemExplainer", () => {
     fireEvent.click(button);
 
     expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.querySelector("svg")?.classList.contains("rotate-90")).toBe(true);
     const panelId = button.getAttribute("aria-controls");
     expect(panelId).toBeTruthy();
     const panel = document.getElementById(panelId!);
@@ -122,7 +128,28 @@ describe("ReportItemExplainer", () => {
 
     const panelId = screen.getByRole("button", { name: toggleName }).getAttribute("aria-controls")!;
     const panel = document.getElementById(panelId)!;
+    expect(panel.textContent).toContain("AI features need your own Gemini API key.");
+    const addKey = screen.getByRole("link", { name: "Add Gemini API key" });
+    expect(addKey.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(screen.queryByRole("link", { name: "Review AI consent" })).toBeNull();
+    const modeButton = screen.getByRole("button", { name: modeName }) as HTMLButtonElement;
+    expect(modeButton.disabled).toBe(true);
+  });
+
+  it("links a consent-only compact notice to privacy settings and disables mode buttons", () => {
+    renderToggle({
+      aiAccess: { ...availableAccess, aiAvailable: false },
+      consent: "outdated",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: toggleName }));
+
+    const panelId = screen.getByRole("button", { name: toggleName }).getAttribute("aria-controls")!;
+    const panel = document.getElementById(panelId)!;
     expect(panel.textContent).toContain("The AI privacy notice was updated.");
+    const review = screen.getByRole("link", { name: "Review AI consent" });
+    expect(review.getAttribute("href")).toBe("/settings#privacy");
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
     const modeButton = screen.getByRole("button", { name: modeName }) as HTMLButtonElement;
     expect(modeButton.disabled).toBe(true);
   });

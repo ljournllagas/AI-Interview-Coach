@@ -85,7 +85,7 @@ export function MarkdownEditor({
       >
         {label}
       </label>
-      {helperText && <p className="text-xs text-text-muted">{helperText}</p>}
+      {helperText && <p className="text-sm text-text-muted">{helperText}</p>}
       {error && (
         <p
           role="alert"
@@ -113,7 +113,7 @@ export function MarkdownEditor({
           {draft.trim() ? (
             <MarkdownView markdown={draft} />
           ) : (
-            <p className="text-xs text-text-muted">Nothing to preview yet.</p>
+            <p className="text-sm text-text-muted">Nothing to preview yet.</p>
           )}
         </div>
       </div>

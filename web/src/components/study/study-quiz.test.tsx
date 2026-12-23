@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -94,7 +94,7 @@ describe("StudyQuiz", () => {
 
     render(<StudyQuiz lessonId="lesson-1" quiz={quiz} onAttempt={onAttempt} />);
     expect(screen.getByText("Retrieval quiz").tagName).toBe("P");
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(screen.getByRole("alert").textContent).toContain(
       "Choose an answer for every question.",
     );
@@ -102,7 +102,7 @@ describe("StudyQuiz", () => {
 
     fireEvent.click(screen.getByLabelText("Duplicates"));
     fireEvent.click(screen.getByLabelText("Timestamp"));
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
 
     expect(await screen.findByText("Score: 1 of 2")).toBeTruthy();
     expect(screen.getByText("Correct")).toBeTruthy();
@@ -123,12 +123,39 @@ describe("StudyQuiz", () => {
     expect(screen.getByRole("button", { name: "Try quiz again" })).toBeTruthy();
   });
 
+  it("shows one finish action without a per-question check for a single-question quiz", async () => {
+    apiFetchMock.mockResolvedValueOnce({
+      id: "attempt-1",
+      studyLessonId: "lesson-1",
+      correctCount: 1,
+      totalCount: 1,
+      results: [
+        {
+          questionId: "q1",
+          selectedOptionIndex: 0,
+          correctOptionIndex: 0,
+          correct: true,
+          explanation: "Retries can duplicate.",
+        },
+      ],
+      missedQuestionIds: [],
+      createdAt: "2026-12-19T00:00:00Z",
+    });
+    render(<StudyQuiz lessonId="lesson-1" quiz={[quiz[0]]} />);
+
+    expect(screen.queryByRole("button", { name: "Check answer for question 1" })).toBeNull();
+    fireEvent.click(screen.getByLabelText("Duplicates"));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
+
+    expect(await screen.findByText("Score: 1 of 1")).toBeTruthy();
+  });
+
   it("shows an error alert when the attempt fails", async () => {
     apiFetchMock.mockRejectedValue(new ApiError(409, "Quiz unavailable.", "STUDY_CONFLICT"));
     render(<StudyQuiz lessonId="lesson-1" quiz={quiz} />);
     fireEvent.click(screen.getByLabelText("Duplicates"));
     fireEvent.click(screen.getByLabelText("Timestamp"));
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("Quiz unavailable.");
   });
@@ -157,7 +184,7 @@ describe("StudyQuiz", () => {
     expect((screen.getByLabelText("Duplicates") as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByLabelText("Timestamp") as HTMLInputElement).disabled).toBe(false);
     expect(onAttempt).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Check answers" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Finish quiz" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check answer for question 1" })).toBeNull();
   });
 
@@ -217,7 +244,7 @@ describe("StudyQuiz", () => {
     render(<StudyQuiz lessonId="lesson-1" quiz={quiz} />);
     fireEvent.click(screen.getByLabelText("No delivery"));
     fireEvent.click(screen.getByLabelText("Timestamp"));
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
 
     expect(await screen.findByText("Score: 0 of 2")).toBeTruthy();
     const selectedLine = screen.getByText(
@@ -276,7 +303,7 @@ describe("StudyQuiz", () => {
     fireEvent.click(screen.getByLabelText("No delivery"));
     fireEvent.click(screen.getByLabelText("Timestamp"));
     fireEvent.click(screen.getByLabelText("Alpha"));
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
 
     expect(await screen.findByText("Score: 0 of 3")).toBeTruthy();
     expect(screen.queryByText(/Why your answer is not right/)).toBeNull();
@@ -324,7 +351,7 @@ describe("StudyQuiz", () => {
     expect(busy.getAttribute("aria-busy")).toBe("true");
     expect(busy.disabled).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Check answers" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Finish quiz" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     expect(
       (screen.getByRole("button", { name: "Check answer for question 2" }) as HTMLButtonElement)
@@ -349,7 +376,7 @@ describe("StudyQuiz", () => {
         .disabled,
     ).toBe(false);
     expect(
-      (screen.getByRole("button", { name: "Check answers" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Finish quiz" }) as HTMLButtonElement).disabled,
     ).toBe(false);
   });
 
@@ -384,7 +411,7 @@ describe("StudyQuiz", () => {
 
     fireEvent.click(screen.getByLabelText("Timestamp"));
     apiFetchMock.mockResolvedValueOnce(attempt());
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
 
     expect(await screen.findByText("Score: 1 of 2")).toBeTruthy();
     const statuses = screen.getAllByRole("status");
@@ -410,7 +437,7 @@ describe("StudyQuiz", () => {
     await screen.findByRole("status");
     fireEvent.click(screen.getByLabelText("Timestamp"));
     apiFetchMock.mockRejectedValueOnce(new ApiError(409, "Quiz unavailable.", "STUDY_CONFLICT"));
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("Quiz unavailable.");
     const status = screen.getByRole("status");
@@ -432,7 +459,7 @@ describe("StudyQuiz", () => {
       name: "Check answer for question 1",
     }) as HTMLButtonElement;
     const submitButton = screen.getByRole("button", {
-      name: "Check answers",
+      name: "Finish quiz",
     }) as HTMLButtonElement;
     act(() => {
       checkButton.click();
@@ -472,7 +499,7 @@ describe("StudyQuiz", () => {
       name: "Check answer for question 1",
     }) as HTMLButtonElement;
     const submitButton = screen.getByRole("button", {
-      name: "Check answers",
+      name: "Finish quiz",
     }) as HTMLButtonElement;
     act(() => {
       checkButton.click();
@@ -513,7 +540,7 @@ describe("StudyQuiz", () => {
     fireEvent.click(screen.getByLabelText("Duplicates"));
     fireEvent.click(screen.getByLabelText("Timestamp"));
     apiFetchMock.mockResolvedValueOnce(attempt());
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(await screen.findByText("Score: 1 of 2")).toBeTruthy();
 
     expect(screen.getByRole("button", { name: "Retry missed only" })).toBeTruthy();
@@ -533,7 +560,7 @@ describe("StudyQuiz", () => {
       "Retrying 1 missed question. Correct answers are kept.",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(screen.getByRole("alert").textContent).toContain("Choose an answer for every question.");
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/What does at-least-once allow\?/)).toBeNull();
@@ -566,7 +593,7 @@ describe("StudyQuiz", () => {
         missedQuestionIds: [],
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(await screen.findByText("Score: 2 of 2")).toBeTruthy();
     expect(apiFetchMock).toHaveBeenLastCalledWith("/api/v1/study-lessons/lesson-1/quiz-attempts", {
       method: "POST",
@@ -611,7 +638,7 @@ describe("StudyQuiz", () => {
         missedQuestionIds: ["q1", "q2"],
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(await screen.findByText("Score: 0 of 2")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry missed only" }));
 
@@ -649,7 +676,7 @@ describe("StudyQuiz", () => {
         missedQuestionIds: [],
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(await screen.findByText("Score: 2 of 2")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retry missed only" })).toBeNull();
     expect(screen.getByRole("button", { name: "Try quiz again" })).toBeTruthy();
@@ -682,7 +709,7 @@ describe("StudyQuiz", () => {
         missedQuestionIds: ["ghost"],
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(await screen.findByText("Score: 2 of 2")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retry missed only" })).toBeNull();
   });
@@ -694,7 +721,7 @@ describe("StudyQuiz", () => {
     const legacyAttempt: Partial<StudyQuizAttemptView> = attempt();
     delete legacyAttempt.missedQuestionIds;
     apiFetchMock.mockResolvedValueOnce(legacyAttempt as StudyQuizAttemptView);
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(await screen.findByText("Score: 1 of 2")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry missed only" }));
@@ -722,7 +749,7 @@ describe("StudyQuiz", () => {
         missedQuestionIds: [],
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(await screen.findByText("Score: 1 of 2")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry missed only" }));
@@ -761,7 +788,7 @@ describe("StudyQuiz", () => {
           missedQuestionIds: [],
         }),
       );
-      fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+      fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
       expect(await screen.findByText("Score: 2 of 2")).toBeTruthy();
 
       fireEvent.click(screen.getByRole("button", { name: "Retry missed only" }));
@@ -777,7 +804,7 @@ describe("StudyQuiz", () => {
     fireEvent.click(screen.getByLabelText("Duplicates"));
     fireEvent.click(screen.getByLabelText("Timestamp"));
     apiFetchMock.mockResolvedValueOnce(attempt());
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(await screen.findByText("Score: 1 of 2")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry missed only" }));
     expect(screen.queryByText(/What does at-least-once allow\?/)).toBeNull();
@@ -789,7 +816,7 @@ describe("StudyQuiz", () => {
     expect((screen.getByLabelText("Duplicates") as HTMLInputElement).checked).toBe(false);
     expect((screen.getByLabelText("Timestamp") as HTMLInputElement).checked).toBe(false);
     expect((screen.getByLabelText("Duplicates") as HTMLInputElement).disabled).toBe(false);
-    expect(screen.getByRole("button", { name: "Check answers" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Finish quiz" })).toBeTruthy();
   });
 
   it("clears per-question check state when trying the quiz again", async () => {
@@ -806,7 +833,7 @@ describe("StudyQuiz", () => {
     await screen.findByRole("status");
     fireEvent.click(screen.getByLabelText("Timestamp"));
     apiFetchMock.mockResolvedValueOnce(attempt());
-    fireEvent.click(screen.getByRole("button", { name: "Check answers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
     expect(await screen.findByText("Score: 1 of 2")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Try quiz again" }));
@@ -815,5 +842,57 @@ describe("StudyQuiz", () => {
     expect((screen.getByLabelText("Duplicates") as HTMLInputElement).checked).toBe(false);
     expect((screen.getByLabelText("Duplicates") as HTMLInputElement).disabled).toBe(false);
     expect(screen.getByRole("button", { name: "Check answer for question 1" })).toBeTruthy();
+  });
+
+  it("renders_backticked_quiz_content_as_inline_code", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      attempt({
+        results: [
+          {
+            questionId: "q1",
+            selectedOptionIndex: 1,
+            correctOptionIndex: 0,
+            correct: false,
+            explanation: "Use `List<T>` carefully.",
+            selectedOptionExplanation: "`IEnumerable` is lazy.",
+            correctOptionExplanation: "`IReadOnlyList<T>` fits.",
+          },
+        ],
+        missedQuestionIds: ["q1"],
+      }),
+    );
+    const { container } = render(
+      <StudyQuiz
+        lessonId="lesson-1"
+        quiz={[
+          {
+            id: "q1",
+            prompt: "What does `List<T>` implement?",
+            options: ["`IEnumerable<T>`", "No delivery"],
+          },
+        ]}
+      />,
+    );
+
+    const legend = container.querySelector("legend") as HTMLElement;
+    expect(legend.textContent).toBe("1. What does List<T> implement?");
+    expect(within(legend).getByText("List<T>").tagName).toBe("CODE");
+    const optionCodes = [...container.querySelectorAll("fieldset label span code")].map(
+      (node) => node.textContent,
+    );
+    expect(optionCodes).toEqual(["IEnumerable<T>"]);
+    expect(container.textContent).not.toContain("`");
+
+    fireEvent.click(screen.getByLabelText("No delivery"));
+    fireEvent.click(screen.getByRole("button", { name: "Finish quiz" }));
+
+    const feedback = (await screen.findByText("Incorrect")).parentElement as HTMLElement;
+    expect(feedback.textContent).toContain("Correct answer: IEnumerable<T>");
+    expect(feedback.textContent).not.toContain("`");
+    const feedbackCodes = [...feedback.querySelectorAll("code")].map((node) => node.textContent);
+    expect(feedbackCodes).toContain("IEnumerable<T>");
+    expect(feedbackCodes).toContain("List<T>");
+    expect(feedbackCodes).toContain("IReadOnlyList<T>");
+    expect(feedbackCodes).toContain("IEnumerable");
   });
 });

@@ -100,7 +100,7 @@ function StageStill() {
           <p className="mt-3 text-xs font-semibold tracking-[0.12em] text-stage-muted uppercase">
             Focus next
           </p>
-          <p className="mt-1 text-xs leading-snug text-stage-faint">
+          <p className="mt-1 text-sm leading-snug text-stage-faint">
             Quantify retry budgets and cut-off limits.
           </p>
         </div>
@@ -175,7 +175,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                   {title}
                 </span>
               </span>
-              <span className="text-xs leading-relaxed text-stage-muted">{body}</span>
+              <span className="text-sm leading-relaxed text-stage-muted">{body}</span>
             </li>
           ))}
         </ul>
@@ -266,7 +266,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                 Continue with Google
               </a>
 
-              <p className="text-xs leading-relaxed text-text-muted">
+              <p className="text-sm leading-relaxed text-text-muted">
                 Your account and data stay isolated from other users. Read the{" "}
                 <a
                   href="/privacy"
@@ -279,7 +279,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
             </div>
           </div>
 
-          <p className="text-center text-xs text-text-muted">
+          <p className="text-center text-sm text-text-muted">
             Built for focused, private interview practice.
           </p>
         </div>

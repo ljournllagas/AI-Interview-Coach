@@ -193,6 +193,12 @@ export default async function ProgressPage(
     : { needsKey: false, needsConsent: false };
   const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
   const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
+  const aiUnlockAction =
+    blockers.needsKey && blockers.needsConsent
+      ? "you add a Gemini API key and review AI consent"
+      : blockers.needsKey
+        ? "you add a Gemini API key"
+        : "you review AI consent";
   const dimensions = [...overview.dimensions].sort(
     (left, right) => left.score - right.score || left.key.localeCompare(right.key),
   );
@@ -210,6 +216,10 @@ export default async function ProgressPage(
     codingChallenges.some((challenge) => challenge?.careerProfileKey === selected.key);
   if (latestLevel) practiceQuery.set("level", latestLevel);
   const practiceHref = `/interviews/new?${practiceQuery.toString()}`;
+  const displayedChange =
+    overview.latest && overview.previous
+      ? Number(overview.latest.overall.toFixed(1)) - Number(overview.previous.overall.toFixed(1))
+      : null;
   const latestHref = overview.latest
     ? `/interviews/${overview.latest.interviewId}`
     : overview.recentReports[0]
@@ -251,6 +261,7 @@ export default async function ProgressPage(
             aiAccess={aiAccess}
             aiConsentState={aiConsentState}
             feature="progress"
+            compact
           />
         </section>
       )}
@@ -292,7 +303,7 @@ export default async function ProgressPage(
           })}
         </nav>
         {defaultProfileKey && selected.key !== defaultProfileKey && (
-          <p className="text-xs text-text-muted">
+          <p className="max-w-prose text-sm text-text-muted">
             Viewing a track.{" "}
             <Link
               href={`/progress?profile=${encodeURIComponent(defaultProfileKey)}`}
@@ -303,14 +314,12 @@ export default async function ProgressPage(
           </p>
         )}
 
-        <LearningActivity activity={activity} />
-
         {plan && (
           <section aria-label="Learning plan">
             <Card>
               <CardHeader>
                 <CardTitle>Learning plan</CardTitle>
-                <p className="text-xs text-text-muted">
+                <p className="max-w-prose text-sm text-text-muted">
                   Your saved priorities and review schedule for {selected.displayName}.
                 </p>
               </CardHeader>
@@ -326,6 +335,8 @@ export default async function ProgressPage(
             </Card>
           </section>
         )}
+
+        <LearningActivity activity={activity} />
 
         <section className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -365,7 +376,7 @@ export default async function ProgressPage(
               title={`No completed reports for ${selected.displayName} yet`}
               description={
                 aiBlocked
-                  ? `AI interviews and report scoring unlock once you add a Gemini API key. Interview drills, Study workspaces and ${
+                  ? `AI interviews and report scoring unlock once ${aiUnlockAction}. Interview drills, Study workspaces and ${
                       canCodeLab ? "Coding Lab stay" : "Career Profiles stay"
                     } available while AI features are off.`
                   : "Finish an interview in this Career Profile to see its score trend, dimension breakdown and recurring gaps. Your skill catalogue and recommendations stay available below."
@@ -433,15 +444,17 @@ export default async function ProgressPage(
                       View latest report
                     </Link>
 
-                    {overview.delta !== null && overview.previous !== null ? (
+                    {overview.delta !== null &&
+                    overview.previous !== null &&
+                    displayedChange !== null ? (
                       <p className="text-sm text-stage-soft">
                         <span className="inline-flex items-center gap-1">
-                          {overview.delta >= 0 ? (
+                          {displayedChange >= 0 ? (
                             <ArrowUpRight aria-hidden className="size-4 text-stage-mint" />
                           ) : (
                             <ArrowDownRight aria-hidden className="size-4 text-stage-warning" />
                           )}
-                          {`${overview.delta >= 0 ? "+" : ""}${overview.delta.toFixed(1)} from the previous report (${overview.previous.overall.toFixed(1)}\u00a0→\u00a0${overview.latest.overall.toFixed(1)})`}
+                          {`${displayedChange >= 0 ? "+" : ""}${displayedChange.toFixed(1)} from the previous report (${overview.previous.overall.toFixed(1)}\u00a0→\u00a0${overview.latest.overall.toFixed(1)})`}
                         </span>
                       </p>
                     ) : (
@@ -490,13 +503,13 @@ export default async function ProgressPage(
                         </div>
                       </div>
                       {!overview.previous && (
-                        <p className="text-xs leading-relaxed text-stage-muted">
+                        <p className="max-w-prose text-sm leading-relaxed text-stage-muted">
                           A second comparable report adds movement here.
                         </p>
                       )}
                     </div>
 
-                    <div className="flex flex-col gap-1.5 border-t border-white/10 pt-3.5 text-xs leading-relaxed text-stage-muted">
+                    <div className="flex max-w-prose flex-col gap-1.5 border-t border-white/10 pt-3.5 text-sm leading-relaxed text-stage-muted">
                       <p>
                         Latest report: {formatManilaDate(overview.latest.endedAt)} ·{" "}
                         {levelLabel(overview.latest.targetLevel)} · rubric{" "}
@@ -518,7 +531,7 @@ export default async function ProgressPage(
                       <p className="text-sm text-text-secondary">
                         No comparable interview reports yet.
                       </p>
-                      <p className="text-xs text-text-muted">
+                      <p className="max-w-prose text-sm text-text-muted">
                         Only comparable interviews (same profile, target level and rubric version)
                         are trended.
                       </p>
@@ -529,7 +542,7 @@ export default async function ProgressPage(
                 <Card>
                   <CardHeader>
                     <CardTitle>Dimension breakdown</CardTitle>
-                    <p className="text-xs text-text-muted">
+                    <p className="max-w-prose text-sm text-text-muted">
                       Weakest first, averaged across comparable reports.
                     </p>
                   </CardHeader>
@@ -552,20 +565,20 @@ export default async function ProgressPage(
                               </span>
                             </div>
                             <ScoreBar value={dimension.score} />
-                            <RubricBandExplainer
-                              rubric={showRubric ? rubric : null}
-                              dimensionKey={dimension.key}
-                              displayName={dimension.displayName}
-                              score={dimension.score}
-                            />
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
-                              <span>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 [&_details[open]]:basis-full">
+                              <RubricBandExplainer
+                                rubric={showRubric ? rubric : null}
+                                dimensionKey={dimension.key}
+                                displayName={dimension.displayName}
+                                score={dimension.score}
+                              />
+                              <span className="text-xs text-text-muted">
                                 Assessed in {dimension.assessedCount}{" "}
                                 {dimension.assessedCount === 1 ? "report" : "reports"}
                               </span>
                               <Link
                                 href={`/interviews/${dimension.latestInterviewId}#report-dimensions`}
-                                className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+                                className="tap-link inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
                               >
                                 See evidence
                               </Link>
@@ -606,18 +619,16 @@ export default async function ProgressPage(
                               aria-hidden
                               className="mt-2 size-1.5 shrink-0 rounded-full bg-warning"
                             />
-                            <span className="flex flex-1 flex-wrap items-center justify-between gap-2">
-                              <span className="leading-relaxed">
-                                {gap.label}
-                                {gap.count > 1 && (
-                                  <span className="ml-1 text-text-muted">
-                                    (reported {gap.count} times)
-                                  </span>
-                                )}
-                              </span>
+                            <span className="min-w-0 flex-1 leading-relaxed">
+                              {gap.label}
+                              {gap.count > 1 && (
+                                <span className="ml-1 text-text-muted">
+                                  (reported {gap.count} times)
+                                </span>
+                              )}{" "}
                               <Link
                                 href={`/interviews/${gap.latestInterviewId}`}
-                                className="tap-link inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
+                                className="tap-link text-xs font-medium text-primary hover:underline"
                               >
                                 See evidence
                               </Link>

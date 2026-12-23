@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { CalendarDays } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -24,5 +24,14 @@ describe("StatCard", () => {
 
     expect(container.querySelector(".group")?.className).toContain("group-hover");
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/interviews/abc");
+  });
+
+  it("keeps the label small and the note readable", () => {
+    render(
+      <StatCard label="Latest score" value="7.5" note="Strong performance" icon={CalendarDays} />,
+    );
+
+    expect(screen.getByText("Latest score").className).toContain("text-xs");
+    expect(screen.getByText("Strong performance").className).toContain("text-sm");
   });
 });

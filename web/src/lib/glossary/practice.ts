@@ -18,6 +18,19 @@ function timestamp(value: string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** Topic areas are named after one of their own competencies, ignoring case. */
+function isTopicArea(entry: GlossaryEntryView): boolean {
+  const normalizedTerm = entry.term.trim().toLowerCase();
+  if (!normalizedTerm) return false;
+  return entry.relatedCompetencies.some(
+    (competency) => competency.competencyDisplayName.trim().toLowerCase() === normalizedTerm,
+  );
+}
+
+function kindRank(entry: GlossaryEntryView): number {
+  return isTopicArea(entry) ? 1 : 0;
+}
+
 function compareEntries(
   left: GlossaryEntryView,
   right: GlossaryEntryView,
@@ -27,6 +40,8 @@ function compareEntries(
   const rightEntry = progress[right.id];
   const rankDiff = ratingRank(leftEntry?.rating) - ratingRank(rightEntry?.rating);
   if (rankDiff !== 0) return rankDiff;
+  const kindDiff = kindRank(left) - kindRank(right);
+  if (kindDiff !== 0) return kindDiff;
   if (ratingRank(leftEntry?.rating) === 0) {
     const leftTime = timestamp(leftEntry?.ratedAt);
     const rightTime = timestamp(rightEntry?.ratedAt);

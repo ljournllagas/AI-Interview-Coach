@@ -6,13 +6,67 @@ import { progressActivityLabels, progressActivityWeekLabel } from "@/lib/progres
 import type { ProgressActivityView } from "@/lib/progress/types";
 
 export function LearningActivity({ activity }: { activity: ProgressActivityView | null }) {
+  const countLines = activity
+    ? [
+        {
+          key: "reviews",
+          count: activity.counts.reviews,
+          label: `Reviews completed: ${activity.counts.reviews}`,
+        },
+        {
+          key: "lessons",
+          count: activity.counts.lessons,
+          label: `Lessons completed: ${activity.counts.lessons}`,
+        },
+        {
+          key: "quizAttempts",
+          count: activity.counts.quizAttempts,
+          label: `Quizzes taken: ${activity.counts.quizAttempts}${
+            activity.counts.quizMisses > 0
+              ? ` (${activity.counts.quizMisses} with missed questions)`
+              : ""
+          }`,
+        },
+        {
+          key: "drillRatings",
+          count: activity.counts.drillRatings,
+          label: `Interview Drills rated: ${activity.counts.drillRatings}`,
+        },
+        {
+          key: "prepBankRatings",
+          count: activity.counts.prepBankRatings,
+          label: `Prep Bank questions rated: ${activity.counts.prepBankRatings}`,
+        },
+        {
+          key: "glossaryRatings",
+          count: activity.counts.glossaryRatings,
+          label: `Glossary terms rated: ${activity.counts.glossaryRatings}`,
+        },
+        {
+          key: "practiceDrills",
+          count: activity.counts.practiceDrills,
+          label: `Practice drills started: ${activity.counts.practiceDrills}`,
+        },
+        {
+          key: "codingAttempts",
+          count: activity.counts.codingAttempts,
+          label: `Coding Lab attempts: ${activity.counts.codingAttempts}`,
+        },
+        {
+          key: "interviews",
+          count: activity.counts.interviews,
+          label: `Interviews finished: ${activity.counts.interviews}`,
+        },
+      ].filter((entry) => entry.count > 0)
+    : [];
+
   return (
     <section aria-label="Learning activity">
       <Card>
         <CardHeader>
           <CardTitle>Learning activity</CardTitle>
-          <p className="text-xs text-text-muted">
-            {"Your learning actions across all Career Profiles, grouped by Asia/Manila week. Activity is not mastery or Proficiency evidence and does not change review scheduling."}
+          <p className="max-w-prose text-sm text-text-muted">
+            {"Your learning actions across all Career Profiles, grouped by week. Activity is not mastery or Proficiency evidence and does not change review scheduling."}
           </p>
         </CardHeader>
         <CardContent>
@@ -43,21 +97,9 @@ export function LearningActivity({ activity }: { activity: ProgressActivityView 
                     aria-label="This week's activity counts"
                     className="grid gap-2 text-sm text-text-secondary sm:grid-cols-2"
                   >
-                    <li>{`Reviews completed: ${activity.counts.reviews}`}</li>
-                    <li>{`Lessons completed: ${activity.counts.lessons}`}</li>
-                    <li>
-                      {`Quizzes taken: ${activity.counts.quizAttempts}${
-                        activity.counts.quizMisses > 0
-                          ? ` (${activity.counts.quizMisses} with missed questions)`
-                          : ""
-                      }`}
-                    </li>
-                    <li>{`Interview Drills rated: ${activity.counts.drillRatings}`}</li>
-                    <li>{`Prep Bank questions rated: ${activity.counts.prepBankRatings}`}</li>
-                    <li>{`Glossary terms rated: ${activity.counts.glossaryRatings}`}</li>
-                    <li>{`Practice drills started: ${activity.counts.practiceDrills}`}</li>
-                    <li>{`Coding Lab attempts: ${activity.counts.codingAttempts}`}</li>
-                    <li>{`Interviews finished: ${activity.counts.interviews}`}</li>
+                    {countLines.map((line) => (
+                      <li key={line.key}>{line.label}</li>
+                    ))}
                   </ul>
                 </>
               )}

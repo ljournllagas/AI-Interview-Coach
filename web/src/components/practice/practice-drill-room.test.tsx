@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
@@ -235,8 +236,34 @@ afterEach(() => {
 });
 
 describe("PracticeDrillRoom", () => {
-  it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", () => {
-    render(
+  it("shows_the_compact_ai_notice_when_ai_is_blocked", () => {
+  const { container } = render(
+    <AiAccessProvider
+      initialAiAccess={{
+        keyState: "missing",
+        keySource: "none",
+        maskedKey: null,
+        tier: null,
+        limitedMode: true,
+        aiAvailable: false,
+      }}
+      initialAiConsentState="current"
+    >
+      <PracticeDrillRoom initialDrill={drill()} />
+    </AiAccessProvider>,
+  );
+
+  const notice = container.querySelector('[data-feature="practice"]') as HTMLElement;
+  expect(notice).toBeTruthy();
+  expect(notice.textContent).toContain("AI features need your own Gemini API key.");
+  expect(notice.textContent).not.toContain("You're in limited mode");
+  expect(
+    within(notice).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+  ).toBe("/settings#gemini-key");
+  expect(within(notice).queryByRole("link", { name: "Get a Gemini API key" })).toBeNull();
+});
+
+it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", () => {    render(
       <PracticeDrillRoom
         initialDrill={drill({
           targetLevel: "ai_assessed",
@@ -263,6 +290,25 @@ describe("PracticeDrillRoom", () => {
     expect(screen.getByRole("link", { name: "Back to report" }).getAttribute("href")).toBe(
       "/interviews/interview-1#report-questions",
     );
+  });
+
+  it("renders the practice drill question with inline code and no raw backticks", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          question: "How does `async/await` handle `Task<T>`?",
+        })}
+      />,
+    );
+
+    const code = screen.getByText("async/await", { selector: "code" });
+    const question = code.closest("p");
+    expect(question?.textContent).toBe("How does async/await handle Task<T>?");
+    expect(question?.textContent).not.toContain("`");
+    expect([...question!.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "async/await",
+      "Task<T>",
+    ]);
   });
 
   it("submit_posts_answer_with_generated_id_then_shows_before_after", async () => {
@@ -324,7 +370,16 @@ describe("PracticeDrillRoom", () => {
   });
 
   it("before_and_after_shows_new_answer_diff", () => {
-    render(<PracticeDrillRoom initialDrill={comparedDrill()} />);
+    const base = comparedDrill();
+    render(
+      <PracticeDrillRoom
+        initialDrill={{
+          ...base,
+          answer: "New answer. Shared.",
+          original: { ...base.original!, answer: "Old answer. Shared." },
+        }}
+      />,
+    );
 
     const diff = screen.getByRole("region", { name: "What the new answer adds" });
     expect(
@@ -332,18 +387,30 @@ describe("PracticeDrillRoom", () => {
     ).toBeTruthy();
     const changes = within(diff).getByRole("list", { name: "Answer changes" });
     expect(within(changes).getByText("Changed")).toBeTruthy();
-    expect(within(changes).getByText("Before:")).toBeTruthy();
-    expect(within(changes).getByText("After:")).toBeTruthy();
-    expect(within(changes).getByText("Old answer.").tagName).toBe("DEL");
-    expect(within(changes).getByText("New answer.").tagName).toBe("INS");
+    expect(within(changes).getByText("First answer:")).toBeTruthy();
+    expect(within(changes).getByText("New answer:")).toBeTruthy();
+    expect(within(changes).getByText("Old answer.").tagName).toBe("SPAN");
+    expect(within(changes).getByText("New answer.", { selector: "span" }).tagName).toBe("SPAN");
+    expect(changes.querySelector("del, ins")).toBeNull();
     const points = within(diff).getByRole("list", { name: "Added points" });
     expect(within(points).getByText("New answer.")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Original answer" })).toBeTruthy();
+    expect((screen.getByText("Full comparison").closest("details") as HTMLDetailsElement).open).toBe(
+      false,
+    );
+    expect(screen.getByRole("heading", { name: "First answer" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "New answer" })).toBeTruthy();
   });
 
   it("standalone_evaluated_drill_shows_stronger_answer_diff", () => {
-    render(<PracticeDrillRoom initialDrill={evaluatedDrill({ original: null })} />);
+    render(
+      <PracticeDrillRoom
+        initialDrill={evaluatedDrill({
+          original: null,
+          answer: "Keep this. New answer.",
+          evaluation: evaluation({ improvedAnswer: "Keep this. New improved answer." }),
+        })}
+      />,
+    );
 
     const strongerHeading = screen.getByRole("heading", { name: "Stronger answer" });
     const diff = screen.getByRole("region", { name: "What the stronger answer adds" });
@@ -353,9 +420,21 @@ describe("PracticeDrillRoom", () => {
     expect(strongerHeading.closest("section")?.nextElementSibling).toBe(diff);
     const changes = within(diff).getByRole("list", { name: "Answer changes" });
     expect(within(changes).getByText("Changed")).toBeTruthy();
-    expect(within(changes).getByText("New answer.").tagName).toBe("DEL");
-    expect(within(changes).getByText("New improved answer.").tagName).toBe("INS");
+    expect(within(changes).getByText("Your answer:")).toBeTruthy();
+    expect(within(changes).getByText("Stronger answer:")).toBeTruthy();
+    expect(within(changes).getByText("New answer.").tagName).toBe("SPAN");
+    expect(within(changes).getByText("New improved answer.").tagName).toBe("SPAN");
+    expect(changes.querySelector("del, ins")).toBeNull();
     expect(screen.getByRole("list", { name: "Dimension scores" })).toBeTruthy();
+  });
+
+  it("omits_answer_diff_when_added_points_are_the_whole_new_or_stronger_answer", () => {
+    const compared = render(<PracticeDrillRoom initialDrill={comparedDrill()} />);
+    expect(screen.queryByRole("region", { name: "What the new answer adds" })).toBeNull();
+    compared.unmount();
+
+    render(<PracticeDrillRoom initialDrill={evaluatedDrill({ original: null })} />);
+    expect(screen.queryByRole("region", { name: "What the stronger answer adds" })).toBeNull();
   });
 
   it("omits_answer_diff_for_empty_identical_or_punctuation_only_answers", () => {

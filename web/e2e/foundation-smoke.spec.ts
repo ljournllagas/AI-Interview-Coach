@@ -54,7 +54,7 @@ test("sign in, complete onboarding, edit the Developer Profile, accept AI Consen
   // 3. Onboarding finishes on the Dashboard, greeted by name.
   await expect(page).toHaveURL("http://localhost:3000/");
   await skipTour(page);
-  await expect(page.getByRole("heading", { name: "Welcome back, Ada" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome, Ada" })).toBeVisible();
 
   // 4. Settings > Developer Profile saved the onboarding profile and still saves edits.
   await page.getByRole("link", { name: "Settings", exact: true }).click();

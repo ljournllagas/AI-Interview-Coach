@@ -11,7 +11,7 @@ import {
   subscribeToUnsavedChanges,
 } from "@/lib/use-unsaved-changes";
 import { BrandMark } from "./brand-mark";
-import { isCurrent, navFor } from "./nav";
+import { isCurrent, navGroupsFor } from "./nav";
 import { NavPending } from "./nav-pending";
 
 export function MobileDrawer({
@@ -24,7 +24,7 @@ export function MobileDrawer({
   openInterviewId?: string | null;
 }) {
   const pathname = usePathname();
-  const items = navFor(openInterviewId);
+  const groups = navGroupsFor(openInterviewId);
   const confirmationOpen = useSyncExternalStore(
     subscribeToUnsavedChanges,
     isConfirmationOpen,
@@ -48,34 +48,46 @@ export function MobileDrawer({
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <BrandMark collapsed={false} onDark />
         </SheetHeader>
-        <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-2">
-          {items.map((item) => {
-            const current = isCurrent(item, pathname);
-            const Icon = item.icon;
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-2">
+          {groups.map((group) => (
+            <div key={group.ariaLabel} className="flex flex-col gap-1">
+              {group.label && (
+                <p className="px-3 pt-1 pb-0.5 text-xs font-semibold tracking-[0.16em] text-stage-muted uppercase">
+                  {group.label}
+                </p>
+              )}
+              <ul aria-label={group.ariaLabel} className="flex flex-col gap-1">
+                {group.items.map((item) => {
+                  const current = isCurrent(item, pathname);
+                  const Icon = item.icon;
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                // Close once the destination renders, so the drawer can show the pending cue.
-                onClick={() => {
-                  if (isConfirmationOpen()) return;
-                  if (current) onOpenChange(false);
-                }}
-                aria-current={current ? "page" : undefined}
-                className={cn(
-                  "relative flex min-h-11 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none",
-                  "hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong",
-                  current &&
-                    "bg-[color-mix(in_srgb,var(--palette-mint-400)_14%,transparent)] font-semibold text-stage-mint shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--palette-mint-400)_28%,transparent)]",
-                )}
-              >
-                <Icon aria-hidden className="size-[18px] shrink-0" />
-                <span>{item.label}</span>
-                <NavPending />
-              </Link>
-            );
-          })}
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        // Close once the destination renders, so the drawer can show the pending cue.
+                        onClick={() => {
+                          if (isConfirmationOpen()) return;
+                          if (current) onOpenChange(false);
+                        }}
+                        aria-current={current ? "page" : undefined}
+                        className={cn(
+                          "relative flex min-h-11 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none",
+                          "hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong",
+                          current &&
+                            "bg-[color-mix(in_srgb,var(--palette-mint-400)_14%,transparent)] font-semibold text-stage-mint shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--palette-mint-400)_28%,transparent)]",
+                        )}
+                      >
+                        <Icon aria-hidden className="size-[18px] shrink-0" />
+                        <span>{item.label}</span>
+                        <NavPending />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
       </SheetContent>
     </Sheet>

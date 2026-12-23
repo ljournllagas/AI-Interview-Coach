@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { SaveLearningPlanButton } from "@/components/career-profiles/save-learning-plan-button";
 import { Button, LinkButton } from "@/components/ui/button";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -174,7 +175,7 @@ function skillRow(
   progressBySkillKey: Map<string, SkillProgressView> | null,
 ) {
   const entry = progressBySkillKey?.get(skill.key) ?? null;
-  const hasDetails = entry !== null;
+  const hasDetails = entry !== null && entry.evidenceCount > 0;
 
   return (
     <li
@@ -236,8 +237,11 @@ export function CareerProfileExplorer({
   codingChallenges: CodingChallenge[];
   rubricStudy: CareerProfileRubricStudy | null;
 }) {
-  const { aiAccess } = useAiAccess();
+  const { aiAccess, aiConsentState } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
+  const blockers = aiAccessBlockers(aiAccess, aiConsentState);
+  const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
+  const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";
   const progressBySkillKey = skillsProgress
     ? new Map(skillsProgress.skills.map((skill) => [skill.skillKey, skill]))
     : null;
@@ -305,7 +309,7 @@ export function CareerProfileExplorer({
           <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
             Choose a Career Profile
           </h2>
-          <p className="text-xs text-text-muted">
+          <p className="max-w-prose text-sm text-text-muted">
             {profiles.length} tracks · switch any time
           </p>
         </div>
@@ -349,7 +353,7 @@ export function CareerProfileExplorer({
                     <span className="text-sm leading-snug font-medium text-text-primary">
                       {profile.displayName}
                     </span>
-                    <span className="text-xs leading-snug text-text-secondary">
+                    <span className="max-w-prose text-sm leading-snug text-text-secondary">
                       {presentation.hook}
                     </span>
                   </span>
@@ -429,26 +433,41 @@ export function CareerProfileExplorer({
 
           <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
             {aiBlocked ? (
-              <LinkButton href="/settings#gemini-key" className="w-full justify-center sm:w-auto">
-                <Sparkles aria-hidden />
-                Add Gemini API key
-              </LinkButton>
+              <>
+                <LinkButton
+                  href={`/drills?profile=${encodeURIComponent(selectedProfile.key)}`}
+                  className="w-full justify-center sm:w-auto"
+                >
+                  <Dumbbell aria-hidden />
+                  Interview Drills
+                </LinkButton>
+                <LinkButton
+                  href={unlockHref}
+                  variant="outline"
+                  className="w-full justify-center sm:w-auto"
+                >
+                  <Sparkles aria-hidden />
+                  {unlockLabel}
+                </LinkButton>
+              </>
             ) : (
-              <LinkButton
-                href={`/interviews/new?${profileQuery}&${levelQuery}`}
-                className="w-full justify-center sm:w-auto"
-              >
-                Start interview
-              </LinkButton>
+              <>
+                <LinkButton
+                  href={`/interviews/new?${profileQuery}&${levelQuery}`}
+                  className="w-full justify-center sm:w-auto"
+                >
+                  Start interview
+                </LinkButton>
+                <LinkButton
+                  href={`/drills?profile=${encodeURIComponent(selectedProfile.key)}`}
+                  variant="outline"
+                  className="w-full justify-center sm:w-auto"
+                >
+                  <Dumbbell aria-hidden />
+                  Interview Drills
+                </LinkButton>
+              </>
             )}
-            <LinkButton
-              href={`/drills?profile=${encodeURIComponent(selectedProfile.key)}`}
-              variant="outline"
-              className="w-full justify-center sm:w-auto"
-            >
-              <Dumbbell aria-hidden />
-              Interview Drills
-            </LinkButton>
             <LinkButton
               href={`/progress?${profileQuery}`}
               variant="outline"
@@ -490,14 +509,14 @@ export function CareerProfileExplorer({
                 );
               })}
             </div>
-            <p className="text-xs leading-relaxed text-text-secondary">
+            <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
               Expectations below reflect the {levelLabel} level. Pick another level to compare what
               interviewers expect.
             </p>
           </nav>
 
-          <details className="text-xs text-text-muted">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          <details className="text-sm text-text-muted">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
               Profile details
             </summary>
             <p className="pb-1">
@@ -540,7 +559,7 @@ export function CareerProfileExplorer({
           <Card>
             <CardHeader>
               <CardTitle>Suggested learning order</CardTitle>
-              <p className="text-xs leading-relaxed text-text-secondary">
+              <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
                 Start here: the topics that carry the most weight for {detail.displayName} and
                 still need evidence.
               </p>
@@ -631,7 +650,7 @@ export function CareerProfileExplorer({
                     const expectation = competency.levelExpectations?.[selectedLevel]?.trim();
 
                     return (
-                      <Card key={competency.key}>
+                      <Card key={competency.key} className="gap-0 py-0">
                         <details
                           name={`competency-${detail.key}`}
                           open={group.category === groups[0]?.category && index === 0}
@@ -651,7 +670,7 @@ export function CareerProfileExplorer({
                               {formatWeight(competency.coverageWeight)}
                             </StatusPill>
                           </summary>
-                          <CardContent className="flex flex-col gap-3 pb-4">
+                          <CardContent className="flex flex-col gap-3 pb-(--card-spacing)">
                             <p className="text-sm leading-relaxed text-text-secondary">
                               {competency.description}
                             </p>
@@ -676,19 +695,19 @@ export function CareerProfileExplorer({
                               </LinkButton>
                               <LinkButton
                                 href={competencyHubHref(detail.key, competency.key)}
-                                aria-label={`Open learning hub for ${competency.displayName}`}
+                                aria-label={`Open competency hub for ${competency.displayName}`}
                                 variant="outline"
                                 size="sm"
                               >
                                 <Library aria-hidden className="size-4" />
-                                Learning hub
+                                Open competency hub
                               </LinkButton>
                             </div>
                             <div className="flex flex-col gap-1 rounded-field bg-background/60 p-3">
                               <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                                 At {levelLabel}
                               </p>
-                              <p className="text-sm leading-relaxed text-text-primary">
+                              <p className="max-w-prose text-sm leading-relaxed text-text-primary">
                                 {expectation || "No expectation published for this level."}
                               </p>
                             </div>
@@ -723,7 +742,7 @@ export function CareerProfileExplorer({
           <Card>
             <CardHeader>
               <CardTitle>Rubric dimensions</CardTitle>
-              <p className="text-xs text-text-muted">How your answers are scored overall.</p>
+              <p className="max-w-prose text-sm text-text-muted">How your answers are scored overall.</p>
             </CardHeader>
             <CardContent>
               {competencies.rubricDimensions.length === 0 ? (
@@ -752,7 +771,7 @@ export function CareerProfileExplorer({
                           </span>
                         </div>
                         {showGuide && (
-                          <details className="text-xs text-text-secondary">
+                          <details className="text-sm text-text-secondary">
                             <summary className="min-h-11 cursor-pointer py-1 text-sm font-medium text-primary">
                               Scoring guide for {dimension.displayName}
                             </summary>
@@ -792,7 +811,10 @@ export function CareerProfileExplorer({
                         ? languageLabel(capability.language)
                         : "Language not specified"}
                     </span>
-                    <StatusPill tone={capability.execution ? "success" : "neutral"}>
+                    <StatusPill
+                      tone={capability.execution ? "success" : "neutral"}
+                      className="w-fit"
+                    >
                       {capability.execution ? "Verified test execution" : "Static review only"}
                     </StatusPill>
                   </div>

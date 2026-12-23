@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SEARCH_NAVIGATE_EVENT } from "@/lib/search/navigation";
@@ -37,6 +37,67 @@ describe("ReportNav", () => {
     );
     expect(screen.getByRole("link", { name: "Study prompt" }).getAttribute("href")).toBe(
       "#report-study",
+    );
+  });
+
+  it("lists_sections_in_report_order_for_both_the_picker_and_the_rail", () => {
+    const expected = [
+      "#report-score",
+      "#report-plan",
+      "#report-questions",
+      "#report-dimensions",
+      "#report-language",
+      "#report-study",
+      "#report-transcript",
+    ];
+    render(<ReportNav />);
+
+    const select = document.getElementById("report-section") as HTMLSelectElement;
+    expect([...select.options].map((option) => `#${option.value}`)).toEqual(expected);
+    const nav = screen.getByRole("navigation", { name: "Report sections" });
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(expected);
+
+    cleanup();
+    render(<ReportRailNav questions={[]} />);
+    const rail = screen.getByRole("navigation", { name: "Report sections" });
+    expect(
+      within(rail)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(expected);
+  });
+
+  it("tracks_the_active_section_from_the_reordered_positions", () => {
+    const positions: Record<string, number> = {
+      "report-score": 0,
+      "report-plan": 50,
+      "report-questions": 100,
+      "report-dimensions": 130,
+      "report-language": 300,
+      "report-study": 400,
+      "report-transcript": 500,
+    };
+    render(
+      <>
+        <ReportNav />
+        {Object.keys(positions).map((id) => (
+          <div key={id} id={id} />
+        ))}
+      </>,
+    );
+    for (const [id, top] of Object.entries(positions)) {
+      const node = document.getElementById(id) as HTMLElement;
+      node.getBoundingClientRect = () =>
+        ({ top, bottom: top + 100, left: 0, right: 0, width: 0, height: 100, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    }
+    fireEvent.scroll(window);
+
+    expect(screen.getByRole("link", { name: "Dimensions" }).getAttribute("aria-current")).toBe(
+      "location",
     );
   });
 

@@ -16,6 +16,7 @@ import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import type {
   PracticeDrillDimension,
   PracticeDrillEvaluation,
@@ -227,7 +228,7 @@ export function PracticeDrillRoom({
         </p>
       </div>
 
-      {aiBlocked && <AiUnavailableNotice feature="practice" />}
+      {aiBlocked && <AiUnavailableNotice feature="practice" compact />}
       {!aiBlocked && <AiTierNotice />}
 
       {error && (
@@ -251,7 +252,9 @@ export function PracticeDrillRoom({
         <>
           <Card>
             <CardContent className="pt-5">
-              <p className="text-base leading-relaxed text-pretty text-text-primary">{drill.question}</p>
+              <p className="text-base leading-relaxed text-pretty text-text-primary">
+                {renderInlineCode(drill.question)}
+              </p>
             </CardContent>
           </Card>
 
@@ -355,7 +358,7 @@ export function PracticeDrillRoom({
                   <div className="grid gap-4 md:grid-cols-2">
                     <section className="flex flex-col gap-1.5">
                       <h3 className="font-heading text-sm font-semibold text-text-primary">
-                        Original answer
+                        First answer
                       </h3>
                       <p className="whitespace-pre-wrap rounded-tile border border-border bg-background/60 px-3 py-2.5 text-sm leading-relaxed text-pretty text-text-secondary">
                         {drill.original?.answer}
@@ -375,6 +378,9 @@ export function PracticeDrillRoom({
                       original={drill.original?.answer}
                       stronger={drill.answer}
                       heading="What the new answer adds"
+                      originalLabel="First answer"
+                      strongerLabel="New answer"
+                      onlyOriginalLabel="Only in your first answer"
                     />
                   )}
                 </CardContent>

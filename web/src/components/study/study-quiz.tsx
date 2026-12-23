@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import type {
   StudyQuizAnswerResultView,
   StudyQuizAttemptView,
@@ -219,7 +220,7 @@ export function StudyQuiz({
             <li key={question.id} className="flex flex-col gap-2">
               <fieldset className="flex flex-col gap-1.5">
                 <legend className="text-sm font-medium text-text-primary">
-                  {`${index + 1}. ${question.prompt}`}
+                  {index + 1}. {renderInlineCode(question.prompt)}
                 </legend>
                 {question.options.map((option, optionIndex) => (
                   <label
@@ -236,11 +237,11 @@ export function StudyQuiz({
                         setAnswers((current) => ({ ...current, [question.id]: optionIndex }))
                       }
                     />
-                    <span>{option}</span>
+                    <span>{renderInlineCode(option)}</span>
                   </label>
                 ))}
               </fieldset>
-              {!result && feedback === undefined && (
+              {!result && feedback === undefined && quiz.length > 1 && (
                 <div>
                   <Button
                     type="button"
@@ -271,7 +272,8 @@ export function StudyQuiz({
                   <p className="font-medium">{feedback.correct ? "Correct" : "Incorrect"}</p>
                   {!feedback.correct && (
                     <p className="text-text-secondary">
-                      {`Correct answer: ${question.options[feedback.correctOptionIndex] ?? ""}`}
+                      Correct answer:{" "}
+                      {renderInlineCode(question.options[feedback.correctOptionIndex] ?? "")}
                     </p>
                   )}
                   {!feedback.correct && (
@@ -280,7 +282,7 @@ export function StudyQuiz({
                       correct={feedback.correctOptionExplanation}
                     />
                   )}
-                  <p className="text-text-secondary">{feedback.explanation}</p>
+                  <p className="text-text-secondary">{renderInlineCode(feedback.explanation)}</p>
                 </div>
               )}
             </li>
@@ -308,7 +310,7 @@ export function StudyQuiz({
               aria-busy={submitting || undefined}
               onClick={() => void submit()}
             >
-              {submitting ? "Checking." : "Check answers"}
+              {submitting ? "Checking." : "Finish quiz"}
             </Button>
             {retrying && (
               <Button type="button" variant="outline" size="sm" onClick={reset}>

@@ -31,7 +31,9 @@ describe("AnswerForm", () => {
       />,
     );
 
-    expect(screen.getByRole("status").textContent).toContain("Draft kept on this page");
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("Draft kept on this page");
+    expect(status.className).toContain("text-sm");
 
     rerender(
       <AnswerForm

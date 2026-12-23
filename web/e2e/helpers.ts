@@ -88,13 +88,13 @@ export async function signIn(page: Page): Promise<void> {
   await page.goto("/signin");
   await page.getByRole("link", { name: signInLinkName }).click();
   await expect(
-    page.getByRole("heading", { name: /Welcome back|Set up your rehearsal room/ }),
+    page.getByRole("heading", { name: /Welcome|Set up your rehearsal room/ }),
   ).toBeVisible();
   if (page.url().includes("/onboarding")) {
     await completeOnboardingViaApi(page);
     await page.goto("/");
   }
-  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible();
 }
 
 /** Skips the tour that starts after onboarding. */

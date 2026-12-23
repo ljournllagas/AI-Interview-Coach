@@ -72,7 +72,7 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   const draftText = "Active practice draft for My Answers.";
   await signIn(page);
 
-  await page.goto("/drills");
+  await page.goto("/drills?view=prep-bank");
   await expect(
     page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" }),
   ).toBeVisible();
@@ -122,15 +122,22 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   const title = card.locator("p.text-base").first();
   const titleText = (await title.textContent()) ?? "";
   expect(titleText.length).toBeGreaterThan(0);
-  expect(titleText).toBe(clipQuestion(selectedItem!.question));
+  expect(titleText).toBe(clipQuestion(selectedItem!.question).replace(/`/g, ""));
+  expect(titleText).not.toContain("`");
   expect([...titleText].length).toBeLessThanOrEqual(120);
   expect(titleText.endsWith("…")).toBe(true);
+  expect(await title.locator("code").allTextContents()).toEqual([
+    "object",
+    "ArrayList",
+    "List<T>",
+  ]);
   await expect(card.getByText(`Your draft: ${draftText}`)).toBeVisible();
   await expect(card.getByText("Rating: Needs practice")).toBeVisible();
   await expect(card.getByText("Saved", { exact: true })).toBeVisible();
   const openLink = page.getByRole("link", { name: /^Open Prep Bank question:/ });
   await expect(openLink).toBeVisible();
   await expect(openLink).toHaveText("Open question");
+  expect(await openLink.getAttribute("aria-label")).not.toContain("`");
 
   const search = page.getByLabel("Search answers");
   await search.fill("Active practice draft");

@@ -27,7 +27,7 @@ const rubric: Pick<CareerProfileRubricStudy, "dimensions"> = {
 afterEach(cleanup);
 
 describe("RubricBandExplainer", () => {
-  it("renders_current_and_next_band_copy_in_a_labelled_section", () => {
+  it("renders_current_and_next_band_copy_in_a_closed_labelled_disclosure", () => {
     const { container } = render(
       <RubricBandExplainer
         rubric={rubric}
@@ -37,10 +37,15 @@ describe("RubricBandExplainer", () => {
       />,
     );
 
-    const section = container.querySelector(
-      'section[aria-label="Rubric guidance for Technical accuracy"]',
-    );
-    expect(section).not.toBeNull();
+    const details = container.querySelector("details") as HTMLDetailsElement;
+    expect(details).not.toBeNull();
+    expect(details.open).toBe(false);
+    const summary = details.querySelector("summary") as HTMLElement;
+    expect(summary.textContent?.trim()).toBe("Rubric band guidance for Technical accuracy");
+    expect(summary.querySelector(".lucide-chevron-right")).toBeTruthy();
+    expect(
+      details.querySelector('section[aria-label="Rubric guidance for Technical accuracy"]'),
+    ).not.toBeNull();
     expect(screen.getByText("Band 5-6: Solid.")).not.toBeNull();
     expect(screen.getByText("To reach band 7-8: Strong.")).not.toBeNull();
   });
@@ -82,7 +87,7 @@ describe("RubricBandExplainer", () => {
         score={5}
       />,
     );
-    expect(nullRubric.container.querySelector("section")).toBeNull();
+    expect(nullRubric.container.firstChild).toBeNull();
 
     nullRubric.unmount();
     const missingDimension = render(
@@ -93,6 +98,6 @@ describe("RubricBandExplainer", () => {
         score={5}
       />,
     );
-    expect(missingDimension.container.querySelector("section")).toBeNull();
+    expect(missingDimension.container.firstChild).toBeNull();
   });
 });

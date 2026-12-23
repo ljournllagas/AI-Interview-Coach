@@ -34,6 +34,18 @@ test("glossary practice saves, filters, reveals, rates and deep links from Today
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("heading", { level: 3, name: "Retrieval and search" })).toBeVisible();
   await expect(panel.getByText(DEFINITION)).toHaveCount(0);
+  // While practice is open the filters and entry list do not render, and ratings stay hidden until reveal.
+  await expect(page.getByLabel("Search glossary")).toHaveCount(0);
+  await expect(page.locator("article#ai-retrieval-search")).toHaveCount(0);
+  const revealButton = panel.getByRole("button", {
+    name: "Reveal definition for Retrieval and search",
+  });
+  await expect(revealButton).toBeVisible();
+  await expect(revealButton).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    panel.getByRole("button", { name: "Needs practice for Retrieval and search" }),
+  ).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Got it for Retrieval and search" })).toHaveCount(0);
 
   await panel
     .getByRole("button", { name: "Save term in practice for Retrieval and search" })
@@ -42,10 +54,9 @@ test("glossary practice saves, filters, reveals, rates and deep links from Today
     panel.getByRole("button", { name: "Saved in practice for Retrieval and search" }),
   ).toBeVisible();
 
-  await panel
-    .getByRole("button", { name: "Reveal definition for Retrieval and search" })
-    .click();
+  await revealButton.click();
   await expect(panel.getByText(DEFINITION)).toBeVisible();
+  await expect(panel.getByText(DEFINITION)).toBeFocused();
   await expect(panel.getByText("Example")).toBeVisible();
 
   await panel

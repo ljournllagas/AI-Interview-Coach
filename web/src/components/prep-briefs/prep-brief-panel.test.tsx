@@ -12,6 +12,8 @@ import {
 import type { PrepBriefCodingRecommendation, PrepBriefView } from "@/lib/prep-briefs/types";
 import type { LearningPlanView } from "@/lib/progress/types";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
+
 import { PrepBriefPanel } from "./prep-brief-panel";
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
@@ -257,6 +259,28 @@ describe("PrepBriefPanel", () => {
       "/coding?challenge=chunk-by-size&prepBriefId=brief-1#challenge-chunk-by-size",
     );
     expect(screen.queryByRole("heading", { name: "Targeted coding practice" })).toBeNull();
+  });
+
+  it("renders likely interview question inline code and strips backticks in its action label", async () => {
+    apiFetchMock.mockResolvedValueOnce(
+      brief({
+        content: {
+          ...brief().content,
+          likelyQuestions: [
+            { question: "How does `List<T>` work?", kind: "technical", focus: "Types" },
+          ],
+        },
+      }),
+    );
+    render(<PrepBriefPanel {...props()} />);
+
+    expect(await screen.findByRole("heading", { name: "Likely interview questions" })).toBeTruthy();
+    const code = screen.getByText("List<T>", { selector: "code" });
+    expect(code.closest("p")?.textContent).toBe("How does List<T> work?");
+    const practice = screen.getByRole("button", {
+      name: "Practice this: How does List<T> work?",
+    });
+    expect(practice.getAttribute("aria-label")).toBe("Practice this: How does List<T> work?");
   });
 
   it("renders_targeted_coding_practice_with_latest_status_and_single_next_action", async () => {
@@ -1199,6 +1223,37 @@ describe("PrepBriefPanel", () => {
     for (const button of buttons) {
       expect((button as HTMLButtonElement).disabled).toBe(false);
     }
+  });
+
+  it("uses the compact limited-mode notice", async () => {
+    const missingKey = {
+      keyState: "missing" as const,
+      keySource: "none" as const,
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    };
+    apiFetchMock.mockResolvedValueOnce(null);
+    render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        <PrepBriefPanel {...props()} />
+      </AiAccessProvider>,
+    );
+
+    const notice = await waitFor(() => {
+      const found = document.querySelector('[data-feature="prep-brief"]') as HTMLElement | null;
+      expect(found).toBeTruthy();
+      return found as HTMLElement;
+    });
+    expect(notice.className).toContain("items-start");
+    expect(notice.className).not.toContain("flex-col");
+    expect(notice.querySelectorAll("p")).toHaveLength(1);
+    expect(notice.textContent).toContain("AI features need your own Gemini API key.");
+    expect(within(notice).getAllByRole("link")).toHaveLength(1);
+    expect(
+      within(notice).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+    ).toBe("/settings#gemini-key");
   });
 
   it("practice_failure_shows_alert_and_re_enables", async () => {

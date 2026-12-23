@@ -1,6 +1,6 @@
 "use client";
 
-import { Dumbbell, Loader2 } from "lucide-react";
+import { ChevronRight, Dumbbell, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -8,7 +8,8 @@ import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { CodeEditor } from "@/components/interviews/code-editor";
 import { Button, LinkButton } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
@@ -42,37 +43,66 @@ function difficultyLabel(difficulty: CodingChallenge["difficulty"]): string {
 
 const hintTierLabels = ["Approach nudge", "High-level outline", "Edge cases and pitfalls"] as const;
 
+function ChallengeExampleItem({
+  example,
+  index,
+}: {
+  example: CodingChallenge["examples"][number];
+  index: number;
+}) {
+  return (
+    <li className="flex min-w-0 flex-col gap-2 rounded-tile border border-border p-3">
+      <p className="text-sm font-medium text-text-primary">{`Example ${index + 1}`}</p>
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+          Input
+        </p>
+        <pre className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-words text-text-primary">
+          <code>{example.input}</code>
+        </pre>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+          Output
+        </p>
+        <pre className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-words text-text-primary">
+          <code>{example.output}</code>
+        </pre>
+      </div>
+      <p className="text-sm leading-relaxed text-text-secondary">{example.explanation}</p>
+    </li>
+  );
+}
+
 function ChallengeExamples({ challenge }: { challenge: CodingChallenge }) {
+  const [first, ...more] = challenge.examples;
+  if (!first) return null;
+
   return (
     <section className="flex flex-col gap-3">
       <h3 className="font-heading text-sm font-semibold text-text-primary">Examples</h3>
       <ol className="flex flex-col gap-3">
-        {challenge.examples.map((example, index) => (
-          <li
-            key={index}
-            className="flex min-w-0 flex-col gap-2 rounded-tile border border-border p-3"
-          >
-            <p className="text-sm font-medium text-text-primary">{`Example ${index + 1}`}</p>
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-                Input
-              </p>
-              <pre className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-words text-text-primary">
-                <code>{example.input}</code>
-              </pre>
-            </div>
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-                Output
-              </p>
-              <pre className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-words text-text-primary">
-                <code>{example.output}</code>
-              </pre>
-            </div>
-            <p className="text-sm leading-relaxed text-text-secondary">{example.explanation}</p>
-          </li>
-        ))}
+        <ChallengeExampleItem example={first} index={0} />
       </ol>
+      {more.length > 0 && (
+        <details
+          key={challenge.key}
+          className="group/section rounded-tile border border-border"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+            <ChevronRight
+              aria-hidden
+              className="size-4 shrink-0 transition-transform group-open/section:rotate-90"
+            />
+            {`More examples (${more.length})`}
+          </summary>
+          <ol start={2} className="flex flex-col gap-3 border-t border-border p-3">
+            {more.map((example, index) => (
+              <ChallengeExampleItem example={example} index={index + 1} key={index + 1} />
+            ))}
+          </ol>
+        </details>
+      )}
     </section>
   );
 }
@@ -323,8 +353,10 @@ export function CodingLab({
   const [compareOpen, setCompareOpen] = useState<Record<string, boolean>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
-  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const { aiAccess, aiConsentState, refreshAiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
+  const blockers = aiAccessBlockers(aiAccess, aiConsentState);
+  const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
   const runningRef = useRef(false);
   const feedbackRef = useRef(false);
   const activeKeyRef = useRef<string | null>(null);
@@ -524,16 +556,18 @@ export function CodingLab({
   const selectedProfileName = profileDisplayName(profileFilter);
   const preparation = profilePresentation(profileFilter);
   const PreparationIcon = preparation.icon;
+  const limitedNotice = aiBlocked ? (
+    <AiUnavailableNotice
+      feature="coding"
+      actionVariant="outline"
+      showAction={profileChallenges.length > 0}
+      compact
+    />
+  ) : null;
 
   return (
     <div className="flex flex-col gap-5">
-      {aiBlocked && (
-        <AiUnavailableNotice
-          feature="coding"
-          actionVariant="outline"
-          showAction={profileChallenges.length > 0}
-        />
-      )}
+      {profileChallenges.length === 0 && limitedNotice}
       {!aiBlocked && <AiTierNotice />}
       {activeJobContext && (
         <p className="flex min-w-0 flex-wrap items-center gap-1 rounded-tile border border-border p-3 text-sm text-text-secondary">
@@ -542,101 +576,90 @@ export function CodingLab({
         </p>
       )}
 
-      <div className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-3.5 shadow-[var(--shadow-low)] sm:p-4">
-        <div className="flex flex-col gap-3">
-          <label htmlFor="coding-profile" className="flex flex-col gap-1.5 sm:hidden">
-            <span className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-              Career Profile
-            </span>
+      <div
+        role="group"
+        aria-label="Coding Lab controls"
+        className="rounded-panel border border-border bg-surface p-3 shadow-[var(--shadow-low)]"
+      >
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-wrap sm:items-end">
+          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-1">
+            <span>Career Profile</span>
             <select
               id="coding-profile"
               aria-label="Career Profile"
               value={profileFilter}
               onChange={(event) => changeProfile(event.target.value)}
-              className="field-input"
+              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
             >
               {profileOrder.map((key) => (
                 <option key={key} value={key}>
-                  {`${profileDisplayName(key)} (${
-                    challenges.filter((challenge) => challenge.careerProfileKey === key).length
-                  })`}
+                  {`${profileDisplayName(key)} (${challenges.filter((challenge) => challenge.careerProfileKey === key).length})`}
                 </option>
               ))}
             </select>
           </label>
-          <nav aria-label="Career Profile" className="hidden flex-wrap gap-2 sm:flex">
-            {profileOrder.map((key) => {
-              const presentation = profilePresentation(key);
-              const Icon = presentation.icon;
-              const current = key === profileFilter;
-              const count = challenges.filter((c) => c.careerProfileKey === key).length;
-
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={current}
-                  data-profile-accent={presentation.accent}
-                  onClick={() => changeProfile(key)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-2 text-left text-sm leading-snug transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:whitespace-nowrap",
-                    current
-                      ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                      : "border-border bg-background/40 text-text-secondary hover:border-border-strong hover:text-text-primary",
-                  )}
-                >
-                  <Icon aria-hidden className="size-3.5 shrink-0" />
-                  {profileDisplayName(key)}
-                  <span className="text-xs text-text-muted tabular-nums">{count}</span>
-                </button>
-              );
-            })}
-          </nav>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-auto text-xs text-text-muted">
-              {profileChallenges.length === 0
-                ? `No coding challenges are published for ${selectedProfileName}.`
-                : `${filteredChallenges.length} of ${profileChallenges.length} ${
-                    profileChallenges.length === 1 ? "challenge" : "challenges"
-                  } for ${selectedProfileName}. One workspace open at a time.`}
-            </span>
-            {profileChallenges.length > 0 && (
-              <>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
-                  <span>Language</span>
-                  <select
-                    aria-label="Language filter"
-                    value={languageFilter}
-                    onChange={(event) => setLanguageFilter(event.target.value)}
-                    className="field-input min-h-11 w-auto py-0 text-sm"
-                  >
-                    <option value="all">All</option>
-                    {languageOptions.map((language) => (
-                      <option key={language} value={language}>
-                        {languageLabel(language)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
-                  <span>Difficulty</span>
-                  <select
-                    aria-label="Difficulty filter"
-                    value={difficultyFilter}
-                    onChange={(event) => setDifficultyFilter(event.target.value)}
-                    className="field-input min-h-11 w-auto py-0 text-sm"
-                  >
-                    <option value="all">All</option>
-                    {difficultyOptions.map((difficulty) => (
-                      <option key={difficulty} value={difficulty}>
-                        {difficultyLabel(difficulty)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </>
-            )}
-          </div>
+          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-1 sm:min-w-56 sm:flex-1">
+            <span>Challenge</span>
+            <select
+              id="coding-challenge"
+              aria-label="Challenge"
+              value={activeChallenge?.key ?? ""}
+              onChange={(event) => setActiveKey(event.target.value)}
+              disabled={filteredChallenges.length === 0}
+              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
+            >
+              {filteredChallenges.length === 0 && (
+                <option value="">No challenges match</option>
+              )}
+              {filteredChallenges.map((challenge) => {
+                const latest = results[challenge.key] ?? rowsFor(challenge.key)[0];
+                const statusText = latest
+                  ? codingStatusSummary(latest.status, latest.passedTests, latest.totalTests)
+                  : "Not attempted";
+                return (
+                  <option key={challenge.key} value={challenge.key}>
+                    {`${challenge.title} · ${difficultyLabel(challenge.difficulty)} · ${statusText}`}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary">
+            <span>Language</span>
+            <select
+              id="coding-language"
+              aria-label="Language"
+              value={languageFilter}
+              onChange={(event) => setLanguageFilter(event.target.value)}
+              disabled={profileChallenges.length === 0}
+              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
+            >
+              <option value="all">All</option>
+              {languageOptions.map((language) => (
+                <option key={language} value={language}>
+                  {languageLabel(language)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary">
+            <span>Difficulty</span>
+            <select
+              id="coding-difficulty"
+              aria-label="Difficulty"
+              value={difficultyFilter}
+              onChange={(event) => setDifficultyFilter(event.target.value)}
+              disabled={profileChallenges.length === 0}
+              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
+            >
+              <option value="all">All</option>
+              {difficultyOptions.map((difficulty) => (
+                <option key={difficulty} value={difficulty}>
+                  {difficultyLabel(difficulty)}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 
@@ -658,7 +681,9 @@ export function CodingLab({
                   Coding Lab covers the technical tracks with verified coding challenges. Switch
                   to a technical track above, or{" "}
                   {aiBlocked
-                    ? `add a Gemini API key to practice ${selectedProfileName} scenarios in an interview.`
+                    ? blockers.needsKey
+                      ? `add a Gemini API key to practice ${selectedProfileName} scenarios in an interview.`
+                      : `review AI consent to practice ${selectedProfileName} scenarios in an interview.`
                     : `practice ${selectedProfileName} scenarios in an interview.`}
                 </p>
               </div>
@@ -666,7 +691,7 @@ export function CodingLab({
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <LinkButton
                 href={`/drills?profile=${encodeURIComponent(profileFilter)}`}
-                variant="outline"
+                variant={aiBlocked ? "default" : "outline"}
                 size="sm"
                 className="w-fit"
               >
@@ -676,14 +701,18 @@ export function CodingLab({
               <LinkButton
                 href={
                   aiBlocked
-                    ? "/settings#gemini-key"
+                    ? unlockHref
                     : `/interviews/new?profile=${encodeURIComponent(profileFilter)}`
                 }
-                variant="default"
+                variant={aiBlocked ? "outline" : "default"}
                 size="sm"
                 className="w-fit"
               >
-                {aiBlocked ? "Add Gemini API key to practice" : "Practice in an interview"}
+                {aiBlocked
+                  ? blockers.needsKey
+                    ? "Add Gemini API key to practice"
+                    : "Review AI consent to practice"
+                  : "Practice in an interview"}
               </LinkButton>
             </div>
           </CardContent>
@@ -708,99 +737,43 @@ export function CodingLab({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[18rem_minmax(0,1fr)] xl:items-start">
-          <aside
-            aria-label="Challenge list"
+        activeChallenge && (
+          <Card
+            id={`challenge-${activeChallenge.key}`}
             data-profile-accent={preparation.accent}
-            className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-24"
+            className={cn(
+              "min-w-0",
+              focusChallengeKey === activeChallenge.key ? "ring-2 ring-focus-ring" : undefined,
+            )}
           >
-            <label className="flex flex-col gap-1.5 xl:hidden">
-              <span className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-                Challenge
-              </span>
-              <select
-                aria-label="Challenge"
-                value={activeChallenge?.key ?? ""}
-                onChange={(event) => setActiveKey(event.target.value)}
-                className="field-input"
-              >
-                {filteredChallenges.map((challenge) => (
-                  <option key={challenge.key} value={challenge.key}>
-                    {challenge.title} · {difficultyLabel(challenge.difficulty)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <ul
-              aria-label={`Challenges for ${selectedProfileName}`}
-              className="hidden flex-col gap-2 xl:flex"
-            >
-              {filteredChallenges.map((challenge) => {
-                const current = activeChallenge?.key === challenge.key;
-                const latest = results[challenge.key] ?? rowsFor(challenge.key)[0];
-                const statusText = latest
-                  ? codingStatusSummary(latest.status, latest.passedTests, latest.totalTests)
-                  : "Not attempted";
-
-                return (
-                  <li key={challenge.key}>
-                    <button
-                      type="button"
-                      aria-pressed={current}
-                      onClick={() => setActiveKey(challenge.key)}
-                      className={cn(
-                        "flex w-full flex-col gap-1 rounded-tile border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                        current
-                          ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                          : "border-border bg-surface hover:border-border-strong hover:bg-background",
-                      )}
-                    >
-                      <span className="text-sm font-medium text-text-primary">
-                        {challenge.title}
-                      </span>
-                      <span className="text-xs text-text-secondary">
-                        {languageLabel(challenge.language)} · {difficultyLabel(challenge.difficulty)}
-                      </span>
-                      <span
-                        className={cn(
-                          "text-xs",
-                          latest && latest.status === "passed"
-                            ? "text-success"
-                            : "text-text-muted",
-                        )}
-                      >
-                        {statusText}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </aside>
-
-          {activeChallenge && (
-            <Card
-              id={`challenge-${activeChallenge.key}`}
-              data-profile-accent={preparation.accent}
-              className={cn(
-                "min-w-0",
-                focusChallengeKey === activeChallenge.key ? "ring-2 ring-focus-ring" : undefined,
-              )}
-            >
-              <CardHeader>
-                <CardTitle>{activeChallenge.title}</CardTitle>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-                  <span>{profileDisplayName(activeChallenge.careerProfileKey)}</span>
-                  <span aria-hidden>·</span>
-                  <span>{languageLabel(activeChallenge.language)}</span>
-                  <span aria-hidden>·</span>
-                  <span>{difficultyLabel(activeChallenge.difficulty)}</span>
+            <CardContent className="grid min-w-0 gap-5 xl:grid-cols-2 xl:items-start">
+              <div className="flex min-w-0 flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <CardTitle>{activeChallenge.title}</CardTitle>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                    <span>{profileDisplayName(activeChallenge.careerProfileKey)}</span>
+                    <span aria-hidden>·</span>
+                    <span>{languageLabel(activeChallenge.language)}</span>
+                    <span aria-hidden>·</span>
+                    <span>{difficultyLabel(activeChallenge.difficulty)}</span>
+                  </div>
                 </div>
-              </CardHeader>
-              <CardContent className="flex min-w-0 flex-col gap-4">
                 <p className="text-sm leading-relaxed text-text-secondary">
                   {activeChallenge.description}
                 </p>
+                <ChallengeExamples challenge={activeChallenge} />
+                <ChallengeHints
+                  challenge={activeChallenge}
+                  revealedCount={revealedHintCounts[activeChallenge.key] ?? 0}
+                  onReveal={() =>
+                    setRevealedHintCounts((current) => ({
+                      ...current,
+                      [activeChallenge.key]: (current[activeChallenge.key] ?? 0) + 1,
+                    }))
+                  }
+                />
+              </div>
+              <div className="flex min-w-0 flex-col gap-4">
                 {(() => {
                   const challenge = activeChallenge;
                   const draft = drafts[challenge.key] ?? "";
@@ -813,7 +786,6 @@ export function CodingLab({
                   const previous = result?.previousAttempt;
                   const historyRows = rowsFor(challenge.key);
                   const failureGuidance = result ? codingFailureGuidance(result.status) : null;
-                  const revealedHints = revealedHintCounts[challenge.key] ?? 0;
                   const solutionView = solutionViews[challenge.key];
                   const solutionStatus = solutionStatuses[challenge.key];
                   const solutionLocked = solutionLockedByServer[challenge.key] === true;
@@ -836,17 +808,6 @@ export function CodingLab({
 
                   return (
                     <>
-                      <ChallengeExamples challenge={challenge} />
-                      <ChallengeHints
-                        challenge={challenge}
-                        revealedCount={revealedHints}
-                        onReveal={() =>
-                          setRevealedHintCounts((current) => ({
-                            ...current,
-                            [challenge.key]: (current[challenge.key] ?? 0) + 1,
-                          }))
-                        }
-                      />
                       <CodeEditor
                         value={draft}
                         onChange={(next) =>
@@ -856,6 +817,7 @@ export function CodingLab({
                         language={challenge.language}
                         path={`coding/${challenge.key}.${challenge.language === "python" ? "py" : "cs"}`}
                         readOnly={runningKey !== null}
+                        height="18rem"
                       />
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs text-text-muted">
@@ -899,7 +861,7 @@ export function CodingLab({
                           {consentErrors[challenge.key] && (
                             <Link
                               href="/settings#privacy"
-                              className="tap-link font-medium text-primary hover:underline"
+                              className="tap-link font-medium text-primary-hover hover:underline"
                             >
                               Open Privacy settings
                             </Link>
@@ -930,7 +892,7 @@ export function CodingLab({
                                     {test.passed ? "Passed" : "Failed"} · {test.name}
                                   </span>
                                   {test.message && (
-                                    <span className="text-xs text-text-secondary">
+                                    <span className="text-sm text-text-secondary">
                                       {test.message}
                                     </span>
                                   )}
@@ -1008,13 +970,14 @@ export function CodingLab({
                             {aiBlocked && (
                               <p
                                 id={`coding-feedback-key-reason-${challenge.key}`}
-                                className="mt-1.5 text-xs text-text-secondary"
+                                className="mt-1.5 text-sm text-text-secondary"
                               >
-                                Get feedback needs your own Gemini API key. Add one in Settings to
-                                use AI feedback.
+                                {blockers.needsKey
+                                  ? "Get feedback needs your own Gemini API key. Add one in Settings to use AI feedback."
+                                  : "Get feedback needs your AI consent. Review AI consent in Settings to use AI feedback."}
                               </p>
                             )}
-                            <p className="mt-1.5 text-xs text-text-muted">
+                            <p className="mt-1.5 text-sm text-text-muted">
                               Sends this code, its test results and any active Prep Brief context
                               to Google Gemini under your AI consent. It uses your monthly AI
                               budget.
@@ -1265,11 +1228,12 @@ export function CodingLab({
                     </>
                   );
                 })()}
-              </CardContent>
-            </Card>
-          )}
-        </div>
+              </div>
+            </CardContent>
+          </Card>
+        )
       )}
+      {profileChallenges.length > 0 && limitedNotice}
     </div>
   );
 }

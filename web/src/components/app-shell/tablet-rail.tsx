@@ -6,13 +6,13 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 import { BrandMark } from "./brand-mark";
-import { isCurrent, navFor } from "./nav";
+import { isCurrent, navGroupsFor } from "./nav";
 import { NavPending } from "./nav-pending";
 
 /** Icon rail for tablet widths, where the full sidebar would crowd the form. */
 export function TabletRail({ openInterviewId }: { openInterviewId?: string | null }) {
   const pathname = usePathname();
-  const items = navFor(openInterviewId);
+  const groups = navGroupsFor(openInterviewId);
 
   return (
     <aside
@@ -24,31 +24,46 @@ export function TabletRail({ openInterviewId }: { openInterviewId?: string | nul
       </div>
       <nav
         aria-label="Main"
-        className="flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto p-2.5"
+        className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto p-2.5"
       >
-        {items.map((item) => {
-          const current = isCurrent(item, pathname);
-          const Icon = item.icon;
-          const isSettings = item.href === "/settings";
+        {groups.map((group, groupIndex) => {
+          const isLast = groupIndex === groups.length - 1;
 
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              data-tour={item.tourId}
-              aria-label={item.label}
-              aria-current={current ? "page" : undefined}
-              data-tooltip={item.label}
-              className={cn(
-                "rail-tooltip relative grid size-11 shrink-0 place-items-center rounded-field text-stage-secondary outline-none hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
-                isSettings && "mt-auto",
-                current &&
-                  "bg-[color-mix(in_srgb,var(--palette-mint-400)_14%,transparent)] text-stage-mint shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--palette-mint-400)_28%,transparent)]",
-              )}
+            <div
+              key={group.ariaLabel}
+              className={cn("flex flex-col items-center gap-1.5", isLast && "mt-auto")}
             >
-              <Icon aria-hidden className="size-[18px]" />
-              <NavPending />
-            </Link>
+              {groupIndex > 0 && (
+                <hr aria-hidden className="my-0.5 w-6 border-0 border-t border-white/10" />
+              )}
+              <ul aria-label={group.ariaLabel} className="flex flex-col items-center gap-1.5">
+                {group.items.map((item) => {
+                  const current = isCurrent(item, pathname);
+                  const Icon = item.icon;
+
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        data-tour={item.tourId}
+                        aria-label={item.label}
+                        aria-current={current ? "page" : undefined}
+                        data-tooltip={item.label}
+                        className={cn(
+                          "rail-tooltip relative grid size-11 shrink-0 place-items-center rounded-field text-stage-secondary outline-none hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
+                          current &&
+                            "bg-[color-mix(in_srgb,var(--palette-mint-400)_14%,transparent)] text-stage-mint shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--palette-mint-400)_28%,transparent)]",
+                        )}
+                      >
+                        <Icon aria-hidden className="size-[18px]" />
+                        <NavPending />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           );
         })}
       </nav>

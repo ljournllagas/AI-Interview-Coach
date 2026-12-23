@@ -57,7 +57,7 @@ export function StatCard({
       >
         {value}
       </p>
-      {note && <p className="mt-auto text-xs leading-relaxed text-text-secondary">{note}</p>}
+      {note && <p className="mt-auto text-sm leading-relaxed text-text-secondary">{note}</p>}
     </div>
   );
 

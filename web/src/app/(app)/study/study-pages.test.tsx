@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Bootstrap } from "@/lib/api/client";
@@ -247,6 +247,235 @@ describe("StudyPage", () => {
     expect((screen.getByLabelText("Career Profile (optional)") as HTMLSelectElement).value).toBe(
       "dotnet-backend-engineer",
     );
+  });
+  it("offers the first non-proficient learning plan items as prefilled study topics", async () => {
+    const planItems = [
+      { id: "p1", competencyKey: "plan.proficient", competencyDisplayName: "Proficient topic", mastery: "proficient" },
+      { id: "p2", competencyKey: "plan.one", competencyDisplayName: "First weak topic", mastery: "developing" },
+      { id: "p3", competencyKey: "plan.two", competencyDisplayName: "Second weak topic", mastery: "not_started" },
+      { id: "p4", competencyKey: "plan.three", competencyDisplayName: "Third weak topic", mastery: "developing" },
+      { id: "p5", competencyKey: "plan.four", competencyDisplayName: "Fourth weak topic", mastery: "not_started" },
+    ].map((item) => ({
+      ...item,
+      category: "Runtime",
+      coverageWeight: 0.05,
+      masteryScore: null,
+      evidenceCount: 0,
+      interviewEvidenceCount: 0,
+      drillEvidenceCount: 0,
+      codingEvidenceCount: 0,
+      lastPracticedAt: null,
+      nextReviewAt: null,
+      reviewDue: false,
+      createdAt: "2026-12-19T00:00:00Z",
+      updatedAt: "2026-12-19T00:00:00Z",
+    }));
+    serverApiJsonMock.mockImplementation(async (path) => {
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "",
+            currentVersion: 1,
+          },
+        ];
+      }
+      if (path === "/api/v1/bootstrap") return bootstrap;
+      if (path.endsWith("/competencies")) {
+        return {
+          key: "dotnet-backend-engineer",
+          version: 1,
+          rubricVersion: "1",
+          competencies: planItems.map((item) => ({
+            key: item.competencyKey,
+            category: "Runtime",
+            displayName: item.competencyDisplayName,
+            description: "",
+            coverageWeight: 0.05,
+            levelExpectations: {},
+            skills: [],
+          })),
+          rubricDimensions: [],
+        };
+      }
+      if (path === "/api/v1/learning-plan?careerProfileKey=dotnet-backend-engineer") {
+        return {
+          careerProfileKey: "dotnet-backend-engineer",
+          displayName: ".NET Backend Engineer",
+          profileVersionNumber: 1,
+          completedCount: 0,
+          suggested: [],
+          items: planItems,
+        };
+      }
+      throw new Error(`unexpected path ${path}`);
+    });
+
+    render(await StudyPage());
+
+    const topics = screen.getByRole("list", { name: "Suggested study topics" });
+    expect(
+      within(topics)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["First weak topic", "Second weak topic", "Third weak topic"]);
+    expect(screen.queryByRole("button", { name: "Proficient topic" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Fourth weak topic" })).toBeNull();
+    expect(screen.queryByLabelText("Topic")).toBeNull();
+
+    fireEvent.click(within(topics).getByRole("button", { name: "Second weak topic" }));
+
+    expect((screen.getByLabelText("Career Profile (optional)") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer",
+    );
+    expect((screen.getByLabelText("Competency (optional)") as HTMLSelectElement).value).toBe(
+      "plan.two",
+    );
+    expect((screen.getByLabelText("Topic") as HTMLInputElement).placeholder).toBe(
+      "Second weak topic (default)",
+    );
+  });
+
+  it("falls_back_to_the_highest_weight_competencies_when_the_plan_has_none", async () => {
+    const competency = (key: string, displayName: string, coverageWeight: number) => ({
+      key,
+      category: "Runtime",
+      displayName,
+      description: "",
+      coverageWeight,
+      levelExpectations: {},
+      skills: [],
+    });
+    serverApiJsonMock.mockImplementation(async (path) => {
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "",
+            currentVersion: 1,
+          },
+        ];
+      }
+      if (path === "/api/v1/bootstrap") return bootstrap;
+      if (path.endsWith("/competencies")) {
+        return {
+          key: "dotnet-backend-engineer",
+          version: 1,
+          rubricVersion: "1",
+          competencies: [
+            competency("weight.low", "Lowest weight", 0.05),
+            competency("weight.high", "Highest weight", 0.2),
+            competency("weight.mid", "Middle weight", 0.1),
+            competency("weight.second", "Second weight", 0.15),
+          ],
+          rubricDimensions: [],
+        };
+      }
+      if (path === "/api/v1/learning-plan?careerProfileKey=dotnet-backend-engineer") {
+        return {
+          careerProfileKey: "dotnet-backend-engineer",
+          displayName: ".NET Backend Engineer",
+          profileVersionNumber: 1,
+          completedCount: 1,
+          suggested: [],
+          items: [
+            {
+              id: "p1",
+              competencyKey: "weight.low",
+              competencyDisplayName: "Lowest weight",
+              category: "Runtime",
+              coverageWeight: 0.05,
+              mastery: "proficient",
+              masteryScore: 90,
+              evidenceCount: 1,
+              interviewEvidenceCount: 1,
+              drillEvidenceCount: 0,
+              codingEvidenceCount: 0,
+              lastPracticedAt: null,
+              nextReviewAt: null,
+              reviewDue: false,
+              createdAt: "2026-12-19T00:00:00Z",
+              updatedAt: "2026-12-19T00:00:00Z",
+            },
+          ],
+        };
+      }
+      throw new Error(`unexpected path ${path}`);
+    });
+
+    render(await StudyPage());
+
+    const topics = screen.getByRole("list", { name: "Suggested study topics" });
+    expect(
+      within(topics)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Highest weight", "Second weight", "Middle weight"]);
+    expect(screen.queryByRole("button", { name: "Lowest weight" })).toBeNull();
+
+    fireEvent.click(within(topics).getByRole("button", { name: "Highest weight" }));
+
+    expect((screen.getByLabelText("Career Profile (optional)") as HTMLSelectElement).value).toBe(
+      "dotnet-backend-engineer",
+    );
+    expect((screen.getByLabelText("Competency (optional)") as HTMLSelectElement).value).toBe(
+      "weight.high",
+    );
+  });
+
+  it("keeps_the_current_empty_state_without_a_primary_profile", async () => {
+    serverApiJsonMock.mockImplementation(async (path) => {
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "",
+            currentVersion: 1,
+          },
+        ];
+      }
+      if (path === "/api/v1/bootstrap") {
+        return { ...bootstrap, primaryCareerProfileKey: null };
+      }
+      if (path.endsWith("/competencies")) {
+        return {
+          key: "dotnet-backend-engineer",
+          version: 1,
+          rubricVersion: "1",
+          competencies: [
+            {
+              key: "dotnet.async-concurrency",
+              category: "Runtime",
+              displayName: "Async and concurrency",
+              description: "",
+              coverageWeight: 0.1,
+              levelExpectations: {},
+              skills: [],
+            },
+          ],
+          rubricDimensions: [],
+        };
+      }
+      throw new Error(`unexpected path ${path}`);
+    });
+
+    render(await StudyPage());
+
+    expect(
+      screen.getByText(
+        "No study workspaces yet. Create one to keep resources, notes and learning records.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Suggested study topics" })).toBeNull();
+    expect(
+      serverApiJsonMock.mock.calls.some(([path]) => path.startsWith("/api/v1/learning-plan")),
+    ).toBe(false);
   });
 });
 

@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { requestReportItemExplainer } from "@/lib/explainer/client";
@@ -277,6 +278,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
   vi.useRealTimers();
   if (originalClipboard) {
     Object.defineProperty(globalThis.navigator, "clipboard", originalClipboard);
@@ -296,12 +298,35 @@ describe("ReportView", () => {
     ).toBeTruthy();
   });
 
-  it("links_the_headline_score_to_its_evidence", () => {
-    renderReport(report());
+  it("links_the_headline_score_to_its_evidence_only_when_there_is_no_weakest_answer_action", () => {
+    renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            dimensions: [
+              dimension({
+                key: "testing",
+                displayName: "Testing",
+                assessed: false,
+                score: null,
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
 
+    expect(screen.queryByRole("button", { name: "Work on your weakest answer" })).toBeNull();
     expect(screen.getByRole("link", { name: "See evidence" }).getAttribute("href")).toBe(
       "#report-questions",
     );
+  });
+
+  it("omits_see_evidence_when_the_weakest_answer_action_is_shown", () => {
+    renderReport(report());
+
+    expect(screen.getByRole("button", { name: "Work on your weakest answer" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "See evidence" })).toBeNull();
   });
 
   it("opens_only_the_first_answer_and_lets_the_reader_jump_between_them", () => {
@@ -319,6 +344,140 @@ describe("ReportView", () => {
     expect(question2.getAttribute("href")).toBe("#review-turn-2");
     fireEvent.click(question2);
     expect(answers[1].open).toBe(true);
+  });
+
+  it("orders_the_report_sections_and_keeps_each_section_in_print_output", () => {
+    renderReport(report());
+
+    const orderedIds = [
+      "report-score",
+      "report-plan",
+      "report-questions",
+      "report-dimensions",
+      "report-language",
+      "report-study",
+    ];
+    for (let index = 1; index < orderedIds.length; index += 1) {
+      const previous = globalThis.document.getElementById(orderedIds[index - 1]) as HTMLElement;
+      const current = globalThis.document.getElementById(orderedIds[index]) as HTMLElement;
+      expect(previous).toBeTruthy();
+      expect(current).toBeTruthy();
+      expect(
+        previous.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    const language = globalThis.document.getElementById("report-language") as HTMLElement;
+    const practice = screen.getByRole("heading", { name: "Recommended practice" });
+    const study = globalThis.document.getElementById("report-study") as HTMLElement;
+    expect(
+      language.compareDocumentPosition(practice) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      practice.compareDocumentPosition(study) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    for (const id of orderedIds.slice(0, 5)) {
+      expect(globalThis.document.getElementById(id)?.className).not.toContain("print:hidden");
+    }
+  });
+
+  it("opens_the_weakest_question_initially_and_falls_back_to_the_first_question", () => {
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            sequence: 1,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 7 })],
+          }),
+          evaluation({
+            turnId: "turn-2",
+            sequence: 2,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 4 })],
+          }),
+        ],
+      }),
+    );
+    const details = [...container.querySelectorAll<HTMLDetailsElement>("#report-questions details")];
+    expect(details[0].open).toBe(false);
+    expect(details[1].open).toBe(true);
+
+    cleanup();
+    const fallback = renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            dimensions: [dimension({ key: "a", displayName: "A", assessed: false, score: null })],
+          }),
+          evaluation({
+            turnId: "turn-2",
+            sequence: 2,
+            dimensions: [dimension({ key: "a", displayName: "A", assessed: false, score: null })],
+          }),
+        ],
+      }),
+    );
+    const fallbackDetails = [
+      ...fallback.container.querySelectorAll<HTMLDetailsElement>("#report-questions details"),
+    ];
+    expect(fallbackDetails[0].open).toBe(true);
+    expect(fallbackDetails[1].open).toBe(false);
+  });
+
+  it("opens_the_question_targeted_by_a_review_hash_link", () => {
+    window.history.replaceState(null, "", "/interviews/interview-1#review-turn-1");
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            sequence: 1,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 8 })],
+          }),
+          evaluation({
+            turnId: "turn-2",
+            sequence: 2,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 4 })],
+          }),
+        ],
+      }),
+    );
+    const details = [...container.querySelectorAll<HTMLDetailsElement>("#report-questions details")];
+    expect(details[0].open).toBe(true);
+    expect(details[1].open).toBe(true);
+  });
+
+  it("shows_question_dimension_scores_full_width_below_both_columns_in_two_columns_from_lg", () => {
+    const { container } = renderReport(report());
+
+    const list = screen.getByRole("list", { name: "Dimension scores" });
+    expect(list.className).toContain("lg:grid-cols-2");
+    const grid = list.previousElementSibling as HTMLElement;
+    expect(grid.className).toContain("lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]");
+    expect(grid.contains(list)).toBe(false);
+    const worked = within(container.querySelector("#report-questions") as HTMLElement).getByRole(
+      "heading",
+      { name: "What worked" },
+    );
+    expect(
+      worked.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("renders_backticks_in_report_questions_as_inline_code", () => {
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          evaluation({ question: "How does `List<T>` compare with `IEnumerable`?" }),
+        ],
+      }),
+    );
+
+    const questions = container.querySelector("#report-questions") as HTMLElement;
+    expect(questions.textContent).toContain("How does List<T> compare with IEnumerable?");
+    expect(questions.textContent).not.toContain("`");
+    expect(within(questions).getByText("List<T>").tagName).toBe("CODE");
+    expect(within(questions).getByText("IEnumerable").tagName).toBe("CODE");
   });
 
   it("makes_the_score_section_programmatically_focusable_with_a_visible_focus_style", () => {
@@ -413,9 +572,14 @@ describe("ReportView", () => {
   });
 
   it("renders_stronger_answer_diff_when_original_answer_differs", () => {
-    renderReport(report(), {
-      turns: [turn({ answer: "I chose a read replica for reporting reads." })],
-    });
+    renderReport(
+      report({
+        evaluations: [evaluation({ improvedAnswer: "Mention the read replica lag. Keep this." })],
+      }),
+      {
+        turns: [turn({ answer: "I chose a read replica for reporting reads. Keep this." })],
+      },
+    );
 
     expect(
       screen.getByRole("region", { name: "What the stronger answer adds" }),
@@ -423,13 +587,36 @@ describe("ReportView", () => {
     expect(screen.getByRole("list", { name: "Added points" })).toBeTruthy();
     const changes = screen.getByRole("list", { name: "Answer changes" });
     expect(within(changes).getByText("Changed")).toBeTruthy();
+    expect(within(changes).getByText("Your answer:")).toBeTruthy();
+    expect(within(changes).getByText("Stronger answer:")).toBeTruthy();
     expect(within(changes).getByText("I chose a read replica for reporting reads.")).toBeTruthy();
     expect(within(changes).getByText("Mention the read replica lag.")).toBeTruthy();
-    expect(within(changes).getByText("I chose a read replica for reporting reads.").tagName).toBe("DEL");
-    expect(within(changes).getByText("Mention the read replica lag.").tagName).toBe("INS");
+    expect(within(changes).getByText("I chose a read replica for reporting reads.").tagName).toBe(
+      "SPAN",
+    );
+    expect(within(changes).getByText("Mention the read replica lag.").tagName).toBe("SPAN");
+    expect(changes.querySelector("del, ins")).toBeNull();
+    expect(screen.queryByText("Removed")).toBeNull();
+    expect(
+      (screen.getByText("Full comparison").closest("details") as HTMLDetailsElement).open,
+    ).toBe(false);
+    expect(within(screen.getByRole("list", { name: "Added points" })).getByText("Mention the read replica lag.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What worked" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
+  });
+
+  it("omits_answer_diff_when_added_points_are_the_whole_stronger_answer", () => {
+    renderReport(report(), {
+      turns: [turn({ answer: "I chose a read replica for reporting reads." })],
+    });
+
+    expect(
+      screen.queryByRole("region", { name: "What the stronger answer adds" }),
+    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What the stronger answer adds" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Added points" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Stronger answer" })).toBeTruthy();
   });
 
   it("omits_answer_diff_for_punctuation_only_missing_or_identical_improved_answers", () => {
@@ -773,18 +960,25 @@ describe("ReportView", () => {
 
     const dimensions = container.querySelector("#report-dimensions");
     expect(dimensions).toBeTruthy();
-    expect(
-      dimensions?.querySelector('section[aria-label="Rubric guidance for Technical accuracy"]')
-        ?.textContent,
-    ).toContain("Band 7-8: Strong anchor.");
-    expect(
-      dimensions?.querySelector('section[aria-label="Rubric guidance for Technical accuracy"]')
-        ?.textContent,
-    ).toContain("To reach band 9-10: Exceptional anchor.");
+    const explainerSection = dimensions?.querySelector(
+      'section[aria-label="Rubric guidance for Technical accuracy"]',
+    );
+    expect(explainerSection?.textContent).toContain("Band 7-8: Strong anchor.");
+    expect(explainerSection?.textContent).toContain("To reach band 9-10: Exceptional anchor.");
+    const explainerDetails = explainerSection?.closest("details") as HTMLDetailsElement;
+    expect(explainerDetails.open).toBe(false);
+    expect(within(explainerDetails).getByText(/Rubric band guidance/)).toBeTruthy();
 
     const scores = screen.getByRole("list", { name: "Dimension scores" });
     expect(within(scores).getByText("Band 7-8: Strong anchor.")).toBeTruthy();
     expect(within(scores).getByText("To reach band 9-10: Exceptional anchor.")).toBeTruthy();
+    expect(
+      (
+        within(scores)
+          .getByText(/Rubric band guidance/)
+          .closest("details") as HTMLDetailsElement
+      ).open,
+    ).toBe(false);
   });
 
   it("explains_language_dimensions_in_both_responsive_evidence_cells", () => {
@@ -814,6 +1008,9 @@ describe("ReportView", () => {
     expect(sections).toHaveLength(2);
     expect(screen.getAllByText("Band 7-8: Strong anchor.")).toHaveLength(2);
     expect(screen.getAllByText("To reach band 9-10: Exceptional anchor.")).toHaveLength(2);
+    for (const section of sections) {
+      expect((section.closest("details") as HTMLDetailsElement).open).toBe(false);
+    }
   });
 
   it("shows_no_explainer_for_an_unassessed_dimension_or_missing_rubric", () => {
@@ -868,6 +1065,280 @@ describe("ReportView", () => {
     );
 
     expect(screen.getByText("+1.4 vs previous 6.1")).toBeTruthy();
+  });
+
+  it("makes_the_weakest_assessed_question_the_primary_action_and_focuses_it", () => {
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            sequence: 1,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 7 })],
+          }),
+          evaluation({
+            turnId: "turn-2",
+            sequence: 2,
+            dimensions: [
+              dimension({ key: "a", displayName: "A", score: 6 }),
+              dimension({ key: "b", displayName: "B", score: 5 }),
+            ],
+          }),
+          evaluation({
+            turnId: "turn-3",
+            sequence: 3,
+            dimensions: [dimension({ key: "a", displayName: "A", assessed: false, score: null })],
+          }),
+        ],
+      }),
+    );
+
+    const weakest = screen.getByRole("button", { name: "Work on your weakest answer" });
+    expect(weakest.className.split(/\s+/)).toContain("bg-primary");
+    const another = screen.getByRole("link", { name: "Start another interview" });
+    expect(another.className.split(/\s+/)).not.toContain("bg-primary");
+    expect(another.className).toContain("border-border-control");
+
+    const target = container.querySelector("#review-turn-2") as HTMLElement;
+    const details = target.querySelector("details") as HTMLDetailsElement;
+    expect(details.open).toBe(true);
+
+    fireEvent.click(target.querySelector("summary") as HTMLElement);
+    expect(details.open).toBe(false);
+
+    fireEvent.click(weakest);
+
+    expect(details.open).toBe(true);
+    expect(globalThis.document.activeElement).toBe(target);
+
+    fireEvent.click(target.querySelector("summary") as HTMLElement);
+    expect(details.open).toBe(false);
+
+    fireEvent.click(weakest);
+
+    expect(details.open).toBe(true);
+    expect(globalThis.document.activeElement).toBe(target);
+  });
+
+  it("shows_the_compact_ai_notice_on_a_failed_report_that_can_retry", () => {
+    const blocked = {
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    } as const;
+    const { container } = render(
+      <AiAccessProvider initialAiAccess={{ ...blocked }} initialAiConsentState="current">
+        <ReportView
+          interview={detail()}
+          turns={[]}
+          report={report({ status: "failed", report: null, evaluations: [] })}
+          error={null}
+          loadFailed={false}
+          hasAnsweredTurn
+          onRetry={vi.fn()}
+          onReload={vi.fn()}
+          onUpdated={vi.fn()}
+        />
+      </AiAccessProvider>,
+    );
+
+    const notice = container.querySelector('[data-feature="report"]') as HTMLElement;
+    expect(notice).toBeTruthy();
+    expect(notice.textContent).toContain("AI features need your own Gemini API key.");
+    expect(notice.textContent).not.toContain("You're in limited mode");
+    expect(
+      within(notice).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+    ).toBe("/settings#gemini-key");
+    expect(within(notice).queryByRole("link", { name: "Get a Gemini API key" })).toBeNull();
+  });
+
+  it("reopens_the_first_question_when_it_is_the_weakest_and_was_collapsed_by_hand", () => {
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            sequence: 1,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 4 })],
+          }),
+        ],
+      }),
+    );
+
+    const target = container.querySelector("#review-turn-1") as HTMLElement;
+    const details = target.querySelector("details") as HTMLDetailsElement;
+    expect(details.open).toBe(true);
+    fireEvent.click(target.querySelector("summary") as HTMLElement);
+    expect(details.open).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Work on your weakest answer" }));
+
+    expect(details.open).toBe(true);
+    expect(globalThis.document.activeElement).toBe(target);
+  });
+
+  it("breaks_a_mean_score_tie_in_favour_of_the_earlier_question", () => {
+    renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            sequence: 1,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 7 })],
+          }),
+          evaluation({
+            turnId: "turn-2",
+            sequence: 2,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 5 })],
+          }),
+          evaluation({
+            turnId: "turn-3",
+            sequence: 3,
+            dimensions: [dimension({ key: "a", displayName: "A", score: 5 })],
+          }),
+        ],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Work on your weakest answer" }));
+
+    expect(globalThis.document.activeElement?.id).toBe("review-turn-2");
+  });
+
+  it("keeps_start_another_interview_primary_when_no_question_has_an_assessed_score", () => {
+    renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            turnId: "turn-1",
+            dimensions: [dimension({ key: "a", displayName: "A", assessed: false, score: null })],
+          }),
+        ],
+      }),
+    );
+
+    expect(screen.queryByRole("button", { name: "Work on your weakest answer" })).toBeNull();
+    expect(screen.getByRole("link", { name: "See evidence" }).getAttribute("href")).toBe(
+      "#report-questions",
+    );
+    const another = screen.getByRole("link", { name: "Start another interview" });
+    expect(another.className.split(/\s+/)).toContain("bg-primary");
+  });
+
+  it("keeps_sentence_evidence_links_inline_with_extended_targets_clear_of_guidance", () => {
+    const { container } = renderReport(
+      report({
+        report: document({
+          dimensions: [
+            dimension({
+              key: "technical_accuracy",
+              displayName: "Technical accuracy",
+              score: 7,
+              evidence: "Explained the trade-off.",
+            }),
+            dimension({
+              key: "communication_clarity",
+              displayName: "Communication clarity",
+              score: 7,
+              evidence: "Clear delivery.",
+            }),
+          ],
+        }),
+        evaluations: [
+          evaluation({
+            dimensions: [
+              dimension({
+                key: "technical_accuracy",
+                displayName: "Technical accuracy",
+                score: 7,
+                evidence: "Explained the trade-off.",
+              }),
+            ],
+          }),
+        ],
+      }),
+      {
+        rubric: rubricFor([
+          { key: "technical_accuracy", displayName: "Technical accuracy" },
+          { key: "communication_clarity", displayName: "Communication clarity" },
+        ]),
+      },
+    );
+
+    const viewEvidence = screen.getByRole("link", { name: "View evidence" });
+    expect(viewEvidence.closest("p")?.textContent).toContain("Explained the trade-off.");
+    for (const link of [
+      viewEvidence,
+      ...screen.getAllByRole("link", { name: "View questions" }),
+    ]) {
+      expect(link.className).toContain("tap-link");
+      expect(link.className).not.toContain("inline-flex");
+      expect(link.className).not.toContain("min-h-11");
+      expect(link.className).not.toContain("items-center");
+    }
+    const dimensionGuard = viewEvidence.closest("p")?.nextElementSibling as HTMLElement;
+    expect(dimensionGuard.className).toContain("empty:hidden");
+    expect(dimensionGuard.className).toContain("pt-2.5");
+    expect(dimensionGuard.querySelector("details")).not.toBeNull();
+
+    const language = container.querySelector("#report-language") as HTMLElement;
+    const languageLinks = within(language).getAllByRole("link", { name: "View questions" });
+    expect(languageLinks).toHaveLength(2);
+    for (const link of languageLinks) {
+      expect(link.closest("td")?.textContent).toContain("Clear delivery.");
+      const guard = link.nextElementSibling as HTMLElement;
+      expect(guard.className).toContain("empty:hidden");
+      expect(guard.className).toContain("pt-4");
+      expect(guard.querySelector("details")).not.toBeNull();
+    }
+  });
+
+  it("weakest_answer_action_still_works_when_ai_is_blocked", () => {
+    const blocked = {
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    } as const;
+    const { container } = render(
+      <AiAccessProvider initialAiAccess={{ ...blocked }} initialAiConsentState="current">
+        <ReportView
+          interview={detail()}
+          turns={[]}
+          report={report({
+            evaluations: [
+              evaluation({
+                turnId: "turn-1",
+                sequence: 1,
+                dimensions: [dimension({ key: "a", displayName: "A", score: 6 })],
+              }),
+              evaluation({
+                turnId: "turn-2",
+                sequence: 2,
+                dimensions: [dimension({ key: "a", displayName: "A", score: 4 })],
+              }),
+            ],
+          })}
+          error={null}
+          loadFailed={false}
+          hasAnsweredTurn
+          onRetry={vi.fn()}
+          onReload={vi.fn()}
+          onUpdated={vi.fn()}
+        />
+      </AiAccessProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Work on your weakest answer" }));
+
+    const target = container.querySelector("#review-turn-2") as HTMLElement;
+    expect((target.querySelector("details") as HTMLDetailsElement).open).toBe(true);
+    expect(globalThis.document.activeElement).toBe(target);
   });
 
   it("does_not_compare_an_earlier_report_against_a_later_comparable_as_previous", () => {
@@ -951,11 +1422,18 @@ describe("ReportView", () => {
     expect(section?.textContent).toContain(
       "Copying this prompt shares the included interview topics and report evidence with another AI.",
     );
-    const preview = section?.querySelector<HTMLPreElement>("pre");
+    const details = section?.querySelector("details") as HTMLDetailsElement;
+    expect(details).toBeTruthy();
+    expect(details.open).toBe(false);
+    expect(within(details).getByText("Show study prompt")).toBeTruthy();
+    expect(details.querySelector(".lucide-chevron-right")).toBeTruthy();
+    const preview = details.querySelector<HTMLPreElement>("pre");
     expect(preview?.getAttribute("aria-label")).toBe("Study prompt preview");
     expect(preview?.textContent).toContain("# Interview study prompt");
     expect(preview?.textContent).toContain("ASD-STE100 Simplified Technical English");
-    expect(screen.getByRole("button", { name: "Copy prompt" })).toBeTruthy();
+    const copy = screen.getByRole("button", { name: "Copy prompt" });
+    expect(copy.className.split(/\s+/)).toContain("border-border-control");
+    expect(copy.className.split(/\s+/)).not.toContain("bg-primary");
     expect(screen.getByRole("button", { name: "Download .md" })).toBeTruthy();
   });
 
@@ -1017,13 +1495,16 @@ describe("ReportView", () => {
       configurable: true,
       value: undefined,
     });
-    renderReport(report());
+    const { container } = renderReport(report());
+    const details = container.querySelector("#report-study details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Copy prompt" }));
 
     expect(
       await screen.findByText("Could not copy. Select the prompt below and copy it manually."),
     ).toBeTruthy();
+    expect(details.open).toBe(true);
   });
 
   it("downloads_the_study_prompt_as_markdown", async () => {

@@ -285,6 +285,30 @@ describe("GlobalSearch", () => {
     expect(screen.getByRole("option", { name: /Queue drill/ })).toBeTruthy();
   });
 
+  it("renders prep question titles and snippets as inline code without raw backticks", async () => {
+    const prep = makeItem({
+      id: "p-code",
+      type: "prep_question",
+      title: "How does `List<T>` behave under `IEnumerable`?",
+      snippet: "Compare `List<T>` with `IEnumerable`.",
+      deepLink: "/drills?question=p-code#prep-bank",
+    });
+    renderSearch();
+    openWithTrigger();
+    await searchAndResolve(makeView([prep]));
+
+    const option = screen.getByRole("option", {
+      name: /How does List<T> behave under IEnumerable\?/,
+    });
+    expect(option.textContent).not.toContain("`");
+    expect([...option.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "List<T>",
+      "IEnumerable",
+      "List<T>",
+      "IEnumerable",
+    ]);
+  });
+
   it("clears_to_idle_without_fetching_when_query_is_blank", async () => {
     const prep = makeItem({ id: "p1", type: "prep_question", title: "Async question" });
     renderSearch();
@@ -445,7 +469,9 @@ describe("GlobalSearch", () => {
       }),
     );
 
-    expect(screen.getByText("Showing 3 of 7 results. Refine your search to see more.")).toBeTruthy();
+    expect(
+      screen.getByText("Showing 3 of 7 results. Refine your search to see more.").className,
+    ).toContain("text-sm");
     const groups = screen.getAllByRole("group");
     expect(groups).toHaveLength(2);
     expect(groups[0].getAttribute("aria-labelledby")).toBe("search-group-prep_question");
@@ -478,6 +504,7 @@ describe("GlobalSearch", () => {
 
     const prepTwoText = options[1].textContent ?? "";
     expect(prepTwoText).toContain("Secondary snippet");
+    expect(screen.getByText("Secondary snippet").className).toContain("text-sm");
     expect(prepTwoText.match(/How LLMs work/g)).toHaveLength(1);
 
     const drillText = options[2].textContent ?? "";

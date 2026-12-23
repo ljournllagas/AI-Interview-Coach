@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import { searchContent } from "@/lib/search/client";
 import { notifySearchNavigation } from "@/lib/search/navigation";
 import {
@@ -509,7 +510,7 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
               {status === "ready" && view && view.items.length > 0 && (
                 <div className="flex flex-col gap-3">
                   {view.totalCount > view.items.length && (
-                    <p className="text-xs text-text-secondary">
+                    <p className="text-sm text-text-secondary">
                       {`Showing ${view.items.length} of ${view.totalCount} results. Refine your search to see more.`}
                     </p>
                   )}
@@ -552,11 +553,11 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                             )}
                           >
                             <span className="font-medium break-words text-text-primary">
-                              {option.item.title}
+                              {renderInlineCode(option.item.title)}
                             </span>
                             {option.item.snippet && option.item.snippet !== option.item.title && (
-                              <span className="text-xs break-words text-text-secondary">
-                                {option.item.snippet}
+                              <span className="text-sm break-words text-text-secondary">
+                                {renderInlineCode(option.item.snippet)}
                               </span>
                             )}
                             <OptionBadges item={option.item} />

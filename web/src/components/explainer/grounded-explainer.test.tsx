@@ -108,7 +108,7 @@ describe("GroundedExplainer", () => {
     expect(within(section as HTMLElement).getByText("Explain this")).toBeTruthy();
     const helper = within(section as HTMLElement).getByText(helperCopy);
     expect(helper.id).toBeTruthy();
-    expect(helper.className).toContain("text-xs");
+    expect(helper.className).toContain("text-sm");
 
     for (const label of ["Explain this simply", "Give another example", "Why does this matter?"]) {
       const button = modeButton(label);
@@ -442,18 +442,22 @@ describe("GroundedExplainer", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("shows the limited-mode notice, settings links, and disabled buttons", () => {
+  it("shows a compact limited-mode notice with one settings link and disabled buttons", () => {
     const request = vi.fn(async () => result());
     renderExplainer({ request, aiAccess: missingKey });
-    const notice = document.querySelector('[data-feature="explainer"]');
+    const notice = document.querySelector('[data-feature="explainer"]') as HTMLElement;
     expect(notice).not.toBeNull();
-    expect(notice!.getAttribute("role")).toBe("status");
-    expect(notice!.textContent).toContain("AI features need your own Gemini API key");
-    const addKey = within(notice as HTMLElement).getByRole("link", { name: "Add Gemini API key" });
-    expect(addKey.getAttribute("href")).toBe("/settings#gemini-key");
-    expect(addKey.className).toContain("bg-surface");
-    expect(addKey.className.split(/\s+/)).not.toContain("bg-primary");
-    expect(within(notice as HTMLElement).getByRole("link", { name: "Get a Gemini API key" })).toBeTruthy();
+    expect(notice.getAttribute("role")).toBe("status");
+    expect(notice.className).toContain("items-start");
+    expect(notice.className).not.toContain("flex-col");
+    expect(notice.querySelectorAll("p")).toHaveLength(1);
+    expect(notice.textContent).toContain("AI features need your own Gemini API key.");
+    const links = within(notice).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe("Add Gemini API key");
+    expect(links[0].getAttribute("href")).toBe("/settings#gemini-key");
+    expect(links[0].className).toContain("text-primary-hover");
+    expect(links[0].className.split(/\s+/)).not.toContain("text-primary");
 
     for (const label of ["Explain this simply", "Give another example", "Why does this matter?"]) {
       const button = modeButton(label) as HTMLButtonElement;
@@ -467,17 +471,23 @@ describe("GroundedExplainer", () => {
 
     renderExplainer({
       request,
-      aiAccess: missingKey,
+      aiAccess: {
+        keyState: "active",
+        keySource: "personal",
+        maskedKey: null,
+        tier: "unknown",
+        limitedMode: false,
+        aiAvailable: false,
+      },
       consent: "outdated",
     });
-    const consentNotice = document.querySelector('[data-feature="explainer"]');
+    const consentNotice = document.querySelector('[data-feature="explainer"]') as HTMLElement;
     expect(consentNotice).not.toBeNull();
-    expect(consentNotice!.textContent).toContain("The AI privacy notice was updated.");
-    const review = within(consentNotice as HTMLElement).getByRole("link", {
-      name: "Review AI consent",
-    });
-    expect(review.getAttribute("href")).toBe("/settings#privacy");
-    expect(review.className).toContain("bg-surface");
+    expect(consentNotice.textContent).toContain("The AI privacy notice was updated.");
+    const consentLinks = within(consentNotice).getAllByRole("link");
+    expect(consentLinks).toHaveLength(1);
+    expect(consentLinks[0].textContent).toBe("Review AI consent");
+    expect(consentLinks[0].getAttribute("href")).toBe("/settings#privacy");
     for (const label of ["Explain this simply", "Give another example", "Why does this matter?"]) {
       expect((modeButton(label) as HTMLButtonElement).disabled).toBe(true);
     }

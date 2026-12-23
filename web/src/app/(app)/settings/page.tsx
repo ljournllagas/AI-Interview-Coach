@@ -92,6 +92,12 @@ export default async function SettingsPage() {
   const blockers = aiAccess
     ? aiAccessBlockers(aiAccess, aiConsentState)
     : { needsKey: false, needsConsent: false };
+  const aiInactiveAction =
+    blockers.needsKey && blockers.needsConsent
+      ? "add a Gemini API key and review AI consent"
+      : blockers.needsKey
+        ? "add a Gemini API key"
+        : "review AI consent";
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,7 +125,7 @@ export default async function SettingsPage() {
           </span>
           <Link
             href={blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy"}
-            className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+            className="tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary-hover hover:underline"
           >
             {blockers.needsKey ? "Add Gemini API key" : "Review AI consent"}
           </Link>
@@ -148,7 +154,7 @@ export default async function SettingsPage() {
             <CardContent className="flex flex-col gap-4">
               <DeveloperProfileForm initialProfile={profile} account={email} />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-                <p className="text-xs text-text-muted">
+                <p className="text-sm text-text-muted">
                   Walk through onboarding again; your saved profile and selections are kept.
                 </p>
                 <LinkButton href="/onboarding?mode=edit" variant="outline" size="sm">
@@ -192,7 +198,7 @@ export default async function SettingsPage() {
               <CardTitle>AI Budget</CardTitle>
               <CardDescription>
                 {aiBlocked
-                  ? "Used for AI interviews and study generation once you add a Gemini API key."
+                  ? `Used for AI interviews and study generation once you ${aiInactiveAction}.`
                   : "Cap monthly spend and set the default session length."}
               </CardDescription>
             </CardHeader>
@@ -203,6 +209,7 @@ export default async function SettingsPage() {
                 usage={budget}
                 account={email}
                 aiInactive={aiBlocked}
+                aiInactiveAction={aiInactiveAction}
               />
             </CardContent>
           </Card>

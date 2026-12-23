@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { beginNavPending } from "@/lib/nav-pending";
 
 import { Header, ThemeToggle } from "./header";
-import { isCurrent, navItems, pageShortTitle, pageTitle } from "./nav";
+import { isCurrent, navGroups, navItems, pageShortTitle, pageTitle } from "./nav";
 import { Sidebar } from "./sidebar";
 import { TabletRail } from "./tablet-rail";
 
@@ -42,30 +42,32 @@ describe("AppShell", () => {
 
     expect(links.map((link) => link.textContent)).toEqual([
       "Dashboard",
+      "Today's review",
       "Career Profiles",
       "Study",
       "Glossary",
+      "Interview Drills",
+      "Coding Lab",
       "New Interview",
       "Interview History",
+      "Progress & Insights",
       "Job Descriptions",
       "Resume",
-      "Coding Lab",
-      "Interview Drills",
-      "Progress & Insights",
       "Settings",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
+      "/review",
       "/career-profiles",
       "/study",
       "/glossary",
+      "/drills",
+      "/coding",
       "/interviews/new",
       "/interviews",
+      "/progress",
       "/job-descriptions",
       "/resumes",
-      "/coding",
-      "/drills",
-      "/progress",
       "/settings",
     ]);
   });
@@ -141,7 +143,7 @@ describe("AppShell", () => {
       expect(tabletNav.className).toContain(token);
     }
     const tabletLinks = within(tabletNav).getAllByRole("link");
-    expect(tabletLinks).toHaveLength(12);
+    expect(tabletLinks).toHaveLength(13);
     expect(tabletLinks.every((link) => link.className.includes("shrink-0"))).toBe(true);
     expect(within(tabletNav).getByRole("link", { name: "Settings" }).getAttribute("href")).toBe(
       "/settings",
@@ -157,7 +159,7 @@ describe("AppShell", () => {
     }
     expect(sidebarNav.className).not.toContain("overflow-visible");
     const sidebarLinks = within(sidebarNav).getAllByRole("link");
-    expect(sidebarLinks).toHaveLength(12);
+    expect(sidebarLinks).toHaveLength(13);
     expect(within(sidebarNav).getByRole("link", { name: "Settings" })).toBeTruthy();
     expect(
       within(sidebarNav).getByRole("link", { name: "Glossary" }).getAttribute("aria-current"),
@@ -172,7 +174,7 @@ describe("AppShell", () => {
     for (const token of ["min-h-0", "flex-1", "overflow-y-auto"]) {
       expect(sidebarNav.className).toContain(token);
     }
-    expect(within(sidebarNav).getAllByRole("link")).toHaveLength(12);
+    expect(within(sidebarNav).getAllByRole("link")).toHaveLength(13);
     expect(within(sidebarNav).getByRole("link", { name: "Settings" })).toBeTruthy();
   });
 
@@ -191,7 +193,7 @@ describe("AppShell", () => {
   it("answers_route_has_titles_without_a_nav_destination", () => {
     expect(pageTitle("/answers")).toBe("My Answers");
     expect(pageShortTitle("/answers")).toBe("Answers");
-    expect(navItems).toHaveLength(12);
+    expect(navItems).toHaveLength(13);
     expect(navItems.some((item) => item.href === "/answers")).toBe(false);
     for (const item of navItems) {
       expect(isCurrent(item, "/answers")).toBe(false);
@@ -201,7 +203,7 @@ describe("AppShell", () => {
   it("whats_new_route_has_titles_without_a_nav_destination", () => {
     expect(pageTitle("/whats-new")).toBe("What's new");
     expect(pageShortTitle("/whats-new")).toBe("What's new");
-    expect(navItems).toHaveLength(12);
+    expect(navItems).toHaveLength(13);
   });
 
   it("both_rails_name_the_tour_items_also_while_an_interview_is_open", () => {
@@ -299,27 +301,100 @@ describe("AppShell", () => {
     expect(
       within(screen.getByRole("dialog")).getByRole("link", { name: "Settings" }),
     ).toBeTruthy();
+    expect(screen.getByRole("dialog").querySelector("[data-tour]")).toBeNull();
   });
 
-  it("review_route_matches_dashboard_and_titles", () => {
+  it("review_route_marks_todays_review_current_and_keeps_its_titles", () => {
     const dashboard = navItems.find((entry) => entry.href === "/")!;
+    const review = navItems.find((entry) => entry.href === "/review")!;
 
-    expect(isCurrent(dashboard, "/review")).toBe(true);
-    for (const item of navItems.filter((entry) => entry.href !== "/")) {
+    expect(isCurrent(dashboard, "/review")).toBe(false);
+    expect(isCurrent(review, "/review")).toBe(true);
+    for (const item of navItems.filter((entry) => entry.href !== "/review")) {
       expect(isCurrent(item, "/review")).toBe(false);
     }
     expect(pageTitle("/review")).toBe("Today's review");
     expect(pageShortTitle("/review")).toBe("Review");
   });
 
-  it("renders_dashboard_current_on_review_without_a_new_nav_link", () => {
+  it("renders_todays_review_current_on_review", () => {
     pathnameState.current = "/review";
     renderShell();
 
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
-    expect(nav.getByRole("link", { name: "Dashboard" }).getAttribute("aria-current")).toBe("page");
-    expect(nav.queryByRole("link", { name: /Review/i })).toBeNull();
+    expect(nav.getByRole("link", { name: "Today's review" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(nav.getByRole("link", { name: "Dashboard" }).getAttribute("aria-current")).toBeNull();
     expect(nav.getAllByRole("link")).toHaveLength(navItems.length);
+  });
+
+  it("groups_navigation_in_order_with_labelled_lists", () => {
+    expect(navGroups.map((group) => group.label)).toEqual([
+      null,
+      "Learn",
+      "Practice",
+      "Track",
+      "Job search",
+      null,
+    ]);
+    expect(navGroups.map((group) => group.items.map((item) => item.label))).toEqual([
+      ["Dashboard", "Today's review"],
+      ["Career Profiles", "Study", "Glossary"],
+      ["Interview Drills", "Coding Lab", "New Interview"],
+      ["Interview History", "Progress & Insights"],
+      ["Job Descriptions", "Resume"],
+      ["Settings"],
+    ]);
+
+    pathnameState.current = "/";
+    renderShell();
+
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
+    for (const [label, items] of [
+      ["Dashboard and Today's review", ["Dashboard", "Today's review"]],
+      ["Learn", ["Career Profiles", "Study", "Glossary"]],
+      ["Practice", ["Interview Drills", "Coding Lab", "New Interview"]],
+      ["Track", ["Interview History", "Progress & Insights"]],
+      ["Job search", ["Job Descriptions", "Resume"]],
+      ["Settings", ["Settings"]],
+    ] as const) {
+      const list = nav.getByRole("list", { name: label });
+      expect(
+        within(list)
+          .getAllByRole("link")
+          .map((link) => link.textContent),
+      ).toEqual([...items]);
+    }
+    for (const label of ["Dashboard and Today's review", "Settings"]) {
+      expect(nav.getByRole("list", { name: label }).previousElementSibling?.tagName).not.toBe("P");
+    }
+  });
+
+  it("collapsed_sidebar_and_tablet_rail_use_separators_instead_of_visible_group_labels", () => {
+    pathnameState.current = "/";
+    render(
+      <>
+        <TabletRail />
+        <Sidebar initialCollapsed />
+      </>,
+    );
+
+    const tablet = screen.getByRole("complementary", { name: "Compact navigation" });
+    const sidebar = screen.getByRole("complementary", { name: "Workspace navigation" });
+    for (const root of [tablet, sidebar]) {
+      expect(root.querySelectorAll("hr")).toHaveLength(5);
+      for (const label of ["Learn", "Practice", "Track", "Job search"]) {
+        expect(within(root).queryByText(label)).toBeNull();
+      }
+      expect(within(root).getByRole("list", { name: "Learn" })).toBeTruthy();
+      expect(within(root).getByRole("list", { name: "Practice" })).toBeTruthy();
+    }
+    const sidebarNav = within(sidebar).getByRole("navigation", { name: "Main" });
+    for (const link of within(sidebarNav).getAllByRole("link")) {
+      expect(link.className).toContain("min-h-11");
+      expect(link.className).toContain("shrink-0");
+    }
   });
 
   it("local_theme_toggle_switches_the_document_without_calling_the_api", () => {

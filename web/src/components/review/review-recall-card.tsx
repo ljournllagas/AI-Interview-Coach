@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import {
+  renderInlineCode,
+  stripInlineCodeDelimiters,
+} from "@/lib/glossary/inline-code";
+import {
   drillRatingOption,
   drillRatingOptions,
   drillsForProfile,
@@ -185,10 +189,12 @@ function ExplainBackRecall({
       <div id={panelId} hidden={!open}>
         {open && (
           <section
-            aria-label={`Recall practice for ${title}`}
+            aria-label={`Recall practice for ${stripInlineCodeDelimiters(title)}`}
             className="flex flex-col gap-3 border-t border-border pt-3"
           >
-            <p className="text-sm leading-relaxed text-text-primary">{content.prompt}</p>
+            <p className="text-sm leading-relaxed text-text-primary">
+              {renderInlineCode(content.prompt)}
+            </p>
             <div>
               <Button
                 type="button"
@@ -317,11 +323,13 @@ function QuizRecall({
       <div id={panelId} hidden={!open}>
         {open && (
           <section
-            aria-label={`Recall practice for ${title}`}
+            aria-label={`Recall practice for ${stripInlineCodeDelimiters(title)}`}
             className="flex flex-col gap-3 border-t border-border pt-3"
           >
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-medium text-text-primary">{content.prompt}</legend>
+              <legend className="text-sm font-medium text-text-primary">
+                {renderInlineCode(content.prompt)}
+              </legend>
               <div className="flex flex-col gap-2">
                 {content.options.map((option, index) => (
                   <label
@@ -336,7 +344,7 @@ function QuizRecall({
                       disabled={busy || result !== null}
                       onChange={() => setSelected(index)}
                     />
-                    <span>{option}</span>
+                    <span>{renderInlineCode(option)}</span>
                   </label>
                 ))}
               </div>
@@ -377,7 +385,7 @@ function QuizRecall({
                   {result.correct ? "Correct" : "Incorrect"}
                 </p>
                 <p className="text-sm leading-relaxed text-text-secondary">
-                  {`Correct answer: ${content.options[result.correctOptionIndex] ?? ""}`}
+                  Correct answer: {renderInlineCode(content.options[result.correctOptionIndex] ?? "")}
                 </p>
                 {!result.correct && (
                   <QuizOptionRationales
@@ -386,7 +394,9 @@ function QuizRecall({
                   />
                 )}
                 {explanation !== "" && (
-                  <p className="text-sm leading-relaxed text-text-secondary">{explanation}</p>
+                  <p className="text-sm leading-relaxed text-text-secondary">
+                    {renderInlineCode(explanation)}
+                  </p>
                 )}
               </div>
             )}
@@ -549,7 +559,7 @@ function PrepBankRecall({
       <div id={panelId} hidden={!open}>
         {open && (
           <section
-            aria-label={`Recall practice for ${title}`}
+            aria-label={`Recall practice for ${stripInlineCodeDelimiters(title)}`}
             className="flex flex-col gap-3 border-t border-border pt-3"
           >
             {progressStatus === "loading" && (
@@ -664,7 +674,7 @@ function PrepBankRecall({
                       Rubric signal
                     </h3>
                     <p className="text-sm leading-relaxed text-text-secondary">
-                      {content.rubricSignal}
+                      {renderInlineCode(content.rubricSignal)}
                     </p>
                   </section>
                   <section
@@ -806,10 +816,12 @@ function DrillRecall({
       <div id={panelId} hidden={!open}>
         {open && (
           <section
-            aria-label={`Recall practice for ${title}`}
+            aria-label={`Recall practice for ${stripInlineCodeDelimiters(title)}`}
             className="flex flex-col gap-3 border-t border-border pt-3"
           >
-            <p className="text-sm leading-relaxed text-text-primary">{drill.prompt}</p>
+            <p className="text-sm leading-relaxed text-text-primary">
+              {renderInlineCode(drill.prompt)}
+            </p>
             {progressStatus === "loading" && (
               <p role="status" className="text-sm text-text-secondary">
                 Loading saved drill progress.
@@ -894,7 +906,7 @@ function DrillRecall({
                   </h3>
                   <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
                     {drill.keyPoints.map((point) => (
-                      <li key={point}>{point}</li>
+                      <li key={point}>{renderInlineCode(point)}</li>
                     ))}
                   </ul>
                 </section>
@@ -928,7 +940,7 @@ function DrillRecall({
                   <MarkdownView markdown={drill.modelAnswer} />
                   {followUp !== "" && (
                     <p className="text-sm leading-relaxed text-text-secondary">
-                      {`Follow-up: ${followUp}`}
+                      Follow-up: {renderInlineCode(followUp)}
                     </p>
                   )}
                 </section>

@@ -148,6 +148,18 @@ it("keeps_the_setup_step_summary_at_the_12px_floor", () => {
   expect(spans.filter((span) => span.className.includes("text-xs")).length).toBe(8);
 });
 
+it("renders explaining sentences at 14px while labels stay 12px", () => {
+  renderForm();
+
+  expect(
+    screen.getByText("The plan is adaptive: question count is not fixed. In Interview Mode you will not see scores until the session ends.").className,
+  ).toContain("text-sm");
+  expect(
+    screen.getByText("Scores stay hidden until the report. Closest to the real thing.").className,
+  ).toContain("text-sm");
+  expect(screen.getByText("Foundations and fundamentals").className).toContain("text-xs");
+});
+
 it("labels_the_session_summary_landmark", () => {
   renderForm();
 

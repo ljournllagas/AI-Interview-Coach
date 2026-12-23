@@ -50,12 +50,12 @@ export function AnswerForm({
         {value.trim() !== "" &&
           (savedAt ? (
             // Repeats on every debounce, so it stays out of the live region.
-            <p className="flex items-center gap-1.5 text-xs text-text-secondary">
+            <p className="flex items-center gap-1.5 text-sm text-text-secondary">
               <span aria-hidden className="size-1.5 rounded-full bg-success" />
               {`Draft saved ${savedAt}`}
             </p>
           ) : (
-            <p role="status" className="flex items-center gap-1.5 text-xs text-text-secondary">
+            <p role="status" className="flex items-center gap-1.5 text-sm text-text-secondary">
               <span aria-hidden className="size-1.5 rounded-full bg-success" />
               Draft kept on this page until you send.
             </p>

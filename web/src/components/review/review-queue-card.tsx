@@ -1,12 +1,12 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, LinkButton } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import {
   formatReviewBreakdown,
   formatReviewEmptyCopy,
@@ -47,11 +47,20 @@ export function ReviewQueueCard({ initialQueue }: { initialQueue: ReviewQueueVie
   };
 
   const items = queue?.items ?? [];
+  const showHeaderAction = !loading && queue !== null && items.length > 0;
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
         <CardTitle>Due for review</CardTitle>
+        {showHeaderAction && (
+          <CardAction>
+            <LinkButton href="/review" variant="outline" size="sm" className="min-h-11">
+              {"Open today's review"}
+              <ArrowRight aria-hidden className="size-4" />
+            </LinkButton>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {loading ? (
@@ -83,21 +92,19 @@ export function ReviewQueueCard({ initialQueue }: { initialQueue: ReviewQueueVie
               <p className="font-medium text-text-primary">{`${queue.totalCount} due today`}</p>
               <p className="text-sm text-text-secondary">{formatReviewBreakdown(queue.counts)}</p>
             </div>
-            <ul className="flex flex-col gap-2">
+            <ul className="grid grid-cols-1 gap-2 lg:grid-cols-3">
               {items.slice(0, 3).map((item) => (
-                <li key={`${item.source}:${item.itemKey}`} className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium text-text-primary">{item.title}</span>
+                <li
+                  key={`${item.source}:${item.itemKey}`}
+                  className="flex min-w-0 flex-col gap-0.5"
+                >
+                  <span className="min-w-0 break-words text-sm font-medium text-text-primary">
+                    {renderInlineCode(item.title)}
+                  </span>
                   <span className="text-xs text-text-muted">{reviewSourceLabel(item.source)}</span>
                 </li>
               ))}
             </ul>
-            <Link
-              href="/review"
-              className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
-            >
-              {"Open today's review"}
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
           </>
         )}
       </CardContent>

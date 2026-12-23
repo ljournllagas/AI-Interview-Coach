@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
@@ -325,6 +325,88 @@ describe("GlossaryPage", () => {
     serverApiJsonOrNullMock.mockRejectedValue(new NotReadyError());
     render(await GlossaryPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+
+  it("opens on the primary Career Profile when the URL has no profile, query, practice or hash context", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/glossary") return relatedEntries();
+      if (path === "/api/v1/bootstrap") {
+        return { primaryCareerProfileKey: "dotnet-backend-engineer" } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(
+      await GlossaryPage({
+        searchParams: Promise.resolve({ profile: undefined }),
+      }),
+    );
+
+    const profile = screen.getByLabelText("Career Profile") as HTMLSelectElement;
+    expect(profile.value).toBe("dotnet-backend-engineer");
+    expect([...profile.options].some((option) => option.value === "all")).toBe(true);
+    expect(screen.getByText("Showing 1 of 2 terms.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 3, name: "Beta Target" })).toBeNull();
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/bootstrap");
+  });
+
+  it("shows all profiles when the bootstrap call fails or has no primary profile", async () => {
+    for (const bootstrap of [
+      () => Promise.reject(new Error("offline")),
+      () => Promise.resolve(null),
+      () => Promise.resolve({ primaryCareerProfileKey: "missing-profile" }),
+    ]) {
+      serverApiJsonMock.mockReset();
+      serverApiJsonMock.mockImplementation(async (path: string) => {
+        if (path === "/api/v1/glossary") return relatedEntries();
+        if (path === "/api/v1/bootstrap") return bootstrap();
+        throw new Error(`unexpected path: ${path}`);
+      });
+      render(await GlossaryPage({ searchParams: Promise.resolve({}) }));
+
+      expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
+      expect(screen.getByText("Showing 2 of 2 terms.")).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("does not apply the primary profile default when the URL has a query or practice term", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/glossary") return relatedEntries();
+      if (path === "/api/v1/bootstrap") {
+        return { primaryCareerProfileKey: "dotnet-backend-engineer" } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    render(await GlossaryPage({ searchParams: Promise.resolve({ q: "Alpha" }) }));
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByText("Showing 1 of 2 terms.")).toBeTruthy();
+    cleanup();
+
+    render(await GlossaryPage({ searchParams: Promise.resolve({ practice: "beta-target" }) }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "Exit practice" }));
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
+  });
+
+  it("reaches a hash-linked term from another profile even when the primary profile opens by default", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/glossary") return relatedEntries();
+      if (path === "/api/v1/bootstrap") {
+        return { primaryCareerProfileKey: "dotnet-backend-engineer" } as never;
+      }
+      throw new Error(`unexpected path: ${path}`);
+    });
+    window.history.replaceState(null, "", "/glossary#beta-target");
+
+    render(await GlossaryPage({ searchParams: Promise.resolve({}) }));
+
+    expect(document.activeElement?.id).toBe("beta-target");
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByRole("heading", { level: 3, name: "Beta Target" })).toBeTruthy();
   });
 
   it("passes the first trimmed practice query value and opens practice with that term first", async () => {

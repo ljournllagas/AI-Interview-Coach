@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -67,9 +67,42 @@ describe("ReviewQueueCard", () => {
     expect(screen.getByText("Learning plan")).toBeTruthy();
     expect(screen.getByText("Quiz question")).toBeTruthy();
     expect(screen.getByText("Interview drill")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: /Open today's review/ }).getAttribute("href"),
-    ).toBe("/review");
+    const heading = screen.getByRole("heading", { name: "Due for review" });
+    const header = heading.closest("[data-slot='card-header']") as HTMLElement;
+    expect(header).toBeTruthy();
+    expect(header.className).toContain("flex-wrap");
+    const reviewLink = within(header).getByRole("link", { name: /Open today's review/ });
+    expect(reviewLink.getAttribute("href")).toBe("/review");
+    expect(reviewLink.className).toContain("bg-surface");
+    const list = screen.getByRole("list");
+    expect(list.className).toContain("grid-cols-1");
+    expect(list.className).toContain("lg:grid-cols-3");
+    const topic = screen.getByText("Async and concurrency");
+    expect(topic.className).toContain("min-w-0");
+    expect(topic.className).toContain("break-words");
+  });
+
+  it("renders inline code in preview titles without raw backticks", () => {
+    render(
+      <ReviewQueueCard
+        initialQueue={queue({
+          totalCount: 1,
+          counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 1, total: 1 },
+          items: [
+            item({
+              source: "prep_bank",
+              itemKey: "dotnet-backend-engineer:dotnet.async-concurrency:junior:1",
+              title: "Explain `async` all the way.",
+            }),
+          ],
+        })}
+      />,
+    );
+
+    const list = screen.getByRole("list");
+    expect(list.querySelector("code")?.textContent).toBe("async");
+    expect(list.textContent).toContain("Explain async all the way.");
+    expect(list.textContent).not.toContain("`");
   });
 
   it("renders Prep Bank previews with the Prep Bank source label", () => {
@@ -130,6 +163,7 @@ describe("ReviewQueueCard", () => {
     expect(
       screen.getByText(`Nothing due today; next review on ${formatManilaDate(nextReviewAt)}.`),
     ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Open today's review/ })).toBeNull();
 
     cleanup();
     render(
@@ -143,12 +177,14 @@ describe("ReviewQueueCard", () => {
       />,
     );
     expect(screen.getByText("Nothing due today.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Open today's review/ })).toBeNull();
   });
 
   it("shows an alert and retries from loading to success", async () => {
     render(<ReviewQueueCard initialQueue={null} />);
 
     expect(screen.getByText("Couldn't load today's review. Try again.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Open today's review/ })).toBeNull();
     let resolveQueue: (value: ReviewQueueView) => void = () => undefined;
     const pending = new Promise<ReviewQueueView>((resolve) => {
       resolveQueue = resolve;
@@ -157,10 +193,15 @@ describe("ReviewQueueCard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Loading today's review…")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Open today's review/ })).toBeNull();
 
     resolveQueue(queue());
     expect(await screen.findByText("4 due today")).toBeTruthy();
     expect(screen.queryByText("Loading today's review…")).toBeNull();
+    const header = screen
+      .getByRole("heading", { name: "Due for review" })
+      .closest("[data-slot='card-header']") as HTMLElement;
+    expect(within(header).getByRole("link", { name: /Open today's review/ })).toBeTruthy();
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/review");
   });
 
@@ -172,6 +213,7 @@ describe("ReviewQueueCard", () => {
 
     expect(await screen.findByText("Couldn't load today's review. Try again.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Open today's review/ })).toBeNull();
   });
 
   it("treats malformed non-array items and missing counts as an empty queue", () => {

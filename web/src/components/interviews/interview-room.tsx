@@ -594,7 +594,7 @@ export function InterviewRoom({
                       {turn.answer}
                     </p>
                   ) : (
-                    <p className="text-xs font-medium text-warning">
+                    <p className="text-sm font-medium text-warning">
                       Unanswered — the session ended before this question was answered.
                     </p>
                   )}
@@ -631,7 +631,7 @@ export function InterviewRoom({
                       {turn.answer}
                     </p>
                   ) : (
-                    <p className="text-xs font-medium text-text-muted">No answer was recorded.</p>
+                    <p className="text-sm font-medium text-text-muted">No answer was recorded.</p>
                   )}
                   {turn.hints.length > 0 && (
                     <div className="flex flex-col gap-2 border-l-2 border-border-strong pl-3">
@@ -699,7 +699,7 @@ export function InterviewRoom({
         )}
 
         {active && newest !== null && newest.answer !== null && (
-          <p role="status" className="flex items-center gap-2 text-xs text-text-secondary">
+          <p role="status" className="flex items-center gap-2 text-sm text-text-secondary">
             <span aria-hidden className="size-1.5 rounded-full bg-success" />
             Answer recorded and saved to this interview.
           </p>
@@ -821,14 +821,14 @@ export function InterviewRoom({
               </li>
             ))}
           </ul>
-          <p className="text-xs text-text-muted">
+          <p className="text-sm text-text-muted">
             Plan only — the question count adapts as you answer.
           </p>
         </div>
         )}
 
         {!closedStatuses.includes(interview.status) && (
-          <p className="text-xs text-text-muted">
+          <p className="text-sm text-text-muted">
             {interview.mode === "interview"
               ? "In Interview Mode, scores stay hidden until the session ends."
               : "Learning mode: feedback arrives with the final report."}
@@ -840,7 +840,7 @@ export function InterviewRoom({
       {closedStatuses.includes(interview.status) && (
         <div className="flex max-w-[820px] flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 p-4 print:hidden dark:border-danger/50 dark:bg-danger/10">
           <p className="text-xs font-semibold tracking-[0.12em] text-danger uppercase">Danger zone</p>
-          <p className="text-xs text-text-secondary">
+          <p className="text-sm text-text-secondary">
             This removes the transcript, evaluations and report for this session. It cannot be
             undone.
           </p>

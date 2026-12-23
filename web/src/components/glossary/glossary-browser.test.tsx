@@ -118,6 +118,26 @@ describe("GlossaryBrowser rendering and filters", () => {
       ["glossary-letter-A", "A"],
       ["glossary-letter-B", "B"],
     ]);
+    for (const heading of headings) {
+      expect(heading.className).toContain("scroll-mt-36");
+    }
+    const letters = screen.getByRole("navigation", { name: "Glossary letters" });
+    expect(letters.className.split(/\s+/)).toContain("flex-wrap");
+    const letterLinks = within(letters).getAllByRole("link");
+    expect(
+      letterLinks.map((link) => [
+        link.getAttribute("href"),
+        link.getAttribute("aria-label"),
+        link.textContent,
+      ]),
+    ).toEqual([
+      ["#glossary-letter-A", "Jump to A", "A"],
+      ["#glossary-letter-B", "Jump to B", "B"],
+    ]);
+    for (const link of letterLinks) {
+      expect(link.className.split(/\s+/)).toContain("min-h-11");
+      expect(link.className.split(/\s+/)).toContain("min-w-11");
+    }
     const sourceArticle = container.querySelector("#source-entry") as HTMLElement;
     expect(sourceArticle.getAttribute("aria-labelledby")).toBe("glossary-term-source-entry");
     expect(sourceArticle.getAttribute("tabindex")).toBe("-1");
@@ -130,10 +150,17 @@ describe("GlossaryBrowser rendering and filters", () => {
     expect(within(sourceArticle).getByText("Example")).toBeTruthy();
     expect(within(sourceArticle).getByText("An example sentence for the source term.")).toBeTruthy();
 
+    const disclosure = sourceArticle.querySelector("details");
+    expect(disclosure).toBeTruthy();
+    expect(disclosure?.open).toBe(false);
+    expect(within(sourceArticle).getByText("Related learning").tagName).toBe("SUMMARY");
     const relatedHeadings = within(sourceArticle)
       .getAllByRole("heading", { level: 4 })
       .map((heading) => heading.textContent);
     expect(relatedHeadings).toEqual(["Related terms", "Related competencies", "Related prep questions"]);
+    for (const heading of within(sourceArticle).getAllByRole("heading", { level: 4 })) {
+      expect(disclosure?.contains(heading)).toBe(true);
+    }
     expect(within(sourceArticle).queryByRole("link", { name: "missing-entry" })).toBeNull();
     const relatedTermLink = within(sourceArticle).getByRole("link", { name: "Beta Target" });
     expect(relatedTermLink.getAttribute("href")).toBe("/glossary#target-entry");
@@ -157,13 +184,23 @@ describe("GlossaryBrowser rendering and filters", () => {
     const questionLink = within(seniorItem).getByRole("link", { name: "Second List<T> question?" });
     expect(questionLink.getAttribute("href")).toBe("/drills?q=q-two#prep-bank");
     expect(questionLink.className).toContain("min-w-11");
+    expect([...questionLink.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "List<T>",
+    ]);
     expect(seniorItem.textContent).not.toContain("`");
 
     const targetArticle = container.querySelector("#target-entry") as HTMLElement;
+    const targetDisclosure = targetArticle.querySelector("details");
+    expect(targetDisclosure).toBeTruthy();
+    expect(targetDisclosure?.open).toBe(false);
+    expect(within(targetArticle).getByText("Related learning").tagName).toBe("SUMMARY");
     expect(within(targetArticle).queryByRole("heading", { level: 4, name: "Related terms" })).toBeNull();
     expect(
       within(targetArticle).queryByRole("heading", { level: 4, name: "Related prep questions" }),
     ).toBeNull();
+    expect(
+      within(targetArticle).getByRole("heading", { level: 4, name: "Related competencies" }),
+    ).toBeTruthy();
   });
 
   it("searches term, alias and definition case-insensitively but not example text", () => {
@@ -188,6 +225,8 @@ describe("GlossaryBrowser rendering and filters", () => {
     const profile = screen.getByLabelText("Career Profile") as HTMLSelectElement;
     const competency = screen.getByLabelText("Competency") as HTMLSelectElement;
 
+    expect(profile.className).toContain("field-input");
+    expect(competency.className).toContain("field-input");
     expect([...profile.options].map((option) => [option.value, option.textContent])).toEqual([
       ["all", "All profiles"],
       ["dotnet-backend-engineer", ".NET Backend Engineer"],
@@ -270,6 +309,15 @@ describe("GlossaryBrowser rendering and filters", () => {
     expect(screen.queryByRole("heading", { level: 3, name: "Alpha Source" })).toBeNull();
   });
 
+  it("puts the letter navigation inside the glossary view only when more than one letter is visible", () => {
+    render(
+      <GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />,
+    );
+    expect(screen.getByRole("navigation", { name: "Glossary letters" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search glossary"), { target: { value: "alpha" } });
+    expect(screen.queryByRole("navigation", { name: "Glossary letters" })).toBeNull();
+  });
+
   it("renders exactly one Clear filters button in the controls row and resets all filters", () => {
     render(<GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />);
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
@@ -291,6 +339,27 @@ describe("GlossaryBrowser rendering and filters", () => {
     expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe("all");
     expect(screen.getByRole("status").textContent).toBe("Showing 2 of 2 terms.");
+  });
+
+  it("keeps Clear filters in the same desktop row as the styled filter controls", () => {
+    render(<GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />);
+    fireEvent.change(screen.getByLabelText("Search glossary"), { target: { value: "alpha" } });
+    const search = screen.getByLabelText("Search glossary");
+    const profile = screen.getByLabelText("Career Profile");
+    const competency = screen.getByLabelText("Competency");
+    const clear = screen.getByRole("button", { name: "Clear filters" });
+    const grid = search.parentElement?.parentElement;
+    expect(grid?.className).toContain("lg:grid-cols");
+    expect(grid?.contains(profile)).toBe(true);
+    expect(grid?.contains(competency)).toBe(true);
+    expect(grid?.contains(clear)).toBe(true);
+  });
+
+  it("hides the letter links when only one letter is shown", () => {
+    render(
+      <GlossaryBrowser initialEntries={[source]} loadFailed={false} initialQuery="" />,
+    );
+    expect(screen.queryByRole("navigation", { name: "Glossary letters" })).toBeNull();
   });
 
   it("shows the empty catalog copy when there are no entries", () => {
@@ -396,6 +465,41 @@ describe("GlossaryBrowser hash targeting", () => {
     expect(window.location.pathname + window.location.search + window.location.hash).toBe(
       "/glossary#target-entry",
     );
+  });
+
+  it("ignores a letter hash without changing filters or the URL", () => {
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    window.history.replaceState(null, "", "/glossary?q=alpha#glossary-letter-B");
+    replaceState.mockClear();
+    render(
+      <GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="alpha" />,
+    );
+
+    expect(replaceState).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Search glossary") as HTMLInputElement).value).toBe("alpha");
+    expect(window.location.hash).toBe("#glossary-letter-B");
+  });
+
+  it("clears a default profile filter for a hash target that belongs to another profile", () => {
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    window.history.replaceState(null, "", "/glossary#target-entry");
+    replaceState.mockClear();
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProfileKey="dotnet-backend-engineer"
+      />,
+    );
+
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/glossary#target-entry");
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe("all");
+    expect([...(screen.getByLabelText("Career Profile") as HTMLSelectElement).options].map(
+      (option) => option.value,
+    )).toContain("all");
+    expect(document.activeElement?.id).toBe("target-entry");
+    expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
   });
 
   it("keeps the query and URL for an initially visible hash target", () => {
@@ -738,28 +842,53 @@ describe("GlossaryBrowser practice mode", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const practiceTrigger = screen.getByRole("button", { name: "Practice terms" });
+    expect(practiceTrigger.className.split(/\s+/)).toContain("bg-primary");
+    fireEvent.click(practiceTrigger);
     const panel = screen.getByRole("region", { name: "Glossary practice" });
     expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
     expect(within(panel).getByRole("heading", { level: 3, name: "Beta Target" })).toBeTruthy();
     expect(within(panel).queryByText("A shared definition for the target term.")).toBeNull();
+    expect(screen.queryByLabelText("Search glossary")).toBeNull();
+    expect(screen.queryByLabelText("Career Profile")).toBeNull();
+    expect(screen.queryByLabelText("Competency")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Saved only" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Practice terms" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save term Beta Target" })).toBeNull();
+    expect(screen.queryByText(/Showing 2 of 2 terms/)).toBeNull();
 
+    const revealButton = within(panel).getByRole("button", {
+      name: "Reveal definition for Beta Target",
+    });
+    expect(revealButton.className).toContain("bg-primary");
+    const termHeading = within(panel).getByRole("heading", { level: 3, name: "Beta Target" });
+    expect(termHeading.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(termHeading);
+    expect(within(panel).queryByRole("button", { name: "Needs practice for Beta Target" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Got it for Beta Target" })).toBeNull();
+    expect(
+      within(panel).getByRole("button", { name: "Saved in practice for Beta Target" }),
+    ).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Next term" })).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Exit practice" })).toBeTruthy();
+
+    fireEvent.click(revealButton);
+    const definition = within(panel).getByText("A shared definition for the target term.");
+    expect(definition.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(definition);
     const needsButton = within(panel).getByRole("button", {
       name: "Needs practice for Beta Target",
     }) as HTMLButtonElement;
     const gotItButton = within(panel).getByRole("button", {
       name: "Got it for Beta Target",
     }) as HTMLButtonElement;
-    expect(needsButton.disabled).toBe(true);
-    expect(gotItButton.disabled).toBe(true);
-
-    fireEvent.click(
-      within(panel).getByRole("button", { name: "Reveal definition for Beta Target" }),
-    );
-    expect(within(panel).getByText("A shared definition for the target term.")).toBeTruthy();
     expect(needsButton.disabled).toBe(false);
     expect(gotItButton.disabled).toBe(false);
-    expect(within(panel).getByRole("button", { name: "Hide definition for Beta Target" })).toBeTruthy();
+    const hideButton = within(panel).getByRole("button", {
+      name: "Hide definition for Beta Target",
+    });
+    expect(hideButton.className.split(/\s+/)).not.toContain("bg-primary");
+    expect(hideButton.className).toContain("bg-surface");
 
     fireEvent.click(gotItButton);
     await waitFor(() =>
@@ -786,6 +915,9 @@ describe("GlossaryBrowser practice mode", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Next term" }));
     expect(within(panel).getByText("Term 2 of 2")).toBeTruthy();
     expect(within(panel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+    expect(document.activeElement).toBe(
+      within(panel).getByRole("heading", { level: 3, name: "Alpha Source" }),
+    );
     expect(within(panel).queryByText("A shared definition for the source term.")).toBeNull();
     expect(
       within(panel).getByRole("button", { name: "Reveal definition for Alpha Source" }).getAttribute(
@@ -795,6 +927,9 @@ describe("GlossaryBrowser practice mode", () => {
 
     fireEvent.click(within(panel).getByRole("button", { name: "Finish practice" }));
     expect(screen.queryByRole("region", { name: "Glossary practice" })).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice terms" })),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
     fireEvent.click(
@@ -803,6 +938,58 @@ describe("GlossaryBrowser practice mode", () => {
       }),
     );
     expect(screen.queryByRole("region", { name: "Glossary practice" })).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice terms" })),
+    );
+  });
+
+  it("groups practice ratings and makes Next term and Finish practice solid once rated", async () => {
+    mockSaveSuccess();
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    const firstTerm = within(panel).getByRole("heading", { level: 3 });
+    expect(firstTerm.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(firstTerm);
+    fireEvent.click(
+      within(panel).getByRole("button", { name: `Reveal definition for ${firstTerm.textContent}` }),
+    );
+
+    const group = within(panel).getByRole("group", { name: "Rate this term" });
+    expect(within(group).getByRole("button", { name: /^Needs practice for / })).toBeTruthy();
+    expect(within(group).getByRole("button", { name: /^Got it for / })).toBeTruthy();
+    const nextButton = () => within(panel).getByRole("button", { name: "Next term" });
+    expect(nextButton().className.split(/\s+/)).not.toContain("bg-primary");
+    expect((nextButton() as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(within(group).getByRole("button", { name: /^Got it for / }));
+    await waitFor(() =>
+      expect(within(group).getByRole("button", { name: /^Got it for / }).getAttribute("aria-pressed")).toBe(
+        "true",
+      ),
+    );
+    expect(nextButton().className.split(/\s+/)).toContain("bg-primary");
+
+    fireEvent.click(nextButton());
+    const secondTerm = within(panel).getByRole("heading", { level: 3 });
+    expect(document.activeElement).toBe(secondTerm);
+    fireEvent.click(
+      within(panel).getByRole("button", { name: `Reveal definition for ${secondTerm.textContent}` }),
+    );
+    const finishButton = () => within(panel).getByRole("button", { name: "Finish practice" });
+    expect(finishButton().className.split(/\s+/)).not.toContain("bg-primary");
+    expect((finishButton() as HTMLButtonElement).disabled).toBe(false);
+    const secondGroup = within(panel).getByRole("group", { name: "Rate this term" });
+    fireEvent.click(within(secondGroup).getByRole("button", { name: /^Got it for / }));
+    await waitFor(() => expect(finishButton().className.split(/\s+/)).toContain("bg-primary"));
   });
 
   it("toggles practice bookmarks preserving rating and scopes practice errors", async () => {
@@ -837,7 +1024,7 @@ describe("GlossaryBrowser practice mode", () => {
     expect(
       await within(panel).findByRole("button", { name: "Saved in practice for Alpha Source" }),
     ).toBeTruthy();
-    expect(within(article("source-entry")).getByText("Progress: Needs practice · Saved")).toBeTruthy();
+    expect(screen.queryByLabelText("Search glossary")).toBeNull();
 
     saveGlossaryProgressMock.mockRejectedValueOnce(new Error("save failed"));
     fireEvent.click(
@@ -864,6 +1051,9 @@ describe("GlossaryBrowser practice mode", () => {
         "aria-pressed",
       ),
     ).toBe("true");
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Exit practice" }));
+    expect(within(article("source-entry")).getByText("Progress: Needs practice · Saved")).toBeTruthy();
   });
 
   it("shows empty practice copy and builds sessions from current filters", () => {
@@ -914,6 +1104,9 @@ describe("GlossaryBrowser practice mode", () => {
     const panel = screen.getByRole("region", { name: "Glossary practice" });
     expect(within(panel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
     expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
+    expect(document.activeElement).not.toBe(
+      within(panel).getByRole("heading", { level: 3, name: "Alpha Source" }),
+    );
     cleanup();
 
     render(
@@ -959,8 +1152,8 @@ describe("GlossaryBrowser practice mode", () => {
   });
 });
 
-describe("GlossaryBrowser overlapping save flows", () => {
-  it("blocks article bookmarks while a practice rating saves and clears pending state", async () => {
+describe("GlossaryBrowser practice isolation and pending state", () => {
+  it("keeps filters and entries hidden while a practice rating saves and clears pending state", async () => {
     mockSaveSuccess();
     let resolvePractice: (value: GlossaryProgress[string]) => void = () => undefined;
     saveGlossaryProgressMock.mockImplementationOnce(
@@ -992,14 +1185,28 @@ describe("GlossaryBrowser overlapping save flows", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Got it for Alpha Source" }));
 
     expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
-    const targetSave = within(article("target-entry")).getByRole("button", {
-      name: "Save term Beta Target",
+    expect(screen.queryByLabelText("Search glossary")).toBeNull();
+    expect(screen.queryByLabelText("Career Profile")).toBeNull();
+    expect(screen.queryByLabelText("Competency")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Saved only" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Practice terms" })).toBeNull();
+    expect(document.getElementById("source-entry")).toBeNull();
+    expect(document.getElementById("target-entry")).toBeNull();
+    const gotIt = within(panel).getByRole("button", {
+      name: "Got it for Alpha Source",
     }) as HTMLButtonElement;
-    expect(targetSave.disabled).toBe(true);
+    const practiceSave = within(panel).getByRole("button", {
+      name: "Save term in practice for Alpha Source",
+    }) as HTMLButtonElement;
+    expect(gotIt.disabled).toBe(true);
+    expect(practiceSave.disabled).toBe(true);
     expect(
       (within(panel).getByRole("button", { name: "Exit practice" }) as HTMLButtonElement).disabled,
     ).toBe(true);
-    fireEvent.click(targetSave);
+    expect(
+      (within(panel).getByRole("button", { name: "Next term" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.click(gotIt);
     expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
 
     await act(async () => {
@@ -1012,28 +1219,21 @@ describe("GlossaryBrowser overlapping save flows", () => {
       await Promise.resolve();
     });
 
-    expect(
-      (within(article("target-entry")).getByRole("button", {
-        name: "Save term Beta Target",
-      }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+    expect(gotIt.disabled).toBe(false);
+    expect(gotIt.getAttribute("aria-pressed")).toBe("true");
     expect(
       (within(panel).getByRole("button", { name: "Exit practice" }) as HTMLButtonElement).disabled,
     ).toBe(false);
 
-    fireEvent.click(within(article("target-entry")).getByRole("button", { name: "Save term Beta Target" }));
-    await waitFor(() =>
-      expect(saveGlossaryProgressMock).toHaveBeenCalledWith("target-entry", {
-        rating: null,
-        saved: true,
-      }),
-    );
-    expect(
-      await within(article("target-entry")).findByText("Progress: Not practiced · Saved"),
-    ).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "Exit practice" }));
+    expect(screen.getByLabelText("Search glossary")).toBeTruthy();
+    expect(screen.getByLabelText("Career Profile")).toBeTruthy();
+    expect(screen.getByLabelText("Competency")).toBeTruthy();
+    expect(within(article("source-entry")).getByText("Progress: Got it")).toBeTruthy();
+    expect(article("target-entry")).toBeTruthy();
   });
 
-  it("blocks article bookmarks while a practice bookmark saves and clears pending state", async () => {
+  it("keeps practice bookmarks pending and shows saved state after exiting practice", async () => {
     mockSaveSuccess();
     let resolveBookmark: (value: GlossaryProgress[string]) => void = () => undefined;
     saveGlossaryProgressMock.mockImplementationOnce(
@@ -1058,16 +1258,14 @@ describe("GlossaryBrowser overlapping save flows", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
     const panel = screen.getByRole("region", { name: "Glossary practice" });
-    fireEvent.click(
-      within(panel).getByRole("button", { name: "Save term in practice for Alpha Source" }),
-    );
-    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
-
-    const targetSave = within(article("target-entry")).getByRole("button", {
-      name: "Save term Beta Target",
+    const saveButton = within(panel).getByRole("button", {
+      name: "Save term in practice for Alpha Source",
     }) as HTMLButtonElement;
-    expect(targetSave.disabled).toBe(true);
-    fireEvent.click(targetSave);
+    fireEvent.click(saveButton);
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+    expect(saveButton.disabled).toBe(true);
+    expect(document.getElementById("target-entry")).toBeNull();
+    fireEvent.click(saveButton);
     expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
 
     await act(async () => {
@@ -1083,6 +1281,9 @@ describe("GlossaryBrowser overlapping save flows", () => {
     expect(
       within(panel).getByRole("button", { name: "Saved in practice for Alpha Source" }),
     ).toBeTruthy();
+    expect(saveButton.disabled).toBe(false);
+    fireEvent.click(within(panel).getByRole("button", { name: "Exit practice" }));
+    expect(within(article("source-entry")).getByText("Progress: Needs practice · Saved")).toBeTruthy();
     const enabledTargetSave = within(article("target-entry")).getByRole("button", {
       name: "Save term Beta Target",
     }) as HTMLButtonElement;
@@ -1096,7 +1297,7 @@ describe("GlossaryBrowser overlapping save flows", () => {
     );
   });
 
-  it("blocks practice rating and bookmark controls while an article bookmark saves", async () => {
+  it("disables opening practice while an article bookmark saves and opens it after the save finishes", async () => {
     mockSaveSuccess();
     let resolveArticle: (value: GlossaryProgress[string]) => void = () => undefined;
     saveGlossaryProgressMock.mockImplementationOnce(
@@ -1119,28 +1320,17 @@ describe("GlossaryBrowser overlapping save flows", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
-    const panel = screen.getByRole("region", { name: "Glossary practice" });
-    fireEvent.click(
-      within(panel).getByRole("button", { name: "Reveal definition for Alpha Source" }),
-    );
-
     fireEvent.click(
       within(article("target-entry")).getByRole("button", { name: "Save term Beta Target" }),
     );
     expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
-
-    const gotIt = within(panel).getByRole("button", {
-      name: "Got it for Alpha Source",
+    const practiceTrigger = screen.getByRole("button", {
+      name: "Practice terms",
     }) as HTMLButtonElement;
-    const practiceSave = within(panel).getByRole("button", {
-      name: "Save term in practice for Alpha Source",
-    }) as HTMLButtonElement;
-    expect(gotIt.disabled).toBe(true);
-    expect(practiceSave.disabled).toBe(true);
-    fireEvent.click(gotIt);
-    fireEvent.click(practiceSave);
-    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
+    expect(practiceTrigger.disabled).toBe(true);
+    fireEvent.click(practiceTrigger);
+    expect(screen.queryByRole("region", { name: "Glossary practice" })).toBeNull();
+    expect(screen.getByLabelText("Search glossary")).toBeTruthy();
 
     await act(async () => {
       resolveArticle({
@@ -1152,33 +1342,19 @@ describe("GlossaryBrowser overlapping save flows", () => {
       await Promise.resolve();
     });
 
-    const enabledPracticeSave = within(panel).getByRole("button", {
-      name: "Save term in practice for Alpha Source",
-    }) as HTMLButtonElement;
-    expect(
-      (within(panel).getByRole("button", { name: "Got it for Alpha Source" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
-    expect(enabledPracticeSave.disabled).toBe(false);
-    fireEvent.click(enabledPracticeSave);
-    await waitFor(() =>
-      expect(saveGlossaryProgressMock).toHaveBeenCalledWith("source-entry", {
-        rating: "needs-practice",
-        saved: true,
-      }),
-    );
-    expect(
-      await within(panel).findByRole("button", { name: "Saved in practice for Alpha Source" }),
-    ).toBeTruthy();
-    expect(
-      (within(panel).getByRole("button", { name: "Next term" }) as HTMLButtonElement).disabled,
-    ).toBe(false);
     expect(
       await within(article("target-entry")).findByText("Progress: Not practiced · Saved"),
     ).toBeTruthy();
+    expect(practiceTrigger.disabled).toBe(false);
+    fireEvent.click(practiceTrigger);
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    expect(within(panel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+    expect(screen.queryByLabelText("Search glossary")).toBeNull();
+    expect(article("target-entry")).toBeNull();
   });
 
-  it("disables Practice terms during a practice save and clears stale errors on restart", async () => {
+  it("hides browse controls while practice is open and clears stale errors on retry", async () => {
+    mockSaveSuccess();
     let rejectPractice: (error: Error) => void = () => undefined;
     saveGlossaryProgressMock.mockImplementationOnce(
       () =>
@@ -1207,12 +1383,11 @@ describe("GlossaryBrowser overlapping save flows", () => {
     );
     fireEvent.click(within(panel).getByRole("button", { name: "Got it for Alpha Source" }));
     expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
-
-    const trigger = screen.getByRole("button", { name: "Practice terms" }) as HTMLButtonElement;
-    expect(trigger.disabled).toBe(true);
-    fireEvent.click(trigger);
-    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
-    expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Practice terms" })).toBeNull();
+    expect(screen.queryByLabelText("Search glossary")).toBeNull();
+    expect(
+      (within(panel).getByRole("button", { name: "Exit practice" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
 
     await act(async () => {
       rejectPractice(new Error("rate failed"));
@@ -1221,12 +1396,16 @@ describe("GlossaryBrowser overlapping save flows", () => {
     expect(within(panel).getByRole("alert").textContent).toBe(
       "Couldn't save your rating. Try again.",
     );
-    expect(trigger.disabled).toBe(false);
-
-    fireEvent.click(trigger);
+    const gotIt = within(panel).getByRole("button", {
+      name: "Got it for Alpha Source",
+    }) as HTMLButtonElement;
+    expect(gotIt.disabled).toBe(false);
+    fireEvent.click(gotIt);
     expect(screen.queryByText("Couldn't save your rating. Try again.")).toBeNull();
-    const restartedPanel = screen.getByRole("region", { name: "Glossary practice" });
-    expect(within(restartedPanel).getByText("Term 1 of 2")).toBeTruthy();
-    expect(within(restartedPanel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
+    await waitFor(() => expect(gotIt.getAttribute("aria-pressed")).toBe("true"));
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Exit practice" }));
+    expect(screen.getByLabelText("Search glossary")).toBeTruthy();
+    expect(within(article("source-entry")).getByText("Progress: Got it")).toBeTruthy();
   });
 });

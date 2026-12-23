@@ -60,7 +60,7 @@ export function CodeAnswerForm({
       <span className="text-sm font-medium text-text-primary">Your code</span>
       <p
         id={noticeId}
-        className="rounded-field border border-border bg-surface px-3 py-2 text-xs text-text-secondary"
+        className="rounded-field border border-border bg-surface px-3 py-2 text-sm text-text-secondary"
       >
         {staticReviewNotice}
       </p>
@@ -74,7 +74,7 @@ export function CodeAnswerForm({
         language={language}
       />
       {(limitRejected || overLimit) && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-sm text-danger">
           Answers are limited to {maxAnswerLength.toLocaleString("en-US")} characters.
         </p>
       )}
@@ -85,12 +85,12 @@ export function CodeAnswerForm({
         </p>
         {value.trim() !== "" &&
           (savedAt ? (
-            <p className="flex items-center gap-1.5 text-xs text-text-secondary">
+            <p className="flex items-center gap-1.5 text-sm text-text-secondary">
               <span aria-hidden className="size-1.5 rounded-full bg-success" />
               {`Draft saved ${savedAt}`}
             </p>
           ) : (
-            <p role="status" className="flex items-center gap-1.5 text-xs text-text-secondary">
+            <p role="status" className="flex items-center gap-1.5 text-sm text-text-secondary">
               <span aria-hidden className="size-1.5 rounded-full bg-success" />
               Draft kept on this page until you send.
             </p>

@@ -43,6 +43,11 @@ function clipAddition(text: string): string {
   return points.slice(0, MAX_DIFF_ADDITION_CHARS - 1).join("") + "…";
 }
 
+/** True when the diff has no unchanged part, so the added points are the whole stronger answer. */
+export function additionsRepeatStrongerAnswer(diff: Pick<AnswerDiff, "parts">): boolean {
+  return !diff.parts.some((part) => part.kind === "same");
+}
+
 export function diffAnswer(
   original: string | null | undefined,
   stronger: string | null | undefined,

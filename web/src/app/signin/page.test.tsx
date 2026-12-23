@@ -19,7 +19,11 @@ describe("SignInPage", () => {
       screen.getByRole("link", { name: "Continue with Google" }).getAttribute("href"),
     ).toBe("/auth/login?returnUrl=%2Fsettings%3Fx%3D1");
     expect(screen.getByText(/any verified Google account/)).toBeTruthy();
-    expect(screen.getByText(/isolated from other users/)).toBeTruthy();
+    const accountCopy = screen.getByText(/isolated from other users/);
+    expect(accountCopy.className).toContain("text-sm");
+    expect(
+      screen.getByText("Built for focused, private interview practice.").className,
+    ).toContain("text-sm");
   });
 
   it("keeps the mobile grid column shrinkable and the Google CTA compact", async () => {

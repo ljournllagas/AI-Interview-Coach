@@ -138,11 +138,11 @@ export function GroundedExplainer({
       className="flex min-w-0 flex-col gap-3 rounded-tile border border-border bg-surface p-4"
     >
       <p className="text-sm font-semibold text-text-primary">Explain this</p>
-      <p id={helperId} className="text-xs leading-relaxed text-text-muted">
+      <p id={helperId} className="text-sm leading-relaxed text-text-muted">
         Uses your Gemini API key and monthly AI budget. The selected content and your chosen explanation type are sent to Gemini only when you choose one. Explanations are not saved.
       </p>
       {!aiAccess.aiAvailable && (
-        <AiUnavailableNotice feature="explainer" actionVariant="outline" />
+        <AiUnavailableNotice feature="explainer" actionVariant="outline" compact />
       )}
       {sections && sections.length > 1 && (
         <div className="flex flex-col gap-1.5">
@@ -183,7 +183,7 @@ export function GroundedExplainer({
         ))}
       </div>
       {pendingMode !== null && (
-        <p role="status" className="text-xs text-text-muted">
+        <p role="status" className="text-sm text-text-muted">
           Explaining this content.
         </p>
       )}

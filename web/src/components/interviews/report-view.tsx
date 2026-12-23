@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Copy,
   Download,
   Loader2,
@@ -33,6 +34,7 @@ import { userMessage } from "@/lib/api/errors";
 import { competencyHubHref } from "@/lib/career-profiles/links";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import { scoreBand } from "@/lib/interviews/score-band";
 import {
   buildStudyPrompt,
@@ -102,6 +104,7 @@ export function ReportView({
   const [live, setLive] = useState<InterviewReportView | undefined>(undefined);
   const [stalePending, setStalePending] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [studyPromptOpen, setStudyPromptOpen] = useState(false);
   const [drillBusyTurnId, setDrillBusyTurnId] = useState<string | null>(null);
   const [drillError, setDrillError] = useState<string | null>(null);
   const report = live ?? initialReport;
@@ -183,6 +186,42 @@ export function ReportView({
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
   const studyHubKeys = studyHubCompetencyKeys ? new Set(studyHubCompetencyKeys) : null;
   const canStudyHub = (key: string) => studyHubKeys?.has(key) ?? false;
+  let weakestEvaluation: { turnId: string; mean: number; sequence: number; index: number } | null =
+    null;
+  const evaluations = report?.evaluations ?? [];
+  for (let index = 0; index < evaluations.length; index += 1) {
+    const evaluation = evaluations[index];
+    const scores = evaluation.dimensions
+      .filter((dimension) => dimension.assessed && dimension.score !== null)
+      .map((dimension) => dimension.score as number);
+    if (scores.length === 0) continue;
+    const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+    if (
+      weakestEvaluation === null ||
+      mean < weakestEvaluation.mean ||
+      (mean === weakestEvaluation.mean &&
+        (evaluation.sequence < weakestEvaluation.sequence ||
+          (evaluation.sequence === weakestEvaluation.sequence &&
+            index < weakestEvaluation.index)))
+    ) {
+      weakestEvaluation = {
+        turnId: evaluation.turnId,
+        mean,
+        sequence: evaluation.sequence,
+        index,
+      };
+    }
+  }
+
+  const initialOpenQuestionIndex = weakestEvaluation?.index ?? 0;
+
+  const focusQuestion = (turnId: string) => {
+    const target = revealSection(`review-${turnId}`);
+    if (!target) return;
+    target.scrollIntoView?.({ block: "start" });
+    target.focus({ preventScroll: true });
+  };
+
   const studyPrompt =
     report?.status === "completed" && reportDocument !== null
       ? buildStudyPrompt({
@@ -219,6 +258,7 @@ export function ReportView({
       setCopyState("copied");
     } catch {
       setCopyState("failed");
+      setStudyPromptOpen(true);
     }
   };
 
@@ -259,7 +299,7 @@ export function ReportView({
   return (
     <section aria-label="Interview report" className="flex flex-col gap-5">
       {report?.status === "completed" && <ReportNav />}
-      {canRetry && aiBlocked && <AiUnavailableNotice feature="report" />}
+      {canRetry && aiBlocked && <AiUnavailableNotice feature="report" compact />}
       {error !== null && (
         <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
@@ -360,7 +400,7 @@ export function ReportView({
                     >
                       {scoreBand(reportDocument.overall).label}
                     </StatusPill>
-                    <p className="text-xs text-text-muted">
+                    <p className="max-w-prose text-sm text-text-muted">
                       Scores are practice evidence, not a hiring prediction. Small comparable
                       samples are directional only.
                     </p>
@@ -378,14 +418,27 @@ export function ReportView({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 print:hidden">
-                  {ranked.length > 0 && (
-                    <LinkButton href="/interviews/new">Start another interview</LinkButton>
+                  {weakestEvaluation && (
+                    <Button
+                      type="button"
+                      onClick={() => focusQuestion(weakestEvaluation.turnId)}
+                    >
+                      Work on your weakest answer
+                    </Button>
                   )}
-                  {report?.evaluations.length !== undefined && report.evaluations.length > 0 && (
-                    <LinkButton href="#report-questions" variant="outline">
-                      See evidence
-                    </LinkButton>
-                  )}
+                  <LinkButton
+                    href="/interviews/new"
+                    variant={weakestEvaluation ? "outline" : "default"}
+                  >
+                    Start another interview
+                  </LinkButton>
+                  {!weakestEvaluation &&
+                    report?.evaluations.length !== undefined &&
+                    report.evaluations.length > 0 && (
+                      <LinkButton href="#report-questions" variant="outline">
+                        See evidence
+                      </LinkButton>
+                    )}
                   <Button variant="outline" className="w-fit" onClick={printReport}>
                     <Printer aria-hidden />
                     Print report
@@ -480,202 +533,6 @@ export function ReportView({
             </Card>
           </div>
 
-          <Card id="report-dimensions" className="scroll-mt-32 xl:scroll-mt-24">
-            <CardHeader>
-              <CardTitle>Dimensions</CardTitle>
-              <p className="text-xs text-text-muted">
-                Bars run 0–10. The dark tick marks the {targetScore.toFixed(1)} target for this level.
-              </p>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-1">
-              <div className="flex flex-col divide-y divide-border">
-                {technicalDimensions.map((dimension) => (
-                  <div key={dimension.key} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-medium text-text-primary">{dimension.displayName}</span>
-                      <span className="flex items-baseline gap-3 text-sm">
-                        <span className="font-semibold text-text-primary">
-                          {scoreLabel(dimension.score, dimension.assessed)}
-                        </span>
-                        {dimension.assessed && dimension.score !== null && (
-                          <span className="text-xs text-text-muted">
-                            {dimension.score === targetScore
-                              ? "on target"
-                              : `${Math.abs(dimension.score - targetScore).toFixed(1)} ${
-                                  dimension.score > targetScore ? "above" : "below"
-                                } target`}
-                          </span>
-                        )}
-                        <span className="text-text-muted">
-                          Weight {Math.round(dimension.weight * 100)}%
-                        </span>
-                      </span>
-                    </div>
-                    <ScoreBar
-                      value={dimension.assessed && dimension.score !== null ? dimension.score : 0}
-                      target={targetScore}
-                    />
-                    <p className="text-sm text-text-secondary">
-                      {dimension.evidence}{" "}
-                      {evidenceTurn(dimension.key) ? (
-                        <a
-                          href={`#review-${evidenceTurn(dimension.key)}`}
-                          className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
-                        >
-                          View evidence
-                        </a>
-                      ) : (
-                        <a
-                          href="#report-questions"
-                          className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
-                        >
-                          View questions
-                        </a>
-                      )}
-                    </p>
-                    {dimension.assessed && dimension.score !== null && (
-                      <RubricBandExplainer
-                        rubric={rubric}
-                        dimensionKey={dimension.key}
-                        displayName={dimension.displayName}
-                        score={dimension.score}
-                      />
-                    )}
-                    {report?.status === "completed" &&
-                      dimension.assessed &&
-                      hasSubstance(dimension.evidence) && (
-                        <ReportItemExplainer
-                          key={`${report.id}-dimension-${dimension.key}`}
-                          interviewId={interview.id}
-                          item={{ itemKind: "report_dimension", dimensionKey: dimension.key }}
-                          sourceLabel={`${dimension.displayName} evidence`}
-                        />
-                      )}
-                  </div>
-                ))}
-              </div>
-              <p className="pt-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
-                Technical subtotal:{" "}
-                {Math.round(
-                  technicalDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
-                )}
-                % of 100%
-              </p>
-            </CardContent>
-          </Card>
-
-          {languageDimensions.length > 0 && (
-            <Card id="report-language" className="scroll-mt-32 xl:scroll-mt-24">
-              <CardHeader>
-                <CardTitle>Language &amp; delivery</CardTitle>
-                <p className="text-xs text-text-muted">
-                  Scored separately from technical depth, so language never reads as an engineering
-                  verdict.
-                </p>
-              </CardHeader>
-              <CardContent className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-xs tracking-wide text-text-muted uppercase">
-                    <tr className="border-b border-border">
-                      <th className="py-2 pr-4 font-medium">Dimension</th>
-                      <th className="py-2 pr-4 font-medium">Score</th>
-                      <th className="py-2 pr-4 font-medium">Weight</th>
-                      <th className="hidden py-2 font-medium md:table-cell">Evidence</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {languageDimensions.map((dimension) => (
-                      <Fragment key={dimension.key}>
-                        <tr className="border-t border-border align-top">
-                          <td className="py-3 pr-4 font-medium text-text-primary">
-                            {dimension.displayName}
-                          </td>
-                          <td className="py-3 pr-4 text-text-primary">
-                            {scoreLabel(dimension.score, dimension.assessed)}
-                          </td>
-                          <td className="py-3 pr-4 text-text-secondary">
-                            {Math.round(dimension.weight * 100)}%
-                          </td>
-                          <td className="hidden py-3 text-text-secondary md:table-cell">
-                            {dimension.evidence}{" "}
-                            <a
-                              href="#report-questions"
-                              className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
-                            >
-                              View questions
-                            </a>
-                            {dimension.assessed && dimension.score !== null && (
-                              <RubricBandExplainer
-                                rubric={rubric}
-                                dimensionKey={dimension.key}
-                                displayName={dimension.displayName}
-                                score={dimension.score}
-                              />
-                            )}
-                            {report?.status === "completed" &&
-                              dimension.assessed &&
-                              hasSubstance(dimension.evidence) && (
-                                <ReportItemExplainer
-                                  key={`${report.id}-language-desktop-${dimension.key}`}
-                                  interviewId={interview.id}
-                                  item={{
-                                    itemKind: "report_dimension",
-                                    dimensionKey: dimension.key,
-                                  }}
-                                  sourceLabel={`${dimension.displayName} evidence`}
-                                />
-                              )}
-                          </td>
-                        </tr>
-                        <tr className="md:hidden">
-                          <td colSpan={3} className="pb-3 text-text-secondary">
-                            {dimension.evidence}{" "}
-                            <a
-                              href="#report-questions"
-                              className="tap-link inline-flex min-h-11 items-center whitespace-nowrap font-medium text-primary hover:underline"
-                            >
-                              View questions
-                            </a>
-                            {dimension.assessed && dimension.score !== null && (
-                              <RubricBandExplainer
-                                rubric={rubric}
-                                dimensionKey={dimension.key}
-                                displayName={dimension.displayName}
-                                score={dimension.score}
-                              />
-                            )}
-                            {report?.status === "completed" &&
-                              dimension.assessed &&
-                              hasSubstance(dimension.evidence) && (
-                                <ReportItemExplainer
-                                  key={`${report.id}-language-mobile-${dimension.key}`}
-                                  interviewId={interview.id}
-                                  item={{
-                                    itemKind: "report_dimension",
-                                    dimensionKey: dimension.key,
-                                  }}
-                                  sourceLabel={`${dimension.displayName} evidence`}
-                                />
-                              )}
-                          </td>
-                        </tr>
-                      </Fragment>
-                    ))}
-                    <tr className="border-t border-border">
-                      <td className="py-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase" colSpan={4}>
-                        Language subtotal:{" "}
-                        {Math.round(
-                          languageDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
-                        )}
-                        % of 100%
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
-          )}
-
           <div id="report-plan" className="grid scroll-mt-32 gap-4 md:grid-cols-2 xl:scroll-mt-24">
             <Card>
               <CardHeader>
@@ -730,67 +587,6 @@ export function ReportView({
             </Card>
           </div>
 
-          <div
-            className={
-              studyPrompt ? "grid items-start gap-4 xl:grid-cols-2 print:block" : undefined
-            }
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle>Recommended practice</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="max-w-prose text-base leading-relaxed text-pretty text-text-secondary">
-                  {reportDocument.recommendedPractice}
-                </p>
-              </CardContent>
-            </Card>
-
-            {studyPrompt && (
-              <Card id="report-study" className="scroll-mt-32 xl:scroll-mt-24 print:hidden">
-                <CardHeader>
-                  <CardTitle>Study prompt</CardTitle>
-                  <p className="text-xs text-text-muted">
-                    Paste this prompt into another AI to study the weak topics in this report.
-                  </p>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button onClick={() => void copyStudyPrompt()}>
-                      {copyState === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
-                      {copyState === "copied" ? "Copied" : "Copy prompt"}
-                    </Button>
-                    <Button variant="outline" onClick={downloadStudyPrompt}>
-                      <Download aria-hidden />
-                      Download .md
-                    </Button>
-                    {copyState === "copied" && (
-                      <span role="status" className="text-xs text-success">
-                        Copied to clipboard.
-                      </span>
-                    )}
-                    {copyState === "failed" && (
-                      <span role="alert" className="text-xs text-danger">
-                        Could not copy. Select the prompt below and copy it manually.
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-text-muted">
-                    Copying this prompt shares the included interview topics and report evidence
-                    with another AI.
-                  </p>
-                  <pre
-                    aria-label="Study prompt preview"
-                    tabIndex={0}
-                    className="max-h-96 overflow-auto rounded-field border border-border bg-background/60 p-3 text-xs whitespace-pre-wrap text-text-secondary"
-                  >
-                    {studyPrompt}
-                  </pre>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-
           {report != null && report.evaluations.length > 0 && (
             <Card id="report-questions" className="scroll-mt-32 xl:scroll-mt-24">
               <CardHeader>
@@ -827,9 +623,10 @@ export function ReportView({
                       <li
                         key={evaluation.turnId}
                         id={`review-${evaluation.turnId}`}
-                        className="scroll-mt-32 border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0 xl:scroll-mt-24"
+                        tabIndex={-1}
+                        className="scroll-mt-32 border-t border-border py-4 outline-none first:border-t-0 first:pt-0 last:pb-0 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:scroll-mt-24"
                       >
-                        <details open={index === 0} className="group">
+                        <details open={index === initialOpenQuestionIndex} className="group">
                           <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
                             <span className="flex min-w-0 flex-col gap-1">
                               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
@@ -846,7 +643,7 @@ export function ReportView({
                                 )}
                               </span>
                               <span className="font-medium text-pretty text-text-primary">
-                                {evaluation.question}
+                                {renderInlineCode(evaluation.question)}
                               </span>
                               {hasScores && (
                                 <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-text-secondary">
@@ -885,44 +682,6 @@ export function ReportView({
                                     {answer}
                                   </p>
                                 </blockquote>
-                              )}
-                              {hasScores && (
-                                <ul
-                                  aria-label="Dimension scores"
-                                  className="flex flex-col divide-y divide-border rounded-tile border border-border"
-                                >
-                                  {evaluation.dimensions.map((dimension) => (
-                                    <li
-                                      key={dimension.key}
-                                      className="flex flex-col gap-1.5 px-3 py-2.5"
-                                    >
-                                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                                        <span className="text-sm font-medium text-text-primary">
-                                          {dimension.displayName}
-                                        </span>
-                                        <span className="text-sm font-semibold text-text-primary tabular-nums">
-                                          {scoreLabel(dimension.score, dimension.assessed)}
-                                        </span>
-                                      </div>
-                                      {dimension.assessed && dimension.score !== null && (
-                                        <ScoreBar value={dimension.score} />
-                                      )}
-                                      {dimension.evidence !== "" && (
-                                        <p className="text-sm text-pretty text-text-secondary">
-                                          {dimension.evidence}
-                                        </p>
-                                      )}
-                                      {dimension.assessed && dimension.score !== null && (
-                                        <RubricBandExplainer
-                                          rubric={rubric}
-                                          dimensionKey={dimension.key}
-                                          displayName={dimension.displayName}
-                                          score={dimension.score}
-                                        />
-                                      )}
-                                    </li>
-                                  ))}
-                                </ul>
                               )}
                             </div>
                             <div className="flex flex-col gap-4">
@@ -1011,6 +770,44 @@ export function ReportView({
                               )}
                             </div>
                           </div>
+                          {hasScores && (
+                            <ul
+                              aria-label="Dimension scores"
+                              className="mt-4 grid gap-2 lg:grid-cols-2 lg:gap-3"
+                            >
+                              {evaluation.dimensions.map((dimension) => (
+                                <li
+                                  key={dimension.key}
+                                  className="flex flex-col gap-1.5 rounded-tile border border-border px-3 py-2.5"
+                                >
+                                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                    <span className="text-sm font-medium text-text-primary">
+                                      {dimension.displayName}
+                                    </span>
+                                    <span className="text-sm font-semibold text-text-primary tabular-nums">
+                                      {scoreLabel(dimension.score, dimension.assessed)}
+                                    </span>
+                                  </div>
+                                  {dimension.assessed && dimension.score !== null && (
+                                    <ScoreBar value={dimension.score} />
+                                  )}
+                                  {dimension.evidence !== "" && (
+                                    <p className="text-sm text-pretty text-text-secondary">
+                                      {dimension.evidence}
+                                    </p>
+                                  )}
+                                  {dimension.assessed && dimension.score !== null && (
+                                    <RubricBandExplainer
+                                      rubric={rubric}
+                                      dimensionKey={dimension.key}
+                                      displayName={dimension.displayName}
+                                      score={dimension.score}
+                                    />
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                           {report?.status === "completed" && (
                             <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
                               {canStudyHub(evaluation.competencyKey) && (
@@ -1052,6 +849,283 @@ export function ReportView({
               </CardContent>
             </Card>
           )}
+
+          <Card id="report-dimensions" className="scroll-mt-32 xl:scroll-mt-24">
+            <CardHeader>
+              <CardTitle>Dimensions</CardTitle>
+              <p className="max-w-prose text-sm text-text-muted">
+                Bars run 0–10. The dark tick marks the {targetScore.toFixed(1)} target for this level.
+              </p>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-1">
+              <div className="flex flex-col divide-y divide-border">
+                {technicalDimensions.map((dimension) => (
+                  <div key={dimension.key} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-medium text-text-primary">{dimension.displayName}</span>
+                      <span className="flex items-baseline gap-3 text-sm">
+                        <span className="font-semibold text-text-primary">
+                          {scoreLabel(dimension.score, dimension.assessed)}
+                        </span>
+                        {dimension.assessed && dimension.score !== null && (
+                          <span className="text-xs text-text-muted">
+                            {dimension.score === targetScore
+                              ? "on target"
+                              : `${Math.abs(dimension.score - targetScore).toFixed(1)} ${
+                                  dimension.score > targetScore ? "above" : "below"
+                                } target`}
+                          </span>
+                        )}
+                        <span className="text-text-muted">
+                          Weight {Math.round(dimension.weight * 100)}%
+                        </span>
+                      </span>
+                    </div>
+                    <ScoreBar
+                      value={dimension.assessed && dimension.score !== null ? dimension.score : 0}
+                      target={targetScore}
+                    />
+                    <p className="text-sm text-text-secondary">
+                      {dimension.evidence}{" "}
+                      {evidenceTurn(dimension.key) ? (
+                        <a
+                          href={`#review-${evidenceTurn(dimension.key)}`}
+                          className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
+                        >
+                          View evidence
+                        </a>
+                      ) : (
+                        <a
+                          href="#report-questions"
+                          className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
+                        >
+                          View questions
+                        </a>
+                      )}
+                    </p>
+                    <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
+                      {dimension.assessed && dimension.score !== null && (
+                        <RubricBandExplainer
+                          rubric={rubric}
+                          dimensionKey={dimension.key}
+                          displayName={dimension.displayName}
+                          score={dimension.score}
+                        />
+                      )}
+                      {report?.status === "completed" &&
+                        dimension.assessed &&
+                        hasSubstance(dimension.evidence) && (
+                          <ReportItemExplainer
+                            key={`${report.id}-dimension-${dimension.key}`}
+                            interviewId={interview.id}
+                            item={{ itemKind: "report_dimension", dimensionKey: dimension.key }}
+                            sourceLabel={`${dimension.displayName} evidence`}
+                          />
+                        )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="pt-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                Technical subtotal:{" "}
+                {Math.round(
+                  technicalDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
+                )}
+                % of 100%
+              </p>
+            </CardContent>
+          </Card>
+
+          {languageDimensions.length > 0 && (
+            <Card id="report-language" className="scroll-mt-32 xl:scroll-mt-24">
+              <CardHeader>
+                <CardTitle>Language &amp; delivery</CardTitle>
+                <p className="max-w-prose text-sm text-text-muted">
+                  Scored separately from technical depth, so language never reads as an engineering
+                  verdict.
+                </p>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-xs tracking-wide text-text-muted uppercase">
+                    <tr className="border-b border-border">
+                      <th className="py-2 pr-4 font-medium">Dimension</th>
+                      <th className="py-2 pr-4 font-medium">Score</th>
+                      <th className="py-2 pr-4 font-medium">Weight</th>
+                      <th className="hidden py-2 font-medium md:table-cell">Evidence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {languageDimensions.map((dimension) => (
+                      <Fragment key={dimension.key}>
+                        <tr className="border-t border-border align-top">
+                          <td className="py-3 pr-4 font-medium text-text-primary">
+                            {dimension.displayName}
+                          </td>
+                          <td className="py-3 pr-4 text-text-primary">
+                            {scoreLabel(dimension.score, dimension.assessed)}
+                          </td>
+                          <td className="py-3 pr-4 text-text-secondary">
+                            {Math.round(dimension.weight * 100)}%
+                          </td>
+                          <td className="hidden py-3 text-text-secondary md:table-cell">
+                            {dimension.evidence}{" "}
+                            <a
+                              href="#report-questions"
+                              className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
+                            >
+                              View questions
+                            </a>
+                            <div className="empty:hidden flex flex-col gap-1.5 pt-4">
+                              {dimension.assessed && dimension.score !== null && (
+                                <RubricBandExplainer
+                                  rubric={rubric}
+                                  dimensionKey={dimension.key}
+                                  displayName={dimension.displayName}
+                                  score={dimension.score}
+                                />
+                              )}
+                              {report?.status === "completed" &&
+                                dimension.assessed &&
+                                hasSubstance(dimension.evidence) && (
+                                  <ReportItemExplainer
+                                    key={`${report.id}-language-desktop-${dimension.key}`}
+                                    interviewId={interview.id}
+                                    item={{
+                                      itemKind: "report_dimension",
+                                      dimensionKey: dimension.key,
+                                    }}
+                                    sourceLabel={`${dimension.displayName} evidence`}
+                                  />
+                                )}
+                            </div>
+                          </td>
+                        </tr>
+                        <tr className="md:hidden">
+                          <td colSpan={3} className="pb-3 text-text-secondary">
+                            {dimension.evidence}{" "}
+                            <a
+                              href="#report-questions"
+                              className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
+                            >
+                              View questions
+                            </a>
+                            <div className="empty:hidden flex flex-col gap-1.5 pt-4">
+                              {dimension.assessed && dimension.score !== null && (
+                                <RubricBandExplainer
+                                  rubric={rubric}
+                                  dimensionKey={dimension.key}
+                                  displayName={dimension.displayName}
+                                  score={dimension.score}
+                                />
+                              )}
+                              {report?.status === "completed" &&
+                                dimension.assessed &&
+                                hasSubstance(dimension.evidence) && (
+                                  <ReportItemExplainer
+                                    key={`${report.id}-language-mobile-${dimension.key}`}
+                                    interviewId={interview.id}
+                                    item={{
+                                      itemKind: "report_dimension",
+                                      dimensionKey: dimension.key,
+                                    }}
+                                    sourceLabel={`${dimension.displayName} evidence`}
+                                  />
+                                )}
+                            </div>
+                          </td>
+                        </tr>
+                      </Fragment>
+                    ))}
+                    <tr className="border-t border-border">
+                      <td className="py-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase" colSpan={4}>
+                        Language subtotal:{" "}
+                        {Math.round(
+                          languageDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
+                        )}
+                        % of 100%
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
+          )}
+
+          <div
+            className={
+              studyPrompt ? "grid items-start gap-4 xl:grid-cols-2 print:block" : undefined
+            }
+          >
+            <Card>
+              <CardHeader>
+                <CardTitle>Recommended practice</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="max-w-prose text-base leading-relaxed text-pretty text-text-secondary">
+                  {reportDocument.recommendedPractice}
+                </p>
+              </CardContent>
+            </Card>
+
+            {studyPrompt && (
+              <Card id="report-study" className="scroll-mt-32 xl:scroll-mt-24 print:hidden">
+                <CardHeader>
+                  <CardTitle>Study prompt</CardTitle>
+                  <p className="max-w-prose text-sm text-text-muted">
+                    Paste this prompt into another AI to study the weak topics in this report.
+                  </p>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" onClick={() => void copyStudyPrompt()}>
+                      {copyState === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
+                      {copyState === "copied" ? "Copied" : "Copy prompt"}
+                    </Button>
+                    <Button variant="outline" onClick={downloadStudyPrompt}>
+                      <Download aria-hidden />
+                      Download .md
+                    </Button>
+                    {copyState === "copied" && (
+                      <span role="status" className="text-sm text-success">
+                        Copied to clipboard.
+                      </span>
+                    )}
+                    {copyState === "failed" && (
+                      <span role="alert" className="text-sm text-danger">
+                        Could not copy. Select the prompt below and copy it manually.
+                      </span>
+                    )}
+                  </div>
+                  <p className="max-w-prose text-sm text-text-muted">
+                    Copying this prompt shares the included interview topics and report evidence
+                    with another AI.
+                  </p>
+                  <details
+                    open={studyPromptOpen}
+                    onToggle={(event) => setStudyPromptOpen(event.currentTarget.open)}
+                    className="group/study-prompt text-sm"
+                  >
+                    <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                      <ChevronRight
+                        aria-hidden
+                        className="size-4 shrink-0 transition-transform group-open/study-prompt:rotate-90"
+                      />
+                      Show study prompt
+                    </summary>
+                    <pre
+                      aria-label="Study prompt preview"
+                      tabIndex={0}
+                      className="mt-2 max-h-96 overflow-auto rounded-field border border-border bg-background/60 p-3 text-xs whitespace-pre-wrap text-text-secondary"
+                    >
+                      {studyPrompt}
+                    </pre>
+                  </details>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
         </>
       )}
 
@@ -1066,7 +1140,7 @@ export function ReportView({
               {comparables.length === 1 ? "interview" : "interviews"} using the same Career Profile,
               Target Level and rubric version.
             </p>
-            <p className="mt-2 text-xs text-text-muted">
+            <p className="mt-2 max-w-prose text-sm text-text-muted">
               Small comparable samples are directional only.
             </p>
             <ul className="mt-3 flex flex-col gap-2 text-sm text-text-secondary">

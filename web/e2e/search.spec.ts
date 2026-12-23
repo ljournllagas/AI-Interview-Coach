@@ -17,7 +17,7 @@ test("header command palette searches and deep-links to prep and coding content"
   });
 
   await signIn(page);
-  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible();
 
   const trigger = page.getByRole("banner").getByRole("button", { name: "Search", exact: true });
   const dialog = page.getByRole("dialog", { name: "Search" });
@@ -55,9 +55,14 @@ test("header command palette searches and deep-links to prep and coding content"
     page.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
   ).toBeVisible();
   const prepBank = page.locator("#prep-bank");
+  await expect(prepBank).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Practice type" }).getByRole("link", { name: "Prep Bank" }),
+  ).toHaveAttribute("aria-current", "page");
   await expect(
     prepBank.locator('button[aria-pressed="true"]').filter({ hasText: "miscounts characters" }),
   ).toBeVisible();
+  await expect(prepBank.locator('button[aria-pressed="true"]').first()).not.toContainText("`");
 
   await trigger.click();
   await expect(dialog).toBeVisible();
@@ -88,9 +93,7 @@ test("header command palette searches and deep-links to prep and coding content"
   const card = page.locator("#challenge-distinct-in-order");
   await expect(card).toBeVisible();
   await expect(card.getByText("Distinct values in order").first()).toBeVisible();
-  await expect(
-    page.locator('button[aria-pressed="true"]').filter({ hasText: "Distinct values in order" }),
-  ).toBeVisible();
+  await expect(page.getByLabel("Challenge", { exact: true })).toHaveValue("distinct-in-order");
 
   await page.reload();
   await expect(page).toHaveURL(/\/coding\?challenge=distinct-in-order#challenge-distinct-in-order/);
@@ -98,9 +101,7 @@ test("header command palette searches and deep-links to prep and coding content"
   const reloadedCard = page.locator("#challenge-distinct-in-order");
   await expect(reloadedCard).toBeVisible();
   await expect(reloadedCard.getByText("Distinct values in order").first()).toBeVisible();
-  await expect(
-    page.locator('button[aria-pressed="true"]').filter({ hasText: "Distinct values in order" }),
-  ).toBeVisible();
+  await expect(page.getByLabel("Challenge", { exact: true })).toHaveValue("distinct-in-order");
 
   expect(errors).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { signIn } from "./helpers";
 import { resetAppState } from "./reset";
@@ -18,6 +18,13 @@ function collectErrors(page: Page): string[] {
 
 function glossaryStatus(page: Page) {
   return page.locator('#main-content [role="status"]');
+}
+
+async function openRelatedLearning(article: Locator) {
+  const details = article.locator("details").first();
+  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await details.locator("summary").click();
+  }
 }
 
 test("glossary page is key-free with search, filters, anchors and related deep links", async ({
@@ -42,6 +49,11 @@ test("glossary page is key-free with search, filters, anchors and related deep l
   const profile = page.getByLabel("Career Profile", { exact: true });
   const competency = page.getByLabel("Competency", { exact: true });
   const clearFilters = page.getByRole("button", { name: "Clear filters" });
+
+  // With no URL filters the Glossary opens on the learner's primary Career Profile.
+  await expect(profile).toHaveValue("dotnet-backend-engineer");
+  await profile.selectOption("all");
+  await expect(glossaryStatus(page)).toHaveText("Showing 221 of 221 terms.");
 
   await search.fill("ANN index");
   await expect(glossaryStatus(page)).toHaveText("Showing 1 of 221 terms.");
@@ -69,9 +81,11 @@ test("glossary page is key-free with search, filters, anchors and related deep l
   expect(new URL(page.url()).hash).toBe("#ai-retrieval-search");
 
   await page.goto("/glossary");
+  await profile.selectOption("all");
   await search.fill("ANN index");
   const sourceArticle = page.locator("article#ai-retrieval-search");
   await expect(sourceArticle).toBeVisible();
+  await openRelatedLearning(sourceArticle);
   await sourceArticle.locator('a[href="/glossary#ai-rag-ingestion-chunking"]').click();
   await expect(search).toHaveValue("");
   await expect(glossaryStatus(page)).toHaveText("Showing 221 of 221 terms.");
@@ -87,6 +101,7 @@ test("glossary page is key-free with search, filters, anchors and related deep l
   await expect(search).toHaveValue("chunk");
   const visibleSource = page.locator("article#ai-retrieval-search");
   await expect(visibleSource).toBeVisible();
+  await openRelatedLearning(visibleSource);
   await visibleSource.locator('a[href="/glossary#ai-rag-ingestion-chunking"]').click();
   await expect(search).toHaveValue("chunk");
   await expect(page.locator("article#ai-rag-ingestion-chunking")).toBeFocused();
@@ -114,9 +129,15 @@ test("glossary page is key-free with search, filters, anchors and related deep l
   await page.goto("/glossary?q=ANN%20index");
   const entry = page.locator("article#ai-retrieval-search");
   await expect(entry).toBeVisible();
+  const related = entry.locator("details").first();
+  await expect(related.locator("summary")).toContainText("Related learning");
+  await expect(related).toHaveJSProperty("open", false);
+  await related.locator("summary").click();
+  await expect(related).toHaveJSProperty("open", true);
   const competencyLink = entry.locator(
     'a[href="/career-profiles/ai-engineer/competencies/ai.rag-ingestion-chunking"]',
   );
+  await expect(competencyLink).toBeVisible();
   await expect(competencyLink).toHaveAttribute(
     "href",
     "/career-profiles/ai-engineer/competencies/ai.rag-ingestion-chunking",
@@ -139,6 +160,10 @@ test("glossary page is key-free with search, filters, anchors and related deep l
   await expect(
     page.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Practice type" }).getByRole("link", { name: "Prep Bank" }),
+  ).toHaveAttribute("aria-current", "page");
   await expect(page.locator('#prep-bank button[aria-pressed="true"]').first()).toBeVisible();
+  await expect(page.locator("#prep-bank h3").first()).not.toContainText("`");
   expect(errors).toEqual([]);
 });

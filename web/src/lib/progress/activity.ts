@@ -47,7 +47,7 @@ const totalFields = [
 ] as const;
 
 export function progressActivityWeekLabel(weekStart: string): string {
-  return `This week (week of ${formatManilaDate(weekStart)}, Asia/Manila)`;
+  return `This week (week of ${formatManilaDate(weekStart)})`;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

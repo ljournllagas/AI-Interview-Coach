@@ -20,6 +20,10 @@ import {
 } from "@/lib/career-profiles/links";
 import { codingStatusSummary } from "@/lib/coding/status";
 import { formatManilaDate } from "@/lib/dates";
+import {
+  renderInlineCode,
+  stripInlineCodeDelimiters,
+} from "@/lib/glossary/inline-code";
 import type { PracticeDrillView } from "@/lib/practice/types";
 import type { LearningPlanView } from "@/lib/progress/types";
 import { normalizeStudyLinks } from "@/lib/prep-briefs/study-links";
@@ -444,7 +448,7 @@ export function PrepBriefPanel({
               </div>
             </div>
 
-            {aiBlocked && <AiUnavailableNotice feature="prep-brief" />}
+            {aiBlocked && <AiUnavailableNotice feature="prep-brief" compact />}
             {!aiBlocked && <AiTierNotice />}
 
             {disabledReason && (
@@ -454,7 +458,7 @@ export function PrepBriefPanel({
                     {disabledReason}{" "}
                     <Link
                       href="/settings#privacy"
-                      className="tap-link font-medium text-primary hover:underline"
+                      className="tap-link font-medium text-primary-hover hover:underline"
                     >
                       Open Privacy settings
                     </Link>
@@ -635,7 +639,7 @@ export function PrepBriefPanel({
                         className="flex flex-col gap-1 rounded-tile border border-border p-3"
                       >
                         <p className="text-sm font-medium text-text-primary">
-                          {question.question}
+                          {renderInlineCode(question.question)}
                         </p>
                         <p className="text-xs text-text-secondary">
                           <span>{`Kind: ${labelFor(kindLabels, question.kind)}`}</span>
@@ -650,7 +654,7 @@ export function PrepBriefPanel({
                             size="sm"
                             disabled={practicingIndex !== null}
                             aria-busy={practicingIndex === index}
-                            aria-label={`Practice this: ${question.question}`}
+                            aria-label={`Practice this: ${stripInlineCodeDelimiters(question.question)}`}
                             onClick={() => void practiceQuestion(index)}
                           >
                             {practicingIndex === index ? "Starting." : "Practice this"}

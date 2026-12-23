@@ -695,6 +695,68 @@ describe("ProgressPage", () => {
     expect(screen.queryByText(/First comparable data point/)).toBeNull();
   });
 
+  it("renders_the_displayed_score_change_with_matching_arrow_direction", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({
+          completedReportCount: 2,
+          recentReports: [
+            {
+              interviewId: "i2",
+              endedAt: "2026-12-12T00:30:00Z",
+              targetLevel: "senior",
+              rubricVersion: "1",
+              mode: "interview",
+              overall: 8.24,
+              comparable: true,
+            },
+          ],
+          latest: comparableReport("i2", 8.24),
+          previous: comparableReport("i1", 6.75),
+          delta: 1.49,
+        }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
+    });
+
+    const first = render(await ProgressPage());
+
+    expect(screen.getByText(/\+1\.4 from the previous report \(6\.8\s*→\s*8\.2\)/)).toBeTruthy();
+    first.unmount();
+
+    cleanup();
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({
+          completedReportCount: 2,
+          recentReports: [
+            {
+              interviewId: "i2",
+              endedAt: "2026-12-12T00:30:00Z",
+              targetLevel: "senior",
+              rubricVersion: "1",
+              mode: "interview",
+              overall: 6.96,
+              comparable: true,
+            },
+          ],
+          latest: comparableReport("i2", 6.96),
+          previous: comparableReport("i1", 7.04),
+          delta: -0.08,
+        }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByText(/\+0\.0 from the previous report \(7\.0\s*→\s*7\.0\)/)).toBeTruthy();
+    expect(document.querySelector(".lucide-arrow-up-right")).toBeTruthy();
+    expect(document.querySelector(".lucide-arrow-down-right")).toBeNull();
+  });
+
   it("renders_dimensions_weakest_first_gaps_with_links_and_recent_report_labels", async () => {
     setupApi([dotnet], {
       [dotnet.key]: {
@@ -763,13 +825,32 @@ describe("ProgressPage", () => {
     expect(
       communication.compareDocumentPosition(technical) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.getByText("Assessed in 1 report")).toBeTruthy();
+    const assessed = screen.getByText("Assessed in 1 report");
+    const dimensionRow = assessed.parentElement as HTMLElement;
+    expect(dimensionRow.className).toContain("flex-wrap");
+    expect(dimensionRow.className).toContain("[&_details[open]]:basis-full");
+    expect(dimensionRow.querySelector("details")).not.toBeNull();
+    const dimensionEvidence = within(dimensionRow).getByRole("link", { name: "See evidence" });
+    expect(dimensionEvidence.getAttribute("href")).toBe("/interviews/i1#report-dimensions");
+    expect(dimensionEvidence.className).toContain("min-h-11");
+
     expect(screen.getByText("Rarely mentions monitoring")).toBeTruthy();
     expect(screen.getByText("(reported 2 times)")).toBeTruthy();
     const gapLink = screen
       .getAllByRole("link", { name: "See evidence" })
       .find((link) => link.getAttribute("href") === "/interviews/i2");
     expect(gapLink).toBeTruthy();
+    const gapText = gapLink?.parentElement as HTMLElement;
+    expect(gapText.textContent).toContain("Rarely mentions monitoring");
+    expect(gapText.textContent).toContain("(reported 2 times)");
+    expect(gapText.className).toContain("min-w-0");
+    expect(gapText.className).toContain("leading-relaxed");
+    expect(gapText.className).not.toContain("justify-between");
+    expect(gapLink?.className).toContain("tap-link");
+    expect(gapLink?.className).toContain("text-xs");
+    expect(gapLink?.className).not.toContain("inline-flex");
+    expect(gapLink?.className).not.toContain("min-h-11");
+    expect(gapLink?.className).not.toContain("items-center");
     expect(screen.getByText("Comparable")).toBeTruthy();
     expect(screen.getByText("Not comparable")).toBeTruthy();
     expect(screen.getAllByText(/rubric 1/).length).toBeGreaterThan(0);
@@ -991,7 +1072,13 @@ describe("ProgressPage", () => {
       </AiAccessProvider>,
     );
 
-    expect(screen.getByText(/You're in limited mode/)).toBeTruthy();
+    const notice = document.querySelector('[data-feature="progress"]') as HTMLElement;
+    expect(notice).toBeTruthy();
+    expect(notice.textContent).toContain("AI features need your own Gemini API key.");
+    expect(notice.textContent).not.toContain("You're in limited mode");
+    expect(
+      within(notice).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+    ).toBe("/settings#gemini-key");
     expect(screen.queryByRole("link", { name: /Start a .NET Backend Engineer interview/ })).toBeNull();
     expect(
       screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
@@ -1008,12 +1095,55 @@ describe("ProgressPage", () => {
     ).toBeNull();
     const unlock = screen.getAllByRole("link", { name: "Add Gemini API key" });
     expect(unlock.length).toBeGreaterThan(0);
-    expect(unlock[0].getAttribute("href")).toBe("/settings#gemini-key");
-    expect(unlock[0].className.split(/\s+/)).toContain("bg-primary");
-    expect(unlock.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(1);
-    expect(screen.getByText(/AI practice is off in limited mode/)).toBeTruthy();
-    expect(screen.getByText(/Interview Drills and Study stay available/)).toBeTruthy();
+    expect(unlock.every((link) => link.getAttribute("href") === "/settings#gemini-key")).toBe(
+      true,
+    );
+    expect(
+      screen.getByRole("link", { name: "Practice questions for Retrieval" }).getAttribute("href"),
+    ).toBe(
+      "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=ai.retrieval-search",
+    );
     expect(screen.getByRole("region", { name: "Learning activity" })).toBeTruthy();
+  });
+
+  it("names AI consent when only consent blocks progress AI features", async () => {
+    const consentOnlyAccess: AiAccess = {
+      keyState: "active",
+      keySource: "personal",
+      maskedKey: "••••••••1234",
+      tier: "paid",
+      limitedMode: false,
+      aiAvailable: false,
+    };
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/career-profiles") return [dotnet] as never;
+      if (path === "/api/v1/developer-profile") return { defaultTargetLevel: "senior" } as never;
+      if (path === "/api/v1/bootstrap") {
+        return {
+          primaryCareerProfileKey: dotnet.key,
+          aiConsentState: "outdated",
+          aiAccess: consentOnlyAccess,
+        } as never;
+      }
+      if (path === "/api/v1/coding-challenges") return [] as never;
+      const url = new URL(path, "http://test");
+      if (url.pathname === "/api/v1/progress/overview") return overview() as never;
+      if (url.pathname === "/api/v1/progress/skills") return skillsOverview() as never;
+      if (url.pathname === "/api/v1/learning-recommendations") return [] as never;
+      if (url.pathname === "/api/v1/learning-plan") return learningPlan() as never;
+      throw new Error(`unexpected path: ${path}`);
+    });
+
+    const page = await ProgressPage();
+    render(
+      <AiAccessProvider initialAiAccess={consentOnlyAccess} initialAiConsentState="outdated">
+        {page}
+      </AiAccessProvider>,
+    );
+
+    const description = screen.getByText(/AI interviews and report scoring unlock/);
+    expect(description.textContent).toMatch(/review AI consent/);
+    expect(description.textContent).not.toMatch(/Gemini API key/);
   });
 
   it("points an interview-only limited profile to Study and its learning map instead of Coding Lab", async () => {
@@ -1113,8 +1243,11 @@ describe("ProgressPage", () => {
     expect(screen.getByText(/The AI privacy notice was updated/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Practice next" })).toBeNull();
     expect(screen.getByRole("link", { name: "My Answers" }).getAttribute("href")).toBe("/answers");
-    const consent = screen.getAllByRole("link", { name: "Accept AI consent" });
-    expect(consent[0].getAttribute("href")).toBe("/settings#privacy");
+    const notice = document.querySelector('[data-feature="progress"]') as HTMLElement;
+    expect(notice).toBeTruthy();
+    expect(notice.textContent).toContain("The AI privacy notice was updated.");
+    const consent = within(notice).getByRole("link", { name: "Review AI consent" });
+    expect(consent.getAttribute("href")).toBe("/settings#privacy");
     expect(screen.getByRole("region", { name: "Learning activity" })).toBeTruthy();
   });
 
@@ -1221,7 +1354,7 @@ describe("ProgressPage", () => {
     expect(screen.getByText("Connecting")).toBeTruthy();
   });
 
-  it("places_learning_activity_after_the_profile_nav_and_before_the_learning_plan", async () => {
+  it("places_the_learning_plan_before_learning_activity_after_the_profile_nav", async () => {
     setupApi(
       [dotnet, ai],
       {
@@ -1255,9 +1388,9 @@ describe("ProgressPage", () => {
     const viewing = screen.getByText(/Viewing a track\./);
     const activity = screen.getByRole("region", { name: "Learning activity" });
     const plan = screen.getByRole("region", { name: "Learning plan" });
-    expect(nav.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(viewing.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(activity.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(nav.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(viewing.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(plan.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows_the_learning_activity_error_alert_for_null_or_invalid_activity_payloads", async () => {

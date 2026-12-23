@@ -26,7 +26,8 @@ type GuidedStep = {
 
 const durations: readonly GuidedDuration[] = [10, 20, 30];
 
-const linkClass = "tap-link inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline";
+const linkClass =
+  "tap-link inline-flex min-h-11 items-start text-sm font-medium text-primary hover:underline lg:items-center";
 
 const GUIDED_STEPS: readonly GuidedStep[] = [
   {
@@ -87,13 +88,14 @@ export function GuidedPath({
   const blockedNote = blockers.needsKey
     ? "Guided practice stays locked until you add a Gemini API key."
     : "Guided practice stays locked until you review AI consent.";
+  const profilePrepBankHref = `/drills?view=prep-bank&profile=${encodeURIComponent(hub.profileKey)}`;
 
   return (
     <section aria-label="Guided learning path">
       <Card>
         <CardHeader>
           <CardTitle>Start here</CardTitle>
-          <p className="text-xs leading-relaxed text-text-secondary">
+          <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
             Follow this short path at your own pace. Your checklist stays in this tab only: it is
             not saved and is not mastery, Proficiency, Prep Bank progress or review evidence.
           </p>
@@ -121,29 +123,44 @@ export function GuidedPath({
             {visibleSteps.map((step) => (
               <li
                 key={step.id}
-                className="flex flex-col gap-1.5 border-t border-border pt-3 first:border-t-0 first:pt-0"
+                className="flex flex-col border-t border-border pt-3 first:border-t-0 first:pt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
               >
-                <label
-                  htmlFor={`${instanceId}-${step.id}`}
-                  className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 self-start font-heading text-sm font-semibold text-text-primary"
-                >
-                  <input
-                    type="checkbox"
-                    id={`${instanceId}-${step.id}`}
-                    checked={Boolean(completed[step.id])}
-                    onChange={(event) =>
-                      setCompleted((prev) => ({ ...prev, [step.id]: event.target.checked }))
-                    }
-                    className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  />
-                  <span>{step.title}</span>
-                </label>
-                <p className="text-sm leading-relaxed text-text-secondary">
-                  {step.id === "know-target"
-                    ? `Read the ${levelLabel} expectation for this competency.`
-                    : step.description}
-                </p>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <div className="flex min-w-0 flex-col lg:flex-1">
+                  <label
+                    htmlFor={`${instanceId}-${step.id}`}
+                    className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 self-start font-heading text-sm font-semibold text-text-primary"
+                  >
+                    <input
+                      type="checkbox"
+                      id={`${instanceId}-${step.id}`}
+                      checked={Boolean(completed[step.id])}
+                      onChange={(event) =>
+                        setCompleted((prev) => ({ ...prev, [step.id]: event.target.checked }))
+                      }
+                      className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    />
+                    <span>{step.title}</span>
+                  </label>
+                  <p className="text-sm leading-relaxed text-text-secondary">
+                    {step.id === "know-target"
+                      ? `Read the ${levelLabel} expectation for this competency.`
+                      : step.description}
+                  </p>
+                  {step.id === "prove-it" && (
+                    <div className="flex flex-col">
+                      {aiBlocked && (
+                        <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
+                          {blockedNote}
+                        </p>
+                      )}
+                      <p className="max-w-prose text-sm leading-relaxed text-text-muted">
+                        Study opens a prefilled workspace form; nothing is created until you submit.
+                        Interview practice needs a Gemini API key and current AI consent.
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-start gap-x-4 lg:items-center lg:justify-end">
                   {step.id === "know-target" && (
                     <a href="#hub-target-expectation" className={linkClass}>
                       Read target expectation
@@ -151,19 +168,27 @@ export function GuidedPath({
                   )}
                   {step.id === "learn" && (
                     <>
-                      <a href="#hub-resources" className={linkClass}>
-                        Curated resources
-                      </a>
-                      <Link
-                        href={prepBankQuestionHref(
-                          hub.profileKey,
-                          hub.competency.key,
-                          hub.prepQuestions[0]?.id,
-                        )}
-                        className={linkClass}
-                      >
-                        Open Prep Bank question
-                      </Link>
+                      {hub.studyResources.length > 0 && (
+                        <a href="#hub-resources" className={linkClass}>
+                          Curated resources
+                        </a>
+                      )}
+                      {firstPrep ? (
+                        <Link
+                          href={prepBankQuestionHref(
+                            hub.profileKey,
+                            hub.competency.key,
+                            firstPrep.id,
+                          )}
+                          className={linkClass}
+                        >
+                          Open Prep Bank question
+                        </Link>
+                      ) : (
+                        <Link href={profilePrepBankHref} className={linkClass}>
+                          Open Prep Bank
+                        </Link>
+                      )}
                     </>
                   )}
                   {step.id === "check-terms" && (
@@ -187,52 +212,36 @@ export function GuidedPath({
                         >
                           Practice Prep Bank question
                         </Link>
-                      ) : (
-                        <>
-                          <a href="#hub-resources" className={linkClass}>
-                            Open curated resources
-                          </a>
-                          <p className="text-xs text-text-muted">
-                            No Prep Bank question is available for this competency yet.
-                          </p>
-                        </>
+                      ) : firstDrill || firstCoding ? null : (
+                        <Link href={profilePrepBankHref} className={linkClass}>
+                          Practice Prep Bank
+                        </Link>
                       )}
-                      {firstDrill ? (
+                      {firstDrill && (
                         <Link
                           href={interviewDrillHref(hub.profileKey, firstDrill.id)}
                           className={linkClass}
                         >
                           {`Open Interview Drill: ${firstDrill.title}`}
                         </Link>
-                      ) : (
-                        <p className="text-xs text-text-muted">
-                          No Interview Drill is linked to this competency yet.
-                        </p>
                       )}
-                      {firstCoding ? (
+                      {firstCoding && (
                         <Link href={codingChallengeHref(firstCoding.key)} className={linkClass}>
                           {`Practice Coding Lab: ${firstCoding.title}`}
                         </Link>
-                      ) : (
-                        <p className="text-xs text-text-muted">
-                          No Coding Lab challenge is linked to this competency yet.
-                        </p>
                       )}
                     </>
                   )}
                   {step.id === "prove-it" && (
                     <>
                       {aiBlocked ? (
-                        <>
-                          <Link
-                            href={unlockHref}
-                            className={linkClass}
-                            aria-label={`${unlockLabel} for guided practice`}
-                          >
-                            {unlockLabel}
-                          </Link>
-                          <p className="text-xs text-text-secondary">{blockedNote}</p>
-                        </>
+                        <Link
+                          href={unlockHref}
+                          className={linkClass}
+                          aria-label={`${unlockLabel} for guided practice`}
+                        >
+                          {unlockLabel}
+                        </Link>
                       ) : (
                         <Link
                           href={learningInterviewHref(
@@ -251,10 +260,6 @@ export function GuidedPath({
                       >
                         Open Study
                       </Link>
-                      <p className="text-xs leading-relaxed text-text-muted">
-                        Study opens a prefilled workspace form; nothing is created until you submit.
-                        Interview practice needs a Gemini API key and current AI consent.
-                      </p>
                     </>
                   )}
                 </div>

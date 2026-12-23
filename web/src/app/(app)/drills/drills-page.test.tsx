@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
@@ -14,11 +14,45 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-pathname": "/drills" }),
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw new Error(`redirect:${url}`);
-  },
-}));
+const navigationMock = vi.hoisted(() => {
+  let search = "";
+  const listeners = new Set<() => void>();
+  return {
+    get: () => search,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    sync: () => {
+      const next = window.location.search.replace(/^\?/, "");
+      if (next === search) return;
+      search = next;
+      for (const listener of listeners) listener();
+    },
+  };
+});
+
+vi.mock("next/navigation", async () => {
+  const React = await import("react");
+  return {
+    redirect: (url: string) => {
+      throw new Error(`redirect:${url}`);
+    },
+    useSearchParams: () => {
+      const search = React.useSyncExternalStore(
+        navigationMock.subscribe,
+        navigationMock.get,
+        navigationMock.get,
+      );
+      return React.useMemo(() => new URLSearchParams(search), [search]);
+    },
+  };
+});
+
+const originalPushState = window.history.pushState;
+const originalReplaceState = window.history.replaceState;
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({
@@ -113,6 +147,14 @@ function mockApi(primaryCareerProfileKey: string | null, profileList = profiles)
 }
 
 beforeEach(() => {
+  window.history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
+    originalPushState.call(window.history, data, unused, url);
+    navigationMock.sync();
+  };
+  window.history.replaceState = (data: unknown, unused: string, url?: string | URL | null) => {
+    originalReplaceState.call(window.history, data, unused, url);
+    navigationMock.sync();
+  };
   serverApiJsonMock.mockReset();
   apiFetchMock.mockReset();
   getBootstrapMock.mockReset();
@@ -138,10 +180,13 @@ beforeEach(() => {
     throw new Error(`unexpected api path: ${path}`);
   });
   window.localStorage.clear();
+  window.history.replaceState(null, "", "/drills");
 });
 
 afterEach(() => {
   cleanup();
+  window.history.pushState = originalPushState;
+  window.history.replaceState = originalReplaceState;
   window.localStorage.clear();
 });
 
@@ -157,23 +202,34 @@ describe("DrillsPage", () => {
     ).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Drills for Engineering Manager" })).toBeTruthy();
     expect(await screen.findByText("0 of 6 drilled")).toBeTruthy();
-    await screen.findByRole("group", { name: "Filter prep questions by status" });
-    expect(
-      screen.getByRole("navigation", { name: "Career Profile" })
-        .querySelector("[aria-pressed='true']")
-        ?.textContent,
-    ).toContain("Engineering Manager");
+    await screen.findByRole("combobox", {
+      name: "Status",
+      hidden: true,
+    });
+    expect(screen.getByLabelText("Career Profile").tagName).toBe("SELECT");
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "engineering-manager",
+    );
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/career-profiles");
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/bootstrap");
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interview-drill-progress");
     const draft = screen.getByLabelText("Write your answer (optional)") as HTMLTextAreaElement;
     expect(draft.getAttribute("maxlength")).toBe("2000");
-    expect(screen.getAllByRole("region", { name: "AI answer coach" })).toHaveLength(2);
-    expect(screen.getAllByRole("button", { name: "Get AI feedback" })).toHaveLength(2);
+    expect(screen.getAllByRole("region", { name: "AI answer coach" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Get AI feedback" })).toHaveLength(1);
     expect(screen.queryByText(/AI features need your own Gemini API key/)).toBeNull();
+
+    const nav = screen.getByRole("navigation", { name: "Practice type" });
+    expect(within(nav).getByRole("link", { name: "Practice drills" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(
+      within(nav).getByRole("link", { name: "Practice drills" }).getAttribute("href"),
+    ).toBe("/drills?view=drills&profile=engineering-manager");
+    expect(screen.queryByRole("heading", { level: 2, name: /Interview Prep Bank/ })).toBeNull();
   });
 
-  it("renders the optional drill draft and limited-mode AI answer coach notices", async () => {
+  it("renders the compact limited-mode answer coach notice on both views without a request button", async () => {
     mockApi("ai-engineer");
     const missingKey: AiAccess = {
       keyState: "missing",
@@ -189,27 +245,27 @@ describe("DrillsPage", () => {
       </AiAccessProvider>,
     );
     await screen.findByText("0 of 5 drilled");
-    await screen.findByRole("group", { name: "Filter prep questions by status" });
     await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
-    expect(screen.getByLabelText("Write your answer (optional)")).toBeTruthy();
+    const drillPanel = screen.getByRole("region", { name: "AI answer coach" });
+    expect(within(drillPanel).getByRole("status").textContent).toContain(
+      "AI features need your own Gemini API key.",
+    );
+    expect(
+      within(drillPanel).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
+    ).toBe("/settings#gemini-key");
+    expect(within(drillPanel).queryByRole("button", { name: "Get AI feedback" })).toBeNull();
+    expect(within(drillPanel).queryByText(/Uses your Gemini API key and monthly AI budget/)).toBeNull();
 
-    const panels = screen.getAllByRole("region", { name: "AI answer coach" });
-    expect(panels).toHaveLength(2);
-    for (const panel of panels) {
-      expect(within(panel).getByRole("status").textContent).toContain(
-        "AI features need your own Gemini API key",
-      );
-      expect(
-        within(panel).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
-      ).toBe("/settings#gemini-key");
-      const request = within(panel).getByRole("button", {
-        name: "Get AI feedback",
-      }) as HTMLButtonElement;
-      expect(request.disabled).toBe(true);
-    }
+    fireEvent.click(screen.getByRole("link", { name: "Prep Bank" }));
+    const prepPanel = screen.getByRole("region", { name: "AI answer coach" });
+    expect(within(prepPanel).getByRole("status").textContent).toContain(
+      "AI features need your own Gemini API key.",
+    );
+    expect(within(prepPanel).queryByRole("button", { name: "Get AI feedback" })).toBeNull();
+    expect(screen.getByLabelText("Write your answer first (optional)")).toBeTruthy();
   });
 
-  it("selects the requested profile from the query string", async () => {
+  it("selects the requested profile from the query string and keeps it on the protocol links", async () => {
     mockApi("engineering-manager");
 
     render(await DrillsPage({ searchParams: Promise.resolve({ profile: "ai-engineer" }) }));
@@ -217,9 +273,15 @@ describe("DrillsPage", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Drills for AI Engineer" })).toBeTruthy();
     expect(await screen.findByText("0 of 5 drilled")).toBeTruthy();
     expect(
+      screen.getByRole("link", { name: "Prep Bank" }).getAttribute("href"),
+    ).toBe("/drills?view=prep-bank&profile=ai-engineer");
+    expect(screen.queryByRole("heading", { level: 2, name: /Interview Prep Bank/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: "Prep Bank" }));
+    expect(
       screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
     ).toBeTruthy();
-    await screen.findByRole("group", { name: "Filter prep questions by status" });
+    await screen.findByRole("combobox", { name: "Status" });
     expect(screen.getByText("Sample prep question?")).toBeTruthy();
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interview-prep/ai-engineer");
   });
@@ -240,10 +302,15 @@ describe("DrillsPage", () => {
     expect(
       await screen.findByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
     ).toBeTruthy();
-    await screen.findByRole("group", { name: "Filter prep questions by status" });
+    await screen.findByRole("combobox", { name: "Status" });
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "sample.competency",
+    );
+    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByRole("button", { name: "Saved only" }).getAttribute("aria-pressed")).toBe(
+      "false",
     );
     expect(
       screen.getByRole("heading", { level: 3, name: "Sample mid prep question?" }),
@@ -273,6 +340,7 @@ describe("DrillsPage", () => {
     render(
       await DrillsPage({
         searchParams: Promise.resolve({
+          view: "prep-bank",
           profile: "ai-engineer",
           competency: "  ",
           question: "  ",
@@ -367,5 +435,63 @@ describe("DrillsPage", () => {
     render(await DrillsPage());
 
     expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+
+  it("opens Practice drills without a view unless competency or question selects the Prep Bank", async () => {
+    mockApi("ai-engineer");
+    const cases: Array<{
+      params: Record<string, string>;
+      view: "drills" | "prep-bank";
+    }> = [
+      { params: {}, view: "drills" },
+      { params: { view: "unknown" }, view: "drills" },
+      { params: { view: "unknown", competency: "sample.competency" }, view: "prep-bank" },
+      { params: { competency: "sample.competency" }, view: "prep-bank" },
+      { params: { question: "ai-engineer:sample.competency:mid:1" }, view: "prep-bank" },
+      { params: { view: "drills", question: "ai-engineer:sample.competency:mid:1" }, view: "drills" },
+      { params: { view: "prep-bank" }, view: "prep-bank" },
+      { params: { view: "prep-bank", competency: "sample.competency" }, view: "prep-bank" },
+    ];
+
+    for (const testCase of cases) {
+      render(
+        await DrillsPage({
+          searchParams: Promise.resolve({ profile: "ai-engineer", ...testCase.params }),
+        }),
+      );
+      const nav = screen.getByRole("navigation", { name: "Practice type" });
+      const active = within(nav)
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("aria-current") === "page")
+        .map((link) => link.textContent);
+      expect(active).toEqual([testCase.view === "drills" ? "Practice drills" : "Prep Bank"]);
+      if (testCase.view === "drills") {
+        expect(
+          screen.getByRole("heading", { level: 2, name: "Drills for AI Engineer" }),
+        ).toBeTruthy();
+        expect(screen.queryByRole("heading", { level: 2, name: /Interview Prep Bank/ })).toBeNull();
+      } else {
+        expect(
+          screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+        ).toBeTruthy();
+        expect(screen.queryByRole("heading", { level: 2, name: "Drills for AI Engineer" })).toBeNull();
+      }
+      cleanup();
+    }
+  });
+
+  it("uses the first view query value when repeated", async () => {
+    mockApi("ai-engineer");
+    render(
+      await DrillsPage({
+        searchParams: Promise.resolve({
+          profile: "ai-engineer",
+          view: ["prep-bank", "drills"],
+        }),
+      }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
+    ).toBeTruthy();
   });
 });

@@ -17,6 +17,7 @@ export default async function DrillsPage(props?: {
   searchParams?: Promise<{
     profile?: string | string[];
     drill?: string | string[];
+    view?: string | string[];
     competency?: string | string[];
     question?: string | string[];
   }>;
@@ -25,6 +26,11 @@ export default async function DrillsPage(props?: {
   const searchParams = await props?.searchParams;
   const requested = searchParams?.profile;
   const requestedKey = typeof requested === "string" ? requested : null;
+  const requestedView = searchParams?.view;
+  const requestedViewValue = Array.isArray(requestedView) ? requestedView[0] : requestedView;
+  const trimmedView = requestedViewValue?.trim();
+  const explicitView =
+    trimmedView === "drills" || trimmedView === "prep-bank" ? trimmedView : null;
   const requestedDrillValue = searchParams?.drill;
   const requestedDrill =
     typeof requestedDrillValue === "string"
@@ -47,6 +53,9 @@ export default async function DrillsPage(props?: {
   const initialQuestionId = requestedQuestionValue?.trim()
     ? requestedQuestionValue.trim()
     : null;
+  const initialView =
+    explicitView ??
+    (initialCompetencyKey || initialQuestionId ? "prep-bank" : "drills");
 
   let profiles: CareerProfileSummary[] = [];
   let bootstrap: Bootstrap | null = null;
@@ -90,10 +99,10 @@ export default async function DrillsPage(props?: {
         );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="Interview Drills"
-        description="Practice role-specific interview answers with pre-written prompts, key points and self-ratings, plus the full source-validated prep bank. No Gemini API key needed."
+        description="Practice role-specific interview answers and a full prep bank. No Gemini API key needed."
       />
       {profiles.length === 0 || !selected ? (
         <EmptyState
@@ -109,6 +118,7 @@ export default async function DrillsPage(props?: {
           }))}
           initialProfileKey={selected.key}
           initialPrepBank={initialPrepBank}
+          initialView={initialView}
           initialDrillId={initialDrillId}
           initialCompetencyKey={initialCompetencyKey}
           initialQuestionId={initialQuestionId}

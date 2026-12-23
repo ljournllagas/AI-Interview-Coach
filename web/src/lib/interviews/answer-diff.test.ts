@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { diffAnswer } from "./answer-diff";
+import { additionsRepeatStrongerAnswer, diffAnswer } from "./answer-diff";
 
 describe("diffAnswer", () => {
   it("returns_null_for_missing_blank_or_non_string_inputs", () => {
@@ -138,6 +138,28 @@ describe("diffAnswer", () => {
       additions: ["A."],
       counts: { added: 1, removed: 1, changed: 0 },
     });
+  });
+
+  it("decides_repetition_from_the_diff_parts", () => {
+    expect(additionsRepeatStrongerAnswer(diffAnswer("Old answer.", "New answer.")!)).toBe(true);
+    expect(
+      additionsRepeatStrongerAnswer(diffAnswer("Old answer.", "New answer. More detail.")!),
+    ).toBe(true);
+    expect(additionsRepeatStrongerAnswer(diffAnswer("Keep. Old.", "Keep. New.")!)).toBe(false);
+    expect(additionsRepeatStrongerAnswer(diffAnswer("Old. Drop.", "Old.")!)).toBe(false);
+  });
+
+  it("treats_five_sentence_and_200_character_replacements_as_the_whole_stronger_answer", () => {
+    const fiveSentences = "One. Two. Three. Four. Five.";
+    const fiveDiff = diffAnswer("Old answer.", fiveSentences);
+    expect(fiveDiff?.parts.some((part) => part.kind === "same")).toBe(false);
+    expect(additionsRepeatStrongerAnswer(fiveDiff!)).toBe(true);
+
+    const longSentence = `${"a".repeat(199)}.`;
+    expect(Array.from(longSentence)).toHaveLength(200);
+    const longDiff = diffAnswer("Old answer.", longSentence);
+    expect(longDiff?.parts.some((part) => part.kind === "same")).toBe(false);
+    expect(additionsRepeatStrongerAnswer(longDiff!)).toBe(true);
   });
 
   it("stays_content_agnostic_for_punctuation_only_stronger_text", () => {

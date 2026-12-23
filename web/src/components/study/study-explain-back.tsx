@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { formatManilaDate } from "@/lib/dates";
+import { renderInlineCode, stripInlineCodeDelimiters } from "@/lib/glossary/inline-code";
 import type {
   StudyCitation,
   StudyExplainBackAttemptView,
@@ -218,7 +219,7 @@ export function StudyExplainBack({
   return (
     <section aria-label="Explain it back" className="flex flex-col gap-3">
       <p className="text-sm font-semibold text-text-primary">Explain it back</p>
-      <p className="text-xs leading-relaxed text-text-secondary">
+      <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
         Write 2 to 3 sentences from memory, then reveal the key points and compare your answer.
       </p>
       {validPrompts.map((prompt, index) => (
@@ -235,7 +236,7 @@ export function StudyExplainBack({
         />
       ))}
       {historyLoading && (
-        <p role="status" className="text-xs text-text-secondary">
+        <p role="status" className="max-w-prose text-sm text-text-secondary">
           Loading past attempts…
         </p>
       )}
@@ -336,7 +337,9 @@ function ExplainBackPrompt({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: clipTitleUtf16(`Explain it back: ${prompt.prompt}`),
+            title: clipTitleUtf16(
+              `Explain it back: ${stripInlineCodeDelimiters(prompt.prompt)}`,
+            ),
             bodyMarkdown: trimmedAnswer,
           }),
         },
@@ -393,7 +396,7 @@ function ExplainBackPrompt({
       <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
         {`Prompt ${index}`}
       </p>
-      <p className="text-sm text-text-primary">{prompt.prompt}</p>
+      <p className="text-sm text-text-primary">{renderInlineCode(prompt.prompt)}</p>
       <label htmlFor={answerId} className="text-xs font-medium text-text-secondary">
         Your explanation
       </label>
@@ -406,22 +409,47 @@ function ExplainBackPrompt({
         aria-label={`Your explanation for Lesson ${lessonNumber}, prompt ${index}`}
         className="field-textarea"
       />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="min-h-11"
-        aria-expanded={revealed}
-        aria-controls={revealId}
-        aria-label={
-          revealed
-            ? `Hide key points for Lesson ${lessonNumber}, prompt ${index}`
-            : `Reveal key points for Lesson ${lessonNumber}, prompt ${index}`
-        }
-        onClick={() => setRevealed((current) => !current)}
-      >
-        {revealed ? "Hide key points" : "Reveal key points"}
-      </Button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-11"
+          aria-expanded={revealed}
+          aria-controls={revealId}
+          aria-label={
+            revealed
+              ? `Hide key points for Lesson ${lessonNumber}, prompt ${index}`
+              : `Reveal key points for Lesson ${lessonNumber}, prompt ${index}`
+          }
+          onClick={() => setRevealed((current) => !current)}
+        >
+          {revealed ? "Hide key points" : "Reveal key points"}
+        </Button>
+        <Button
+          type="button"
+          className="min-h-11"
+          disabled={trimmed.length === 0 || saving || savedAnswer === trimmed}
+          aria-label={`Save as learning record for Lesson ${lessonNumber}, prompt ${index}`}
+          onClick={() => void save()}
+        >
+          {saving
+            ? "Saving…"
+            : saved
+              ? "Saved as learning record"
+              : "Save as learning record"}
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="text-sm text-success">
+          Saved as learning record.
+        </p>
+      )}
       {revealed && (
         <div id={revealId} className="flex flex-col gap-3">
           <section
@@ -505,7 +533,7 @@ function ExplainBackPrompt({
         </p>
       )}
       {attemptSaved && (
-        <p role="status" className="text-xs text-success">
+        <p role="status" className="text-sm text-success">
           Attempt saved.
         </p>
       )}
@@ -542,36 +570,13 @@ function ExplainBackPrompt({
                   </li>
                 ))}
               </ol>
-              <p className="text-xs text-text-muted">
+              <p className="max-w-prose text-sm text-text-muted">
                 Self-checked practice. This is not a mastery score.
               </p>
             </div>
           )}
         </div>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {saved && (
-        <p role="status" className="text-xs text-success">
-          Saved as learning record.
-        </p>
-      )}
-      <Button
-        type="button"
-        className="min-h-11"
-        disabled={trimmed.length === 0 || saving || savedAnswer === trimmed}
-        aria-label={`Save as learning record for Lesson ${lessonNumber}, prompt ${index}`}
-        onClick={() => void save()}
-      >
-        {saving
-          ? "Saving…"
-          : saved
-            ? "Saved as learning record"
-            : "Save as learning record"}
-      </Button>
     </div>
   );
 }

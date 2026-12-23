@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, ChevronRight, ExternalLink, Info } from "lucide-react";
+import Link from "next/link";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { LinkButton } from "@/components/ui/button";
@@ -22,6 +23,19 @@ const consentMessages: Record<Exclude<AiConsentStateValue, "current">, string> =
     "AI consent was withdrawn. Review and accept the current privacy notice to use AI features again.",
 };
 
+const compactConsentMessages: Record<Exclude<AiConsentStateValue, "current">, string> = {
+  never: "AI features need your consent.",
+  outdated: "The AI privacy notice was updated.",
+  withdrawn: "AI consent was withdrawn.",
+};
+
+function compactKeyMessage(aiAccess: AiAccess): string {
+  if (aiAccess.limitedMode) return "AI features need your own Gemini API key.";
+  if (aiAccess.keyState === "invalid") return "Your Gemini API key was rejected by Google.";
+  if (aiAccess.keyState === "revoked") return "You revoked your Gemini API key.";
+  return "AI features need your own Gemini API key.";
+}
+
 /** Canvas-token notice for unavailable AI features; safe on paper surfaces only. */
 export function AiAccessNotice({
   aiAccess,
@@ -30,6 +44,7 @@ export function AiAccessNotice({
   fromOnboarding = false,
   showAction = true,
   actionVariant = "default",
+  compact = false,
   id,
 }: {
   aiAccess: AiAccess;
@@ -40,11 +55,44 @@ export function AiAccessNotice({
   showAction?: boolean;
   /** Outline when the surface already owns a solid primary task action (e.g. Run tests). */
   actionVariant?: "default" | "outline";
+  /** One compact row with a short message and a single internal settings link. */
+  compact?: boolean;
   id?: string;
 }) {
   if (aiAccess.aiAvailable) return null;
 
   const { needsKey, needsConsent } = aiAccessBlockers(aiAccess, aiConsentState);
+
+  if (compact) {
+    const consentOnly = needsConsent && !needsKey;
+    const href = consentOnly ? "/settings#privacy" : addKeyHref(fromOnboarding);
+    const message = needsKey
+      ? compactKeyMessage(aiAccess)
+      : compactConsentMessages[
+          aiConsentState === "current" ? "never" : aiConsentState
+        ];
+
+    return (
+      <div
+        id={id}
+        role="status"
+        data-feature={feature}
+        className="flex items-start gap-2 rounded-field border border-warning/30 bg-warning/5 px-3 py-1.5 text-sm text-text-secondary"
+      >
+        <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+        <p className="min-w-0 flex-1 text-sm leading-relaxed">
+          {message}{" "}
+          <Link
+            href={href}
+            className="tap-link font-medium text-primary-hover underline underline-offset-2 hover:text-primary focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+          >
+            {consentOnly ? "Review AI consent" : "Add Gemini API key"}
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
   const messages: string[] = [];
 
   if (needsKey) {
@@ -113,11 +161,13 @@ export function AiUnavailableNotice({
   fromOnboarding = false,
   showAction = true,
   actionVariant = "default",
+  compact = false,
 }: {
   feature?: string;
   fromOnboarding?: boolean;
   showAction?: boolean;
   actionVariant?: "default" | "outline";
+  compact?: boolean;
 }) {
   const { aiAccess, aiConsentState } = useAiAccess();
   return (
@@ -128,6 +178,7 @@ export function AiUnavailableNotice({
       fromOnboarding={fromOnboarding}
       showAction={showAction}
       actionVariant={actionVariant}
+      compact={compact}
     />
   );
 }

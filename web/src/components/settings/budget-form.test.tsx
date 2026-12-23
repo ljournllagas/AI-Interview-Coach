@@ -113,6 +113,23 @@ describe("BudgetForm", () => {
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
 
+  it("names AI consent in the inactive notice when only consent is missing", () => {
+    render(
+      <BudgetForm
+        monthlyBudgetPhp={1000}
+        defaultDurationMinutes={30}
+        usage={{ spentPhp: 0, capPhp: 1000, remainingPhp: 1000 }}
+        account={account}
+        aiInactive
+        aiInactiveAction="review AI consent"
+      />,
+    );
+
+    const notice = screen.getByText(/AI features are off, so this budget is not being used/);
+    expect(notice.textContent).toContain("saved for when you review AI consent");
+    expect(notice.textContent).not.toMatch(/Gemini API key/);
+  });
+
   it("marks the budget as inactive instead of showing spend when AI is off", () => {
     render(
       <BudgetForm

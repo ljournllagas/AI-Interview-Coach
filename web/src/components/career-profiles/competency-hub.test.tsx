@@ -196,12 +196,22 @@ describe("CompetencyHub", () => {
     ).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=mid&mode=learning&competency=dotnet.efcore-data-access",
     );
-    expect(within(practiceSection).getByRole("link", { name: "Study" }).className).toContain(
-      "border-border-control",
-    );
+    expect(
+      within(practiceSection).getByRole("link", { name: "Study" }).className,
+    ).toContain("border-border-control");
     expect(within(practiceSection).getByRole("link", { name: "Study" }).className).not.toContain(
       "bg-primary ",
     );
+    const studyHelper = within(practiceSection).getByText(
+      "Opens a prefilled study workspace form; nothing is created until you submit.",
+    );
+    expect(studyHelper.className).toContain("text-sm");
+    expect(studyHelper.className).toContain("max-w-prose");
+    expect(studyHelper.parentElement?.contains(within(practiceSection).getByRole("link", { name: "Study" }))).toBe(true);
+    const practiceGrid = studyHelper.parentElement?.parentElement as HTMLElement;
+    expect(practiceGrid.className.split(/\s+/)).toContain("grid");
+    expect(practiceGrid.className.split(/\s+/)).toContain("md:grid-cols-3");
+    expect(practiceGrid.children).toHaveLength(3);
     expect(
       within(practiceSection)
         .getByRole("link", { name: "Review questions" })
@@ -209,6 +219,11 @@ describe("CompetencyHub", () => {
     ).toBe(
       `/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access&question=${encodeURIComponent("dotnet-backend-engineer:dotnet.efcore-data-access:junior:1")}#prep-bank`,
     );
+    expect(
+      within(practiceSection)
+        .getByRole("link", { name: "Review questions" })
+        .className.split(/\s+/),
+    ).not.toContain("bg-primary");
     expect(
       within(practiceSection).getByText(
         "Curated resources, Prep Bank questions, Interview Drills and Coding Lab tests work without a Gemini API key. Learning interviews and lesson generation need your Gemini API key and current AI consent.",
@@ -251,8 +266,21 @@ describe("CompetencyHub", () => {
     ).toBeTruthy();
 
     const prepCard = cardFor("Prep Bank questions");
-    expect(within(prepCard).getByText("How do EF Core migrations work?")).toBeTruthy();
-    expect(within(prepCard).getByText("How do you avoid N+1 queries?")).toBeTruthy();
+    const firstQuestionLink = within(prepCard).getByRole("link", {
+      name: "How do EF Core migrations work?",
+    });
+    expect(firstQuestionLink.getAttribute("href")).toBe(
+      `/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access&question=${encodeURIComponent("dotnet-backend-engineer:dotnet.efcore-data-access:junior:1")}#prep-bank`,
+    );
+    const firstQuestionTokens = firstQuestionLink.className.split(/\s+/);
+    expect(firstQuestionTokens).toContain("min-h-11");
+    expect(firstQuestionTokens).toContain("tap-link");
+    const secondQuestionLink = within(prepCard).getByRole("link", {
+      name: "How do you avoid N+1 queries?",
+    });
+    expect(secondQuestionLink.getAttribute("href")).toBe(
+      `/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access&question=${encodeURIComponent("dotnet-backend-engineer:dotnet.efcore-data-access:mid:1")}#prep-bank`,
+    );
     expect(within(prepCard).getByText("Junior")).toBeTruthy();
     expect(within(prepCard).getByText("Mid")).toBeTruthy();
     expect(within(prepCard).queryByText(/Model answer/i)).toBeNull();
@@ -286,7 +314,7 @@ describe("CompetencyHub", () => {
     ).toBeTruthy();
   });
 
-  it("renders empty states, not-started mastery and fallback target level copy", () => {
+  it("omits_cards_with_empty_lists_and_keeps_mastery_and_practice_links", () => {
     renderHub({
       view: hub({
         competency: {
@@ -325,26 +353,61 @@ describe("CompetencyHub", () => {
     expect(within(masteryCard).queryByText(/Mastery \d/)).toBeNull();
     expect(within(masteryCard).queryByText(/Last practiced/)).toBeNull();
     expect(within(masteryCard).queryByText(/Next review/)).toBeNull();
-    expect(screen.getByText("No study workspace for this competency yet.")).toBeTruthy();
-    expect(
-      screen.getByText("No curated resources are listed for this competency yet."),
-    ).toBeTruthy();
-    expect(
-      screen.getByText("No Prep Bank questions are available for this competency yet."),
-    ).toBeTruthy();
-    expect(screen.getByText("No Interview Drill is linked to this competency yet.")).toBeTruthy();
-    expect(
-      screen.getByText("No Coding Lab challenge is linked to this competency yet."),
-    ).toBeTruthy();
-    expect(
-      screen
-        .getAllByRole("link", { name: "Review questions" })
-        .every(
-          (link) =>
-            link.getAttribute("href") ===
-            "/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access#prep-bank",
-        ),
-    ).toBe(true);
+
+    for (const title of [
+      "Your study workspaces",
+      "Curated study resources",
+      "Prep Bank questions",
+      "Interview Drills",
+      "Coding Lab practice",
+    ]) {
+      expect(screen.queryByRole("heading", { level: 2, name: title })).toBeNull();
+    }
+    expect(screen.queryByText(/No study workspace/)).toBeNull();
+    expect(screen.queryByText(/No curated resources/)).toBeNull();
+    expect(screen.queryByText(/No Prep Bank questions/)).toBeNull();
+    expect(screen.queryByText(/No Interview Drill is linked/)).toBeNull();
+    expect(screen.queryByText(/No Coding Lab challenge is linked/)).toBeNull();
+    expect(screen.queryByText(/No .* is linked/)).toBeNull();
+    expect(screen.queryByText(/No .* are available/)).toBeNull();
+    expect(document.getElementById("hub-resources")).toBeNull();
+
+    const practiceSection = screen.getByRole("region", { name: "Practice and study" });
+    const reviewLinks = within(practiceSection).getAllByRole("link", {
+      name: "Review questions",
+    });
+    expect(reviewLinks).toHaveLength(1);
+    expect(reviewLinks[0].getAttribute("href")).toBe(
+      "/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access#prep-bank",
+    );
+  });
+
+  it("renders Prep Bank question links with inline code and no raw backticks", () => {
+    renderHub({
+      view: hub({
+        prepQuestions: [
+          {
+            id: "dotnet-backend-engineer:dotnet.efcore-data-access:mid:9",
+            level: "mid",
+            question: "How does `List<T>` behave under `IEnumerable`?",
+          },
+        ],
+      }),
+    });
+
+    const prepCard = cardFor("Prep Bank questions");
+    expect(prepCard.textContent).not.toContain("`");
+    const link = within(prepCard).getByRole("link", {
+      name: "How does List<T> behave under IEnumerable?",
+    });
+    expect(link.getAttribute("href")).toBe(
+      `/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access&question=${encodeURIComponent("dotnet-backend-engineer:dotnet.efcore-data-access:mid:9")}#prep-bank`,
+    );
+    expect([...link.querySelectorAll("code")].map((node) => node.textContent)).toEqual([
+      "List<T>",
+      "IEnumerable",
+    ]);
+    expect(link.className.split(/\s+/)).toContain("min-h-11");
   });
 
   it("shows review due and python/easy labels when present", () => {
@@ -376,14 +439,14 @@ describe("CompetencyHub", () => {
     const practiceSection = screen.getByRole("region", { name: "Practice and study" });
     const unlock = within(practiceSection).getByRole("link", { name: "Add Gemini API key" });
     expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
-    expect(unlock.classList.contains("bg-primary")).toBe(true);
+    expect(unlock.classList.contains("bg-primary")).toBe(false);
+    expect(unlock.className.split(/\s+/)).toContain("border-border-control");
     const practiceLinks = within(practiceSection).getAllByRole("link");
     expect(practiceLinks.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(1);
+    const reviewBlocked = within(practiceSection).getByRole("link", { name: "Review questions" });
+    expect(reviewBlocked.classList.contains("bg-primary")).toBe(true);
     expect(
       within(practiceSection).getByRole("link", { name: "Study" }).className,
-    ).toContain("border-border-control");
-    expect(
-      within(practiceSection).getByRole("link", { name: "Review questions" }).className,
     ).toContain("border-border-control");
     expect(
       screen.getByText(/AI practice is off until you add a Gemini API key\./),
@@ -416,17 +479,17 @@ describe("CompetencyHub", () => {
     const consentSection = screen.getByRole("region", { name: "Practice and study" });
     const consentUnlock = within(consentSection).getByRole("link", { name: "Review AI consent" });
     expect(consentUnlock.getAttribute("href")).toBe("/settings#privacy");
-    expect(consentUnlock.classList.contains("bg-primary")).toBe(true);
+    expect(consentUnlock.classList.contains("bg-primary")).toBe(false);
+    expect(consentUnlock.className.split(/\s+/)).toContain("border-border-control");
+    const consentPracticeLinks = within(consentSection).getAllByRole("link");
+    expect(consentPracticeLinks.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(1);
     expect(
       within(consentSection)
-        .getAllByRole("link")
-        .filter((link) => link.classList.contains("bg-primary")),
-    ).toHaveLength(1);
+        .getByRole("link", { name: "Review questions" })
+        .classList.contains("bg-primary"),
+    ).toBe(true);
     expect(
       within(consentSection).getByRole("link", { name: "Study" }).className,
-    ).toContain("border-border-control");
-    expect(
-      within(consentSection).getByRole("link", { name: "Review questions" }).className,
     ).toContain("border-border-control");
     fireEvent.click(screen.getByRole("button", { name: "30 min" }));
     expect(
