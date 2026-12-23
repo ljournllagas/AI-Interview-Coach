@@ -1,6 +1,11 @@
 /** Order Career Profile suggestions from the free-text current role entered in step 1. */
 const suggestionRules: { pattern: RegExp; keys: string[] }[] = [
   {
+    pattern:
+      /\b(full[- ]?stack|front[- ]?end|react|typescript|javascript|web (developer|engineer))\b/i,
+    keys: ["full-stack-product-engineer"],
+  },
+  {
     pattern: /(\.net|dotnet|asp\.?net|c#|\bbackend\b|\bback[- ]end\b)/i,
     keys: ["dotnet-backend-engineer"],
   },

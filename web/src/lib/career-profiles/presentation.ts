@@ -1,5 +1,6 @@
 import {
   Activity,
+  AppWindow,
   BrainCircuit,
   Cloud,
   Database,
@@ -75,6 +76,12 @@ const presentations: Record<string, ProfilePresentation> = {
     accent: "mint",
     hook: "Harden apps, cloud and identity",
     displayName: "Security Engineer",
+  },
+  "full-stack-product-engineer": {
+    icon: AppWindow,
+    accent: "sky",
+    hook: "Ship web products end to end",
+    displayName: "Full-Stack Product Engineer",
   },
 };
 

@@ -31,31 +31,35 @@ public static class CodingChallengeCatalog
     public static CatalogEntry Get(string key) =>
         Find(key) ?? throw new KeyNotFoundException($"Unknown coding challenge '{key}'.");
 
+    // engineering-manager has no coding track by design, so any entry for it fails validation.
+    private static readonly Dictionary<string, int> ExpectedTrackCounts = new(StringComparer.Ordinal)
+    {
+        ["ai-engineer"] = 8,
+        ["dotnet-backend-engineer"] = 8,
+        ["cloud-solutions-architect"] = 4,
+        ["data-engineer"] = 4,
+        ["ml-platform-engineer"] = 4,
+        ["platform-sre-engineer"] = 4,
+        ["security-engineer"] = 4,
+        ["full-stack-product-engineer"] = 8,
+    };
+
     public static void ValidateCatalog() => ValidateCatalog(Entries);
 
     public static void ValidateCatalog(IReadOnlyList<CatalogEntry> entries)
     {
-        if (entries.Count != 36 || entries.Select(entry => entry.Challenge.Key).Distinct(StringComparer.Ordinal).Count() != 36)
+        var expectedTotal = ExpectedTrackCounts.Values.Sum();
+        if (entries.Count != expectedTotal
+            || entries.Select(entry => entry.Challenge.Key).Distinct(StringComparer.Ordinal).Count() != expectedTotal)
         {
-            throw new InvalidOperationException("Coding challenge catalog must contain thirty-six unique challenges.");
+            throw new InvalidOperationException($"Coding challenge catalog must contain {expectedTotal} unique challenges.");
         }
 
         var trackCounts = entries
             .GroupBy(entry => entry.Challenge.CareerProfileKey, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-        var parityTracks = new[]
-        {
-            "cloud-solutions-architect",
-            "data-engineer",
-            "ml-platform-engineer",
-            "platform-sre-engineer",
-            "security-engineer",
-        };
-        if (trackCounts.Count != 7
-            || trackCounts.GetValueOrDefault("ai-engineer") != 8
-            || trackCounts.GetValueOrDefault("dotnet-backend-engineer") != 8
-            || trackCounts.ContainsKey("engineering-manager")
-            || parityTracks.Any(track => trackCounts.GetValueOrDefault(track) != 4))
+        if (trackCounts.Count != ExpectedTrackCounts.Count
+            || ExpectedTrackCounts.Any(track => trackCounts.GetValueOrDefault(track.Key) != track.Value))
         {
             throw new InvalidOperationException("Coding challenge catalog tracks are incomplete.");
         }
@@ -681,6 +685,134 @@ public static class CodingChallengeCatalog
                 ["rejects invalid inputs", "accepts valid chain", "detects tampered payload hash", "detects broken link or sequence"],
                 PythonVerifyAuditChainHarness,
                 "import hashlib\n\ndef verify_hash_chain(records):\n    if records is None:\n        raise ValueError('records are required')\n    if not isinstance(records, (list, tuple)):\n        raise ValueError('records must be a list')\n    for entry in records:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 4:\n            raise ValueError('record must be (sequence, previous_hash, payload, entry_hash)')\n        sequence, previous_hash, payload, entry_hash = entry\n        if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 1:\n            raise ValueError('sequence must be positive int')\n        if not isinstance(previous_hash, str) or not isinstance(payload, str) or not isinstance(entry_hash, str):\n            raise ValueError('hash chain fields must be strings')\n    expected_sequence = 1\n    expected_previous = ''\n    for sequence, previous_hash, payload, entry_hash in records:\n        if sequence != expected_sequence or previous_hash != expected_previous:\n            return (False, expected_sequence)\n        expected_hash = hashlib.sha256(f'{sequence}|{previous_hash}|{payload}'.encode('utf-8')).hexdigest()\n        if entry_hash != expected_hash:\n            return (False, expected_sequence)\n        expected_previous = entry_hash\n        expected_sequence += 1\n    return (True, None)\n")),
+        new(
+            new CodingChallenge(
+                "rate-core-web-vitals",
+                "Rate Core Web Vitals",
+                "csharp",
+                "full-stack-product-engineer",
+                "Full-Stack Product Engineer",
+                "Implement Solution.RateVitals(double lcpMs, double inpMs, double cls): return a tuple with ratings for Largest Contentful Paint (LCP), Interaction to Next Paint (INP), Cumulative Layout Shift (CLS) and the overall rating. Ratings use the strings \"good\", \"needs-improvement\" and \"poor\". LCP is good at 2500 ms or less, poor above 4000 ms, and needs-improvement otherwise. INP is good at 200 ms or less, poor above 500 ms, and needs-improvement otherwise. CLS is good at 0.1 or less, poor above 0.25, and needs-improvement otherwise. Overall is \"poor\" when any metric is poor, \"needs-improvement\" when any metric needs improvement, and \"good\" otherwise. Reject negative, NaN or infinite inputs with ArgumentOutOfRangeException.",
+                "using System;\n\npublic static class Solution\n{\n    public static (string Lcp, string Inp, string Cls, string Overall) RateVitals(double lcpMs, double inpMs, double cls)\n    {\n        // TODO: rate each metric and combine the worst rating.\n        return (\"good\", \"good\", \"good\", \"good\");\n    }\n}\n",
+                "Solution.RateVitals", "easy", ["full.web-performance"]),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.RateVitals",
+                ["good ratings at upper limits", "needs improvement in the middle band", "poor ratings above upper bounds", "negative or non-finite values rejected"],
+                CSharpRateCoreWebVitalsHarness,
+                "using System;\n\npublic static class Solution\n{\n    public static (string Lcp, string Inp, string Cls, string Overall) RateVitals(double lcpMs, double inpMs, double cls)\n    {\n        if (!IsValid(lcpMs) || !IsValid(inpMs) || !IsValid(cls)) throw new ArgumentOutOfRangeException(nameof(lcpMs));\n        var lcp = lcpMs <= 2500 ? \"good\" : lcpMs <= 4000 ? \"needs-improvement\" : \"poor\";\n        var inp = inpMs <= 200 ? \"good\" : inpMs <= 500 ? \"needs-improvement\" : \"poor\";\n        var clsRating = cls <= 0.1 ? \"good\" : cls <= 0.25 ? \"needs-improvement\" : \"poor\";\n        var overall = lcp == \"poor\" || inp == \"poor\" || clsRating == \"poor\"\n            ? \"poor\"\n            : lcp == \"needs-improvement\" || inp == \"needs-improvement\" || clsRating == \"needs-improvement\"\n                ? \"needs-improvement\"\n                : \"good\";\n        return (lcp, inp, clsRating, overall);\n    }\n\n    private static bool IsValid(double value) => !double.IsNaN(value) && !double.IsInfinity(value) && value >= 0;\n}\n")),
+        new(
+            new CodingChallenge(
+                "wcag-contrast-ratio",
+                "WCAG contrast ratio",
+                "csharp",
+                "full-stack-product-engineer",
+                "Full-Stack Product Engineer",
+                "Implement Solution.ContrastRatio(string foregroundHex, string backgroundHex): return the WCAG 2.2 contrast ratio between two sRGB colors as a double. Each argument must be exactly \"#RRGGBB\" with six hexadecimal digits (case-insensitive) and no surrounding whitespace; otherwise throw ArgumentException, and null throws ArgumentNullException. Convert each 8-bit channel to sRGB by dividing by 255. Linearize a channel with c / 12.92 when c is at most 0.04045, otherwise ((c + 0.055) / 1.055) ^ 2.4. Relative luminance is 0.2126 * R + 0.7152 * G + 0.0722 * B. Return (lighter + 0.05) / (darker + 0.05) without rounding, where lighter and darker are the larger and smaller luminance values.",
+                "using System;\n\npublic static class Solution\n{\n    public static double ContrastRatio(string foregroundHex, string backgroundHex)\n    {\n        // TODO: validate both colors and compute their contrast ratio.\n        return 1.0;\n    }\n}\n",
+                "Solution.ContrastRatio", "easy", ["full.web-accessibility"]),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.ContrastRatio",
+                ["black and white reach maximum ratio", "identical colors return one", "mid gray matches known ratio", "invalid colors are rejected"],
+                CSharpWcagContrastRatioHarness,
+                "using System;\nusing System.Linq;\npublic static class Solution\n{\n    public static double ContrastRatio(string foregroundHex, string backgroundHex)\n    {\n        if (foregroundHex is null) throw new ArgumentNullException(nameof(foregroundHex));\n        if (backgroundHex is null) throw new ArgumentNullException(nameof(backgroundHex));\n        var first = Luminance(foregroundHex);\n        var second = Luminance(backgroundHex);\n        return (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);\n    }\n    private static double Luminance(string hex) => Valid(hex)\n        ? Enumerable.Range(0, 3).Sum(i => Weight(i) * Linear(Convert.ToInt32(hex.Substring(1 + i * 2, 2), 16) / 255.0))\n        : throw new ArgumentException(\"Color must use #RRGGBB format.\");\n    private static bool Valid(string hex) => hex.Length == 7 && hex[0] == '#' && hex.Skip(1).All(Uri.IsHexDigit);\n    private static double Weight(int index) => index == 0 ? 0.2126 : index == 1 ? 0.7152 : 0.0722;\n    private static double Linear(double channel) => channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);\n}\n")),
+        new(
+            new CodingChallenge(
+                "describe-tagged-event",
+                "Narrow a tagged event payload",
+                "csharp",
+                "full-stack-product-engineer",
+                "Full-Stack Product Engineer",
+                "Implement Solution.DescribeEvent(string json): parse a JSON object that models a discriminated union on its string property \"type\" and return a summary string. Unknown extra properties are ignored. The valid variants are: type \"order_created\" requires a non-blank string \"orderId\" and a JSON integer literal \"totalCents\" (digits with an optional leading minus, no fraction or exponent) that fits in a 32-bit signed integer and is 0 or more, and returns \"order_created:<orderId>:<totalCents>\". Type \"order_shipped\" requires non-blank strings \"orderId\" and \"carrier\", and returns \"order_shipped:<orderId>:<carrier>\". Type \"order_cancelled\" requires non-blank strings \"orderId\" and \"reason\", and returns \"order_cancelled:<orderId>:<reason>\". Property names and type values are case-sensitive. A non-blank string is not null, empty or whitespace-only; strings are compared with ordinal equality. Throw ArgumentNullException for a null json. Throw ArgumentException for malformed JSON, a root that is not an object, a missing or non-string or unknown type, a missing or wrong-typed field, a blank string field, or a negative or non-integer totalCents. Text values are returned unchanged without trimming.",
+                "using System;\n\npublic static class Solution\n{\n    public static string DescribeEvent(string json)\n    {\n        // TODO: validate the tagged payload and format its summary.\n        return \"\";\n    }\n}\n",
+                "Solution.DescribeEvent", "medium", ["full.typescript-types"]),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.DescribeEvent",
+                ["formats each event variant", "ignores extra properties", "rejects wrong field shapes", "rejects malformed and unknown payloads"],
+                CSharpDescribeTaggedEventHarness,
+                "using System;\nusing System.Text.Json;\n\npublic static class Solution\n{\n    public static string DescribeEvent(string json)\n    {\n        if (json is null) throw new ArgumentNullException(nameof(json));\n        try\n        {\n            using var document = JsonDocument.Parse(json);\n            var root = document.RootElement;\n            if (root.ValueKind != JsonValueKind.Object) throw new ArgumentException(\"Event must be an object.\");\n            var type = RequiredText(root, \"type\");\n            if (type == \"order_created\")\n            {\n                if (!root.TryGetProperty(\"totalCents\", out var total) || total.ValueKind != JsonValueKind.Number || !total.TryGetInt32(out var cents) || cents < 0) throw new ArgumentException(\"totalCents must be a non-negative integer.\");\n                return $\"order_created:{RequiredText(root, \"orderId\")}:{cents}\";\n            }\n            if (type == \"order_shipped\") return $\"order_shipped:{RequiredText(root, \"orderId\")}:{RequiredText(root, \"carrier\")}\";\n            if (type == \"order_cancelled\") return $\"order_cancelled:{RequiredText(root, \"orderId\")}:{RequiredText(root, \"reason\")}\";\n            throw new ArgumentException(\"Unknown event type.\");\n        }\n        catch (JsonException)\n        {\n            throw new ArgumentException(\"Malformed JSON.\");\n        }\n    }\n\n    private static string RequiredText(JsonElement root, string name)\n    {\n        if (!root.TryGetProperty(name, out var element) || element.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(element.GetString())) throw new ArgumentException($\"Invalid text field {name}.\");\n        return element.GetString()!;\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "stale-response-filter",
+                "Filter stale client responses",
+                "csharp",
+                "full-stack-product-engineer",
+                "Full-Stack Product Engineer",
+                "Implement Solution.AcceptedResponses(int[] requestIds, string[] keys, int[] arrivedRequestIds): model a client that issues requests in order and receives responses later in a different order. requestIds are unique request identifiers in issue order and keys[i] is the resource key requested by requestIds[i]. Assume every request in requestIds is issued before the responses in arrivedRequestIds arrive. arrivedRequestIds lists request identifiers in response arrival order. A response is accepted only when its request is the most recently issued request for its key; otherwise it is ignored. Return the accepted request identifiers in arrival order. Keys are compared with ordinal equality. Throw ArgumentNullException for any null array. Throw ArgumentException when requestIds and keys have different lengths, any key is null, empty or whitespace-only, any request identifier is not positive or repeats, or arrivedRequestIds contains an identifier that was not issued or appears more than once.",
+                "using System;\n\npublic static class Solution\n{\n    public static int[] AcceptedResponses(int[] requestIds, string[] keys, int[] arrivedRequestIds)\n    {\n        // TODO: validate the logs and keep only responses for the newest request per key.\n        return Array.Empty<int>();\n    }\n}\n",
+                "Solution.AcceptedResponses", "medium", ["full.client-data-state"]),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.AcceptedResponses",
+                ["accepts only the latest response per key", "keeps keys independent", "returns empty for no responses", "rejects malformed request logs"],
+                CSharpStaleResponseFilterHarness,
+                "using System;\nusing System.Collections.Generic;\n\npublic static class Solution\n{\n    public static int[] AcceptedResponses(int[] requestIds, string[] keys, int[] arrivedRequestIds)\n    {\n        if (requestIds is null) throw new ArgumentNullException(nameof(requestIds));\n        if (keys is null) throw new ArgumentNullException(nameof(keys));\n        if (arrivedRequestIds is null) throw new ArgumentNullException(nameof(arrivedRequestIds));\n        if (requestIds.Length != keys.Length) throw new ArgumentException(\"requestIds and keys must have the same length.\");\n        var keyById = new Dictionary<int, string>();\n        var latestByKey = new Dictionary<string, int>(StringComparer.Ordinal);\n        for (var index = 0; index < requestIds.Length; index++)\n        {\n            var requestId = requestIds[index];\n            var key = keys[index];\n            if (requestId <= 0) throw new ArgumentException(\"Request identifiers must be positive.\");\n            if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException(\"Keys must be non-blank.\");\n            if (!keyById.TryAdd(requestId, key)) throw new ArgumentException(\"Request identifiers must be unique.\");\n            latestByKey[key] = requestId;\n        }\n        var seenArrivals = new HashSet<int>();\n        var accepted = new List<int>();\n        foreach (var arrivedId in arrivedRequestIds)\n        {\n            if (!keyById.TryGetValue(arrivedId, out var key)) throw new ArgumentException(\"Unknown request identifier.\");\n            if (!seenArrivals.Add(arrivedId)) throw new ArgumentException(\"Duplicate arrival identifier.\");\n            if (latestByKey[key] == arrivedId) accepted.Add(arrivedId);\n        }\n        return accepted.ToArray();\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "evaluate-if-none-match",
+                "Evaluate If-None-Match",
+                "csharp",
+                "full-stack-product-engineer",
+                "Full-Stack Product Engineer",
+                "Implement Solution.MatchesIfNoneMatch(string headerValue, string? currentETag): evaluate the HTTP If-None-Match precondition (RFC 9110) with weak entity-tag comparison. Return true when the precondition evaluates to false: headerValue is \"*\" and currentETag is not null, or one tag in a comma-separated list has the same opaque-tag as currentETag. Return false otherwise. An entity tag is an optional case-sensitive \"W/\" prefix followed by a double-quoted opaque-tag; the quoted text may be empty and may contain any characters except double quotes and commas. currentETag must be one valid entity tag with no surrounding whitespace. headerValue must be \"*\" or a list of valid entity tags; spaces or tabs may surround the whole value and each list item, empty list items are ignored, and a list must contain at least one entity tag. Weak comparison ignores the \"W/\" prefix on either side and compares opaque-tags with ordinal equality. Throw ArgumentNullException for a null headerValue. Throw ArgumentException for an empty or malformed headerValue, a wildcard mixed with anything else, a list with no entity tag, or a non-null currentETag that is not one valid entity tag.",
+                "using System;\n\npublic static class Solution\n{\n    public static bool MatchesIfNoneMatch(string headerValue, string? currentETag)\n    {\n        // TODO: parse the header and apply weak entity-tag comparison.\n        return false;\n    }\n}\n",
+                "Solution.MatchesIfNoneMatch", "medium", ["full.api-contracts"]),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.MatchesIfNoneMatch",
+                ["strong tags match identical values", "weak tags compare opaque text", "list and wildcard handling", "malformed tags are rejected"],
+                CSharpEvaluateIfNoneMatchHarness,
+                "using System;\n\npublic static class Solution\n{\n    public static bool MatchesIfNoneMatch(string headerValue, string? currentETag)\n    {\n        if (headerValue is null) throw new ArgumentNullException(nameof(headerValue));\n        var current = currentETag is null ? null : Opaque(currentETag);\n        var header = headerValue.Trim(' ', '\\t');\n        if (header.Length == 0) throw new ArgumentException(\"Header value is empty.\");\n        if (header == \"*\") return current is not null;\n        var matched = false;\n        var count = 0;\n        foreach (var part in header.Split(','))\n        {\n            var token = part.Trim(' ', '\\t');\n            if (token.Length == 0) continue;\n            var tag = Opaque(token);\n            count++;\n            matched |= current is not null && tag == current;\n        }\n        if (count == 0) throw new ArgumentException(\"Header must list an entity tag.\");\n        return matched;\n    }\n\n    private static string Opaque(string tag)\n    {\n        if (tag.StartsWith(\"W/\", StringComparison.Ordinal)) tag = tag.Substring(2);\n        if (tag.Length < 2 || tag[0] != '\"' || tag[tag.Length - 1] != '\"' || tag.IndexOf('\"', 1) != tag.Length - 1 || tag.IndexOf(',') >= 0) throw new ArgumentException(\"Invalid entity tag.\");\n        return tag;\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "funnel-event-counts",
+                "Count ordered funnel events",
+                "csharp",
+                "full-stack-product-engineer",
+                "Full-Stack Product Engineer",
+                "Implement Solution.FunnelCounts(string[] eventIds, string[] userIds, string[] eventNames, string[] steps): count how many distinct users reach each step of an ordered product funnel. Events are in chronological order. eventIds, userIds and eventNames describe each event by position and must have equal lengths. steps lists the funnel event names in required order; an empty steps array returns an empty result after validation. All string comparisons use ordinal equality. Blank means null, empty or whitespace-only. Throw ArgumentNullException for any null array. Throw ArgumentException when the three event arrays have different lengths, any step is blank or repeated, or any event identifier, user identifier or event name is blank. Events sharing an eventId are duplicates: ignore every occurrence after the first, even when its other fields differ. Each user advances through steps in order starting at index 0 and contributes at most once per step; an event counts only when its name equals that user's next required step, and other events are ignored. Return an int array where element i is the number of distinct users who completed steps 0 through i.",
+                "using System;\n\npublic static class Solution\n{\n    public static int[] FunnelCounts(string[] eventIds, string[] userIds, string[] eventNames, string[] steps)\n    {\n        // TODO: validate the event log and count ordered funnel progress.\n        return Array.Empty<int>();\n    }\n}\n",
+                "Solution.FunnelCounts", "medium", ["full.product-analytics-experiments"]),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.FunnelCounts",
+                ["counts users through ordered steps", "ignores duplicate event ids", "skips out of order events", "rejects invalid analytics input"],
+                CSharpFunnelEventCountsHarness,
+                "using System;\nusing System.Collections.Generic;\n\npublic static class Solution\n{\n    public static int[] FunnelCounts(string[] eventIds, string[] userIds, string[] eventNames, string[] steps)\n    {\n        if (eventIds is null) throw new ArgumentNullException(nameof(eventIds));\n        if (userIds is null) throw new ArgumentNullException(nameof(userIds));\n        if (eventNames is null) throw new ArgumentNullException(nameof(eventNames));\n        if (steps is null) throw new ArgumentNullException(nameof(steps));\n        if (eventIds.Length != userIds.Length || eventIds.Length != eventNames.Length) throw new ArgumentException(\"Event arrays must have the same length.\");\n        for (var index = 0; index < eventIds.Length; index++)\n            if (string.IsNullOrWhiteSpace(eventIds[index]) || string.IsNullOrWhiteSpace(userIds[index]) || string.IsNullOrWhiteSpace(eventNames[index])) throw new ArgumentException(\"Event fields must be non-blank.\");\n        var stepNames = new HashSet<string>(StringComparer.Ordinal);\n        foreach (var step in steps)\n            if (string.IsNullOrWhiteSpace(step) || !stepNames.Add(step)) throw new ArgumentException(\"Steps must be non-blank and distinct.\");\n        var counts = new int[steps.Length];\n        if (steps.Length == 0) return counts;\n        var seenEvents = new HashSet<string>(StringComparer.Ordinal);\n        var progress = new Dictionary<string, int>(StringComparer.Ordinal);\n        for (var index = 0; index < eventIds.Length; index++)\n        {\n            if (!seenEvents.Add(eventIds[index])) continue;\n            progress.TryGetValue(userIds[index], out var next);\n            if (next < steps.Length && eventNames[index] == steps[next])\n            {\n                counts[next]++;\n                progress[userIds[index]] = next + 1;\n            }\n        }\n        return counts;\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "parse-sse-events",
+                "Parse server-sent events",
+                "csharp",
+                "full-stack-product-engineer",
+                "Full-Stack Product Engineer",
+                "Implement Solution.ParseEventStream(string stream): parse a Server-Sent Events text stream and return one tuple (Id, Event, Data) per dispatched event. Throw ArgumentNullException for a null stream. Strip one leading U+FEFF byte order mark if present. Lines end with CRLF, LF or CR. Process each line in order: an empty line dispatches an event; a line starting with ':' is ignored; otherwise split at the first ':' into field and value and remove one leading space from the value; if there is no colon, the whole line is the field and the value is empty. Field names are case-sensitive: \"data\" appends the value and a newline to the data buffer; \"event\" sets the event type buffer; \"id\" sets the last event id buffer unless the value contains U+0000, and an empty value resets it; other fields including \"retry\" do nothing. On dispatch, when the data buffer is non-empty, remove its final newline, use \"message\" when the event type buffer is empty, and append (lastId, eventType, data); then reset the data buffer and the event type buffer. The last event id buffer persists across dispatches. When the data buffer is empty, nothing is appended and the event type buffer is still reset. An unfinished event at the end of the stream is discarded.",
+                "using System;\n\npublic static class Solution\n{\n    public static (string Id, string Event, string Data)[] ParseEventStream(string stream)\n    {\n        // TODO: parse the event stream according to the text protocol rules.\n        return Array.Empty<(string Id, string Event, string Data)>();\n    }\n}\n",
+                "Solution.ParseEventStream", "hard", ["full.ai-product-features"]),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.ParseEventStream",
+                ["dispatches complete data blocks", "joins multiline data and named events", "applies line endings comments and id rules", "handles edge blocks and rejects null"],
+                CSharpParseSseEventsHarness,
+                "using System;\nusing System.Collections.Generic;\nusing System.IO;\nusing System.Text;\n\npublic static class Solution\n{\n    public static (string Id, string Event, string Data)[] ParseEventStream(string stream)\n    {\n        if (stream is null) throw new ArgumentNullException(nameof(stream));\n        if (stream.Length > 0 && stream[0] == '\\uFEFF') stream = stream.Substring(1);\n        var events = new List<(string Id, string Event, string Data)>();\n        var data = new StringBuilder();\n        var eventType = \"\";\n        var lastEventId = \"\";\n        using var reader = new StringReader(stream);\n        while (reader.ReadLine() is { } line)\n        {\n            if (line.Length == 0)\n            {\n                if (data.Length > 0)\n                {\n                    data.Length--;\n                    events.Add((lastEventId, eventType.Length == 0 ? \"message\" : eventType, data.ToString()));\n                }\n                data.Clear();\n                eventType = \"\";\n                continue;\n            }\n            if (line[0] == ':') continue;\n            var colon = line.IndexOf(':');\n            var field = colon < 0 ? line : line.Substring(0, colon);\n            var value = colon < 0 ? \"\" : line.Substring(colon + 1);\n            if (value.StartsWith(\" \", StringComparison.Ordinal)) value = value.Substring(1);\n            if (field == \"data\") data.Append(value).Append('\\n');\n            else if (field == \"event\") eventType = value;\n            else if (field == \"id\" && !value.Contains('\\0')) lastEventId = value;\n        }\n        return events.ToArray();\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "merge-offline-edits",
+                "Merge offline edits",
+                "csharp",
+                "full-stack-product-engineer",
+                "Full-Stack Product Engineer",
+                "Implement Solution.MergeEdits(IReadOnlyDictionary<string, string> baseRecord, IReadOnlyDictionary<string, string> localRecord, IReadOnlyDictionary<string, string> serverRecord): three-way merge one flat record of string keys to string values. A missing key means the key is absent or deleted, while an empty string is a present value. Keys and values are compared with ordinal equality. For each key in the union of the three records, compare local and server against base: if neither side changed the key, keep the base state; if only one side changed it, apply that side's state; if both sides changed it to the same state (the same present value, or both deleted), apply that state once with no conflict. If both sides changed the key differently, including one side editing while the other deletes, apply the server state (the server value, or deletion when the server lacks the key) and report the key as a conflict. Return a tuple (Merged, Conflicts): Merged lists each surviving key as \"key=value\" sorted by key ordinal ascending, and Conflicts lists conflicting keys sorted ordinal ascending. Throw ArgumentNullException for a null record. Throw ArgumentException for any null or empty key or any null value in any record.",
+                "using System;\nusing System.Collections.Generic;\n\npublic static class Solution\n{\n    public static (string[] Merged, string[] Conflicts) MergeEdits(IReadOnlyDictionary<string, string> baseRecord, IReadOnlyDictionary<string, string> localRecord, IReadOnlyDictionary<string, string> serverRecord)\n    {\n        // TODO: compare both sides with the base and merge each key.\n        return (Array.Empty<string>(), Array.Empty<string>());\n    }\n}\n",
+                "Solution.MergeEdits", "hard", ["full.realtime-collaboration"]),
+            new CodingChallengeHarness(
+                "Harness.cs",
+                "Solution.MergeEdits",
+                ["applies one-sided and identical changes", "resolves concurrent conflicts toward server", "keeps empty values distinct from deletion", "sorts keys and rejects invalid records"],
+                CSharpMergeOfflineEditsHarness,
+                "using System;\nusing System.Collections.Generic;\n\npublic static class Solution\n{\n    public static (string[] Merged, string[] Conflicts) MergeEdits(IReadOnlyDictionary<string, string> baseRecord, IReadOnlyDictionary<string, string> localRecord, IReadOnlyDictionary<string, string> serverRecord)\n    {\n        if (baseRecord is null) throw new ArgumentNullException(nameof(baseRecord));\n        if (localRecord is null) throw new ArgumentNullException(nameof(localRecord));\n        if (serverRecord is null) throw new ArgumentNullException(nameof(serverRecord));\n        Validate(baseRecord); Validate(localRecord); Validate(serverRecord);\n        var keys = new SortedSet<string>(StringComparer.Ordinal);\n        foreach (var pair in baseRecord) keys.Add(pair.Key);\n        foreach (var pair in localRecord) keys.Add(pair.Key);\n        foreach (var pair in serverRecord) keys.Add(pair.Key);\n        var merged = new List<string>();\n        var conflicts = new List<string>();\n        foreach (var key in keys)\n        {\n            var hasBase = baseRecord.TryGetValue(key, out var baseValue);\n            var hasLocal = localRecord.TryGetValue(key, out var localValue);\n            var hasServer = serverRecord.TryGetValue(key, out var serverValue);\n            var localChanged = hasBase != hasLocal || (hasBase && !string.Equals(baseValue, localValue, StringComparison.Ordinal));\n            var serverChanged = hasBase != hasServer || (hasBase && !string.Equals(baseValue, serverValue, StringComparison.Ordinal));\n            var takeServer = serverChanged;\n            if (localChanged && serverChanged)\n            {\n                var same = hasLocal == hasServer && (!hasLocal || string.Equals(localValue, serverValue, StringComparison.Ordinal));\n                if (!same) conflicts.Add(key);\n            }\n            var keep = takeServer ? hasServer : hasLocal;\n            if (keep) merged.Add(key + \"=\" + (takeServer ? serverValue : localValue));\n        }\n        return (merged.ToArray(), conflicts.ToArray());\n    }\n\n    private static void Validate(IReadOnlyDictionary<string, string> record)\n    {\n        foreach (var pair in record)\n            if (string.IsNullOrEmpty(pair.Key) || pair.Value is null) throw new ArgumentException(\"Keys must be non-empty and values non-null.\");\n    }\n}\n")),
     ];
 
     private const string CSharpHarnessPrelude = """
@@ -1307,6 +1439,132 @@ public static class CodingChallengeCatalog
         run("detects tampered payload hash", lambda: verify_hash_chain(build_chain(["a", "b"])[:1] + [(2, build_chain(["a", "b"])[1][1], "tampered", build_chain(["a", "b"])[1][3])]) == (False, 2))
         run("detects broken link or sequence", lambda: verify_hash_chain(build_chain(["a", "b"])[:1] + [(2, "bad", "b", build_chain(["a", "b"])[1][3])]) == (False, 2) and verify_hash_chain([(2, "", "a", "x")]) == (False, 1))
         """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string CSharpRateCoreWebVitalsHarness = CSharpHarnessPrelude + """
+
+                static bool Rejects(double lcp, double inp, double cls)
+                {
+                    try { Solution.RateVitals(lcp, inp, cls); return false; }
+                    catch (ArgumentOutOfRangeException) { return true; }
+                    catch { return false; }
+                }
+
+                Run("good ratings at upper limits", () => Solution.RateVitals(2500, 200, 0.1) == ("good", "good", "good", "good"));
+                Run("needs improvement in the middle band", () => Solution.RateVitals(4000, 500, 0.25) == ("needs-improvement", "needs-improvement", "needs-improvement", "needs-improvement") && Solution.RateVitals(2500.1, 200.1, 0.1001) == ("needs-improvement", "needs-improvement", "needs-improvement", "needs-improvement"));
+                Run("poor ratings above upper bounds", () => Solution.RateVitals(4000.1, 200, 0.1) == ("poor", "good", "good", "poor") && Solution.RateVitals(1000, 500.1, 0.1) == ("good", "poor", "good", "poor") && Solution.RateVitals(1000, 150, 0.2501) == ("good", "good", "poor", "poor"));
+                Run("negative or non-finite values rejected", () => Rejects(-1, 100, 0.1) && Rejects(1000, -0.1, 0.1) && Rejects(1000, 100, double.NaN) && Rejects(double.PositiveInfinity, 100, 0.1) && Rejects(1000, 100, double.NegativeInfinity));
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpWcagContrastRatioHarness = CSharpHarnessPrelude + """
+
+                static bool Approx(double left, double right) => Math.Abs(left - right) <= 1e-9;
+                static bool Rejects(string? first, string? second, Type expected)
+                {
+                    try { Solution.ContrastRatio(first!, second!); return false; }
+                    catch (Exception error) { return error.GetType() == expected; }
+                }
+
+                Run("black and white reach maximum ratio", () => Approx(Solution.ContrastRatio("#000000", "#FFFFFF"), 21.0) && Approx(Solution.ContrastRatio("#ffffff", "#000000"), 21.0));
+                Run("identical colors return one", () => Approx(Solution.ContrastRatio("#3A7BD5", "#3a7bd5"), 1.0));
+                Run("mid gray matches known ratio", () => Approx(Solution.ContrastRatio("#777777", "#FFFFFF"), 4.478089453577214));
+                Run("invalid colors are rejected", () => Rejects("#FFFFFF", null, typeof(ArgumentNullException)) && Rejects(null, "#000000", typeof(ArgumentNullException)) && Rejects("#fff", "#000000", typeof(ArgumentException)) && Rejects("FFFFFF", "#000000", typeof(ArgumentException)) && Rejects("#GGGGGG", "#000000", typeof(ArgumentException)) && Rejects(" #FFFFFF", "#000000", typeof(ArgumentException)) && !Rejects("#123456", "#654321", typeof(ArgumentException)));
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpDescribeTaggedEventHarness = CSharpHarnessPrelude + """
+
+                static bool Rejects(string? json, Type expected)
+                {
+                    try { Solution.DescribeEvent(json!); return false; }
+                    catch (Exception error) { return error.GetType() == expected; }
+                }
+
+                Run("formats each event variant", () => Solution.DescribeEvent("{\"type\":\"order_created\",\"orderId\":\"A-1\",\"totalCents\":1999}") == "order_created:A-1:1999" && Solution.DescribeEvent("{\"type\":\"order_shipped\",\"orderId\":\"A-1\",\"carrier\":\"DHL\"}") == "order_shipped:A-1:DHL" && Solution.DescribeEvent("{\"type\":\"order_cancelled\",\"orderId\":\"B-2\",\"reason\":\"fraud\"}") == "order_cancelled:B-2:fraud");
+                Run("ignores extra properties", () => Solution.DescribeEvent("{\"type\":\"order_cancelled\",\"orderId\":\"B-2\",\"reason\":\"fraud\",\"note\":\"extra\",\"nested\":{\"x\":1}}") == "order_cancelled:B-2:fraud");
+                Run("rejects wrong field shapes", () => Rejects("{\"type\":\"order_created\",\"orderId\":\"A-1\"}", typeof(ArgumentException)) && Rejects("{\"type\":\"order_created\",\"orderId\":\" \",\"totalCents\":10}", typeof(ArgumentException)) && Rejects("{\"type\":\"order_created\",\"orderId\":\"A-1\",\"totalCents\":-1}", typeof(ArgumentException)) && Rejects("{\"type\":\"order_created\",\"orderId\":\"A-1\",\"totalCents\":1.5}", typeof(ArgumentException)) && Rejects("{\"type\":\"order_created\",\"orderId\":\"A-1\",\"totalCents\":\"10\"}", typeof(ArgumentException)) && Rejects("{\"type\":\"order_shipped\",\"orderId\":\"A-1\",\"carrier\":5}", typeof(ArgumentException)) && Rejects("{\"type\":\"order_cancelled\",\"orderId\":\"B-2\",\"reason\":\"\"}", typeof(ArgumentException)));
+                Run("rejects malformed and unknown payloads", () => Rejects(null, typeof(ArgumentNullException)) && Rejects("{", typeof(ArgumentException)) && Rejects("[]", typeof(ArgumentException)) && Rejects("{}", typeof(ArgumentException)) && Rejects("{\"type\":\"order_paid\",\"orderId\":\"A-1\"}", typeof(ArgumentException)) && Rejects("{\"type\":42}", typeof(ArgumentException)));
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpStaleResponseFilterHarness = CSharpHarnessPrelude + """
+
+                static bool Rejects(int[]? ids, string[]? keys, int[]? arrived, Type expected)
+                {
+                    try { Solution.AcceptedResponses(ids!, keys!, arrived!); return false; }
+                    catch (Exception error) { return error.GetType() == expected; }
+                }
+
+                Run("accepts only the latest response per key", () => Solution.AcceptedResponses(new[] { 1, 2 }, new[] { "shoe", "shoe" }, new[] { 1, 2 }).SequenceEqual(new[] { 2 }) && Solution.AcceptedResponses(new[] { 1, 2 }, new[] { "shoe", "shoe" }, new[] { 2, 1 }).SequenceEqual(new[] { 2 }));
+                Run("keeps keys independent", () => Solution.AcceptedResponses(new[] { 1, 2, 3, 4 }, new[] { "a", "b", "a", "b" }, new[] { 2, 4, 1, 3 }).SequenceEqual(new[] { 4, 3 }));
+                Run("returns empty for no responses", () => Solution.AcceptedResponses(Array.Empty<int>(), Array.Empty<string>(), Array.Empty<int>()).Length == 0 && Solution.AcceptedResponses(new[] { 1 }, new[] { "a" }, Array.Empty<int>()).Length == 0);
+                Run("rejects malformed request logs", () => Rejects(null, new[] { "a" }, Array.Empty<int>(), typeof(ArgumentNullException)) && Rejects(new[] { 1 }, null, Array.Empty<int>(), typeof(ArgumentNullException)) && Rejects(new[] { 1 }, new[] { "a" }, null, typeof(ArgumentNullException)) && Rejects(new[] { 1, 2 }, new[] { "a" }, Array.Empty<int>(), typeof(ArgumentException)) && Rejects(new[] { 1 }, new[] { " " }, Array.Empty<int>(), typeof(ArgumentException)) && Rejects(new[] { 1, 1 }, new[] { "a", "b" }, Array.Empty<int>(), typeof(ArgumentException)) && Rejects(new[] { 0 }, new[] { "a" }, Array.Empty<int>(), typeof(ArgumentException)) && Rejects(new[] { 1 }, new[] { "a" }, new[] { 2 }, typeof(ArgumentException)) && Rejects(new[] { 1, 2 }, new[] { "a", "a" }, new[] { 1, 1 }, typeof(ArgumentException)));
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpEvaluateIfNoneMatchHarness = CSharpHarnessPrelude + """
+
+                static bool Rejects(string? header, string? current, Type expected)
+                {
+                    try { Solution.MatchesIfNoneMatch(header!, current); return false; }
+                    catch (Exception error) { return error.GetType() == expected; }
+                }
+
+                Run("strong tags match identical values", () => Solution.MatchesIfNoneMatch("\"abc\"", "\"abc\"") && !Solution.MatchesIfNoneMatch("\"abc\"", "\"abd\"") && Solution.MatchesIfNoneMatch("\"\"", "\"\""));
+                Run("weak tags compare opaque text", () => Solution.MatchesIfNoneMatch("W/\"abc\"", "\"abc\"") && Solution.MatchesIfNoneMatch("\"abc\"", "W/\"abc\"") && Solution.MatchesIfNoneMatch("W/\"abc\"", "W/\"abc\"") && !Solution.MatchesIfNoneMatch("W/\"abc\"", "\"abd\"") && Solution.MatchesIfNoneMatch("W/\"\"", "\"\""));
+                Run("list and wildcard handling", () => Solution.MatchesIfNoneMatch(" \"x\" ,\tW/\"y\" , \"z\" ", "\"y\"") && !Solution.MatchesIfNoneMatch("\"x\", \"y\"", "\"z\"") && Solution.MatchesIfNoneMatch("*", "\"any\"") && !Solution.MatchesIfNoneMatch("*", null) && !Solution.MatchesIfNoneMatch("\"x\"", null) && Solution.MatchesIfNoneMatch("\"x\", , \"y\"", "\"y\"") && Solution.MatchesIfNoneMatch("\"a b\"", "\"a b\"") && Solution.MatchesIfNoneMatch("\"*\"", "\"*\""));
+                Run("malformed tags are rejected", () => Rejects(null, "\"a\"", typeof(ArgumentNullException)) && Rejects("", "\"a\"", typeof(ArgumentException)) && Rejects(" \t ", "\"a\"", typeof(ArgumentException)) && Rejects("abc", "\"a\"", typeof(ArgumentException)) && Rejects("\"a\"", "abc", typeof(ArgumentException)) && Rejects("w/\"a\"", "\"a\"", typeof(ArgumentException)) && Rejects("*, \"a\"", "\"a\"", typeof(ArgumentException)) && Rejects(",", "\"a\"", typeof(ArgumentException)) && Rejects("\"a\" \"b\"", "\"a\"", typeof(ArgumentException)) && Rejects("\"a\"", "\"a\" ", typeof(ArgumentException)) && Rejects("\"a\"", "", typeof(ArgumentException)) && Rejects("\"a", "\"a\"", typeof(ArgumentException)) && Rejects("\"a,b\"", "\"a,b\"", typeof(ArgumentException)) && Rejects("\"x\"", "\"a,b\"", typeof(ArgumentException)) && Rejects("*", "\"a,b\"", typeof(ArgumentException)));
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpFunnelEventCountsHarness = CSharpHarnessPrelude + """
+
+                static bool Rejects(string[]? ids, string[]? users, string[]? names, string[]? steps, Type expected)
+                {
+                    try { Solution.FunnelCounts(ids!, users!, names!, steps!); return false; }
+                    catch (Exception error) { return error.GetType() == expected; }
+                }
+
+                Run("counts users through ordered steps", () => Solution.FunnelCounts(new[] { "e1", "e2", "e3", "e4" }, new[] { "u1", "u2", "u1", "u2" }, new[] { "view", "view", "cart", "view" }, new[] { "view", "cart" }).SequenceEqual(new[] { 2, 1 }));
+                Run("ignores duplicate event ids", () => Solution.FunnelCounts(new[] { "e1", "e1", "e1", "e2" }, new[] { "u1", "u1", "u2", "u1" }, new[] { "view", "cart", "view", "view" }, new[] { "view", "cart" }).SequenceEqual(new[] { 1, 0 }));
+                Run("skips out of order events", () => Solution.FunnelCounts(new[] { "e1", "e2", "e3", "e4" }, new[] { "u1", "u1", "u1", "u2" }, new[] { "cart", "view", "cart", "view" }, new[] { "view", "cart", "buy" }).SequenceEqual(new[] { 2, 1, 0 }) && Solution.FunnelCounts(new[] { "e1" }, new[] { "u1" }, new[] { "view" }, Array.Empty<string>()).Length == 0);
+                Run("rejects invalid analytics input", () => Rejects(null, Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), typeof(ArgumentNullException)) && Rejects(new[] { "e1" }, new[] { "u1" }, Array.Empty<string>(), new[] { "view" }, typeof(ArgumentException)) && Rejects(new[] { "e1" }, new[] { " " }, new[] { "view" }, new[] { "view" }, typeof(ArgumentException)) && Rejects(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), new[] { "view", "view" }, typeof(ArgumentException)) && Rejects(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), new[] { "" }, typeof(ArgumentException)));
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpParseSseEventsHarness = CSharpHarnessPrelude + """
+
+                static bool Rejects(string? stream, Type expected)
+                {
+                    try { Solution.ParseEventStream(stream!); return false; }
+                    catch (Exception error) { return error.GetType() == expected; }
+                }
+
+                Run("dispatches complete data blocks", () => Solution.ParseEventStream("data: hello\n\n").SequenceEqual(new[] { ("", "message", "hello") }) && Solution.ParseEventStream("").Length == 0 && Solution.ParseEventStream(": comment\n\n").Length == 0 && Solution.ParseEventStream("data: a:b\n\n").SequenceEqual(new[] { ("", "message", "a:b") }));
+                Run("joins multiline data and named events", () => Solution.ParseEventStream("event: price\nid: 7\ndata: first\ndata: second\n\ndata: next\n\n").SequenceEqual(new[] { ("7", "price", "first\nsecond"), ("7", "message", "next") }));
+                Run("applies line endings comments and id rules", () => Solution.ParseEventStream(": keepalive\r\ndata: a\r\ndata: b\r\n\r\nid: 1\ndata: c\n\nid\ndata: d\n\nretry: 1000\nunknown: x\ndata:  two spaces\n\nid: z\ndata: e\n\n").SequenceEqual(new[] { ("", "message", "a\nb"), ("1", "message", "c"), ("", "message", "d"), ("", "message", " two spaces"), ("z", "message", "e") }) && Solution.ParseEventStream("data: a\rdata: b\r\r").SequenceEqual(new[] { ("", "message", "a\nb") }) && Solution.ParseEventStream("data: a\rb\n\n").SequenceEqual(new[] { ("", "message", "a") }) && Solution.ParseEventStream("id: 9\ndata: e\n\nid: a\u0000b\ndata: f\n\n").SequenceEqual(new[] { ("9", "message", "e"), ("9", "message", "f") }));
+                Run("handles edge blocks and rejects null", () => Solution.ParseEventStream("data\n\n").SequenceEqual(new[] { ("", "message", "") }) && Solution.ParseEventStream("data:\ndata:\n\n").SequenceEqual(new[] { ("", "message", "\n") }) && Solution.ParseEventStream("data: pending\n").Length == 0 && Solution.ParseEventStream("\ufeffdata: bom\n\n").SequenceEqual(new[] { ("", "message", "bom") }) && Solution.ParseEventStream("\ufeff\ufeffdata: bom\n\n").Length == 0 && Solution.ParseEventStream("event: ghost\n\ndata: x\n\n").SequenceEqual(new[] { ("", "message", "x") }) && Solution.ParseEventStream("Data: x\n\n").Length == 0 && Rejects(null, typeof(ArgumentNullException)));
+        """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string CSharpMergeOfflineEditsHarness = CSharpHarnessPrelude + """
+
+                static Dictionary<string, string> Dict(params string[] pairs)
+                {
+                    var record = new Dictionary<string, string>(StringComparer.Ordinal);
+                    for (var index = 0; index + 1 < pairs.Length; index += 2) record[pairs[index]] = pairs[index + 1];
+                    return record;
+                }
+
+                static bool Is((string[] Merged, string[] Conflicts) actual, string[] merged, string[] conflicts)
+                {
+                    return actual.Merged.SequenceEqual(merged) && actual.Conflicts.SequenceEqual(conflicts);
+                }
+
+                static bool Rejects(IReadOnlyDictionary<string, string>? baseRecord, IReadOnlyDictionary<string, string>? localRecord, IReadOnlyDictionary<string, string>? serverRecord, Type expected)
+                {
+                    try { Solution.MergeEdits(baseRecord!, localRecord!, serverRecord!); return false; }
+                    catch (Exception error) { return error.GetType() == expected; }
+                }
+
+                Run("applies one-sided and identical changes", () => Is(Solution.MergeEdits(Dict("a", "old", "b", "old", "c", "old", "d", "old", "f", "keep"), Dict("a", "new", "b", "old", "c", "same", "f", "keep"), Dict("a", "old", "b", "new", "c", "same", "f", "keep")), new[] { "a=new", "b=new", "c=same", "f=keep" }, Array.Empty<string>()) && Is(Solution.MergeEdits(Dict(), Dict("e", "new"), Dict()), new[] { "e=new" }, Array.Empty<string>()));
+                Run("resolves concurrent conflicts toward server", () => Is(Solution.MergeEdits(Dict("a", "old", "b", "old", "c", "old"), Dict("a", "local", "b", "old"), Dict("a", "server", "c", "server")), new[] { "a=server", "c=server" }, new[] { "a", "c" }) && Is(Solution.MergeEdits(Dict(), Dict("n", "local"), Dict("n", "server")), new[] { "n=server" }, new[] { "n" }));
+                Run("keeps empty values distinct from deletion", () => Is(Solution.MergeEdits(Dict("a", "old"), Dict("a", ""), Dict("a", "old")), new[] { "a=" }, Array.Empty<string>()) && Is(Solution.MergeEdits(Dict("a", "old"), Dict("a", ""), Dict()), Array.Empty<string>(), new[] { "a" }) && Is(Solution.MergeEdits(Dict(), Dict("b", ""), Dict()), new[] { "b=" }, Array.Empty<string>()));
+                Run("sorts keys and rejects invalid records", () => Is(Solution.MergeEdits(Dict("b", "old", "A", "old"), Dict("b", "new", "A", "old"), Dict("b", "old", "A", "new")), new[] { "A=new", "b=new" }, Array.Empty<string>()) && Is(Solution.MergeEdits(Dict("z", "old", "A", "old"), Dict("z", "local", "A", "local"), Dict("z", "server", "A", "server")), new[] { "A=server", "z=server" }, new[] { "A", "z" }) && Rejects(null, Dict(), Dict(), typeof(ArgumentNullException)) && Rejects(Dict(), null, Dict(), typeof(ArgumentNullException)) && Rejects(Dict(), Dict(), null, typeof(ArgumentNullException)) && Rejects(Dict("", "x"), Dict(), Dict(), typeof(ArgumentException)) && Rejects(Dict(), Dict("a", null!), Dict(), typeof(ArgumentException)));
+        """ + "\n" + CSharpHarnessEpilogue;
 
     private static readonly IReadOnlyList<CatalogEntry> Entries = Build();
 }

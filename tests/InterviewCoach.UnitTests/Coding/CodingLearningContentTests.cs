@@ -577,6 +577,14 @@ public sealed class CodingLearningContentTests
     [InlineData("required-scope-gaps")]
     [InlineData("rotate-due-keys")]
     [InlineData("verify-audit-chain")]
+    [InlineData("rate-core-web-vitals")]
+    [InlineData("wcag-contrast-ratio")]
+    [InlineData("describe-tagged-event")]
+    [InlineData("stale-response-filter")]
+    [InlineData("evaluate-if-none-match")]
+    [InlineData("funnel-event-counts")]
+    [InlineData("parse-sse-events")]
+    [InlineData("merge-offline-edits")]
     public async Task Shipped_entries_for_profile_pass_examples_and_validation(string key)
     {
         var entry = CodingChallengeCatalog.Get(key);
@@ -597,7 +605,7 @@ public sealed class CodingLearningContentTests
     public void Catalog_covers_all_challenges_with_compact_learning_content_and_leak_free_views()
     {
         CodingChallengeCatalog.ValidateCatalog();
-        Assert.Equal(36, CodingLearningCatalog.Entries.Count);
+        Assert.Equal(44, CodingLearningCatalog.Entries.Count);
         Assert.Equal(
             CodingChallengeCatalog.Challenges.Select(challenge => challenge.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray(),
             CodingLearningCatalog.Entries.Select(learning => learning.ChallengeKey).ToArray());
@@ -606,7 +614,7 @@ public sealed class CodingLearningContentTests
             CodingLearningCatalog.Entries.Count);
 
         var views = CodingChallengeCatalog.PublicViews;
-        Assert.Equal(36, views.Count);
+        Assert.Equal(44, views.Count);
         var compactOptions = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         foreach (var view in views)
         {

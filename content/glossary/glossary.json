@@ -4307,6 +4307,1524 @@
         "data-engineer:data.data-quality:junior:1",
         "data-engineer:data.warehouse-performance-cost:junior:1"
       ]
+    },
+    {
+      "id": "full-type-narrowing",
+      "term": "Type narrowing",
+      "aliases": [
+        "Narrowing"
+      ],
+      "definition": "The process where TypeScript refines a union type to a more specific type after a runtime check.",
+      "example": "A typeof check on a string or number value narrows the value to a string inside one branch.",
+      "relatedTermIds": [
+        "full-discriminated-union",
+        "full-type-guard",
+        "full-unknown-type"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.typescript-types"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.typescript-types:junior:1"
+      ]
+    },
+    {
+      "id": "full-discriminated-union",
+      "term": "Discriminated union",
+      "aliases": [
+        "Tagged union"
+      ],
+      "definition": "A union of object types that share a literal tag property, which TypeScript uses to narrow each member.",
+      "example": "A shape union with a kind field lets a switch narrow a circle or square branch.",
+      "relatedTermIds": [
+        "full-type-narrowing",
+        "full-type-guard"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.typescript-types"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.typescript-types:mid:1"
+      ]
+    },
+    {
+      "id": "full-type-guard",
+      "term": "Type guard",
+      "aliases": [
+        "Type guards",
+        "Type predicate"
+      ],
+      "definition": "An expression or function that lets TypeScript narrow a value to a more specific type inside a branch.",
+      "example": "A function returning value is Order tells TypeScript the input is an Order when the check passes.",
+      "relatedTermIds": [
+        "full-type-narrowing",
+        "full-discriminated-union",
+        "full-unknown-type"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.typescript-types"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.typescript-types:mid:1"
+      ]
+    },
+    {
+      "id": "full-unknown-type",
+      "term": "Unknown type",
+      "aliases": [
+        "unknown"
+      ],
+      "definition": "The TypeScript top type for values whose shape remains unknown, safer than any at an input boundary.",
+      "example": "A fetch handler treats parsed JSON as unknown and checks its fields before use.",
+      "relatedTermIds": [
+        "full-type-narrowing",
+        "full-type-guard"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.typescript-types"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.typescript-types:mid:1"
+      ]
+    },
+    {
+      "id": "full-event-loop",
+      "term": "Event loop",
+      "aliases": [],
+      "definition": "The JavaScript runtime loop that takes one queued task at a time and drains microtasks before rendering.",
+      "example": "A click handler runs as a task, then pending promise callbacks run as microtasks.",
+      "relatedTermIds": [
+        "full-microtask",
+        "full-call-stack",
+        "full-task-queue"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.javascript-runtime"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.javascript-runtime:mid:1"
+      ]
+    },
+    {
+      "id": "full-microtask",
+      "term": "Microtask",
+      "aliases": [
+        "Microtask queue"
+      ],
+      "definition": "A short callback that runs after the current call stack empties and before the browser handles the next task.",
+      "example": "A resolved promise schedules its then handler on the microtask queue.",
+      "relatedTermIds": [
+        "full-event-loop",
+        "full-task-queue",
+        "full-call-stack"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.javascript-runtime"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.javascript-runtime:junior:1"
+      ]
+    },
+    {
+      "id": "full-call-stack",
+      "term": "Call stack",
+      "aliases": [],
+      "definition": "The last-in first-out structure that tracks active function calls in a JavaScript runtime.",
+      "example": "A function that calls another function pushes a new frame onto the call stack.",
+      "relatedTermIds": [
+        "full-event-loop",
+        "full-microtask"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.javascript-runtime"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.javascript-runtime:junior:1"
+      ]
+    },
+    {
+      "id": "full-task-queue",
+      "term": "Task queue",
+      "aliases": [
+        "Macrotask queue"
+      ],
+      "definition": "The queue that holds callbacks from timers, events and network work until the event loop runs them.",
+      "example": "A zero-delay timeout callback waits in the task queue behind the current script.",
+      "relatedTermIds": [
+        "full-event-loop",
+        "full-microtask",
+        "full-call-stack"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.javascript-runtime"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.javascript-runtime:junior:1"
+      ]
+    },
+    {
+      "id": "full-closure",
+      "term": "Closure",
+      "aliases": [
+        "Closures"
+      ],
+      "definition": "A function together with the outer variables it keeps accessible after the outer function returns.",
+      "example": "An event listener closes over a chart object and keeps that object reachable in memory.",
+      "relatedTermIds": [
+        "full-memory-leak"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.javascript-runtime"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.javascript-runtime:mid:1"
+      ]
+    },
+    {
+      "id": "full-memory-leak",
+      "term": "Memory leak",
+      "aliases": [
+        "Memory leaks"
+      ],
+      "definition": "A bug where objects stay reachable and the garbage collector cannot reclaim their memory.",
+      "example": "A resize listener that keeps an unmounted chart object alive causes a memory leak.",
+      "relatedTermIds": [
+        "full-closure",
+        "full-event-loop"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.javascript-runtime"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.javascript-runtime:senior:1"
+      ]
+    },
+    {
+      "id": "full-critical-rendering-path",
+      "term": "Critical rendering path",
+      "aliases": [
+        "Critical path"
+      ],
+      "definition": "The steps a browser performs to turn HTML, CSS and JavaScript into painted pixels.",
+      "example": "The critical rendering path runs through the DOM, CSSOM, render tree, layout and paint.",
+      "relatedTermIds": [
+        "full-render-blocking-resource",
+        "full-layout-thrashing"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.browser-rendering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.browser-rendering:junior:1"
+      ]
+    },
+    {
+      "id": "full-render-blocking-resource",
+      "term": "Render-blocking resource",
+      "aliases": [
+        "Render-blocking"
+      ],
+      "definition": "A stylesheet or script that prevents the browser from painting the page until it loads and processes.",
+      "example": "A non-deferred script in the head blocks parsing and delays the first paint.",
+      "relatedTermIds": [
+        "full-critical-rendering-path",
+        "full-layout-thrashing"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.browser-rendering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.browser-rendering:junior:1"
+      ]
+    },
+    {
+      "id": "full-layout-thrashing",
+      "term": "Layout thrashing",
+      "aliases": [
+        "Forced synchronous layout",
+        "Forced reflow"
+      ],
+      "definition": "A pattern where JavaScript repeatedly reads layout properties after style writes, forcing synchronous layout work.",
+      "example": "A loop that writes a width and reads offsetWidth each pass causes layout thrashing.",
+      "relatedTermIds": [
+        "full-critical-rendering-path",
+        "full-render-blocking-resource"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.browser-rendering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.browser-rendering:senior:1"
+      ]
+    },
+    {
+      "id": "full-container-query",
+      "term": "Container query",
+      "aliases": [
+        "Container queries"
+      ],
+      "definition": "A CSS rule that applies styles based on the size of the nearest ancestor container.",
+      "example": "A card sets container-type on its wrapper and changes its layout with an @container rule.",
+      "relatedTermIds": [
+        "full-css-specificity",
+        "full-cascade-layers"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.semantic-html-css"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.semantic-html-css:mid:1"
+      ]
+    },
+    {
+      "id": "full-css-specificity",
+      "term": "CSS specificity",
+      "aliases": [
+        "Specificity"
+      ],
+      "definition": "The weight the cascade compares between selectors in one layer to pick the winning declaration.",
+      "example": "An ID selector outweighs a class selector, so three classes cannot override it.",
+      "relatedTermIds": [
+        "full-cascade-layers",
+        "full-container-query"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.semantic-html-css"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.semantic-html-css:senior:1"
+      ]
+    },
+    {
+      "id": "full-cascade-layers",
+      "term": "Cascade layers",
+      "aliases": [
+        "Cascade layer"
+      ],
+      "definition": "Named groups in CSS that control cascade precedence so lower layers lose to later layers regardless of specificity.",
+      "example": "A team puts a design system in an early layer so app styles override it without !important.",
+      "relatedTermIds": [
+        "full-css-specificity",
+        "full-container-query"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.semantic-html-css"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.semantic-html-css:senior:1"
+      ]
+    },
+    {
+      "id": "full-semantic-html",
+      "term": "Semantic HTML",
+      "aliases": [
+        "Semantic markup"
+      ],
+      "definition": "Markup that uses each element for its meaning, such as headings for structure and button for actions.",
+      "example": "A real button gives keyboard activation, while a clickable div needs extra script and ARIA.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.semantic-html-css"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.semantic-html-css:junior:1"
+      ]
+    },
+    {
+      "id": "full-component-state",
+      "term": "Component state",
+      "aliases": [
+        "React state"
+      ],
+      "definition": "Memory that a component keeps between renders for values that change during its life.",
+      "example": "A cart badge reads component state and updates when the shopper adds an item.",
+      "relatedTermIds": [
+        "full-stale-closure",
+        "full-hydration",
+        "full-component-api"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.react-components-state"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.react-components-state:junior:1"
+      ]
+    },
+    {
+      "id": "full-stale-closure",
+      "term": "Stale closure",
+      "aliases": [
+        "Stale value bug"
+      ],
+      "definition": "A function that reads an old value because it captured a variable from an earlier render.",
+      "example": "An Effect with an empty dependency list reads an old filter value and shows stale rows.",
+      "relatedTermIds": [
+        "full-component-state",
+        "full-request-race"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.react-components-state"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.react-components-state:senior:1"
+      ]
+    },
+    {
+      "id": "full-hydration",
+      "term": "Hydration",
+      "aliases": [
+        "Client hydration"
+      ],
+      "definition": "The browser step that attaches React event handlers to server-rendered HTML and makes it interactive.",
+      "example": "A server-rendered product page becomes interactive after hydration finishes.",
+      "relatedTermIds": [
+        "full-hydration-mismatch",
+        "full-streaming-server-rendering",
+        "full-component-state"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.react-server-rendering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.react-server-rendering:junior:1"
+      ]
+    },
+    {
+      "id": "full-hydration-mismatch",
+      "term": "Hydration mismatch",
+      "aliases": [
+        "Hydration error"
+      ],
+      "definition": "A difference between server-rendered HTML and the first client render that React warns about.",
+      "example": "A header shows the server time in HTML and a different local time in the browser.",
+      "relatedTermIds": [
+        "full-hydration",
+        "full-streaming-server-rendering"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.react-server-rendering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.react-server-rendering:mid:1"
+      ]
+    },
+    {
+      "id": "full-streaming-server-rendering",
+      "term": "Streaming server rendering",
+      "aliases": [
+        "Streaming SSR"
+      ],
+      "definition": "Sending server-rendered HTML in chunks so early content reaches the browser before slow sections finish.",
+      "example": "A report page streams the header first and fills slow sections behind Suspense boundaries.",
+      "relatedTermIds": [
+        "full-hydration",
+        "full-hydration-mismatch"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.react-server-rendering"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.react-server-rendering:senior:1"
+      ]
+    },
+    {
+      "id": "full-optimistic-update",
+      "term": "Optimistic update",
+      "aliases": [
+        "Optimistic UI"
+      ],
+      "definition": "A user interface change that appears before the server confirms the mutation and rolls back on failure.",
+      "example": "A like button increments at once and reverts when the save request fails.",
+      "relatedTermIds": [
+        "full-cache-invalidation",
+        "full-request-race",
+        "full-component-state"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.client-data-state"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.client-data-state:mid:1"
+      ]
+    },
+    {
+      "id": "full-cache-invalidation",
+      "term": "Cache invalidation",
+      "aliases": [
+        "Query invalidation"
+      ],
+      "definition": "The process of marking cached server data stale so active views fetch fresh values.",
+      "example": "Saving a customer name invalidates the customer list query and refreshes visible rows.",
+      "relatedTermIds": [
+        "full-optimistic-update",
+        "full-request-race"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.client-data-state"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.client-data-state:senior:1",
+        "full-stack-product-engineer:full.client-data-state:mid:1"
+      ]
+    },
+    {
+      "id": "full-request-race",
+      "term": "Request race",
+      "aliases": [
+        "Race condition"
+      ],
+      "definition": "A bug where an older response arrives later and overwrites the result of a newer request.",
+      "example": "A slower shoes response arrives after shirt results and overwrites them.",
+      "relatedTermIds": [
+        "full-cache-invalidation",
+        "full-stale-closure",
+        "full-optimistic-update"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.client-data-state"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.client-data-state:mid:1",
+        "full-stack-product-engineer:full.client-data-state:junior:1"
+      ]
+    },
+    {
+      "id": "full-design-token",
+      "term": "Design token",
+      "aliases": [
+        "Design tokens"
+      ],
+      "definition": "A named value for color, spacing, typography or motion that components share instead of hard-coded styles.",
+      "example": "A semantic color token maps a brand palette value to button backgrounds.",
+      "relatedTermIds": [
+        "full-component-api"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.design-systems"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.design-systems:junior:1",
+        "full-stack-product-engineer:full.design-systems:senior:1"
+      ]
+    },
+    {
+      "id": "full-component-api",
+      "term": "Component API",
+      "aliases": [
+        "Component contract"
+      ],
+      "definition": "The props, variants and slots that a shared component exposes to its callers.",
+      "example": "A banner component API offers a variant prop and a children slot for actions.",
+      "relatedTermIds": [
+        "full-design-token",
+        "full-component-state"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.design-systems"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.design-systems:mid:1"
+      ]
+    },
+    {
+      "id": "full-web-accessibility",
+      "term": "Web accessibility",
+      "aliases": [
+        "Digital accessibility"
+      ],
+      "definition": "The practice of making websites usable by people with disabilities, including keyboard, screen reader and zoom users.",
+      "example": "A product team fixes focus order and labels so keyboard and screen reader users can buy a ticket.",
+      "relatedTermIds": [
+        "full-wcag-2-2",
+        "full-keyboard-focus-order",
+        "full-accessible-name"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.web-accessibility"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.web-accessibility:junior:1",
+        "full-stack-product-engineer:full.web-accessibility:mid:1",
+        "full-stack-product-engineer:full.web-accessibility:senior:1"
+      ]
+    },
+    {
+      "id": "full-wcag-2-2",
+      "term": "Web Content Accessibility Guidelines 2.2",
+      "aliases": [
+        "WCAG 2.2",
+        "WCAG"
+      ],
+      "definition": "An international standard of success criteria that make web content more accessible to people with disabilities.",
+      "example": "An accessibility audit checks a checkout flow against WCAG 2.2 level AA success criteria.",
+      "relatedTermIds": [
+        "full-web-accessibility",
+        "full-accessible-name"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.web-accessibility"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.web-accessibility:senior:1"
+      ]
+    },
+    {
+      "id": "full-keyboard-focus-order",
+      "term": "Keyboard focus order",
+      "aliases": [
+        "Focus order",
+        "Tab order"
+      ],
+      "definition": "The sequence in which keyboard users move focus through interactive elements on a page.",
+      "example": "A modal moves focus inside when it opens and returns focus to the trigger when it closes.",
+      "relatedTermIds": [
+        "full-web-accessibility",
+        "full-accessible-name"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.web-accessibility"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.web-accessibility:junior:1",
+        "full-stack-product-engineer:full.web-accessibility:mid:1"
+      ]
+    },
+    {
+      "id": "full-accessible-name",
+      "term": "Accessible name",
+      "aliases": [
+        "Accessible label"
+      ],
+      "definition": "The text that assistive technology reads to identify a button, link, field or dialog.",
+      "example": "An icon-only close button gets an accessible name from aria-label or hidden text.",
+      "relatedTermIds": [
+        "full-web-accessibility",
+        "full-keyboard-focus-order"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.web-accessibility"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.web-accessibility:junior:1",
+        "full-stack-product-engineer:full.web-accessibility:mid:1"
+      ]
+    },
+    {
+      "id": "full-web-performance",
+      "term": "Web performance and Core Web Vitals",
+      "aliases": [
+        "Web performance",
+        "Core Web Vitals"
+      ],
+      "definition": "The practice of making pages load quickly, respond to input and stay visually stable for users.",
+      "example": "A team tracks loading, interactivity and layout stability together to catch a slow checkout page.",
+      "relatedTermIds": [
+        "full-largest-contentful-paint",
+        "full-interaction-to-next-paint",
+        "full-cumulative-layout-shift",
+        "full-performance-budget"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.web-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.web-performance:junior:1",
+        "full-stack-product-engineer:full.web-performance:senior:1"
+      ]
+    },
+    {
+      "id": "full-largest-contentful-paint",
+      "term": "Largest Contentful Paint",
+      "aliases": [
+        "LCP"
+      ],
+      "definition": "A Core Web Vitals metric that measures how quickly the largest visible content element finishes rendering.",
+      "example": "A hero image loads in 2.1 seconds, so the page reports a good Largest Contentful Paint.",
+      "relatedTermIds": [
+        "full-web-performance",
+        "full-interaction-to-next-paint",
+        "full-cumulative-layout-shift"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.web-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.web-performance:junior:1"
+      ]
+    },
+    {
+      "id": "full-interaction-to-next-paint",
+      "term": "Interaction to Next Paint",
+      "aliases": [
+        "INP"
+      ],
+      "definition": "A Core Web Vitals metric that measures the latency of user interactions across a page visit.",
+      "example": "A tap on the pay button takes 260 milliseconds to show feedback, so the interaction is slow.",
+      "relatedTermIds": [
+        "full-web-performance",
+        "full-largest-contentful-paint",
+        "full-cumulative-layout-shift"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.web-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.web-performance:junior:1",
+        "full-stack-product-engineer:full.web-performance:mid:1"
+      ]
+    },
+    {
+      "id": "full-cumulative-layout-shift",
+      "term": "Cumulative Layout Shift",
+      "aliases": [
+        "CLS"
+      ],
+      "definition": "A Core Web Vitals metric that measures unexpected movement of visible page content during the whole life of a page.",
+      "example": "An image without width and height pushes the buy button down and raises Cumulative Layout Shift.",
+      "relatedTermIds": [
+        "full-web-performance",
+        "full-largest-contentful-paint",
+        "full-interaction-to-next-paint"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.web-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.web-performance:junior:1"
+      ]
+    },
+    {
+      "id": "full-performance-budget",
+      "term": "Performance budget",
+      "aliases": [
+        "Performance budgets"
+      ],
+      "definition": "A set of limits on page size, asset weight or timing metrics that guides design and release decisions.",
+      "example": "A checkout route fails the build when its JavaScript bundle exceeds the agreed budget.",
+      "relatedTermIds": [
+        "full-web-performance"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.web-performance"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.web-performance:senior:1"
+      ]
+    },
+    {
+      "id": "full-forms-validation",
+      "term": "Forms, validation and error recovery",
+      "aliases": [
+        "Form validation"
+      ],
+      "definition": "The practice of checking form input on the client and server, showing clear field errors and keeping user data.",
+      "example": "A payment form keeps entered values and highlights the card field after the server rejects it.",
+      "relatedTermIds": [
+        "full-server-side-validation"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.forms-validation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.forms-validation:junior:1",
+        "full-stack-product-engineer:full.forms-validation:mid:1"
+      ]
+    },
+    {
+      "id": "full-server-side-validation",
+      "term": "Server-side validation",
+      "aliases": [
+        "Server validation"
+      ],
+      "definition": "Checking submitted form data on the server because client checks are bypassable.",
+      "example": "The API rejects a negative quantity even when the browser marked the field as valid.",
+      "relatedTermIds": [
+        "full-forms-validation"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.forms-validation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.forms-validation:junior:1",
+        "full-stack-product-engineer:full.forms-validation:senior:1"
+      ]
+    },
+    {
+      "id": "full-api-contracts",
+      "term": "API contracts across the stack",
+      "aliases": [],
+      "definition": "Agreed request and response schemas, status codes, error shapes and versioning rules shared by browser and server.",
+      "example": "The mobile client and API agree on pagination fields and one error shape before release.",
+      "relatedTermIds": [
+        "problem-details",
+        "full-idempotent-request"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.api-contracts"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.api-contracts:mid:1"
+      ]
+    },
+    {
+      "id": "full-idempotent-request",
+      "term": "Idempotent request",
+      "aliases": [],
+      "definition": "A request whose repeated sends leave the server in the same state as one send.",
+      "example": "A payment write with the same idempotency key replays the first response on retry.",
+      "relatedTermIds": [
+        "full-api-contracts",
+        "idempotency-key"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.api-contracts"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.api-contracts:senior:1"
+      ]
+    },
+    {
+      "id": "full-product-data-modeling",
+      "term": "Data modeling for product features",
+      "aliases": [],
+      "definition": "Designing tables, keys, constraints and indexes so product features stay correct and queries stay fast.",
+      "example": "A wishlist table uses a unique key on user and product to block duplicates.",
+      "relatedTermIds": [
+        "dotnet-relational-modeling",
+        "index-seek"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.product-data-modeling"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.product-data-modeling:mid:1"
+      ]
+    },
+    {
+      "id": "full-browser-security-sessions",
+      "term": "Browser security and sessions",
+      "aliases": [],
+      "definition": "Protecting sign-in state and browser pages from script injection, forged requests and unsafe cookie or origin rules.",
+      "example": "A session cookie uses Secure, HttpOnly and SameSite Strict to limit theft and misuse.",
+      "relatedTermIds": [
+        "full-content-security-policy",
+        "full-cross-site-request-forgery",
+        "security-secure-coding"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.browser-security-sessions"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.browser-security-sessions:junior:1"
+      ]
+    },
+    {
+      "id": "full-content-security-policy",
+      "term": "Content Security Policy",
+      "aliases": [
+        "CSP"
+      ],
+      "definition": "A response header policy that limits which scripts, styles, images and connections a browser may load for a page.",
+      "example": "A strict policy blocks inline script and allows only scripts with a fresh nonce.",
+      "relatedTermIds": [
+        "full-cross-site-scripting",
+        "full-browser-security-sessions"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.browser-security-sessions"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.browser-security-sessions:senior:1"
+      ]
+    },
+    {
+      "id": "full-cross-site-scripting",
+      "term": "Cross-site scripting",
+      "aliases": [
+        "XSS"
+      ],
+      "definition": "A web attack where untrusted input becomes executable script in a victim's browser page.",
+      "example": "A comment field that renders HTML lets an attacker run script in other users' sessions.",
+      "relatedTermIds": [
+        "full-content-security-policy",
+        "full-browser-security-sessions"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.browser-security-sessions"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.browser-security-sessions:junior:1"
+      ]
+    },
+    {
+      "id": "full-cross-site-request-forgery",
+      "term": "Cross-site request forgery",
+      "aliases": [
+        "CSRF"
+      ],
+      "definition": "An attack where another site makes an authenticated browser send an unwanted state-changing request to a trusted app.",
+      "example": "A hidden form posts to the bank using the victim's session cookie.",
+      "relatedTermIds": [
+        "full-browser-security-sessions",
+        "full-cross-site-scripting"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.browser-security-sessions"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.browser-security-sessions:junior:1"
+      ]
+    },
+    {
+      "id": "full-realtime-collaboration",
+      "term": "Real-time updates and offline behavior",
+      "aliases": [],
+      "definition": "Keeping clients synchronized with live server changes while local edits continue offline and merge after reconnect.",
+      "example": "A kanban board queues offline moves and replays them after connectivity returns.",
+      "relatedTermIds": [
+        "full-server-sent-events",
+        "full-conflict-free-replicated-data-type"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.realtime-collaboration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.realtime-collaboration:mid:1"
+      ]
+    },
+    {
+      "id": "full-server-sent-events",
+      "term": "Server-sent events",
+      "aliases": [
+        "SSE"
+      ],
+      "definition": "A one-way event stream where a server pushes text updates to a browser over an HTTP connection.",
+      "example": "A price ticker opens one stream and updates the table as events arrive.",
+      "relatedTermIds": [
+        "full-realtime-collaboration"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.realtime-collaboration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.realtime-collaboration:junior:1"
+      ]
+    },
+    {
+      "id": "full-conflict-free-replicated-data-type",
+      "term": "Conflict-free replicated data type",
+      "aliases": [
+        "CRDT"
+      ],
+      "definition": "A replicated data structure that merges concurrent edits deterministically so every copy reaches the same state.",
+      "example": "Two offline note edits merge on reconnect without losing either insertion.",
+      "relatedTermIds": [
+        "full-realtime-collaboration"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.realtime-collaboration"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.realtime-collaboration:senior:1"
+      ]
+    },
+    {
+      "id": "full-testing-strategy",
+      "term": "Testing across the stack",
+      "aliases": [],
+      "definition": "Choosing unit, component, integration and end-to-end tests so each risk gets the right level of coverage.",
+      "example": "A checkout feature uses unit tests for pricing, a component test for the form and one end-to-end test for payment.",
+      "relatedTermIds": [
+        "full-flaky-test",
+        "full-test-isolation"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.testing-strategy"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.testing-strategy:mid:1"
+      ]
+    },
+    {
+      "id": "full-flaky-test",
+      "term": "Flaky test",
+      "aliases": [
+        "Flaky tests",
+        "Test flakiness"
+      ],
+      "definition": "A test that sometimes passes and sometimes fails without any code or environment change.",
+      "example": "The same test fails in two of five runs because it reads a row left by the previous test.",
+      "relatedTermIds": [
+        "full-test-isolation",
+        "full-testing-strategy"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.testing-strategy"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.testing-strategy:senior:1"
+      ]
+    },
+    {
+      "id": "full-test-isolation",
+      "term": "Test isolation",
+      "aliases": [
+        "Isolated tests"
+      ],
+      "definition": "The practice of giving each test its own state and data so it never relies on another test.",
+      "example": "Each test creates its own unique order row and removes it in teardown.",
+      "relatedTermIds": [
+        "full-flaky-test",
+        "full-testing-strategy"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.testing-strategy"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.testing-strategy:senior:1"
+      ]
+    },
+    {
+      "id": "full-release-feature-flags",
+      "term": "Previews, feature flags and safe release",
+      "aliases": [],
+      "definition": "Releasing product changes through preview environments, runtime feature flags, staged rollouts and a tested rollback path.",
+      "example": "A checkout rewrite reaches testers in a preview environment, then five percent of users behind a flag.",
+      "relatedTermIds": [
+        "full-feature-flag",
+        "full-preview-environment",
+        "full-canary-release"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.release-feature-flags"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.release-feature-flags:junior:1",
+        "full-stack-product-engineer:full.release-feature-flags:mid:1",
+        "full-stack-product-engineer:full.release-feature-flags:senior:1"
+      ]
+    },
+    {
+      "id": "full-feature-flag",
+      "term": "Feature flag",
+      "aliases": [
+        "Feature toggle",
+        "Feature toggles"
+      ],
+      "definition": "A runtime switch that turns a feature on or off for chosen users without deploying new code.",
+      "example": "An engineer disables the new checkout flag during an incident and users fall back to the old flow.",
+      "relatedTermIds": [
+        "full-preview-environment",
+        "full-canary-release",
+        "full-release-feature-flags"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.release-feature-flags"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.release-feature-flags:mid:1"
+      ]
+    },
+    {
+      "id": "full-preview-environment",
+      "term": "Preview environment",
+      "aliases": [
+        "Review app",
+        "Review apps",
+        "Preview deployment"
+      ],
+      "definition": "A temporary deployment and unique link that a pipeline creates for one branch or pull request.",
+      "example": "The pipeline builds a preview environment for each pull request and removes it after merge.",
+      "relatedTermIds": [
+        "full-feature-flag",
+        "full-release-feature-flags",
+        "ci-cd"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.release-feature-flags"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.release-feature-flags:junior:1"
+      ]
+    },
+    {
+      "id": "full-canary-release",
+      "term": "Canary release",
+      "aliases": [
+        "Canary deployment",
+        "Canary rollout"
+      ],
+      "definition": "A partial, time-limited deployment to a small slice of production traffic that the team evaluates before wider rollout.",
+      "example": "A small slice of checkout traffic reaches the new version while the rest stays on the control.",
+      "relatedTermIds": [
+        "full-feature-flag",
+        "full-release-feature-flags",
+        "error-budget"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.release-feature-flags"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.release-feature-flags:senior:1"
+      ]
+    },
+    {
+      "id": "full-frontend-observability",
+      "term": "Client monitoring and debugging",
+      "aliases": [],
+      "definition": "Collecting browser error events and source-mapped stack traces, then grouping them into issues so teams can diagnose production failures.",
+      "example": "The window error event and its source map lead the team to the failing checkout line.",
+      "relatedTermIds": [
+        "full-source-map",
+        "full-error-tracking",
+        "opentelemetry"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.frontend-observability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.frontend-observability:junior:1",
+        "full-stack-product-engineer:full.frontend-observability:mid:1",
+        "full-stack-product-engineer:full.frontend-observability:senior:1"
+      ]
+    },
+    {
+      "id": "full-source-map",
+      "term": "Source map",
+      "aliases": [
+        "Source maps"
+      ],
+      "definition": "A file that maps minified or compiled browser code back to the original source files and line numbers.",
+      "example": "An uploaded source map turns a bundle column position into the original component and line.",
+      "relatedTermIds": [
+        "full-frontend-observability",
+        "full-error-tracking"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.frontend-observability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.frontend-observability:mid:1"
+      ]
+    },
+    {
+      "id": "full-error-tracking",
+      "term": "Error tracking",
+      "aliases": [
+        "Error tracker",
+        "Error trackers"
+      ],
+      "definition": "Turning browser errors into grouped issues with readable stack traces so teams can diagnose production failures.",
+      "example": "Two checkout errors with the same stack appear as one grouped issue.",
+      "relatedTermIds": [
+        "full-frontend-observability",
+        "full-source-map"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.frontend-observability"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.frontend-observability:mid:1",
+        "full-stack-product-engineer:full.frontend-observability:senior:1"
+      ]
+    },
+    {
+      "id": "full-ai-product-features",
+      "term": "AI features in the product",
+      "aliases": [],
+      "definition": "Designing model-backed product features that show model output safely, handle failures and let users give feedback and stay in control.",
+      "example": "A drafting panel lets users rate a wrong reply, edit the draft and turn off suggestions.",
+      "relatedTermIds": [
+        "full-graceful-degradation",
+        "hallucination",
+        "prompt-injection"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.ai-product-features"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.ai-product-features:junior:1",
+        "full-stack-product-engineer:full.ai-product-features:mid:1",
+        "full-stack-product-engineer:full.ai-product-features:senior:1"
+      ]
+    },
+    {
+      "id": "full-graceful-degradation",
+      "term": "Graceful degradation",
+      "aliases": [
+        "Graceful fallback"
+      ],
+      "definition": "A design that keeps a useful alternative path available when a model fails or gives a low-confidence result.",
+      "example": "When the model cannot answer, the panel explains why and offers a manual path.",
+      "relatedTermIds": [
+        "full-ai-product-features",
+        "circuit-breaker",
+        "exponential-backoff"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.ai-product-features"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.ai-product-features:junior:1",
+        "full-stack-product-engineer:full.ai-product-features:senior:1"
+      ]
+    },
+    {
+      "id": "full-product-discovery",
+      "term": "Product discovery",
+      "aliases": [
+        "Discovery phase"
+      ],
+      "definition": "The work of understanding a user problem and its constraints before a team commits to building a solution.",
+      "example": "The team reframes a dashboard request as a question about which product lines need action.",
+      "relatedTermIds": [
+        "full-thin-slice",
+        "full-architecture-decision-record"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.product-discovery"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.product-discovery:junior:1"
+      ]
+    },
+    {
+      "id": "full-thin-slice",
+      "term": "Thin slice",
+      "aliases": [],
+      "definition": "The smallest end-to-end piece of a feature that delivers observable value to a real user.",
+      "example": "A sales export ships one file format and one account list before templates and schedules.",
+      "relatedTermIds": [
+        "full-product-discovery",
+        "full-ab-test"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.product-discovery"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.product-discovery:mid:1"
+      ]
+    },
+    {
+      "id": "full-ab-test",
+      "term": "A/B test",
+      "aliases": [
+        "Split test",
+        "Controlled experiment"
+      ],
+      "definition": "A randomized experiment that compares two or more variants to measure a causal change in user behavior.",
+      "example": "One group sees the new checkout button while the other group sees the current button.",
+      "relatedTermIds": [
+        "full-sample-ratio-mismatch",
+        "full-experiment-guardrail-metric",
+        "full-product-discovery"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.product-analytics-experiments"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.product-analytics-experiments:mid:1"
+      ]
+    },
+    {
+      "id": "full-sample-ratio-mismatch",
+      "term": "Sample ratio mismatch",
+      "aliases": [
+        "SRM"
+      ],
+      "definition": "A data quality check where the observed split between variants differs from the planned split.",
+      "example": "A planned equal split shows 53 percent of users in treatment, so the team investigates logging.",
+      "relatedTermIds": [
+        "full-ab-test",
+        "full-experiment-guardrail-metric"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.product-analytics-experiments"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.product-analytics-experiments:senior:1"
+      ]
+    },
+    {
+      "id": "full-experiment-guardrail-metric",
+      "term": "Experiment guardrail metric",
+      "aliases": [
+        "Guardrail metric"
+      ],
+      "definition": "A metric a team watches during an experiment to catch harm that the primary success metric misses.",
+      "example": "A checkout test watches page load time so a faster form never ships with a slower page.",
+      "relatedTermIds": [
+        "full-ab-test",
+        "guardrail"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.product-analytics-experiments"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.product-analytics-experiments:mid:1"
+      ]
+    },
+    {
+      "id": "full-architecture-decision-record",
+      "term": "Architecture decision record",
+      "aliases": [
+        "ADR"
+      ],
+      "definition": "A short versioned note that records one significant technical decision with its context, status and consequences.",
+      "example": "The team records why it split the frontend and marks the note superseded after a later review.",
+      "relatedTermIds": [
+        "full-product-discovery",
+        "full-technical-debt",
+        "full-monolith-first"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.architecture-decisions"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.architecture-decisions:senior:1"
+      ]
+    },
+    {
+      "id": "full-technical-debt",
+      "term": "Technical debt",
+      "aliases": [
+        "Tech debt"
+      ],
+      "definition": "The extra effort future changes cost because of shortcuts or weak internal quality in the current system.",
+      "example": "A hard-coded payment provider adds a week of work to every plan change.",
+      "relatedTermIds": [
+        "full-architecture-decision-record",
+        "full-monolith-first"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.architecture-decisions"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.architecture-decisions:mid:1"
+      ]
+    },
+    {
+      "id": "full-monolith-first",
+      "term": "Monolith-first",
+      "aliases": [
+        "Monolith first"
+      ],
+      "definition": "An architecture strategy that starts a new product as one deployable unit and splits services only after boundaries become clear.",
+      "example": "A young product ships as a modular monolith before a team extracts a separate service.",
+      "relatedTermIds": [
+        "full-architecture-decision-record",
+        "full-technical-debt"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "full-stack-product-engineer",
+          "competencyKey": "full.architecture-decisions"
+        }
+      ],
+      "sourceQuestionIds": [
+        "full-stack-product-engineer:full.architecture-decisions:junior:1"
+      ]
     }
   ]
 }

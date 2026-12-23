@@ -1,0 +1,578 @@
+{
+  "profileKey": "full-stack-product-engineer",
+  "profileVersion": 1,
+  "competencies": {
+    "full.typescript-types": [
+      {
+        "kind": "knowledge",
+        "title": "TypeScript: Documentation - Everyday Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+        "notes": "Start here for union types, optional properties, null and undefined handling and strictNullChecks. Read it before modeling request or component props."
+      },
+      {
+        "kind": "knowledge",
+        "title": "TypeScript: Documentation - Narrowing",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+        "notes": "Covers typeof guards, the in operator, type predicates and discriminated unions. Read it when you need to narrow a union safely or check every case with never."
+      },
+      {
+        "kind": "knowledge",
+        "title": "TypeScript: Documentation - TypeScript 3.0",
+        "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-0.html",
+        "notes": "Introduces unknown as the type-safe counterpart of any. Read the unknown section when validating untrusted input at a boundary."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Performance · microsoft/TypeScript Wiki · GitHub",
+        "url": "https://github.com/microsoft/TypeScript/wiki/Performance",
+        "notes": "Official guidance on compiler speed and expensive type patterns. Read it before adding deep conditional types or when type checking slows down."
+      }
+    ],
+    "full.javascript-runtime": [
+      {
+        "kind": "knowledge",
+        "title": "JavaScript execution model - JavaScript | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model",
+        "notes": "Explains the call stack, job queue, tasks, microtasks and closure variable bindings. Start here for event loop order questions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Using microtasks in JavaScript with queueMicrotask() - Web APIs | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide",
+        "notes": "Shows how microtasks run after the current stack empties and how queueMicrotask works. Read it to reason about promise callbacks before timer callbacks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Closures - JavaScript | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures",
+        "notes": "Explains lexical scope and how a closure keeps outer variables available. Read it when a listener or callback keeps data alive."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Fix memory problems | Chrome DevTools | Chrome for Developers",
+        "url": "https://developer.chrome.com/docs/devtools/memory-problems/",
+        "notes": "Chrome DevTools guide to heap snapshots, allocation timelines and detached page tree nodes. Use it when diagnosing a leak in a long-lived page."
+      }
+    ],
+    "full.browser-rendering": [
+      {
+        "kind": "knowledge",
+        "title": "Critical rendering path - Performance | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Critical_rendering_path",
+        "notes": "Walks through parsing, style, render tree, layout and paint, and explains why CSS blocks rendering. Start here for the rendering pipeline."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Rendering performance | Articles | web.dev",
+        "url": "https://web.dev/articles/rendering-performance",
+        "notes": "Explains style, layout, paint and composite work and how property choices change the pipeline. Read it to understand what each frame costs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "<script> HTML script element - HTML | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script",
+        "notes": "Reference for async, defer and module script loading behavior and execution order. Read it when a script delays first paint."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Avoid large, complex layouts and layout thrashing | web.dev",
+        "url": "https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing",
+        "notes": "Covers forced synchronous layout, layout thrashing and page tree size costs. Read it when a trace shows slow layout or style work."
+      }
+    ],
+    "full.semantic-html-css": [
+      {
+        "kind": "knowledge",
+        "title": "HTML: A good basis for accessibility - Learn web development | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML",
+        "notes": "Covers semantic elements, headings, lists, keyboard access and source order. Start here for markup that assistive technology understands."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Basic concepts of flexbox - CSS | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout/Basic_concepts_of_flexbox",
+        "notes": "Introduces flexbox as a one-dimensional layout model with alignment and space distribution. Read it when building toolbars, rows and card lists."
+      },
+      {
+        "kind": "knowledge",
+        "title": "CSS container queries - CSS | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries",
+        "notes": "Shows how to set a containment context and style components from their container width. Read it when a reusable component must adapt to its slot."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Introduction to the CSS cascade - CSS | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Cascade",
+        "notes": "Explains origin, importance, cascade layers, specificity and order of appearance. Read it before designing styles around layers and overrides."
+      }
+    ],
+    "full.react-components-state": [
+      {
+        "kind": "knowledge",
+        "title": "State: A Component's Memory - React",
+        "url": "https://react.dev/learn/state-a-components-memory",
+        "notes": "Explains why plain variables do not survive renders and how `useState` returns a value with its setter. Read this first when studying the render model or state placement."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Rendering Lists - React",
+        "url": "https://react.dev/learn/rendering-lists",
+        "notes": "Shows how array `map` calls build lists and why keys must stay stable and unique among siblings. Read before list rendering work or debugging index-key bugs after a reorder."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Sharing State Between Components - React",
+        "url": "https://react.dev/learn/sharing-state-between-components",
+        "notes": "Walks through lifting state to a common parent, controlled and uncontrolled components, and one owner per piece of state. Useful for state placement reviews and stale duplicate-copy bugs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "You Might Not Need an Effect - React",
+        "url": "https://react.dev/learn/you-might-not-need-an-effect",
+        "notes": "Shows how to derive state during render, reset state with keys, and keep Effects for external systems. Read when debugging repeated renders, stale copies or Effect chains."
+      }
+    ],
+    "full.react-server-rendering": [
+      {
+        "kind": "knowledge",
+        "title": "Rendering on the web - web.dev",
+        "url": "https://web.dev/articles/rendering-on-the-web",
+        "notes": "Defines server-side rendering, static rendering, client-side rendering and hydration, then compares key loading and interactivity trade-offs. Read first for rendering-mode choices on product routes."
+      },
+      {
+        "kind": "knowledge",
+        "title": "hydrateRoot - React",
+        "url": "https://react.dev/reference/react-dom/client/hydrateRoot",
+        "notes": "Explains how hydration attaches React to server-rendered HTML and warns about mismatched client output. Read when diagnosing hydration errors or browser-only values in render logic."
+      },
+      {
+        "kind": "knowledge",
+        "title": "renderToPipeableStream - React",
+        "url": "https://react.dev/reference/react-dom/server/renderToPipeableStream",
+        "notes": "Documents streaming server rendering to a Node.js stream, Suspense boundaries, shell readiness and error handling. Read for progressive rendering design and slow-section fallbacks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Server and Client Components - Next.js",
+        "url": "https://nextjs.org/docs/app/getting-started/server-and-client-components",
+        "notes": "Explains the server and client module boundary, how Client Components enter the client bundle, and how server code keeps secrets. Read when deciding where server-only data and interactive components belong."
+      }
+    ],
+    "full.client-data-state": [
+      {
+        "kind": "knowledge",
+        "title": "Synchronizing with Effects - React",
+        "url": "https://react.dev/learn/synchronizing-with-effects",
+        "notes": "Explains what Effects synchronize with, how dependency lists work, and how cleanup ignores stale fetch responses. Read before fetching data inside an Effect or fixing request races."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Using the Fetch API - MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+        "notes": "Shows request and response handling with `fetch`, including request cancellation through an `AbortController` and its signal. Read when adding cancellation or timeout handling to client requests."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Important Defaults - TanStack Query",
+        "url": "https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults",
+        "notes": "Explains default cache behavior such as stale time, garbage collection time and background refetch triggers. Read before choosing cache, refetch and invalidation policies."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Optimistic Updates - TanStack Query",
+        "url": "https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates",
+        "notes": "Shows how to cancel outgoing refetches, snapshot cached data, apply an optimistic update and roll back on error. Read for mutations that must feel instant."
+      }
+    ],
+    "full.design-systems": [
+      {
+        "kind": "knowledge",
+        "title": "Design Tokens Format Module 2025.10 - Design Tokens Community Group",
+        "url": "https://www.designtokens.org/tr/drafts/format/",
+        "notes": "Defines design tokens as named values with groups, types and aliases for reuse across tools. Read this draft community group report, which is not a W3C standard, for token structure and semantic references."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Passing Props to a Component - React",
+        "url": "https://react.dev/learn/passing-props-to-a-component",
+        "notes": "Covers props as read-only component inputs, defaults, children as nested markup and restraint with spread syntax. Read when shaping or reviewing a shared component contract."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Visual tests - Storybook",
+        "url": "https://storybook.js.org/docs/writing-tests/visual-testing",
+        "notes": "Shows how visual tests snapshot every story and compare each image against accepted baselines. Read when adding visual regression examples for shared components."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Accessibility tests - Storybook",
+        "url": "https://storybook.js.org/docs/writing-tests/accessibility-testing",
+        "notes": "Explains how Storybook runs automated accessibility checks on stories with axe-core and separates violations from items needing manual review. Read when adding accessibility examples and gates to a component catalog."
+      }
+    ],
+    "full.web-accessibility": [
+      {
+        "kind": "knowledge",
+        "title": "Understanding the Web Content Accessibility Guidelines (WCAG) - Accessibility | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/Guides/Understanding_WCAG",
+        "notes": "Explains the four principles behind WCAG 2.2 and links to practical guidance for each. Read first when you need the purpose and structure of the guidelines."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Learn Accessibility | web.dev",
+        "url": "https://web.dev/learn/accessibility",
+        "notes": "An evergreen course covering semantic structure, keyboard focus, color, forms, images and testing. Read early or use individual modules as a reference."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Keyboard focus | web.dev",
+        "url": "https://web.dev/learn/accessibility/focus",
+        "notes": "Covers focus order, tabindex values, skip links and visible focus indicators. Read when you build keyboard navigation or debug a focus order defect."
+      },
+      {
+        "kind": "knowledge",
+        "title": "ARIA - Accessibility | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA",
+        "notes": "Explains ARIA roles, states and properties and when to prefer native semantic elements. Read before adding ARIA to custom widgets."
+      }
+    ],
+    "full.web-performance": [
+      {
+        "kind": "knowledge",
+        "title": "Web Vitals | Articles | web.dev",
+        "url": "https://web.dev/articles/vitals",
+        "notes": "Defines the Core Web Vitals metrics, their good thresholds and how to measure them in the field. Start here to understand what to measure."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Optimize Largest Contentful Paint | Articles | web.dev",
+        "url": "https://web.dev/articles/optimize-lcp",
+        "notes": "Breaks Largest Contentful Paint into four subparts and shows fixes for images, fonts and render delay. Read when LCP is the failing metric."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Optimize Interaction to Next Paint | web.dev",
+        "url": "https://web.dev/articles/optimize-inp",
+        "notes": "Shows how to diagnose slow interactions in field and lab data and reduce input delay, processing and presentation time. Read when interactions feel slow."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Performance budgets 101 | Articles | web.dev",
+        "url": "https://web.dev/articles/performance-budgets-101",
+        "notes": "Explains quantity-based, timing and rule-based budgets and how to enforce them in a build. Read when setting route budgets or regression checks."
+      }
+    ],
+    "full.forms-validation": [
+      {
+        "kind": "knowledge",
+        "title": "Client-side form validation - Learn web development | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation",
+        "notes": "Covers built-in browser validation, the Constraint Validation API and why the server must validate again. Read first for form validation basics."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Using HTML form validation and the Constraint Validation API - HTML | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Constraint_validation",
+        "notes": "Reference for checkValidity, reportValidity, setCustomValidity and cross-field constraints. Read when you implement custom or combined-field checks."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Accessibility | web.dev",
+        "url": "https://web.dev/learn/forms/accessibility",
+        "notes": "Shows how to connect labels, descriptions and errors with ARIA attributes and how to test forms with keyboard and screen reader. Read when designing error presentation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Input Validation - OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
+        "notes": "Covers server-side validation strategy, allowlists, syntax and semantic rules and common pitfalls. Read when defining trust-boundary rules for form submissions."
+      }
+    ],
+    "full.api-contracts": [
+      {
+        "kind": "knowledge",
+        "title": "RFC 9110 - HTTP Semantics",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9110",
+        "notes": "The core HTTP standard covers methods, status codes, safe and idempotent semantics, and representation metadata. Read the method and status sections first, then use them as a reference while designing endpoints."
+      },
+      {
+        "kind": "knowledge",
+        "title": "RFC 9457 - Problem Details for HTTP APIs",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9457",
+        "notes": "Defines the application/problem+json error format, its core members, extensions and a validation error example. Read it before you design a shared error contract for an API."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Web API Design Best Practices - Azure Architecture Center | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design",
+        "notes": "Covers resource URIs, HTTP method usage, status codes, pagination, filtering and API versioning strategies with trade-offs. Useful as a practical checklist when designing a new resource or evolving an endpoint."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Idempotent requests | Stripe API Reference",
+        "url": "https://docs.stripe.com/api/idempotent_requests",
+        "notes": "Explains idempotency keys for retried writes, saved response replay, parameter comparison, key expiry and safe retry scope. Read it when designing payment or other non-idempotent create operations."
+      }
+    ],
+    "full.product-data-modeling": [
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+        "notes": "Explains check, not-null, unique, primary key and foreign key constraints, plus the indexes some constraints create. Read it before designing tables and integrity rules for a product feature."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Documentation: 19: 11.1. Introduction",
+        "url": "https://www.postgresql.org/docs/current/indexes-intro.html",
+        "notes": "Introduces how indexes serve WHERE and JOIN lookups, how they add write overhead, and how concurrent index builds work. Read it when choosing indexes and planning a migration on a live table."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Documentation: 19: 14.1. Using EXPLAIN",
+        "url": "https://www.postgresql.org/docs/current/using-explain.html",
+        "notes": "Shows how to read query plans, compare scan types and use EXPLAIN ANALYZE to check row estimates and timing. Read it when a query is slow or you need evidence that an index helps."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Documentation: 19: ALTER TABLE",
+        "url": "https://www.postgresql.org/docs/current/sql-altertable.html",
+        "notes": "Reference for adding columns and constraints, NOT VALID validation, index-backed constraints and dropping columns. Read the notes and examples before planning a schema change during a rolling deploy."
+      }
+    ],
+    "full.browser-security-sessions": [
+      {
+        "kind": "knowledge",
+        "title": "Using HTTP cookies - HTTP | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies",
+        "notes": "Explains how cookies are set and sent, plus the Secure, HttpOnly, SameSite, Domain, Path and prefix attributes. Start here for the browser mechanics behind session cookies."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Cross-Origin Resource Sharing (CORS) - HTTP | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+        "notes": "Covers simple requests, preflight exchanges, credentialed requests and the exact CORS response headers. Read the credentialed request and wildcard sections before configuring a browser API."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Session Management - OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+        "notes": "A deep reference on session IDs, cookie attributes, browser storage risks, timeouts, rotation and logout. Use it when you threat-model a sign-in flow or review session security."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Cross Site Scripting Prevention - OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+        "notes": "Explains output encoding by context, HTML sanitization, safe DOM sinks and framework escape hatches. Read it when reviewing how a product renders user or model content."
+      }
+    ],
+    "full.realtime-collaboration": [
+      {
+        "kind": "knowledge",
+        "title": "Using server-sent events - Web APIs | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+        "notes": "Shows how to open an EventSource stream, handle named events, set retry and event IDs, and reconnect after a drop. Read it before building one-way live updates such as feeds or tickers."
+      },
+      {
+        "kind": "knowledge",
+        "title": "WebSocket API (WebSockets) - Web APIs | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+        "notes": "Introduces the WebSocket interface for two-way browser-server messaging and notes backpressure and page lifecycle limits. Read it when a feature needs client-to-server messages as well as server pushes."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Offline and background operation - Progressive web apps | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation",
+        "notes": "Explains service workers, cache strategies and background sync for work queued while the device is offline. Read it when designing an offline queue or background retry flow."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Local-first software: You own your data, in spite of the cloud",
+        "url": "https://www.inkandswitch.com/essay/local-first/",
+        "notes": "A research essay on local-first applications, CRDTs, offline collaboration and their trade-offs. Read it when designing conflict handling or weighing local state against a central server."
+      }
+    ],
+    "full.testing-strategy": [
+      {
+        "kind": "knowledge",
+        "title": "Guiding Principles | Testing Library",
+        "url": "https://testing-library.com/docs/guiding-principles/",
+        "notes": "States the core idea that tests resemble how users work with the software and check the rendered page. Read it first when learning user-facing component tests."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Test Pyramid",
+        "url": "https://martinfowler.com/bliki/TestPyramid.html",
+        "notes": "Explains why a balanced portfolio uses many fast low-level tests and fewer broad tests through the user interface. Read it when deciding how many end-to-end tests a feature needs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Best Practices | Playwright",
+        "url": "https://playwright.dev/docs/best-practices",
+        "notes": "Covers user-visible behavior, isolated tests, resilient locators, web-first assertions and control of test data. Read it before writing browser and end-to-end tests."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Eradicating Non-Determinism in Tests",
+        "url": "https://martinfowler.com/articles/nonDeterminism.html",
+        "notes": "Describes flaky tests, quarantine and treatments for lack of isolation, asynchronous behavior, remote services, time and resource leaks. Read it when a test suite fails intermittently."
+      }
+    ],
+    "full.release-feature-flags": [
+      {
+        "kind": "knowledge",
+        "title": "Feature Toggles (aka Feature Flags)",
+        "url": "https://martinfowler.com/articles/feature-toggles.html",
+        "notes": "Surveys release, experiment, ops and permissioning toggles, with practices for configuration and removing stale flags. Read it before designing your team's flag lifecycle."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Review apps | GitLab Docs",
+        "url": "https://docs.gitlab.com/ci/review_apps/",
+        "notes": "Shows how a pipeline creates a temporary environment for each branch or merge request with its own link. Read it when setting up pull request previews."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Understand feature management using Azure App Configuration - Azure App Configuration | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-feature-management",
+        "notes": "Covers switch, rollout and experiment flags with percentage rollouts, group targeting, kill switches and metric tracking. Read the rollout sections when planning a staged release."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Canarying Releases",
+        "url": "https://sre.google/workbook/canarying-releases/",
+        "notes": "Explains canary releases, comparing a small traffic share with a control, automated evaluation and rollback. Read it before designing staged rollouts and release checks."
+      }
+    ],
+    "full.frontend-observability": [
+      {
+        "kind": "knowledge",
+        "title": "What are source maps? | Articles | web.dev",
+        "url": "https://web.dev/articles/source-maps",
+        "notes": "Explains how build tools emit source maps and map minified code back to original files and lines. Read it before enabling production source maps."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Source Maps | Sentry for JavaScript",
+        "url": "https://docs.sentry.io/platforms/javascript/sourcemaps/",
+        "notes": "Shows how a production build generates and uploads source maps so error stack traces show original source. Read it when wiring a browser error tracker."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Reporting API - Web APIs | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Reporting_API",
+        "notes": "Describes browser reports for content policy violations, deprecations, interventions and crashes, and how to collect them. Read it when adding browser telemetry beyond error events."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Grouping Issues | Sentry Docs",
+        "url": "https://docs.sentry.io/product/issues/grouping-and-fingerprints/",
+        "notes": "Explains how events group into issues by fingerprint, stack trace, exception type and message. Read it when triaging production error groups."
+      }
+    ],
+    "full.ai-product-features": [
+      {
+        "kind": "knowledge",
+        "title": "Errors + Graceful Failure",
+        "url": "https://pair.withgoogle.com/chapter/errors-failing/",
+        "notes": "Examines model error sources, low-confidence results and paths forward that return control to users after failure. Read it when designing loading, error and retry states for a model feature."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Feedback + Control",
+        "url": "https://pair.withgoogle.com/chapter/feedback-controls/",
+        "notes": "Covers implicit and explicit feedback, meaningful feedback questions, user control and opt-out choices. Read it before designing ratings or correction flows for model output."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP LLM05: 2025 Improper Output Handling",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md",
+        "notes": "Explains how unvalidated model output leads to script injection, unsafe queries and other downstream exploits, with encoding mitigations. Read it before rendering model text in a browser."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Streams API - Web APIs | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API",
+        "notes": "Introduces readable streams, readers, chunk processing and cancellation for responses that arrive in pieces. Read it before building a streaming answer view."
+      }
+    ],
+    "full.product-discovery": [
+      {
+        "kind": "knowledge",
+        "title": "How the discovery phase works - Service Manual - GOV.UK",
+        "url": "https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works",
+        "notes": "Explains why discovery starts with a problem, how to reframe a pre-set solution and how to define success before building. Read it first when you receive a feature request that already names a solution."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Getting the scope of your transaction right - Service Manual - GOV.UK",
+        "url": "https://www.gov.uk/service-manual/design/scoping-your-service",
+        "notes": "Shows how to scope work around one user task and how to decide what belongs inside the first release. Read it when a request grows into too many formats, roles or steps."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Stay lean | 18F Guides",
+        "url": "https://guides.18f.org/ux-guide/our-approach/stay-lean",
+        "notes": "Covers problem framing, explicit assumptions, hypotheses and light experiments that test the riskiest beliefs first. Read it before planning discovery for an uncertain product bet."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Design hypothesis | 18F Guides",
+        "url": "https://guides.18f.org/methods/decide/design-hypothesis/",
+        "notes": "Gives a simple hypothesis template with a user, outcome, success signal and a harm prompt. Use it to turn a vague idea into a testable statement with a team."
+      }
+    ],
+    "full.product-analytics-experiments": [
+      {
+        "kind": "knowledge",
+        "title": "Set up events | Google Analytics | Google for Developers",
+        "url": "https://developers.google.com/analytics/devguides/collection/ga4/events",
+        "notes": "Explains event types, recommended versus custom events and how to send names with parameters. Read it when you design the user actions your product should record."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Patterns of Trustworthy Experimentation: Pre-Experiment Stage - Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-pre-experiment-stage/",
+        "notes": "Covers hypothesis writing, metric sets with guardrails, power and traffic planning, and randomization choices. Read it before you design a controlled experiment."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Patterns of Trustworthy Experimentation: During-Experiment Stage - Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-during-experiment-stage",
+        "notes": "A deep guide to metric sets, guardrail metrics, sample ratio checks, pre-set duration and novelty effects. Read it when you review a live or early-stopped controlled experiment."
+      },
+      {
+        "kind": "knowledge",
+        "title": "OWASP Top 10 Privacy Risks | OWASP Foundation",
+        "url": "https://owasp.org/www-project-top-10-privacy-risks/",
+        "notes": "Lists common privacy risks in web applications, including collection of data beyond the user purpose and weak deletion. Read it when you design event properties or send analytics to a vendor."
+      }
+    ],
+    "full.architecture-decisions": [
+      {
+        "kind": "knowledge",
+        "title": "Monolith First",
+        "url": "https://martinfowler.com/bliki/MonolithFirst.html",
+        "notes": "Argues for starting a new product as a monolith and splitting services after boundaries become clear. Read it when a team wants several services before the product has users."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Microservice Trade-Offs",
+        "url": "https://martinfowler.com/articles/microservice-trade-offs.html",
+        "notes": "Compares module boundaries and independent deployment against distribution, consistency and operational costs. Read it before deciding whether to split a frontend or backend."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Documenting Architecture Decisions",
+        "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+        "notes": "The original architecture decision record article covers context, decision, status, consequences and superseded records. Read it before you write a decision note that a future team can revisit."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Define your purchasing strategy - GOV.UK",
+        "url": "https://www.gov.uk/guidance/define-your-purchasing-strategy",
+        "notes": "Sets out criteria for building or buying technology, including full lifecycle cost, configuration limits and vendor support. Read it before comparing a hosted product with custom code."
+      }
+    ]
+  }
+}

@@ -20,7 +20,7 @@ public sealed class CareerProfileTests(ApiFactory factory)
     public async Task List_returns_active_profiles_by_display_name()
     {
         var loaded = CareerProfileContentLoader.Load(RepoPaths.CareerProfileContent);
-        Assert.Equal(41, loaded.Files.Count);
+        Assert.Equal(42, loaded.Files.Count);
         var files = LatestByProfile(loaded);
         using var host = factory.WithConfig();
         using var client = Client(host);
@@ -30,7 +30,7 @@ public sealed class CareerProfileTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJson(response);
-        Assert.Equal(8, body.GetArrayLength());
+        Assert.Equal(9, body.GetArrayLength());
         var profiles = body.EnumerateArray().ToList();
         var expectedOrder = files.Values
             .OrderBy(file => file.DisplayName, StringComparer.Ordinal)

@@ -47,6 +47,12 @@ public static class InterviewDrillCatalog
         new("engineering-manager", "em-ai-assistant-rollout", "engineering.ai-native-engineering", "Leading AI coding tool adoption"),
         new("engineering-manager", "em-stakeholder-plan-change", "engineering.stakeholder-communication", "Telling leadership the plan needs to change"),
         new("engineering-manager", "em-team-health-concerns", "engineering.team-health-culture", "A team that stopped raising concerns"),
+        new("full-stack-product-engineer", "full-javascript-event-loop-order", "full.javascript-runtime", "Predicting event loop order"),
+        new("full-stack-product-engineer", "full-react-effect-loop-stale-closure", "full.react-components-state", "Effect loop and stale closure in React"),
+        new("full-stack-product-engineer", "full-accessibility-icon-button-name", "full.web-accessibility", "Accessible name and keyboard focus for an icon button"),
+        new("full-stack-product-engineer", "full-browser-session-csp-cors", "full.browser-security-sessions", "Cookie flags, cross-origin policy and script policy"),
+        new("full-stack-product-engineer", "full-testing-flaky-end-to-end-suite", "full.testing-strategy", "Isolating a flaky end-to-end suite"),
+        new("full-stack-product-engineer", "full-product-dashboard-thin-slice", "full.product-discovery", "Turning a filter-heavy dashboard request into a thin slice"),
     ];
 
     private static readonly HashSet<string> ProfileKeys =

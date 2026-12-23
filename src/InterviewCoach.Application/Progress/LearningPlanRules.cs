@@ -84,6 +84,14 @@ public static class LearningPlanRules
             [("security-engineer", "required-scope-gaps")] = "security.identity-access",
             [("security-engineer", "rotate-due-keys")] = "security.cryptography-data",
             [("security-engineer", "verify-audit-chain")] = "security.detection-monitoring",
+            [("full-stack-product-engineer", "rate-core-web-vitals")] = "full.web-performance",
+            [("full-stack-product-engineer", "wcag-contrast-ratio")] = "full.web-accessibility",
+            [("full-stack-product-engineer", "describe-tagged-event")] = "full.typescript-types",
+            [("full-stack-product-engineer", "stale-response-filter")] = "full.client-data-state",
+            [("full-stack-product-engineer", "evaluate-if-none-match")] = "full.api-contracts",
+            [("full-stack-product-engineer", "funnel-event-counts")] = "full.product-analytics-experiments",
+            [("full-stack-product-engineer", "parse-sse-events")] = "full.ai-product-features",
+            [("full-stack-product-engineer", "merge-offline-edits")] = "full.realtime-collaboration",
         };
 
     public static string? CompetencyForChallenge(string profileKey, string challengeKey) =>

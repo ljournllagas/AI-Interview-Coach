@@ -188,6 +188,46 @@ public static class PrepBriefCodingPlan
             "security-engineer",
             ["audit chain", "hash chain", "tamper evident log"],
             "Practice verifying tamper-evident audit hash chains."),
+        new(
+            "rate-core-web-vitals",
+            "full-stack-product-engineer",
+            ["performance", "core web vitals", "lcp", "inp", "cls"],
+            "Practice classifying Core Web Vitals metrics against published threshold bands for a page audit."),
+        new(
+            "wcag-contrast-ratio",
+            "full-stack-product-engineer",
+            ["accessibility", "wcag", "contrast", "color", "design system"],
+            "Practice computing accessible color contrast from sRGB channels for design system checks."),
+        new(
+            "describe-tagged-event",
+            "full-stack-product-engineer",
+            ["typescript", "types", "json", "validation", "api"],
+            "Practice validating tagged API data at a boundary instead of trusting a type assertion."),
+        new(
+            "stale-response-filter",
+            "full-stack-product-engineer",
+            ["react", "client state", "data fetching", "race conditions", "caching"],
+            "Practice protecting client state from out-of-order responses when a user switches queries quickly."),
+        new(
+            "evaluate-if-none-match",
+            "full-stack-product-engineer",
+            ["http", "etag", "caching", "api", "headers"],
+            "Practice implementing conditional request header rules for a caching API endpoint."),
+        new(
+            "funnel-event-counts",
+            "full-stack-product-engineer",
+            ["analytics", "funnel", "events", "product metrics", "deduplication"],
+            "Practice deduplicating product events and measuring ordered funnel progress without double counting."),
+        new(
+            "parse-sse-events",
+            "full-stack-product-engineer",
+            ["streaming", "server-sent events", "sse", "ai", "parsing"],
+            "Practice parsing incremental streaming response frames for an AI feature in the browser."),
+        new(
+            "merge-offline-edits",
+            "full-stack-product-engineer",
+            ["offline sync", "conflict resolution", "three-way merge", "realtime", "collaboration"],
+            "Practice resolving concurrent offline edits against a shared base while reporting conflicts."),
     ];
 
     public static IReadOnlyList<PrepBriefCodingRecommendationView> Build(

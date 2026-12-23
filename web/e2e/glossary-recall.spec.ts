@@ -70,7 +70,7 @@ test("glossary practice saves, filters, reveals, rates and deep links from Today
   await expect(panel).toHaveCount(0);
 
   await page.getByRole("button", { name: "Saved only" }).click();
-  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 221 terms.");
+  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 289 terms.");
   await expect(page.locator("article#ai-retrieval-search")).toBeVisible();
   await expect(page.locator("article#ai-llm-mechanics")).toHaveCount(0);
 

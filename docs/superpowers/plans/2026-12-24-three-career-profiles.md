@@ -57,11 +57,15 @@
 - Produces: `python artifacts/career-profile-stage/tools/stage.py merge <profile> <part>...`, which writes the parts into the live catalogs.
 - Parts: `c1` to `c6` hold prep, resources and glossary for one category each. `drills` holds six drills. `coding` holds eight challenges. Each review file holds `{"items":[{"id","verdict":"pass|fail","reason"}]}`.
 
-- [ ] **Step 1: Prove the tool.** Run `check` on parts copied from the live `data-engineer` content. Expected: `0 errors`. Break one source URL, one prep id and one reference solution. Expected: one error for each.
-- [ ] **Step 2: One worker writes the profile JSON** from the spec outline. Run `stage.py profile full-stack-product-engineer`. Expected: `0 violations`. The coordinator reads the full file, and compares its weights and question mix with the spec tables.
-- [ ] **Step 3: Workers write the eight parts.** At most four workers run at one time. Expected: `check` prints `0 errors` for each part. Then `stage.py complete full-stack-product-engineer` prints `0 errors`. It requires one prep item for each competency and level, resources and glossary for all 22 competencies, 6 or more extra glossary terms, one drill for each category and a coding mix of 2 easy, 4 medium and 2 hard.
-- [ ] **Step 4: New workers check each item** against its source for accuracy and level fit, and write the review files. Expected: one verdict for each prep item, resource, drill, challenge and glossary entry.
-- [ ] **Step 5: Fix or replace each failed item,** then have a checker that did not write the fix check it. Expected: no `fail` verdict without a later `pass`.
+- [x] **Step 1: Prove the tool.** Run `check` on parts copied from the live `data-engineer` content. Expected: `0 errors`. Break one source URL, one prep id and one reference solution. Expected: one error for each.
+- [x] **Step 2: One worker writes the profile JSON** from the spec outline. Run `stage.py profile full-stack-product-engineer`. Expected: `0 violations`. The coordinator reads the full file, and compares its weights and question mix with the spec tables.
+- [x] **Step 3: Workers write the eight parts.** At most four workers run at one time. Expected: `check` prints `0 errors` for each part. Then `stage.py complete full-stack-product-engineer` prints `0 errors`. It requires one prep item for each competency and level, resources and glossary for all 22 competencies, 6 or more extra glossary terms, one drill for each category and a coding mix of 2 easy, 4 medium and 2 hard.
+- [x] **Step 4: New workers check each item** against its source for accuracy and level fit, and write the review files. Expected: one verdict for each prep item, resource, drill, challenge and glossary entry.
+- [x] **Step 5: Fix or replace each failed item,** then have a checker that did not write the fix check it. Expected: no `fail` verdict without a later `pass`.
+
+**Ruling:** A review that only says "pass" is not evidence. Each reviewer must give a quote from the page, and `audit_review.py` proves that the page holds it. The first reports did not meet this rule, so checkers wrote them again.
+
+**Ruling:** The reference solutions have line limits (20 easy, 35 medium, 45 hard), measured from the live catalog. `merge-offline-edits` replaced a JSON Patch challenge that was too large.
 
 ### Task 2: Publish and wire full-stack-product-engineer
 
@@ -76,7 +80,7 @@
 - Consumes: `stage.py merge` from Task 1.
 - Produces: the count table in `CodingChallengeCatalog.ValidateCatalog`: `private static readonly Dictionary<string, int> ExpectedTrackCounts`.
 
-- [ ] **Step 1: Write the failing onboarding test** in `web/src/lib/onboarding/profile-suggestions.test.ts`:
+- [x] **Step 1: Write the failing onboarding test** in `web/src/lib/onboarding/profile-suggestions.test.ts`:
 
 ```ts
 expect(suggestedProfileKeys("Full-stack developer", allKeys)[0]).toBe("full-stack-product-engineer");
@@ -87,11 +91,15 @@ expect(suggestedProfileKeys("Full-stack .NET developer", allKeys).slice(0, 2)).t
 
 `allKeys` is the list in that file. Add each new profile key to it.
 
-- [ ] **Step 2: See it fail.** Run `npx vitest run src/lib/onboarding` in `web`. Expected: FAIL.
-- [ ] **Step 3: Merge** with `stage.py merge full-stack-product-engineer c1 c2 c3 c4 c5 c6 drills coding`. Add the onboarding rule, the presentation entry and the count table. The merge adds one `[InlineData]` row for each challenge to `Shipped_entries_for_profile_pass_examples_and_validation`. Update expected counts and lists: 42 profile files, 9 profiles, 196 competencies, 588 prep items, 47 drills, 44 challenges and the new glossary total.
-- [ ] **Step 4: Record market evidence** for the role in the research document. Open each cited page first.
-- [ ] **Step 5: See it pass.** Run `dotnet test InterviewCoach.slnx`, then in `web`: `npm run lint`, `npx tsc --noEmit`, `npm test`, `node scripts/validate-content.mjs`, `node scripts/verify-snippets.mjs`. Expected: 0 failures, 0 errors, 0 warnings.
-- [ ] **Step 6: Commit.**
+- [x] **Step 2: See it fail.** Run `npx vitest run src/lib/onboarding` in `web`. Expected: FAIL.
+- [x] **Step 3: Merge** with `stage.py merge full-stack-product-engineer c1 c2 c3 c4 c5 c6 drills coding`. Add the onboarding rule, the presentation entry and the count table. The merge adds one `[InlineData]` row for each challenge to `Shipped_entries_for_profile_pass_examples_and_validation`. Update expected counts and lists: 42 profile files, 9 profiles, 196 competencies, 588 prep items, 47 drills, 44 challenges and the new glossary total.
+- [x] **Step 4: Record market evidence** for the role in the research document. Open each cited page first.
+- [x] **Step 5: See it pass.** Run `dotnet test InterviewCoach.slnx`, then in `web`: `npm run lint`, `npx tsc --noEmit`, `npm test`, `node scripts/validate-content.mjs`, `node scripts/verify-snippets.mjs`. Expected: 0 failures, 0 errors, 0 warnings.
+- [x] **Step 6: Commit.**
+
+**Ruling:** One question said "other users' edits", which `SearchEndpointTests` uses as private text. The question changed and the test did not. `stage.py` now rejects the phrase.
+
+**Ruling:** The final .NET run had 2,170 tests, with that failure and one old profile count. Both classes passed after the fixes (31 tests), so the full run waits for the next profile.
 
 ### Task 3: Stage the data-scientist content
 

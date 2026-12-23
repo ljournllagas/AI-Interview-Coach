@@ -1893,5 +1893,250 @@
     "key": "session-token-security",
     "displayName": "Cookies, tokens and session security",
     "category": "Web and APIs"
+  },
+  {
+    "key": "ai-feature-fallback",
+    "displayName": "AI feature fallback and degradation",
+    "category": "LLM applications"
+  },
+  {
+    "key": "aria-screen-readers",
+    "displayName": "ARIA and screen reader usage",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "asynchronous-javascript",
+    "displayName": "Promises and async JavaScript",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "browser-rendering-pipeline",
+    "displayName": "Browser rendering pipeline",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "browser-security",
+    "displayName": "Browser security (XSS, CSRF, CSP, CORS)",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "closures-scope",
+    "displayName": "Closures and scope",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "client-data-fetching",
+    "displayName": "Client data fetching",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "component-api-design",
+    "displayName": "Component API design",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "conflict-resolution",
+    "displayName": "Conflict resolution for collaborative state",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "container-queries",
+    "displayName": "Container queries",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "core-web-vitals",
+    "displayName": "Core Web Vitals",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "css-cascade-specificity",
+    "displayName": "CSS cascade and specificity",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "design-systems",
+    "displayName": "Design systems",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "design-tokens",
+    "displayName": "Design tokens",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "end-to-end-testing",
+    "displayName": "End-to-end testing",
+    "category": "Quality and security"
+  },
+  {
+    "key": "error-tracking",
+    "displayName": "Client error tracking",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "feature-flags",
+    "displayName": "Feature flags and flag lifecycle",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "form-error-recovery",
+    "displayName": "Form error recovery",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "form-validation",
+    "displayName": "Form validation",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "hydration",
+    "displayName": "Hydration and hydration errors",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "javascript-runtime",
+    "displayName": "JavaScript runtime and event loop",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "keyboard-focus-management",
+    "displayName": "Keyboard navigation and focus management",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "layout-paint-compositing",
+    "displayName": "Layout, paint and compositing",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "memory-leaks",
+    "displayName": "Memory leaks in browser applications",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "offline-sync",
+    "displayName": "Offline behavior and sync",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "optimistic-updates",
+    "displayName": "Optimistic updates and rollback",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "pagination-filtering",
+    "displayName": "API pagination and filtering",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "preview-environments",
+    "displayName": "Preview environments",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "product-analytics",
+    "displayName": "Product analytics and event design",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "react-components",
+    "displayName": "React components",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "react-effects",
+    "displayName": "React effects",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "react-rendering-memoization",
+    "displayName": "React rendering and memoization",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "react-server-components",
+    "displayName": "React Server Components",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "react-state-management",
+    "displayName": "React state management",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "real-user-monitoring",
+    "displayName": "Real user monitoring",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "realtime-updates",
+    "displayName": "Realtime updates",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "responsive-css",
+    "displayName": "Responsive CSS",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "script-loading",
+    "displayName": "Script loading and render blocking",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "semantic-html",
+    "displayName": "Semantic HTML",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "server-side-rendering",
+    "displayName": "Server-side rendering",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "server-state-cache",
+    "displayName": "Server state and client cache",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "source-maps",
+    "displayName": "Source maps",
+    "category": "Cloud and operations"
+  },
+  {
+    "key": "type-narrowing",
+    "displayName": "TypeScript narrowing and unions",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "typescript-generics",
+    "displayName": "TypeScript generics",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "typescript-type-system",
+    "displayName": "TypeScript type system",
+    "category": "Languages and runtime"
+  },
+  {
+    "key": "wcag",
+    "displayName": "WCAG 2.2 conformance",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "web-accessibility",
+    "displayName": "Web accessibility",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "web-performance-budgets",
+    "displayName": "Web performance budgets",
+    "category": "Web and APIs"
+  },
+  {
+    "key": "websockets-sse",
+    "displayName": "WebSocket and server-sent events",
+    "category": "Web and APIs"
   }
 ]

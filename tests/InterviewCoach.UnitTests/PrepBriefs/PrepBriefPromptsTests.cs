@@ -519,7 +519,7 @@ public sealed class PrepBriefPromptsTests
             .GroupBy(file => file.Content.ProfileKey, StringComparer.Ordinal)
             .Select(group => group.OrderByDescending(file => file.Content.Version).First().Content)
             .ToList();
-        Assert.Equal(8, latest.Count);
+        Assert.Equal(9, latest.Count);
 
         foreach (var profile in latest)
         {

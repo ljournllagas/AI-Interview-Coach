@@ -640,8 +640,8 @@ public sealed partial class GlossaryCatalogTests
     public void Catalog_covers_every_latest_published_profile_and_competency()
     {
         var latest = LatestProfiles();
-        Assert.Equal(8, latest.Count);
-        Assert.Equal(174, latest.Values.Sum(profile => profile.Competencies.Count));
+        Assert.Equal(9, latest.Count);
+        Assert.Equal(196, latest.Values.Sum(profile => profile.Competencies.Count));
         var entries = ReadRawEntries();
         Assert.All(entries, entry =>
         {

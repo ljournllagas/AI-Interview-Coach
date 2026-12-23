@@ -1,0 +1,905 @@
+{
+  "profileKey": "full-stack-product-engineer",
+  "displayName": "Full-Stack Product Engineer",
+  "description": "Building product features across the browser and the API: TypeScript and React, interface quality and access, API contracts and data, safe delivery, and product decisions.",
+  "version": 1,
+  "changeNotes": "First version of the Full-Stack Product Engineer profile.",
+  "codingCapabilities": [
+    {
+      "language": "csharp",
+      "editorMode": "static-review",
+      "staticReview": true,
+      "execution": false
+    }
+  ],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.25,
+      "scenarioDesign": 0.2,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.1,
+      "codeWriting": 0.25
+    },
+    "mid": {
+      "concept": 0.2,
+      "scenarioDesign": 0.25,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.15,
+      "codeWriting": 0.2
+    },
+    "senior": {
+      "concept": 0.1,
+      "scenarioDesign": 0.35,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.2,
+      "codeWriting": 0.15
+    },
+    "architect": {
+      "concept": 0.1,
+      "scenarioDesign": 0.5,
+      "diagnoseDebug": 0.15,
+      "codeReading": 0.15,
+      "codeWriting": 0.1
+    }
+  },
+  "competencies": [
+    {
+      "key": "full.typescript-types",
+      "category": "Web and TypeScript foundations",
+      "displayName": "TypeScript type modeling",
+      "description": "Narrowing, unions, generics, unknown at boundaries and strict mode.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Explains how unions, narrowing and optional types work, and turns on strict mode in a small TypeScript project.",
+        "mid": "Models request and domain data with discriminated unions and generics, and validates unknown input at boundaries instead of casting.",
+        "senior": "Designs shared type contracts that make invalid states hard to express, and knows where type-level complexity costs more than it catches.",
+        "architect": "Sets TypeScript strictness and type-sharing standards across products, and weighs type safety against delivery speed and escape hatches."
+      },
+      "skills": [
+        {
+          "key": "typescript-type-system",
+          "relevance": 1
+        },
+        {
+          "key": "type-narrowing",
+          "relevance": 1
+        },
+        {
+          "key": "typescript-generics",
+          "relevance": 0.6
+        },
+        {
+          "key": "input-validation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A fetch handler casts the JSON response to an interface and a missing field crashes the checkout page.",
+        "A shared type between the web app and the API drifts after a field is renamed on the server.",
+        "A generic helper has grown four type parameters and teammates copy it without understanding it; decide whether to simplify it."
+      ]
+    },
+    {
+      "key": "full.javascript-runtime",
+      "category": "Web and TypeScript foundations",
+      "displayName": "JavaScript runtime and event loop",
+      "description": "Tasks, microtasks, promises, closures and memory leaks.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains how the call stack runs synchronous code and why a promise callback runs after the current function finishes.",
+        "mid": "Predicts output order across timeouts, promises and microtasks, and explains how a closure keeps a large object alive.",
+        "senior": "Diagnoses event-loop stalls and memory leaks in a long-lived single-page app from profiles and heap snapshots.",
+        "architect": "Sets runtime conventions for browser applications, including where heavy work moves off the main thread and how bundling affects load."
+      },
+      "skills": [
+        {
+          "key": "javascript-runtime",
+          "relevance": 1
+        },
+        {
+          "key": "asynchronous-javascript",
+          "relevance": 1
+        },
+        {
+          "key": "closures-scope",
+          "relevance": 0.6
+        },
+        {
+          "key": "memory-leaks",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A dashboard freezes for two seconds whenever a large JSON payload is parsed on the main thread.",
+        "A component unmounts but its listener still fires and keeps a 30 MB chart object in memory.",
+        "A loop schedules five timers and the team debates why one promise log appears before another; trace the order."
+      ]
+    },
+    {
+      "key": "full.browser-rendering",
+      "category": "Web and TypeScript foundations",
+      "displayName": "Browser rendering path",
+      "description": "Parsing, style, layout, paint, compositing and script loading.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Describes the main steps a browser takes from HTML bytes to pixels, and explains why render-blocking scripts delay first paint.",
+        "mid": "Diagnoses layout shifts and long paint work from the browser performance panel, and chooses defer, async or module loading deliberately.",
+        "senior": "Designs page delivery and component styles to avoid expensive layout and paint work on low-end devices, and verifies it with traces.",
+        "architect": "Sets rendering and asset-loading strategy across a product, balancing third-party scripts, personalisation and time to first render."
+      },
+      "skills": [
+        {
+          "key": "browser-rendering-pipeline",
+          "relevance": 1
+        },
+        {
+          "key": "script-loading",
+          "relevance": 1
+        },
+        {
+          "key": "layout-paint-compositing",
+          "relevance": 0.6
+        },
+        {
+          "key": "performance-profiling",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A marketing page shows its header late because a third-party chat widget blocks parsing.",
+        "Scrolling a product list stutters on mid-range Android phones; the trace shows long style recalculation after each image loads.",
+        "A single page loads 1.2 MB of JavaScript before the first meaningful element appears."
+      ]
+    },
+    {
+      "key": "full.semantic-html-css",
+      "category": "Web and TypeScript foundations",
+      "displayName": "Semantic HTML and responsive CSS",
+      "description": "Document structure, layout, cascade and container queries.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Uses headings, landmarks, lists and buttons for their meaning, and writes CSS that lays out a page with flexbox or grid.",
+        "mid": "Chooses selectors with predictable specificity, builds responsive layouts with modern CSS, and styles components through container queries.",
+        "senior": "Designs a resilient layout and styling architecture that avoids specificity wars and works across viewports and user preferences.",
+        "architect": "Sets markup and CSS conventions for a product's design system, including browser support policy and progressive enhancement."
+      },
+      "skills": [
+        {
+          "key": "semantic-html",
+          "relevance": 1
+        },
+        {
+          "key": "responsive-css",
+          "relevance": 1
+        },
+        {
+          "key": "css-cascade-specificity",
+          "relevance": 0.6
+        },
+        {
+          "key": "container-queries",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Clicking a styled div does nothing for keyboard users because it is not a real button.",
+        "A sidebar card breaks at medium widths because its layout depends on the viewport instead of its own container.",
+        "Two teams fight over a global utility class and an override needs three !important rules to win."
+      ]
+    },
+    {
+      "key": "full.react-components-state",
+      "category": "React and interface architecture",
+      "displayName": "React components and state",
+      "description": "Render model, state placement, effects, keys and memoization.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Builds components from props and state, renders lists with stable keys, and explains why state updates trigger a new render.",
+        "mid": "Places state at the right component level, lifts or derives it instead of copying, and uses effects only to synchronise with external systems.",
+        "senior": "Diagnoses stale closures, unnecessary renders and effect loops in a large React tree, and applies memoization only where measurements justify it.",
+        "architect": "Sets component and state boundaries across a React codebase, deciding when shared state, server state or URL state owns a piece of data."
+      },
+      "skills": [
+        {
+          "key": "react-components",
+          "relevance": 1
+        },
+        {
+          "key": "react-state-management",
+          "relevance": 1
+        },
+        {
+          "key": "react-effects",
+          "relevance": 0.6
+        },
+        {
+          "key": "react-rendering-memoization",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A search field loses focus after each keystroke because its component is defined inside the parent's render function.",
+        "An effect that fetches a product runs on every render and creates an infinite request loop.",
+        "A checkout form keeps the same state in three components and one copy becomes stale after a discount is applied."
+      ]
+    },
+    {
+      "key": "full.react-server-rendering",
+      "category": "React and interface architecture",
+      "displayName": "Server rendering, streaming and hydration",
+      "description": "Server components, hydration errors and rendering choices.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains the difference between rendering on the server and in the browser, and why HTML still needs JavaScript to become interactive.",
+        "mid": "Chooses between server rendering, static generation and client rendering for a route, and fixes a hydration mismatch caused by a timestamp.",
+        "senior": "Designs streaming server rendering with suspense boundaries, keeps secrets out of client bundles, and diagnoses hydration and bundle-size regressions.",
+        "architect": "Sets the rendering architecture across a product, deciding where server components, edge rendering and client islands belong."
+      },
+      "skills": [
+        {
+          "key": "server-side-rendering",
+          "relevance": 1
+        },
+        {
+          "key": "react-server-components",
+          "relevance": 1
+        },
+        {
+          "key": "hydration",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A page renders fine in development but the production build logs a hydration error on the cart count.",
+        "A product detail page ships its entire price formatting library to the browser just to render one label.",
+        "A slow report route blocks the whole page for four seconds; decide where streaming and suspense boundaries belong."
+      ]
+    },
+    {
+      "key": "full.client-data-state",
+      "category": "React and interface architecture",
+      "displayName": "Client data fetching and cache",
+      "description": "Server state, request races, optimistic updates and cache invalidation.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Fetches data in a component, shows loading and error states, and explains why server data is not the same as local UI state.",
+        "mid": "Handles out-of-order responses, cancels stale requests, and updates a client cache after a mutation.",
+        "senior": "Designs caching and invalidation for a data-heavy screen, including optimistic updates that roll back cleanly and refetch rules that avoid flicker.",
+        "architect": "Sets the data-fetching approach across a product, deciding what lives in a client cache, what the server owns and how endpoints support it."
+      },
+      "skills": [
+        {
+          "key": "client-data-fetching",
+          "relevance": 1
+        },
+        {
+          "key": "server-state-cache",
+          "relevance": 1
+        },
+        {
+          "key": "optimistic-updates",
+          "relevance": 0.6
+        },
+        {
+          "key": "caching",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A user searches for 'shoe', then 'shirt', and the slower shoe response overwrites the shirt results.",
+        "A like button feels instant but stays incremented after the server rejects the request.",
+        "Editing a customer record leaves the list showing the old name until a full page reload."
+      ]
+    },
+    {
+      "key": "full.design-systems",
+      "category": "React and interface architecture",
+      "displayName": "Design systems and component APIs",
+      "description": "Tokens, composition, variants and adoption.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Uses the shared components and tokens in new screens instead of one-off styles, and reports where a component API is unclear.",
+        "mid": "Builds reusable components with clear props, variants and slots, and adds accessibility and visual regression examples to the catalog.",
+        "senior": "Designs tokens and component APIs that stay stable as the brand changes, and measures adoption and drift across product teams.",
+        "architect": "Sets the design-system strategy and ownership model, deciding build versus buy and how teams contribute components without fragmenting it."
+      },
+      "skills": [
+        {
+          "key": "design-systems",
+          "relevance": 1
+        },
+        {
+          "key": "design-tokens",
+          "relevance": 1
+        },
+        {
+          "key": "component-api-design",
+          "relevance": 0.6
+        },
+        {
+          "key": "platform-adoption-enablement",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Four teams ship four slightly different date pickers and keyboard behaviour differs between them.",
+        "A brand colour change needs edits in 80 files because components hard-code hex values instead of using tokens.",
+        "A popular button component has 14 boolean props and a new variant requires changing every call site."
+      ]
+    },
+    {
+      "key": "full.web-accessibility",
+      "category": "Interface quality and access",
+      "displayName": "Web accessibility",
+      "description": "WCAG 2.2, keyboard use, focus, ARIA and screen readers.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Explains why semantic HTML matters, navigates a page by keyboard, and names the main accessibility principles from WCAG 2.2.",
+        "mid": "Fixes focus order, labels, error announcements and colour contrast in a feature, and tests it with a keyboard and a screen reader.",
+        "senior": "Audits a product flow against WCAG 2.2, prioritises defects by user impact, and builds accessible patterns that developers can reuse.",
+        "architect": "Sets accessibility standards and testing gates across a product, including procurement requirements and how compliance evidence is kept."
+      },
+      "skills": [
+        {
+          "key": "web-accessibility",
+          "relevance": 1
+        },
+        {
+          "key": "wcag",
+          "relevance": 1
+        },
+        {
+          "key": "keyboard-focus-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "aria-screen-readers",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A modal dialog traps keyboard focus behind it, so keyboard users cannot reach the close button.",
+        "A form error appears in red text only and screen reader users never hear that submission failed.",
+        "An icon-only cart button is announced as 'button' with no accessible name."
+      ]
+    },
+    {
+      "key": "full.web-performance",
+      "category": "Interface quality and access",
+      "displayName": "Web performance and Core Web Vitals",
+      "description": "LCP, INP, CLS, performance budgets and field data.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains what Largest Contentful Paint (LCP), Interaction to Next Paint (INP) and Cumulative Layout Shift (CLS) measure, and names one common cause of each.",
+        "mid": "Improves a slow product page from field and lab data, shrinking images and JavaScript and reserving space for late content.",
+        "senior": "Sets route-level performance budgets, catches regressions before release, and prioritises fixes by real-user impact.",
+        "architect": "Sets performance strategy across products, balancing third-party tags, feature richness and targets for field data on real devices."
+      },
+      "skills": [
+        {
+          "key": "core-web-vitals",
+          "relevance": 1
+        },
+        {
+          "key": "web-performance-budgets",
+          "relevance": 1
+        },
+        {
+          "key": "performance-profiling",
+          "relevance": 0.6
+        },
+        {
+          "key": "real-user-monitoring",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A checkout page has a good lab score but INP in the field is above 500 ms on mid-range phones.",
+        "A hero image has no width or height and the page shifts when it loads, pushing the add-to-cart button away.",
+        "A day-one promotion page loads 4 MB of images on mobile connections in a target market."
+      ]
+    },
+    {
+      "key": "full.forms-validation",
+      "category": "Interface quality and access",
+      "displayName": "Forms, validation and error recovery",
+      "description": "Client and server checks, error text, error recovery and double submit.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Validates a form in the browser, shows errors next to the field, and explains why the server must validate again.",
+        "mid": "Designs validation that preserves user input, announces errors clearly, disables duplicate submits safely, and maps server field errors to the form.",
+        "senior": "Designs a shared validation contract across client and server, handles partial failures and retries, and makes long forms recoverable without data loss.",
+        "architect": "Sets form and validation standards across a product, including accessible error patterns, security boundaries and reusable field schemas."
+      },
+      "skills": [
+        {
+          "key": "form-validation",
+          "relevance": 1
+        },
+        {
+          "key": "input-validation",
+          "relevance": 1
+        },
+        {
+          "key": "form-error-recovery",
+          "relevance": 0.6
+        },
+        {
+          "key": "idempotency",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A user double-clicks the pay button on a slow connection and two orders are created.",
+        "The server returns a validation error for a field the client marked valid, and the message appears with no field highlighted.",
+        "A long application form loses all entries when the session expires during submit."
+      ]
+    },
+    {
+      "key": "full.api-contracts",
+      "category": "APIs, data and web security",
+      "displayName": "API contracts across the stack",
+      "description": "HTTP semantics, schemas, error shapes, pagination and compatible change.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Uses HTTP methods and status codes correctly, explains what a schema contract is, and reads a problem details response.",
+        "mid": "Designs a resource with consistent errors, pagination and validation, and adds a field without breaking existing clients.",
+        "senior": "Evolves a public contract through additive changes and deprecation, and makes writes idempotent where clients retry safely.",
+        "architect": "Sets API contract and versioning standards across product teams, deciding where typing, contract tests and a schema registry are required."
+      },
+      "skills": [
+        {
+          "key": "rest-api-design",
+          "relevance": 1
+        },
+        {
+          "key": "api-versioning",
+          "relevance": 1
+        },
+        {
+          "key": "error-contracts-problem-details",
+          "relevance": 0.6
+        },
+        {
+          "key": "pagination-filtering",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A list endpoint returns every order in one response and the mobile app times out; add pagination without breaking the current client.",
+        "A client retries a timed-out payment request and the server creates a second charge.",
+        "An error response returns plain text for one endpoint and a different JSON shape for another; decide the shared error contract."
+      ]
+    },
+    {
+      "key": "full.product-data-modeling",
+      "category": "APIs, data and web security",
+      "displayName": "Data modeling for product features",
+      "description": "Tables, constraints, indexes and safe schema change for product features.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Models product entities with primary and foreign keys, and explains what makes a query fast.",
+        "mid": "Adds constraints and indexes that match real queries, and ships a schema migration alongside the feature that needs it.",
+        "senior": "Designs a schema change that is safe to deploy while old and new application versions run, and removes redundant data paths.",
+        "architect": "Guides data ownership and schema evolution across product features, balancing iteration speed against long-term integrity."
+      },
+      "skills": [
+        {
+          "key": "relational-modeling",
+          "relevance": 1
+        },
+        {
+          "key": "constraints-integrity",
+          "relevance": 1
+        },
+        {
+          "key": "sql-indexing",
+          "relevance": 0.6
+        },
+        {
+          "key": "schema-migrations",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A favourites feature stores a comma-separated list of product ids in one column and now needs per-user ordering and timestamps.",
+        "Dropping a column in the same deploy as the code change breaks the previous app version during rollback.",
+        "A duplicate customer row exists because the table has no unique constraint; plan the cleanup and constraint."
+      ]
+    },
+    {
+      "key": "full.browser-security-sessions",
+      "category": "APIs, data and web security",
+      "displayName": "Browser security and sessions",
+      "description": "Cookies, XSS, CSRF, CSP, CORS and sign-in flows.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains what cross-site scripting (XSS) and cross-site request forgery (CSRF) are, and why session cookies need safe attributes.",
+        "mid": "Configures cookie flags, a content security policy and a least-privilege cross-origin resource sharing (CORS) policy for a web application.",
+        "senior": "Threat-models a browser sign-in and session flow, covering token storage, refresh, logout, third-party scripts and injection sinks.",
+        "architect": "Sets browser security and session architecture across products, including cookie domains, identity providers and content security policy rollout."
+      },
+      "skills": [
+        {
+          "key": "browser-security",
+          "relevance": 1
+        },
+        {
+          "key": "session-token-security",
+          "relevance": 1
+        },
+        {
+          "key": "authentication-oidc",
+          "relevance": 0.6
+        },
+        {
+          "key": "owasp-top-10",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A comment field renders user text as HTML and a script steals session cookies.",
+        "A sign-in page is embedded in another origin and the API accepts credentials from any origin.",
+        "A new analytics tool needs a wider content security policy; decide how to allow it without opening injection gaps."
+      ]
+    },
+    {
+      "key": "full.realtime-collaboration",
+      "category": "APIs, data and web security",
+      "displayName": "Real-time updates and offline behavior",
+      "description": "SSE, WebSocket, reconnect, offline queues and conflict handling.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains the difference between polling, server-sent events and WebSocket, and shows a live update in a simple page.",
+        "mid": "Builds a reconnectable live update with presence and missed-message recovery, and keeps local changes when the connection drops.",
+        "senior": "Designs multiplayer or offline-capable editing with conflict resolution, ordering guarantees and a fallback when realtime is unavailable.",
+        "architect": "Sets realtime and offline strategy across products, including transport choice, state ownership and cost of always-open connections."
+      },
+      "skills": [
+        {
+          "key": "realtime-updates",
+          "relevance": 1
+        },
+        {
+          "key": "offline-sync",
+          "relevance": 1
+        },
+        {
+          "key": "websockets-sse",
+          "relevance": 0.6
+        },
+        {
+          "key": "conflict-resolution",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A kanban board shows a lost connection badge after a network switch and never resyncs until reload.",
+        "Two people edit the same note offline and one person's paragraph disappears on reconnect.",
+        "A dashboard keeps one WebSocket per widget and the browser hits its connection limit."
+      ]
+    },
+    {
+      "key": "full.testing-strategy",
+      "category": "Quality, delivery and operation",
+      "displayName": "Testing across the stack",
+      "description": "User-centred tests, end-to-end tests, integration tests and flakiness.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Writes a component test that checks what a user sees and does, and explains what an end-to-end test adds.",
+        "mid": "Chooses unit, component and end-to-end tests for a feature, tests the API boundary with real infrastructure, and removes brittle selectors.",
+        "senior": "Designs a fast, reliable test suite for a full-stack feature, diagnoses flaky tests at the root and keeps test data isolated.",
+        "architect": "Sets testing and quality gate strategy across product teams, balancing end-to-end coverage against pipeline time and maintenance cost."
+      },
+      "skills": [
+        {
+          "key": "test-strategy",
+          "relevance": 1
+        },
+        {
+          "key": "end-to-end-testing",
+          "relevance": 1
+        },
+        {
+          "key": "integration-testing",
+          "relevance": 0.6
+        },
+        {
+          "key": "test-doubles",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An end-to-end suite fails two runs in five because each test depends on the previous test's data.",
+        "A component test passes while the real page breaks because it mocks the fetch call and never checks the response contract.",
+        "A form refactor requires rewriting 40 tests that assert on CSS class names."
+      ]
+    },
+    {
+      "key": "full.release-feature-flags",
+      "category": "Quality, delivery and operation",
+      "displayName": "Previews, feature flags and safe release",
+      "description": "Preview environments, gradual release, feature flags and removing stale flags.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains how a pull request preview environment differs from production, and what a feature flag lets a team do.",
+        "mid": "Ships a feature behind a flag with a rollout plan, monitors it, and removes the flag once it is fully released.",
+        "senior": "Designs a release process with preview environments per pull request, staged percentage rollouts and a tested rollback path.",
+        "architect": "Sets release and flag governance across product teams, including ownership, flag lifecycles and safeguards for high-risk changes."
+      },
+      "skills": [
+        {
+          "key": "feature-flags",
+          "relevance": 1
+        },
+        {
+          "key": "progressive-delivery",
+          "relevance": 1
+        },
+        {
+          "key": "preview-environments",
+          "relevance": 0.6
+        },
+        {
+          "key": "ci-cd",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A feature flag from last year still branches the checkout code and nobody remembers who owns it.",
+        "A migration ships to all users at once and the team has no way to disable it without a full rollback.",
+        "QA cannot test a pull request because it only deploys after merge to a shared staging server."
+      ]
+    },
+    {
+      "key": "full.frontend-observability",
+      "category": "Quality, delivery and operation",
+      "displayName": "Client monitoring and debugging",
+      "description": "Real user monitoring, error tracking, source maps and client debugging.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains what a browser error report needs to be useful, such as the page, release and stack trace.",
+        "mid": "Adds error tracking and key user timing metrics with release tags, and uploads source maps so stack traces point to source.",
+        "senior": "Diagnoses a production browser error from grouped reports, session data and source-mapped traces, and distinguishes user-specific from systemic failures.",
+        "architect": "Sets client observability standards across products, including privacy-safe telemetry, sampling and release correlation."
+      },
+      "skills": [
+        {
+          "key": "real-user-monitoring",
+          "relevance": 1
+        },
+        {
+          "key": "error-tracking",
+          "relevance": 1
+        },
+        {
+          "key": "source-maps",
+          "relevance": 0.6
+        },
+        {
+          "key": "metrics-alerting",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A checkout error appears only on iOS Safari and the production stack trace points to minified bundle line 1.",
+        "Error tracking sends user email addresses in report metadata and the privacy review flags it.",
+        "A new release raises JavaScript error rate by 3% but nobody can tell which screen is affected."
+      ]
+    },
+    {
+      "key": "full.ai-product-features",
+      "category": "Quality, delivery and operation",
+      "displayName": "AI features in the product",
+      "description": "Streaming output, uncertainty, fallback and untrusted model output.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains why an AI response can be slow or wrong, and why the interface needs a loading state and a clear retry action.",
+        "mid": "Builds a streaming AI input flow with cancellation, grounding links, a fallback on failure and rendering that treats model output as untrusted.",
+        "senior": "Designs an AI feature's user experience for partial, slow or incorrect results, with feedback capture, cost limits and graceful degradation.",
+        "architect": "Sets product patterns for AI features, deciding where AI adds value, what the user can verify and how failures are contained."
+      },
+      "skills": [
+        {
+          "key": "streaming-responses",
+          "relevance": 1
+        },
+        {
+          "key": "ai-feature-fallback",
+          "relevance": 1
+        },
+        {
+          "key": "structured-outputs",
+          "relevance": 0.6
+        },
+        {
+          "key": "hallucination-mitigation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A summary panel waits for the whole model response before showing text and feels broken for ten seconds.",
+        "Model output is rendered as raw HTML in a preview pane and a generated script tag executes.",
+        "The AI provider times out during a demo and the page shows a blank box with no retry or explanation."
+      ]
+    },
+    {
+      "key": "full.product-discovery",
+      "category": "Product ownership and decisions",
+      "displayName": "Product discovery and scoping",
+      "description": "Problem first, thin slices, user evidence and scoping.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Explains the user problem a small feature solves and asks what success looks like before writing code.",
+        "mid": "Turns a vague feature request into a thin slice with acceptance criteria, tests it with a few real users and cuts scope that does not serve the problem.",
+        "senior": "Runs discovery for a risky product bet, chooses the cheapest experiment that answers the question, and says no to complexity that lacks evidence.",
+        "architect": "Shapes product strategy across a portfolio, aligning engineering investment and technical choices with user evidence and business outcomes."
+      },
+      "skills": [
+        {
+          "key": "customer-discovery",
+          "relevance": 1
+        },
+        {
+          "key": "requirements-tradeoffs",
+          "relevance": 0.6
+        },
+        {
+          "key": "prioritization-frameworks",
+          "relevance": 0.6
+        },
+        {
+          "key": "product-strategy",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A stakeholder asks for a dashboard with 12 filters before anyone has asked what decision it supports.",
+        "A feature has been in discovery for three weeks with no user interviews; propose a smaller slice that can ship and be observed.",
+        "Sales promises a custom export to win one deal; decide whether it belongs in the product and what evidence you need."
+      ]
+    },
+    {
+      "key": "full.product-analytics-experiments",
+      "category": "Product ownership and decisions",
+      "displayName": "Product analytics and experiments",
+      "description": "Event design, metrics, A/B tests and privacy.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Names the user actions a feature should record and explains the difference between a page view and a meaningful event.",
+        "mid": "Designs an event schema with clear names, adds a guardrail metric, and checks that an A/B test has enough traffic before trusting it.",
+        "senior": "Designs experiment and measurement for a product change, checks for sample ratio mismatch and novelty effects, and keeps personal data out of analytics.",
+        "architect": "Sets measurement standards across products, including metric definitions, experiment review and privacy-by-design for analytics."
+      },
+      "skills": [
+        {
+          "key": "experiment-design",
+          "relevance": 1
+        },
+        {
+          "key": "product-analytics",
+          "relevance": 1
+        },
+        {
+          "key": "data-informed-decisions",
+          "relevance": 0.6
+        },
+        {
+          "key": "privacy-data-protection",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A new signup flow copies every click event twice, so conversion appears to double.",
+        "An experiment stops after two days with a small sample and the team wants to ship the winner.",
+        "The analytics vendor receives full email addresses in event properties; propose a privacy-safe event schema."
+      ]
+    },
+    {
+      "key": "full.architecture-decisions",
+      "category": "Product ownership and decisions",
+      "displayName": "Architecture choices for product teams",
+      "description": "Monolith, frontend split, build or buy, and technical debt.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains the structure of a simple web application and why one codebase is easier to deploy than two.",
+        "mid": "Compares two reasonable implementation options for a feature, records the trade-off and identifies the debt the choice creates.",
+        "senior": "Decides when to split a frontend from a backend or build a shared library, and writes a decision record that makes reversal possible.",
+        "architect": "Sets architecture direction for a product organisation, deciding build versus buy, when modularity pays off and how debt is paid down."
+      },
+      "skills": [
+        {
+          "key": "microservices-tradeoffs",
+          "relevance": 1
+        },
+        {
+          "key": "build-buy-make",
+          "relevance": 1
+        },
+        {
+          "key": "technical-debt-management",
+          "relevance": 0.6
+        },
+        {
+          "key": "architecture-decision-records",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A team wants to extract the web frontend into its own repository and deploy pipeline because release schedules clash.",
+        "Buying a payment provider would ship in two weeks, while building in-house is estimated at three months; decide and record why.",
+        "A shared component library and the app deploy together, so a ten-minute app rollback also rolls back library fixes."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "2",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.25,
+        "evidenceRequirement": "A technical claim, design or explanation about browser behaviour, React, TypeScript, APIs or product delivery that can be checked as right or wrong.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about the browser, React, TypeScript, HTTP or the proposed design are wrong, or the implementation would not work.",
+          "3-4": "For the Target Level, several significant misconceptions (for example about rendering, state, caching, accessibility or request ordering) undermine the answer.",
+          "5-6": "For the Target Level, the answer is mostly correct with minor errors or imprecise statements that would not break the feature in normal use.",
+          "7-8": "For the Target Level, the answer is correct, including the browser, network and state edge cases a careful product engineer would raise.",
+          "9-10": "For the Target Level, the answer is correct and precise throughout, from browser rendering and types through to API semantics, and corrects common misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.25,
+        "evidenceRequirement": "An explanation of why or how a browser, framework or API behaviour works, or a trade-off between product approaches, beyond naming a library or pattern.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names frameworks, libraries or patterns, with no understanding of how they work.",
+          "3-4": "For the Target Level, the answer describes what a technique does but not why it works, when it fails, or what it costs elsewhere in the stack.",
+          "5-6": "For the Target Level, the answer explains the main mechanism and the obvious trade-off.",
+          "7-8": "For the Target Level, the answer explains mechanisms and failure modes (for example hydration mismatches, request races, cache invalidation, focus loss) and compares alternatives with evidence.",
+          "9-10": "For the Target Level, the answer connects the browser, the client application, the API and the user, anticipates second-order effects and knows the limits of each approach."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.15,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognisable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.05,
+        "evidenceRequirement": "Observable behaviour in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.3,
+        "evidenceRequirement": "An answer applied to a concrete product situation: the scenario given, code, or the candidate's own experience shipping a feature.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer stays abstract and offers nothing a team could act on in the product scenario.",
+          "3-4": "For the Target Level, the proposal is generic, ignores the user or business constraints, or reaches for a new tool without a reason.",
+          "5-6": "For the Target Level, the proposal fits the scenario and would work, but has no plan to measure whether it helped the user or to control risk.",
+          "7-8": "For the Target Level, the proposal fits the constraints, covers accessibility, performance and rollout, and includes how to measure whether it worked.",
+          "9-10": "For the Target Level, the proposal is what an experienced product engineer would ship: the smallest slice that solves the problem, measured, accessible and safe to release, with evidence from real experience."
+        }
+      }
+    ]
+  }
+}

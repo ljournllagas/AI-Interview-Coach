@@ -2678,6 +2678,546 @@ flowchart TD
         "An engineer tells you in private that a teammate's behavior is hurting the team. What do you do next?",
     },
   ],
+  "full-stack-product-engineer": [
+    {
+      id: "full-javascript-event-loop-order",
+      title: "Predicting event loop order",
+      competencyKey: "full.javascript-runtime",
+      competencyName: "JavaScript runtime and event loop",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "JavaScript execution model - JavaScript | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model",
+        },
+        {
+          title: "Using microtasks in JavaScript with queueMicrotask() - Web APIs | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide",
+        },
+      ],
+      prompt:
+        "During a code review, a teammate shows a script with four calls. It logs start, calls `setTimeout` with a delay of zero, queues a promise callback, then logs end. Predict the output order and explain why one callback runs before the other.",
+      keyPoints: [
+        "The runtime runs one task from start to finish on its call stack before queued work.",
+        "A resolved promise queues its callback as a microtask, and the microtask queue runs before the timer task.",
+        "The event loop drains all microtasks after the current task ends and before the next task runs.",
+        "The output order is start, end, promise, then timer.",
+        "A zero delay makes the timer a task and does not make it run immediately.",
+      ],
+      modelAnswer: `**Summary.** Synchronous logs run first while the call stack fills and empties. The promise callback then runs as a microtask before the timer task. The output order is start, end, promise, timer.
+
+- JavaScript runs one task to completion on a single thread.
+- The call stack stores active function frames in last-in-first-out order.
+- A resolved promise queues its callback on the microtask queue.
+- The \`setTimeout\` call queues its callback as a separate task, even with a zero delay.
+- The event loop drains the microtask queue after each task finishes.
+- Only then does the event loop take the next task from the task queue.
+- A microtask can add more microtasks, and the loop drains those too.
+- In this script, \`console.log("start")\` and \`console.log("end")\` run in the first task.
+- The promise callback runs next when the stack empties.
+- The timer callback runs in a later task after the microtask queue empties.
+
+\`\`\`mermaid
+flowchart LR
+    Task["Script task runs"] --> Sync["Logs start and end"]
+    Sync --> Stack["Call stack empties"]
+    Stack --> Micro["Run promise microtask"]
+    Micro --> Render["Browser may render"]
+    Render --> Timer["Run timer task"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var log = new List<string>();
+var microtasks = new Queue<string>();
+var tasks = new Queue<string>();
+log.Add("start");
+microtasks.Enqueue("promise");
+tasks.Enqueue("timer");
+log.Add("end");
+while (microtasks.Count > 0 || tasks.Count > 0)
+{
+    while (microtasks.Count > 0)
+    {
+        log.Add(microtasks.Dequeue());
+    }
+    if (tasks.Count > 0)
+    {
+        log.Add(tasks.Dequeue());
+    }
+}
+Console.WriteLine(string.Join(", ", log));
+\`\`\`
+
+\`\`\`python
+log = ["start"]
+microtasks = ["promise"]
+tasks = ["timer"]
+log.append("end")
+while microtasks or tasks:
+    while microtasks:
+        log.append(microtasks.pop(0))
+    if tasks:
+        log.append(tasks.pop(0))
+print(", ".join(log))
+\`\`\``,
+      followUp:
+        "The timer uses a 50 millisecond delay and a long task runs for 200 milliseconds. When does the timer callback run?",
+    },
+    {
+      id: "full-react-effect-loop-stale-closure",
+      title: "Effect loop and stale closure in React",
+      competencyKey: "full.react-components-state",
+      competencyName: "React components and state",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "You Might Not Need an Effect – React",
+          publisher: "React",
+          url: "https://react.dev/learn/you-might-not-need-an-effect",
+        },
+        {
+          title: "Lifecycle of Reactive Effects – React",
+          publisher: "React",
+          url: "https://react.dev/learn/lifecycle-of-reactive-effects",
+        },
+        {
+          title: "memo – React",
+          publisher: "React",
+          url: "https://react.dev/reference/react/memo",
+        },
+      ],
+      prompt:
+        "A product page shows a list of items. One component creates an options array during render and reads it inside an effect. The effect fetches data and calls a state setter. The team muted a dependency linter warning about options. In production the page refetches on every render and a handler reads a stale value. Diagnose the loop and the stale value. Then explain your state placement, cleanup, and when you measure before adding `memo` or `useMemo`.",
+      keyPoints: [
+        "The inline options array gets a new identity on every render, so the effect runs again.",
+        "Calling a state setter inside the effect triggers another render and can create a loop.",
+        "Omitting a reactive value makes the effect read the stale value from an earlier render.",
+        "Move derived data out of state, and move event-only work into event handlers.",
+        "Add `memo` or `useMemo` only after profiling shows expensive work with stable props.",
+      ],
+      modelAnswer: `**Summary.** The inline array creates a new dependency on every render. The effect then re-syncs and calls a state setter, which starts another render. Remove the effect from the render path and make the dependency stable before you add memoization.
+
+- **Cause:** A component body runs on every render, and an inline array gets a fresh reference each time.
+- React compares effect dependencies with \`Object.is\`, so a fresh array counts as a change.
+- The effect fetches data, then calls a state setter, which schedules another render and repeats the cycle.
+- A missing reactive dependency makes the effect keep an older value from the render that started it.
+- **State placement:** Derive display values during render instead of copying props into state with an effect.
+- Keep event-only logic in the event handler, because the effect runs after the screen updates.
+- Store only the minimum input state, such as a selected id, then find the item during render.
+- **Cleanup:** Every effect that starts a subscription or a request returns a cleanup function.
+- The cleanup cancels the old request or sets an ignore flag, so a late response cannot overwrite fresh data.
+- React runs cleanup before it starts the next synchronization and again on unmount.
+- In development, React starts and stops each effect one extra time to test cleanup.
+- **Memoization:** Fix state placement and effect dependencies before you wrap anything in \`memo\`.
+- React describes \`memo\` as a performance optimization, not a guarantee.
+- The docs say to use it only where re-renders with the same props are expensive and noticeable.
+- Measure with the React Developer Tools profiler before you add \`memo\` or \`useMemo\`.
+- A new object or function prop each render defeats \`memo\` and often makes the optimization useless.
+- Prefer local state and pass child elements when a simple wrapper updates often.
+
+\`\`\`mermaid
+flowchart TD
+    Render["Component renders and creates a new array"] --> Effect["Effect runs after commit"]
+    Effect --> Fetch["Fetch data and call setState"]
+    Fetch --> Render
+    Render --> Fix["Move the array outside render or derive it"]
+    Fix --> Stable["Effect depends on a stable value"]
+    Stable --> Done["One fetch per real change"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+int renders = 0;
+int fetches = 0;
+object previous = null;
+for (int i = 0; i < 3; i++)
+{
+    renders++;
+    var options = new List<string> { "a", "b" };
+    if (!ReferenceEquals(options, previous))
+    {
+        fetches++;
+        previous = options;
+    }
+}
+Console.WriteLine($"Renders: {renders}, fetches with new array: {fetches}");
+\`\`\`
+
+\`\`\`python
+renders = 0
+fetches = 0
+previous = None
+for _ in range(3):
+    renders += 1
+    options = ["a", "b"]
+    if options is not previous:
+        fetches += 1
+        previous = options
+print(f"Renders: {renders}, fetches with new array: {fetches}")
+\`\`\``,
+      followUp:
+        "How do you change the component so the effect fetches once for each new product? Do you trust a muted linter warning?",
+    },
+    {
+      id: "full-accessibility-icon-button-name",
+      title: "Accessible name and keyboard focus for an icon button",
+      competencyKey: "full.web-accessibility",
+      competencyName: "Web accessibility",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "ARIA: aria-label attribute - ARIA | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label",
+        },
+        {
+          title: "HTML: A good basis for accessibility - Learn web development | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML",
+        },
+      ],
+      prompt:
+        "A tester reports that a product page fails keyboard and screen reader checks. The cart control uses a `button` element with a cart icon inside and no text. A screen reader reads only the word button. The header also has a clickable `div` with the text View cart. Explain each fix and how it gives users a clear name and focus. Also explain why a real `button` beats a `div` with a click handler.",
+      keyPoints: [
+        "A `button` with only an icon has no text content, so its accessible name stays empty.",
+        "Add `aria-label` to the icon-only `button` so screen readers announce the action.",
+        "Keep visible text labels when they exist, and reference them with `aria-labelledby` instead.",
+        "Use a real `button` element, because it supports Tab focus and Space or Enter activation.",
+        "Replace the clickable `div` with a `button` and keep the same click behavior.",
+      ],
+      modelAnswer: `**Summary.** The icon-only button has no accessible name, so a screen reader reads only its role. Give the control a clear name and use real button elements for actions. Keyboard users then reach the control and activate it with standard keys.
+
+- The \`button\` element already exposes the button role, focus behavior, and keyboard activation.
+- An icon alone carries no text, so the browser computes an empty accessible name.
+- \`aria-label\` defines a text name for an element when no visible label exists.
+- For a cart icon, a name such as Add to cart states the action clearly.
+- Guidance on \`aria-label\` prefers a visible label when one exists, because visible text helps everyone.
+- When visible label text exists, \`aria-labelledby\` points the control at that text instead of hiding it.
+- A clickable \`div\` has no native role, no Tab stop, and no Enter or Space activation.
+- A real \`button\` gives keyboard users focus and activation for free.
+- Keep the same handler on the \`button\`, and add an accessible name for the icon.
+- Test the fix with the Tab key, the Enter key, the Space key, and a screen reader.
+- Do not use \`aria-label\` for extra instructions that all users need to see.
+- The same name rules apply to links, form controls, and landmark regions.
+
+\`\`\`mermaid
+flowchart LR
+    Icon["Cart icon with no text"] --> Empty["Accessible name is empty"]
+    Empty --> Fix["Add text or aria-label"]
+    Fix --> Named["Screen reader announces Add to cart"]
+    Div["Clickable div"] --> Missing["No focus and no keyboard activation"]
+    Missing --> Real["Replace with button element"]
+    Real --> Works["Tab reaches it and Enter activates it"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+string visibleText = null;
+string ariaLabel = null;
+string accessibleName = visibleText ?? ariaLabel ?? "";
+Console.WriteLine("Name before fix: " + (accessibleName == "" ? "(empty)" : accessibleName));
+ariaLabel = "Add to cart";
+accessibleName = visibleText ?? ariaLabel ?? "";
+Console.WriteLine("Name after fix: " + accessibleName);
+\`\`\`
+
+\`\`\`python
+visible_text = None
+aria_label = None
+accessible_name = visible_text or aria_label or ""
+print("Name before fix: " + (accessible_name if accessible_name else "(empty)"))
+aria_label = "Add to cart"
+accessible_name = visible_text or aria_label or ""
+print("Name after fix: " + accessible_name)
+\`\`\``,
+      followUp:
+        "A dialog opens and moves focus to its close button. What do you do when the user closes it with Escape?",
+    },
+    {
+      id: "full-browser-session-csp-cors",
+      title: "Cookie flags, cross-origin policy and script policy",
+      competencyKey: "full.browser-security-sessions",
+      competencyName: "Browser security and sessions",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Using HTTP cookies - HTTP | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies",
+        },
+        {
+          title: "Cross-Origin Resource Sharing (CORS) - HTTP | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+        },
+        {
+          title: "Content Security Policy (CSP) - HTTP | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+        },
+      ],
+      prompt:
+        "A web app keeps its session in a cookie. The cookie has no `Secure`, `HttpOnly`, or `SameSite` attribute. The server echoes any `Origin` header and allows credentials. A new analytics script needs to load, and someone proposes `unsafe-inline` to make it work. Configure the cookie flags, narrow cross-origin access, and adjust the content security policy without opening an injection gap. Explain each choice.",
+      keyPoints: [
+        "Use `Secure`, `HttpOnly`, and `SameSite=Strict` for the session cookie, with a short lifetime.",
+        "Return an exact allowlisted `Origin` in `Access-Control-Allow-Origin` and never the wildcard with credentials.",
+        "Set `Access-Control-Allow-Credentials` to true only for that origin, and avoid wildcard headers.",
+        "Keep `default-src 'self'` and allow the analytics script with a nonce or hash, not `unsafe-inline`.",
+        "Sanitize untrusted input because a content security policy adds defense in depth, not a replacement.",
+      ],
+      modelAnswer: `**Summary.** Set \`Secure\`, \`HttpOnly\`, and \`SameSite\` flags on the session cookie. Allow only the exact application origin for credentialed cross-origin requests. Keep a strict content security policy with a nonce or hash for the analytics script.
+
+- **Cookie flags:** \`Secure\` sends the cookie only over encrypted connections.
+- \`HttpOnly\` blocks JavaScript access to the cookie through \`document.cookie\`.
+- \`SameSite=Strict\` or \`SameSite=Lax\` limits cross-site sending to reduce request forgery risk.
+- \`SameSite=None\` requires \`Secure\`, so avoid it unless third-party embedding needs the cookie.
+- Give session cookies a short lifetime and omit \`Domain\` unless subdomains truly need the cookie.
+- **Cross-origin access:** Browsers hide credentialed cross-origin responses from scripts unless the server sets \`Access-Control-Allow-Credentials\` to true.
+- For credentialed requests, the server must return an exact origin value instead of the wildcard.
+- It also needs explicit header and method lists, because wildcards do not work with credentials.
+- Read the \`Origin\` header from the request and compare it to a small allowlist.
+- Do not reflect every \`Origin\` value, because with credentials allowed any site can then read a signed-in user's responses.
+- **Content security policy:** Start from \`default-src 'self'\` so other resources stay same-origin.
+- Allow the analytics script with a per-response nonce or a hash of its content.
+- Avoid \`unsafe-inline\`, because it defeats much of the purpose of the policy.
+- Inline script is a common cross-site scripting vector.
+- When a directive uses a nonce or hash, browsers ignore \`unsafe-inline\` anyway, so remove it.
+- Sanitize user input as well, because the policy adds defense in depth and does not replace sanitizing.
+- **Verify:** Check the response headers in a browser network panel and test a request from a disallowed origin.
+
+\`\`\`mermaid
+flowchart TD
+    Request["Browser request"] --> Cookie{"Session cookie flags?"}
+    Cookie -->|"Secure, HttpOnly, SameSite"| Sent["Cookie sent only over encrypted connection"]
+    Cookie -->|"Missing flags"| Risk["Script access or cross-site sending"]
+    Sent --> Cors{"Origin on allowlist?"}
+    Cors -->|"Yes"| Allow["Exact origin and credentials allowed"]
+    Cors -->|"No"| Block["Browser blocks response access"]
+    Allow --> Csp["Strict policy with nonce for analytics"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var allowedOrigins = new HashSet<string> { "app-origin" };
+string[] candidates = { "app-origin", "other-origin" };
+foreach (string candidate in candidates)
+{
+    Console.WriteLine($"{candidate} allowed: {allowedOrigins.Contains(candidate)}");
+}
+var flags = new HashSet<string> { "Secure", "HttpOnly", "SameSite=Strict" };
+bool hasAll = flags.Contains("Secure") && flags.Contains("HttpOnly") && flags.Contains("SameSite=Strict");
+Console.WriteLine($"Cookie flags complete: {hasAll}");
+\`\`\`
+
+\`\`\`python
+allowed_origins = {"app-origin"}
+for candidate in ["app-origin", "other-origin"]:
+    print(f"{candidate} allowed: {candidate in allowed_origins}")
+flags = {"Secure", "HttpOnly", "SameSite=Strict"}
+has_all = {"Secure", "HttpOnly", "SameSite=Strict"} <= flags
+print(f"Cookie flags complete: {has_all}")
+\`\`\``,
+      followUp:
+        "The analytics vendor also wants to add an inline script. How do you answer, and what do you offer as a safer alternative?",
+    },
+    {
+      id: "full-testing-flaky-end-to-end-suite",
+      title: "Isolating a flaky end-to-end suite",
+      competencyKey: "full.testing-strategy",
+      competencyName: "Testing across the stack",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "The Practical Test Pyramid",
+          publisher: "Martin Fowler",
+          url: "https://martinfowler.com/articles/practical-test-pyramid.html",
+        },
+        {
+          title: "Best Practices | Playwright",
+          publisher: "Playwright",
+          url: "https://playwright.dev/docs/best-practices",
+        },
+      ],
+      prompt:
+        "A checkout team runs 120 end-to-end tests in a nightly pipeline. Two runs in five fail, and most failures trace to tests that reuse the first test's order data. A component test mocks the fetch response and passes. Meanwhile the real endpoint returns a field with a different name. Design a faster, reliable test suite for this feature. Cover test levels, test data isolation, boundary checks, selectors, and flaky-test diagnosis. Keep the pipeline under ten minutes.",
+      keyPoints: [
+        "Use many fast unit and component tests, fewer server integration tests with real infrastructure, and few end-to-end journeys.",
+        "Isolate every test with its own data, storage, and cookies so one test cannot set up another.",
+        "Seed unique data per test, and delete or roll back changes after the test finishes.",
+        "Replace brittle class selectors and fixed sleeps with role-based locators and assertions that wait.",
+        "Add one boundary test against the real endpoint contract so a renamed field fails fast.",
+      ],
+      modelAnswer: `**Summary.** Rebuild the suite around many fast unit and component tests and fewer expensive end-to-end journeys. Give each test its own data and wait for user-visible outcomes instead of fixed sleeps. Fix the flaky tests at the root instead of retrying them until they pass.
+
+- **Test levels:** The test pyramid groups tests by granularity and suggests quantities for each level.
+- Keep many unit tests for fast feedback, and add component tests for user-visible behavior.
+- Write integration tests against a real database or service when a test double would hide risk.
+- Keep end-to-end tests for a few high-value user journeys, because they are slow and flaky.
+- **Data isolation:** Each test creates its own user, order, and session, and runs independently.
+- Use a unique value per test run, such as a generated order reference, so parallel runs cannot collide.
+- Clean up or roll back test data after each test, and never rely on leftover rows from an earlier test.
+- **Server boundary:** A component test with a mocked fetch can pass while the real response shape drifts.
+- Add a contract test or one integration test that checks the real response against the expected fields.
+- Share a schema or generated types between client and server, and fail the build on a mismatch.
+- **Selectors and waits:** Query elements by role and accessible name, not by class or deep markup paths.
+- Use assertions that wait and retry for the expected condition instead of fixed sleeps.
+- Do not test third-party pages you do not control, and stub their responses in tests.
+- **Flaky-test diagnosis:** Trace each failure to shared test data, timing, or an uncontrolled dependency.
+- Rerun the test in isolation and under load to reproduce the failure before you change it.
+- Then fix the cause with unique data, a waiting assertion, or a controlled test server.
+- Track pass rate per test and fix or remove tests that stay unreliable.
+- **Pipeline time:** Run the fast suite on every pull request and schedule slow journeys less often.
+- Keep the suite parallel-safe so the pipeline stays under ten minutes.
+
+\`\`\`mermaid
+flowchart TD
+    Change["Feature change"] --> Unit["Many fast unit and component tests"]
+    Change --> ServerTests["Few server integration tests with real database"]
+    Change --> Journeys["Few end-to-end user journeys"]
+    Unit --> Fast["Quick feedback"]
+    ServerTests --> Contract["Detect response contract drift"]
+    Journeys --> Flow["Prove the main checkout path"]
+    Fail["Intermittent failure"] --> Diagnose["Check shared data, timing, and dependencies"]
+    Diagnose --> Fix["Unique data, waiting assertions, controlled server"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var shared = new List<string>();
+int failures = 0;
+foreach (string order in new[] { "A-1", "A-1" })
+{
+    if (shared.Contains(order)) failures++;
+    shared.Add(order);
+}
+Console.WriteLine($"Shared data failures: {failures}");
+var isolated = new List<string>();
+failures = 0;
+foreach (string order in new[] { "B-1", "B-2" })
+{
+    if (isolated.Contains(order)) failures++;
+    isolated.Add(order);
+}
+Console.WriteLine($"Isolated data failures: {failures}");
+\`\`\`
+
+\`\`\`python
+shared = []
+failures = 0
+for order in ["A-1", "A-1"]:
+    if order in shared:
+        failures += 1
+    shared.append(order)
+print(f"Shared data failures: {failures}")
+isolated = []
+failures = 0
+for order in ["B-1", "B-2"]:
+    if order in isolated:
+        failures += 1
+    isolated.append(order)
+print(f"Isolated data failures: {failures}")
+\`\`\``,
+      followUp:
+        "The team wants to keep all 120 end-to-end tests because they cover every field. How do you decide which of them to keep and which to move down the pyramid?",
+    },
+    {
+      id: "full-product-dashboard-thin-slice",
+      title: "Turning a filter-heavy dashboard request into a thin slice",
+      competencyKey: "full.product-discovery",
+      competencyName: "Product discovery and scoping",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "Getting the scope of your transaction right - Service Manual - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/service-manual/design/scoping-your-service",
+        },
+        {
+          title: "Stay lean | 18F Guides",
+          publisher: "18F",
+          url: "https://guides.18f.org/ux-guide/our-approach/stay-lean/",
+        },
+        {
+          title: "User research in discovery - Service Manual - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/service-manual/user-research/user-research-in-discovery",
+        },
+      ],
+      prompt:
+        "A sales lead asks for a reporting dashboard with 12 filters before anyone defines the decision it supports. The team has one week to ship a first slice. Two customers said they export order data every Monday and reconcile it in a spreadsheet. Turn this request into a thin slice with a clear problem statement and acceptance criteria. Include a small user test and a list of scope you cut. Explain how you decide what belongs in week one.",
+      keyPoints: [
+        "Start from the decision the dashboard supports and the evidence that supports it, not the 12 filters.",
+        "Write a problem statement with a measurable success signal before you build anything.",
+        "List assumptions and test the riskiest one with the cheapest experiment first.",
+        "Ship the smallest slice that answers the riskiest question, such as one saved view plus export.",
+        "Cut scope that does not serve the decision, and record rejected filters for later evidence.",
+      ],
+      modelAnswer: `**Summary.** Start from the decision the dashboard supports, not the 12 filters. Define a measurable success signal and the riskiest assumption, then ship the smallest slice that tests it. Keep scope tied to the user task and cut filters that lack evidence.
+
+- **Problem first:** Write a problem statement that names who has the problem and the measurable outcome.
+- The 18F guide uses a problem statement that states how you know you solved the problem.
+- State the assumption that carries the most risk if it is wrong, and test that one first.
+- **Thin slice:** Ship only the smallest piece of work that lets real users complete the core task.
+- For this dashboard, that slice can be one fixed report plus a weekly export.
+- Defer the 12 filters until user research shows which filters drive a decision.
+- **Acceptance criteria:** Define observable outcomes, such as the user finds last week's orders and exports them.
+- Add one failure case, such as an empty order list with a clear next step.
+- **User test:** Show a clickable prototype to a few real customers and ask what they do next.
+- Recruit a mix of users, including people with low digital skills and disabled people.
+- Ask about the current export routine and the decision they make with the data.
+- **Scope cuts:** Write down what you cut and the evidence that would bring it back.
+- Keep one task per slice, and do not let internal team structure shape the product.
+- Put extra guidance outside the flow unless users need it to finish the task.
+- **Evidence to stop:** Report whether the slice changed the target behavior, then decide to expand, adjust, or stop.
+- Do not commit to month two until the week-one signal supports the next filter.
+
+\`\`\`mermaid
+flowchart LR
+    Ask["Request for twelve filters"] --> Problem["State the decision and problem"]
+    Problem --> Assume["List assumptions and pick the riskiest"]
+    Assume --> Slice["Ship one report and weekly export"]
+    Slice --> Test["Test with a few real users"]
+    Test --> Decide{"Does the slice solve the problem?"}
+    Decide -->|"Yes"| Expand["Add only evidence-backed filters"]
+    Decide -->|"No"| Pivot["Adjust or stop the request"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Linq;
+
+string[] requested = ["status", "date", "region", "owner", "priority", "tag", "amount", "channel", "plan", "renewal", "source", "segment"];
+string[] evidence = ["status", "date"];
+string[] kept = requested.Where(f => evidence.Contains(f)).ToArray();
+Console.WriteLine($"Requested filters: {requested.Length}");
+Console.WriteLine($"Kept for first slice: {kept.Length}");
+Console.WriteLine("Kept: " + string.Join(", ", kept));
+\`\`\`
+
+\`\`\`python
+requested = ["status", "date", "region", "owner", "priority", "tag", "amount", "channel", "plan", "renewal", "source", "segment"]
+evidence = ["status", "date"]
+kept = [f for f in requested if f in evidence]
+print(f"Requested filters: {len(requested)}")
+print(f"Kept for first slice: {len(kept)}")
+print("Kept: " + ", ".join(kept))
+\`\`\``,
+      followUp:
+        "The one-week slice ships and customers still ask for one extra filter. What evidence do you collect before you add it?",
+    },
+  ],
 };
 
 export function drillsForProfile(profileKey: string | null | undefined): InterviewDrill[] {

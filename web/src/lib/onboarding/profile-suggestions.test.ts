@@ -11,6 +11,7 @@ const allKeys = [
   "engineering-manager",
   "platform-sre-engineer",
   "security-engineer",
+  "full-stack-product-engineer",
 ];
 
 describe("suggestedProfileKeys", () => {
@@ -28,6 +29,25 @@ describe("suggestedProfileKeys", () => {
     ["Security Engineer", ["security-engineer"]],
   ])("suggests profiles for %s", (role, expected) => {
     expect(suggestedProfileKeys(role, allKeys)).toEqual(expected);
+  });
+
+  it.each([
+    "Full-stack developer",
+    "Fullstack engineer",
+    "Front-end developer",
+    "Frontend Engineer",
+    "React developer",
+    "TypeScript developer",
+    "Web developer",
+  ])("puts Full-Stack Product Engineer first for %s", (role) => {
+    expect(suggestedProfileKeys(role, allKeys)[0]).toBe("full-stack-product-engineer");
+  });
+
+  it("keeps .NET second for a full-stack .NET role", () => {
+    expect(suggestedProfileKeys("Full-stack .NET developer", allKeys).slice(0, 2)).toEqual([
+      "full-stack-product-engineer",
+      "dotnet-backend-engineer",
+    ]);
   });
 
   it("returns nothing for a blank or unmatched role and ignores unknown keys", () => {

@@ -119,6 +119,14 @@ public sealed class PrepBriefCodingPlanTests
         ["ml-platform-engineer", "calibration", "reliability-calibration-error", "Practice computing expected calibration error."],
         ["platform-sre-engineer", "outage interval", "merged-downtime-minutes", "Practice clipping and merging outage intervals."],
         ["security-engineer", "audit chain", "verify-audit-chain", "Practice verifying tamper-evident audit hash chains."],
+        ["full-stack-product-engineer", "performance", "rate-core-web-vitals", "Practice classifying Core Web Vitals metrics against published threshold bands for a page audit."],
+        ["full-stack-product-engineer", "accessibility", "wcag-contrast-ratio", "Practice computing accessible color contrast from sRGB channels for design system checks."],
+        ["full-stack-product-engineer", "typescript", "describe-tagged-event", "Practice validating tagged API data at a boundary instead of trusting a type assertion."],
+        ["full-stack-product-engineer", "react", "stale-response-filter", "Practice protecting client state from out-of-order responses when a user switches queries quickly."],
+        ["full-stack-product-engineer", "http", "evaluate-if-none-match", "Practice implementing conditional request header rules for a caching API endpoint."],
+        ["full-stack-product-engineer", "analytics", "funnel-event-counts", "Practice deduplicating product events and measuring ordered funnel progress without double counting."],
+        ["full-stack-product-engineer", "streaming", "parse-sse-events", "Practice parsing incremental streaming response frames for an AI feature in the browser."],
+        ["full-stack-product-engineer", "offline sync", "merge-offline-edits", "Practice resolving concurrent offline edits against a shared base while reporting conflicts."],
     ];
 
     [Theory]

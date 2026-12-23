@@ -16,6 +16,7 @@ Research combined 2027+ labor-market and skills reports with representative job 
 - **Data engineering is the substrate for both analytics and AI.** Data Engineer postings in the US/Canada sample numbered 3,389 in 180 days; ETL/ELT appeared in 78%, Python 74%, SQL 71%, data quality 56%, data modeling 51%, warehousing 47% and governance 40%. Gartner's 2027 AI context platforms prediction ties directly to governed, semantically modeled data, and Robert Half's 2027 guide lists data architecture/infrastructure and AI governance among specialized premium skills.
 - **Architecture and management are the two main senior ladders from backend engineering.** Solutions Architect averaged $181k posted pay with a median of 7 years' experience; 67% of ads asked for stakeholder management and 66% communication. Engineering Manager is the third-largest tech role by ads (4,333) with median posted pay $206k; 86% of ads named leadership and 59% stakeholder management. Motion 2027 reports senior Cybersecurity Architect salaries up to +22% year over year, network security engineers +14%, and AI engineers +8%, with employers understaffed in AI (47%), cybersecurity (40%) and platform engineering (34%).
 - **2027 enterprise trends reward governance, evaluation and architecture, not just model access.** Gartner predicts 70% of software teams will use eval-driven development by 2028, 60% of regulated enterprises will move AI workloads to local infrastructure by 2028, and 25% of breaches will be linked to AI agent abuse by 2028. This makes evaluation pipelines, agent identity, model gateways, AI governance and cloud/security architecture first-class interview topics.
+- **Front-end-only work is giving way to full-stack work.** BLS projects software developers, quality assurance analysts and testers +10% for 2025–35, with about 106,100 openings a year, but web developers and digital designers only +5%. The Pragmatic Engineer reports that front-end-only roles are shrinking while full-stack becomes the norm. In the Stack Overflow 2026 survey, 62.0% of respondents used JavaScript, 43.8% used TypeScript and 41.5% used React.
 
 ## 3. Demand ranking and .NET Backend Engineer roadmap fit
 
@@ -29,6 +30,14 @@ Research combined 2027+ labor-market and skills reports with representative job 
 | 6 | Engineering Manager | `engineering-manager` | 8.5 | 9.0 | People-leadership ladder from senior/lead engineer: coaching, hiring, delivery, technical direction, budgets and AI-native engineering leadership. |
 
 The two original profiles remain the foundation: `.NET Backend Engineer` is the current practitioner baseline, and `AI Engineer` covers LLM application building. The six new profiles extend the ladder sideways (Platform, Security, Data), upward (Cloud & Solutions Architect, ML & AI Platform Engineer) and into people leadership (Engineering Manager), so a .NET Backend Engineer has credible paths for both deepening and broadening.
+
+### Profiles added in December 2026
+
+These profiles came after the ranking above. They have no demand score, because the evidence behind the scores was collected on a different date.
+
+| Career Profile | Key | What it adds to the career roadmap |
+|---|---|---|
+| Full-Stack Product Engineer | `full-stack-product-engineer` | Product route from backend: browser, React and TypeScript concepts, accessibility, web performance, server boundaries and product judgement. |
 
 ## 4. Profile-by-profile assessment and coverage
 
@@ -63,6 +72,14 @@ All sources were accessed on 17 December 2026.
 19. Representative job postings: NICE Specialist Software Architect (.NET, Azure) https://job-boards.greenhouse.io/nice/jobs/5056728101; 3Cloud Enterprise Solutions Architecture https://job-boards.greenhouse.io/3cloud/jobs/8480222002; Focused Staff Platform Engineer https://job-boards.greenhouse.io/focused/jobs/7546779003; Mithril Site Reliability Engineer https://job-boards.greenhouse.io/mithril/jobs/5117694007; iCapital Cloud Security Engineer https://job-boards.greenhouse.io/icapitalnetwork/jobs/8470974002; Xometry Senior Data Engineer https://job-boards.greenhouse.io/xometry/jobs/5263559007; Block Senior Data Engineer https://job-boards.greenhouse.io/block/jobs/5442647008; 10a Labs Machine Learning Engineer https://job-boards.greenhouse.io/10alabs/jobs/4273194009; RAVL AI Platform Engineer https://jobs.lever.co/ravl_io/fdc5c73f-ebea-4eb7-8d02-b9e13ad740d2; Together AI Engineering Manager https://job-boards.greenhouse.io/togetherai/jobs/5312346007
 
 **Caveats:** job-board samples indicate what employers ask for, not hiring outcomes or causal pay effects; title matching and windows differ across sources. Actual postings can expire, and snippets reflect posting text at access time.
+
+The sources below were accessed on 24 December 2026.
+
+20. US BLS, *Occupational Outlook Handbook: Software Developers, Quality Assurance Analysts, and Testers* (30 November 2026) — https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm
+21. US BLS, *Occupational Outlook Handbook: Web Developers and Digital Designers* — https://www.bls.gov/ooh/computer-and-information-technology/web-developers.htm
+22. Stack Overflow, *2026 Developer Survey: Technology* — https://survey.stackoverflow.co/2026/technology
+23. The Pragmatic Engineer, *The job market in 2026, part 2* — https://newsletter.pragmaticengineer.com/p/the-job-market-in-2026-part-2
+24. CIO, reporting Indeed Hiring Lab data, *IT hiring sees a boost as software development jobs slowly bounce back* — https://www.cio.com/article/4195780/it-hiring-sees-a-boost-as-software-development-jobs-slowly-bounce-back.html
 
 ## 6. Detailed competency and linked-skill coverage
 
@@ -485,3 +502,109 @@ All sources were accessed on 17 December 2026.
 - `engineering.org-change`: A new operating model moves from component teams to stream-aligned teams; plan the transition.
 - `engineering.manager-growth`: A peer manager asks for feedback after a failed project; coach them with specifics.
 - `engineering.manager-growth`: You are promoted to manage managers; identify what to delegate and what to keep.
+
+### Full-Stack Product Engineer (`full-stack-product-engineer`)
+
+**Competency prefix:** `full.` · **Version:** 1 · **Coding language:** C#
+
+**Description:** Building product features across the browser and the API: TypeScript and React, interface quality and access, API contracts and data, safe delivery, and product decisions.
+
+**Assessment:** BLS projects the wider software developer group at +10% for 2025–35, and the Stack Overflow 2026 survey shows JavaScript (62.0%), TypeScript (43.8%) and React (41.5%) in wide use. The evidence for the full-stack title itself is qualitative: no official source counts it separately. **Bridge from .NET Backend Engineer:** API design, data access, authentication and testing carry over. The gap is the browser runtime, component state, accessibility, web performance, product discovery and experiments. TypeScript and React are covered in text and diagrams, because the Coding Lab runs only C# and Python.
+
+**Rubric:** Technical Accuracy 25%, Depth of Knowledge 25%, Communication & Clarity 15%, Confidence & Delivery 5%, Practical Application 30%.
+
+**Question-type mix:** junior concept 25%/scenarioDesign 20%/diagnoseDebug 20%/codeReading 10%/codeWriting 25%; mid concept 20%/scenarioDesign 25%/diagnoseDebug 20%/codeReading 15%/codeWriting 20%; senior concept 10%/scenarioDesign 35%/diagnoseDebug 20%/codeReading 20%/codeWriting 15%; architect concept 10%/scenarioDesign 50%/diagnoseDebug 15%/codeReading 15%/codeWriting 10%.
+
+| Category | Competency key | Competency | Weight | Linked skills (relevance) |
+|---|---|---|---:|---|
+| Web and TypeScript foundations | `full.typescript-types` | TypeScript type modeling | 0.060 | `typescript-type-system` (1.0), `type-narrowing` (1.0), `typescript-generics` (0.6), `input-validation` (0.6) |
+| Web and TypeScript foundations | `full.javascript-runtime` | JavaScript runtime and event loop | 0.040 | `javascript-runtime` (1.0), `asynchronous-javascript` (1.0), `closures-scope` (0.6), `memory-leaks` (0.6) |
+| Web and TypeScript foundations | `full.browser-rendering` | Browser rendering path | 0.040 | `browser-rendering-pipeline` (1.0), `script-loading` (1.0), `layout-paint-compositing` (0.6), `performance-profiling` (0.6) |
+| Web and TypeScript foundations | `full.semantic-html-css` | Semantic HTML and responsive CSS | 0.040 | `semantic-html` (1.0), `responsive-css` (1.0), `css-cascade-specificity` (0.6), `container-queries` (0.6) |
+| React and interface architecture | `full.react-components-state` | React components and state | 0.060 | `react-components` (1.0), `react-state-management` (1.0), `react-effects` (0.6), `react-rendering-memoization` (0.6) |
+| React and interface architecture | `full.react-server-rendering` | Server rendering, streaming and hydration | 0.040 | `server-side-rendering` (1.0), `react-server-components` (1.0), `hydration` (0.6) |
+| React and interface architecture | `full.client-data-state` | Client data fetching and cache | 0.040 | `client-data-fetching` (1.0), `server-state-cache` (1.0), `optimistic-updates` (0.6), `caching` (0.6) |
+| React and interface architecture | `full.design-systems` | Design systems and component APIs | 0.040 | `design-systems` (1.0), `design-tokens` (1.0), `component-api-design` (0.6), `platform-adoption-enablement` (0.6) |
+| Interface quality and access | `full.web-accessibility` | Web accessibility | 0.060 | `web-accessibility` (1.0), `wcag` (1.0), `keyboard-focus-management` (0.6), `aria-screen-readers` (0.6) |
+| Interface quality and access | `full.web-performance` | Web performance and Core Web Vitals | 0.040 | `core-web-vitals` (1.0), `web-performance-budgets` (1.0), `performance-profiling` (0.6), `real-user-monitoring` (0.6) |
+| Interface quality and access | `full.forms-validation` | Forms, validation and error recovery | 0.040 | `form-validation` (1.0), `input-validation` (1.0), `form-error-recovery` (0.6), `idempotency` (0.6) |
+| APIs, data and web security | `full.api-contracts` | API contracts across the stack | 0.060 | `rest-api-design` (1.0), `api-versioning` (1.0), `error-contracts-problem-details` (0.6), `pagination-filtering` (0.6) |
+| APIs, data and web security | `full.product-data-modeling` | Data modeling for product features | 0.040 | `relational-modeling` (1.0), `constraints-integrity` (1.0), `sql-indexing` (0.6), `schema-migrations` (0.6) |
+| APIs, data and web security | `full.browser-security-sessions` | Browser security and sessions | 0.040 | `browser-security` (1.0), `session-token-security` (1.0), `authentication-oidc` (0.6), `owasp-top-10` (0.6) |
+| APIs, data and web security | `full.realtime-collaboration` | Real-time updates and offline behavior | 0.040 | `realtime-updates` (1.0), `offline-sync` (1.0), `websockets-sse` (0.6), `conflict-resolution` (0.6) |
+| Quality, delivery and operation | `full.testing-strategy` | Testing across the stack | 0.060 | `test-strategy` (1.0), `end-to-end-testing` (1.0), `integration-testing` (0.6), `test-doubles` (0.6) |
+| Quality, delivery and operation | `full.release-feature-flags` | Previews, feature flags and safe release | 0.040 | `feature-flags` (1.0), `progressive-delivery` (1.0), `preview-environments` (0.6), `ci-cd` (0.6) |
+| Quality, delivery and operation | `full.frontend-observability` | Client monitoring and debugging | 0.040 | `real-user-monitoring` (1.0), `error-tracking` (1.0), `source-maps` (0.6), `metrics-alerting` (0.6) |
+| Quality, delivery and operation | `full.ai-product-features` | AI features in the product | 0.040 | `streaming-responses` (1.0), `ai-feature-fallback` (1.0), `structured-outputs` (0.6), `hallucination-mitigation` (0.6) |
+| Product ownership and decisions | `full.product-discovery` | Product discovery and scoping | 0.060 | `customer-discovery` (1.0), `requirements-tradeoffs` (0.6), `prioritization-frameworks` (0.6), `product-strategy` (0.6) |
+| Product ownership and decisions | `full.product-analytics-experiments` | Product analytics and experiments | 0.040 | `experiment-design` (1.0), `product-analytics` (1.0), `data-informed-decisions` (0.6), `privacy-data-protection` (0.6) |
+| Product ownership and decisions | `full.architecture-decisions` | Architecture choices for product teams | 0.040 | `microservices-tradeoffs` (1.0), `build-buy-make` (1.0), `technical-debt-management` (0.6), `architecture-decision-records` (0.6) |
+
+**Scenario seeds:**
+
+- `full.typescript-types`: A fetch handler casts the JSON response to an interface and a missing field crashes the checkout page.
+- `full.typescript-types`: A shared type between the web app and the API drifts after a field is renamed on the server.
+- `full.typescript-types`: A generic helper has grown four type parameters and teammates copy it without understanding it; decide whether to simplify it.
+- `full.javascript-runtime`: A dashboard freezes for two seconds whenever a large JSON payload is parsed on the main thread.
+- `full.javascript-runtime`: A component unmounts but its listener still fires and keeps a 30 MB chart object in memory.
+- `full.javascript-runtime`: A loop schedules five timers and the team debates why one promise log appears before another; trace the order.
+- `full.browser-rendering`: A marketing page shows its header late because a third-party chat widget blocks parsing.
+- `full.browser-rendering`: Scrolling a product list stutters on mid-range Android phones; the trace shows long style recalculation after each image loads.
+- `full.browser-rendering`: A single page loads 1.2 MB of JavaScript before the first meaningful element appears.
+- `full.semantic-html-css`: Clicking a styled div does nothing for keyboard users because it is not a real button.
+- `full.semantic-html-css`: A sidebar card breaks at medium widths because its layout depends on the viewport instead of its own container.
+- `full.semantic-html-css`: Two teams fight over a global utility class and an override needs three !important rules to win.
+- `full.react-components-state`: A search field loses focus after each keystroke because its component is defined inside the parent's render function.
+- `full.react-components-state`: An effect that fetches a product runs on every render and creates an infinite request loop.
+- `full.react-components-state`: A checkout form keeps the same state in three components and one copy becomes stale after a discount is applied.
+- `full.react-server-rendering`: A page renders fine in development but the production build logs a hydration error on the cart count.
+- `full.react-server-rendering`: A product detail page ships its entire price formatting library to the browser just to render one label.
+- `full.react-server-rendering`: A slow report route blocks the whole page for four seconds; decide where streaming and suspense boundaries belong.
+- `full.client-data-state`: A user searches for 'shoe', then 'shirt', and the slower shoe response overwrites the shirt results.
+- `full.client-data-state`: A like button feels instant but stays incremented after the server rejects the request.
+- `full.client-data-state`: Editing a customer record leaves the list showing the old name until a full page reload.
+- `full.design-systems`: Four teams ship four slightly different date pickers and keyboard behaviour differs between them.
+- `full.design-systems`: A brand colour change needs edits in 80 files because components hard-code hex values instead of using tokens.
+- `full.design-systems`: A popular button component has 14 boolean props and a new variant requires changing every call site.
+- `full.web-accessibility`: A modal dialog traps keyboard focus behind it, so keyboard users cannot reach the close button.
+- `full.web-accessibility`: A form error appears in red text only and screen reader users never hear that submission failed.
+- `full.web-accessibility`: An icon-only cart button is announced as 'button' with no accessible name.
+- `full.web-performance`: A checkout page has a good lab score but INP in the field is above 500 ms on mid-range phones.
+- `full.web-performance`: A hero image has no width or height and the page shifts when it loads, pushing the add-to-cart button away.
+- `full.web-performance`: A day-one promotion page loads 4 MB of images on mobile connections in a target market.
+- `full.forms-validation`: A user double-clicks the pay button on a slow connection and two orders are created.
+- `full.forms-validation`: The server returns a validation error for a field the client marked valid, and the message appears with no field highlighted.
+- `full.forms-validation`: A long application form loses all entries when the session expires during submit.
+- `full.api-contracts`: A list endpoint returns every order in one response and the mobile app times out; add pagination without breaking the current client.
+- `full.api-contracts`: A client retries a timed-out payment request and the server creates a second charge.
+- `full.api-contracts`: An error response returns plain text for one endpoint and a different JSON shape for another; decide the shared error contract.
+- `full.product-data-modeling`: A favourites feature stores a comma-separated list of product ids in one column and now needs per-user ordering and timestamps.
+- `full.product-data-modeling`: Dropping a column in the same deploy as the code change breaks the previous app version during rollback.
+- `full.product-data-modeling`: A duplicate customer row exists because the table has no unique constraint; plan the cleanup and constraint.
+- `full.browser-security-sessions`: A comment field renders user text as HTML and a script steals session cookies.
+- `full.browser-security-sessions`: A sign-in page is embedded in another origin and the API accepts credentials from any origin.
+- `full.browser-security-sessions`: A new analytics tool needs a wider content security policy; decide how to allow it without opening injection gaps.
+- `full.realtime-collaboration`: A kanban board shows a lost connection badge after a network switch and never resyncs until reload.
+- `full.realtime-collaboration`: Two people edit the same note offline and one person's paragraph disappears on reconnect.
+- `full.realtime-collaboration`: A dashboard keeps one WebSocket per widget and the browser hits its connection limit.
+- `full.testing-strategy`: An end-to-end suite fails two runs in five because each test depends on the previous test's data.
+- `full.testing-strategy`: A component test passes while the real page breaks because it mocks the fetch call and never checks the response contract.
+- `full.testing-strategy`: A form refactor requires rewriting 40 tests that assert on CSS class names.
+- `full.release-feature-flags`: A feature flag from last year still branches the checkout code and nobody remembers who owns it.
+- `full.release-feature-flags`: A migration ships to all users at once and the team has no way to disable it without a full rollback.
+- `full.release-feature-flags`: QA cannot test a pull request because it only deploys after merge to a shared staging server.
+- `full.frontend-observability`: A checkout error appears only on iOS Safari and the production stack trace points to minified bundle line 1.
+- `full.frontend-observability`: Error tracking sends user email addresses in report metadata and the privacy review flags it.
+- `full.frontend-observability`: A new release raises JavaScript error rate by 3% but nobody can tell which screen is affected.
+- `full.ai-product-features`: A summary panel waits for the whole model response before showing text and feels broken for ten seconds.
+- `full.ai-product-features`: Model output is rendered as raw HTML in a preview pane and a generated script tag executes.
+- `full.ai-product-features`: The AI provider times out during a demo and the page shows a blank box with no retry or explanation.
+- `full.product-discovery`: A stakeholder asks for a dashboard with 12 filters before anyone has asked what decision it supports.
+- `full.product-discovery`: A feature has been in discovery for three weeks with no user interviews; propose a smaller slice that can ship and be observed.
+- `full.product-discovery`: Sales promises a custom export to win one deal; decide whether it belongs in the product and what evidence you need.
+- `full.product-analytics-experiments`: A new signup flow copies every click event twice, so conversion appears to double.
+- `full.product-analytics-experiments`: An experiment stops after two days with a small sample and the team wants to ship the winner.
+- `full.product-analytics-experiments`: The analytics vendor receives full email addresses in event properties; propose a privacy-safe event schema.
+- `full.architecture-decisions`: A team wants to extract the web frontend into its own repository and deploy pipeline because release schedules clash.
+- `full.architecture-decisions`: Buying a payment provider would ship in two weeks, while building in-house is estimated at three months; decide and record why.
+- `full.architecture-decisions`: A shared component library and the app deploy together, so a ten-minute app rollback also rolls back library fixes.

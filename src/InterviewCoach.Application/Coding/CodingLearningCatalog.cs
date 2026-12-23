@@ -88,6 +88,22 @@ public static class CodingLearningCatalog
             "O(n) time",
             "O(1) space"),
         new(
+            "describe-tagged-event",
+            [
+                new("Solution.DescribeEvent(\"{\\\"type\\\":\\\"order_created\\\",\\\"orderId\\\":\\\"A-1\\\",\\\"totalCents\\\":1999}\")", "\"order_created:A-1:1999\"", "The created variant reads its identifier and integer total."),
+                new("Solution.DescribeEvent(\"{\\\"type\\\":\\\"order_shipped\\\",\\\"orderId\\\":\\\"A-1\\\",\\\"carrier\\\":\\\"DHL\\\"}\")", "\"order_shipped:A-1:DHL\"", "The shipped variant includes the carrier name."),
+                new("Solution.DescribeEvent(\"{\\\"type\\\":\\\"order_cancelled\\\",\\\"orderId\\\":\\\"B-2\\\",\\\"reason\\\":\\\"fraud\\\",\\\"note\\\":\\\"extra\\\"}\")", "\"order_cancelled:B-2:fraud\"", "An extra property is ignored while the required fields are validated."),
+                new("Solution.DescribeEvent(\"{\\\"type\\\":\\\"order_cancelled\\\",\\\"orderId\\\":\\\"B-2\\\"}\")", "throws ArgumentException", "A missing required field is rejected at the boundary."),
+            ],
+            [
+                "Parse the JSON once, check that the root is an object, and read the tag before touching the other fields.",
+                "Switch on the string tag to pick the variant, then validate only the fields that variant requires while ignoring everything else.",
+                "Check JSON value kinds and blank strings explicitly; malformed JSON throws the JSON library exception, which the contract wraps.",
+            ],
+            "A discriminated union is only safe at a boundary when the tag and each variant's fields are checked at runtime. Parsing into a JSON document keeps value kinds available, so the switch selects the variant and each branch validates its own fields before formatting the summary. Extra properties are skipped so new server fields do not break older clients. Parsing and validation are linear in the payload size.",
+            "O(n) time",
+            "O(n) space"),
+        new(
             "distinct-in-order",
             [
                 new("Solution.DistinctInOrder(new[] { 3, 1, 3, 2, 1 })", "[3,1,2]", "Keeps the first occurrence of each value in input order."),
@@ -136,6 +152,38 @@ public static class CodingLearningCatalog
             "O(p * k) time",
             "O(1) space"),
         new(
+            "evaluate-if-none-match",
+            [
+                new("Solution.MatchesIfNoneMatch(\"\\\"abc\\\"\", \"\\\"abc\\\"\")", "true", "Two strong tags with the same opaque text match."),
+                new("Solution.MatchesIfNoneMatch(\"W/\\\"abc\\\"\", \"\\\"abc\\\"\")", "true", "Weak comparison ignores the weak prefix and compares the opaque text."),
+                new("Solution.MatchesIfNoneMatch(\"\\\"x\\\", \\\"y\\\"\", \"\\\"z\\\"\")", "false", "None of the listed tags equals the current tag."),
+                new("Solution.MatchesIfNoneMatch(\"*, \\\"abc\\\"\", \"\\\"abc\\\"\")", "throws ArgumentException", "A wildcard cannot be combined with entity tags in one header value."),
+            ],
+            [
+                "Handle the whole-header wildcard first, then treat the value as a comma-separated list whose quoted tags cannot contain commas.",
+                "Trim spaces and tabs around the header and each list item, skip empty items, and validate that each tag has the optional weak prefix and surrounding quotes.",
+                "Compare only the quoted opaque-tag after removing a case-sensitive weak prefix, and reject a wildcard mixed with other text or any malformed current tag.",
+            ],
+            "If-None-Match uses weak comparison, so only the quoted opaque-tag matters and the weak prefix is ignored on either side. Because this contract forbids commas inside an opaque-tag, splitting the header on commas is safe once items are trimmed. The precondition is false, and the method returns true, only when the resource exists and either the wildcard or one listed tag matches. Every list item is validated even after a match is found. Parsing walks the header once.",
+            "O(n) time",
+            "O(n) space"),
+        new(
+            "funnel-event-counts",
+            [
+                new("Solution.FunnelCounts(new[] { \"e1\", \"e2\", \"e3\" }, new[] { \"u1\", \"u1\", \"u1\" }, new[] { \"view\", \"cart\", \"buy\" }, new[] { \"view\", \"cart\" })", "[1,1]", "One user completes both requested steps in order."),
+                new("Solution.FunnelCounts(new[] { \"e1\", \"e1\" }, new[] { \"u1\", \"u1\" }, new[] { \"view\", \"view\" }, new[] { \"view\", \"cart\" })", "[1,0]", "The second delivery repeats the event identifier, so it does not advance the user."),
+                new("Solution.FunnelCounts(new[] { \"e1\", \"e2\", \"e3\" }, new[] { \"u1\", \"u1\", \"u1\" }, new[] { \"cart\", \"view\", \"cart\" }, new[] { \"view\", \"cart\" })", "[1,1]", "An early cart event is ignored until the user reaches that step."),
+                new("Solution.FunnelCounts(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), new[] { \"view\", \"view\" })", "throws ArgumentException", "Repeated step names make the funnel definition ambiguous."),
+            ],
+            [
+                "Validate all four arrays, reject blank values and repeated steps, and remember which event identifiers have already been processed.",
+                "Track each user's next required step index; advance it only when a new event matches that step name.",
+                "Duplicate identifiers are skipped before any user progress, and the returned counts are incremented as each user reaches a step.",
+            ],
+            "A funnel needs deduplication because product telemetry can retry the same event. A set of seen identifiers drops repeats before they affect state. Each user keeps the index of their next required step, so events that arrive early or out of order do not count. Incrementing the count for the matched step counts each user at most once per step and naturally accumulates earlier steps. Hash lookups make the pass linear in events and steps, with space for seen events, users and counts.",
+            "O(n + s) time",
+            "O(n + s) space"),
+        new(
             "group-totals",
             [
                 new("Solution.GroupTotals(new[] { 2, 1, 2, 3 }, new[] { 5, 10, 7, 2 }, 0)", "[[1,1,10],[2,2,12],[3,1,2]]", "Groups rows by key with count and total, sorted by key."),
@@ -183,6 +231,22 @@ public static class CodingLearningCatalog
             "Sorting the intervals by start position puts any overlapping or touching ranges next to each other. A single sweep then extends the current merged interval whenever the next start is at most its end, otherwise starts a new one. Sorting dominates the work, and the output keeps one tuple per merged range.",
             "O(n log n) time",
             "O(n) space"),
+        new(
+            "merge-offline-edits",
+            [
+                new("Solution.MergeEdits(new Dictionary<string, string> { [\"a\"] = \"old\" }, new Dictionary<string, string> { [\"a\"] = \"new\" }, new Dictionary<string, string> { [\"a\"] = \"old\" })", "[[\"a=new\"],[]]", "Only the local side changed the key, so the new local value applies without a conflict."),
+                new("Solution.MergeEdits(new Dictionary<string, string> { [\"a\"] = \"old\" }, new Dictionary<string, string> { [\"a\"] = \"local\" }, new Dictionary<string, string> { [\"a\"] = \"server\" })", "[[\"a=server\"],[\"a\"]]", "Both sides edited the key differently, so the server value wins and the key is listed as a conflict."),
+                new("Solution.MergeEdits(new Dictionary<string, string> { [\"a\"] = \"old\" }, new Dictionary<string, string> { [\"a\"] = \"new\" }, new Dictionary<string, string> { [\"a\"] = \"new\" })", "[[\"a=new\"],[]]", "Both sides made the same edit, so the value appears once with no conflict."),
+                new("Solution.MergeEdits(new Dictionary<string, string> { [\"a\"] = \"old\" }, new Dictionary<string, string>(), new Dictionary<string, string> { [\"a\"] = \"server\" })", "[[\"a=server\"],[\"a\"]]", "An edit against a deletion conflicts, and the server value wins."),
+            ],
+            [
+                "Compare each key as three states from base, local and server, treating a missing key as deleted and an empty string as present.",
+                "Work out whether local and server each changed relative to base; if only one changed use it, if both reached the same state apply it once, otherwise keep the server state and mark a conflict.",
+                "Use an ordinal sorted set of all keys from the three records so both returned arrays are ordered, and validate null records, empty keys and null values before merging.",
+            ],
+            "A three-way merge compares each side with the shared base rather than comparing local directly to server. A key changed on only one side takes that side's state, while both sides reaching the same state is applied once with no conflict. Different changes, including one side deleting what the other edited, keep the server state and record the key as a conflict. An ordered set of keys yields deterministic order for merged entries and conflicts. The work grows with the key union size k times its logarithm.",
+            "O(k log k) time",
+            "O(k) space"),
         new(
             "merged-downtime-minutes",
             [
@@ -248,6 +312,22 @@ public static class CodingLearningCatalog
             "O(1) time",
             "O(1) space"),
         new(
+            "parse-sse-events",
+            [
+                new("Solution.ParseEventStream(\"data: hello\\n\\n\")", "[[\"\",\"message\",\"hello\"]]", "A single data line followed by a blank line dispatches one default event."),
+                new("Solution.ParseEventStream(\"\\ufeffevent: price\\r\\nid: 7\\r\\ndata: first\\r\\ndata: second\\r\\n\\r\\n\")", "[[\"7\",\"price\",\"first\\nsecond\"]]", "A leading byte order mark is stripped, CRLF ends each line, and two data lines join with a newline."),
+                new("Solution.ParseEventStream(\"id: 1\\ndata: a\\n\\nid\\ndata: b\\n\\n\")", "[[\"1\",\"message\",\"a\"],[\"\",\"message\",\"b\"]]", "An empty id field resets the stored id for the next event."),
+                new("Solution.ParseEventStream(\"data: pending\\n\")", "[]", "A block without the final blank line is discarded at the end of the stream."),
+            ],
+            [
+                "Walk the stream line by line with CRLF, LF or CR as terminators, and keep three buffers: accumulated data, the current event type, and the last event id.",
+                "Strip one leading byte order mark, dispatch only on an empty line, and keep the last id while clearing data and event type after each dispatch.",
+                "A data field always appends a newline, one leading space after the colon is dropped, an id containing U+0000 is ignored, and a block without a final empty line is discarded.",
+            ],
+            "The event stream format is line-based and buffers fields until an empty line. A leading byte order mark is removed before reading, and CRLF, LF or CR all end a line. Each parsed line updates at most one field; data values accumulate with a newline so removing the final newline joins multiple lines exactly. Dispatch happens only on an empty line, and the last event id survives because reconnect logic needs the most recent id even when an event omits it. Scanning the input once and appending to a builder makes the parse linear in stream length, with space for the produced tuples.",
+            "O(n) time",
+            "O(n) space"),
+        new(
             "partition-late-events",
             [
                 new("partition_late_events([(\"e1\", 1000), (\"e2\", 500)], 900, 300)", "[[\"e1\"],[\"e2\"]]", "An event older than the allowed lateness window is marked late."),
@@ -311,6 +391,22 @@ public static class CodingLearningCatalog
             "Production versions bypass the limit and always appear in the result. The remaining versions are ordered by newest creation time first with names breaking ties, so keeping the first keep_latest entries selects the freshest candidates. Sorting the final names gives stable output; work is dominated by sorting the non-production versions.",
             "O(n log n) time",
             "O(n) space"),
+        new(
+            "rate-core-web-vitals",
+            [
+                new("Solution.RateVitals(2500, 200, 0.1)", "[\"good\",\"good\",\"good\",\"good\"]", "Every boundary value lands on the better side of its good limit."),
+                new("Solution.RateVitals(1200, 250, 0.05)", "[\"good\",\"needs-improvement\",\"good\",\"needs-improvement\"]", "A slow interaction pulls only interactivity into the middle band."),
+                new("Solution.RateVitals(5000, 600, 0.3)", "[\"poor\",\"poor\",\"poor\",\"poor\"]", "Each value exceeds its poor limit, so every rating is poor."),
+                new("Solution.RateVitals(1000, 100, -0.1)", "throws ArgumentOutOfRangeException", "A negative shift value is outside the allowed range."),
+            ],
+            [
+                "Check that all three inputs are finite and non-negative before rating anything.",
+                "Rate each metric with two comparisons: the good limit first, then the poor limit; values between them need improvement.",
+                "Combine the three ratings into the worst one, and keep values equal to a limit on the better side.",
+            ],
+            "Each metric has two published limits. A value at or below the good limit is good, a value above the poor limit is poor, and the band between them needs improvement. The overall rating is the worst of the three ratings. Every check takes constant time.",
+            "O(1) time",
+            "O(1) space"),
         new(
             "rate-limit-window",
             [
@@ -488,6 +584,22 @@ public static class CodingLearningCatalog
             "O(1) time",
             "O(1) space"),
         new(
+            "stale-response-filter",
+            [
+                new("Solution.AcceptedResponses(new[] { 1, 2 }, new[] { \"shoe\", \"shoe\" }, new[] { 1, 2 })", "[2]", "The first response belongs to an older request for the same key and is ignored."),
+                new("Solution.AcceptedResponses(new[] { 1, 2, 3 }, new[] { \"a\", \"b\", \"a\" }, new[] { 2, 3, 1 })", "[2,3]", "Responses for two keys are judged independently in arrival order."),
+                new("Solution.AcceptedResponses(new[] { 1, 2 }, new[] { \"a\", \"a\" }, new[] { 2, 1 })", "[2]", "The newer request arrives first and the older one is discarded later."),
+                new("Solution.AcceptedResponses(new[] { 1 }, new[] { \"a\" }, new[] { 9 })", "throws ArgumentException", "An arrival identifier that was never issued is invalid input."),
+            ],
+            [
+                "Record the order in which requests were issued and which key each request belongs to.",
+                "Keep a map from key to its newest request identifier, then check each arriving identifier against that map at arrival time.",
+                "Reject null arrays, mismatched lengths, non-positive or repeated identifiers, blank keys, and arrivals that are unknown or repeated.",
+            ],
+            "Each response is valid only if no newer request for the same key was issued before it arrived. The issuance pass builds a map from key to latest identifier and a map from identifier to key. The arrival pass checks each identifier against the latest entry for its key, so stale responses drop out regardless of when they finish. Hash lookups make the work linear in the logs.",
+            "O(n) time",
+            "O(n) space"),
+        new(
             "streaming-window-totals",
             [
                 new("aggregate_windows([(\"a\", 0, 5), (\"b\", 999, 7), (\"c\", 1000, 3)], 1000)", "[[0,12],[1000,3]]", "Events in the same tumbling window have their amounts summed."),
@@ -614,6 +726,22 @@ public static class CodingLearningCatalog
             ],
             "Each record is checked against the expected one-based position and the previous record's entry hash before recomputing its own hash from the sequence, previous hash, and payload. Any mismatch stops the walk and reports the expected sequence number, which localizes where the chain breaks. Verification is linear in the chain length and hashes each payload once.",
             "O(n) time",
+            "O(1) space"),
+        new(
+            "wcag-contrast-ratio",
+            [
+                new("Solution.ContrastRatio(\"#000000\", \"#FFFFFF\")", "21.0", "Black and white have the largest possible luminance gap."),
+                new("Solution.ContrastRatio(\"#777777\", \"#FFFFFF\")", "4.478089453577214", "Mid gray on white linearizes each channel before computing luminance."),
+                new("Solution.ContrastRatio(\"#3A7BD5\", \"#3a7bd5\")", "1.0", "Two copies of the same color have equal luminance and a ratio of one."),
+                new("Solution.ContrastRatio(\"#FFF\", \"#000000\")", "throws ArgumentException", "Three-digit shorthand is not accepted by the six-digit input contract."),
+            ],
+            [
+                "Parse the six hexadecimal digits into separate red, green and blue channel values first.",
+                "Convert each channel from 8-bit sRGB to linear light, apply the luminance weights, then divide the lighter luminance plus 0.05 by the darker plus 0.05.",
+                "Validate length, the leading hash and every hex digit before parsing; divide by 255 as floating point and use the 0.04045 branch for dark channels.",
+            ],
+            "The sRGB channels are normalized to zero through one and linearized so that luminance reflects light intensity rather than encoded values. Weighting the linear channels by 0.2126, 0.7152 and 0.0722 gives relative luminance. The contrast ratio adds 0.05 to each luminance and divides the larger by the smaller, so the result is symmetric and always at least one. Parsing and arithmetic use constant time.",
+            "O(1) time",
             "O(1) space"),
     ];
 

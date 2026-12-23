@@ -27,13 +27,14 @@ public sealed class PublisherTests(ApiFactory api)
         var result = await new CareerProfilePublisher(db, Clock).PublishAsync(content, Ct);
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Errors));
-        Assert.Equal(41, result.Published.Count);
+        Assert.Equal(42, result.Published.Count);
 
         var profiles = await db.CareerProfiles.OrderBy(profile => profile.ProfileKey).ToListAsync(Ct);
-        Assert.Equal(8, profiles.Count);
+        Assert.Equal(9, profiles.Count);
         Assert.All(profiles, profile => Assert.Equal("active", profile.LifecycleStatus));
         Assert.Equal(2, profiles.Single(profile => profile.ProfileKey == "ai-engineer").CurrentVersionNumber);
         Assert.Equal(3, profiles.Single(profile => profile.ProfileKey == "dotnet-backend-engineer").CurrentVersionNumber);
+        Assert.Equal(1, profiles.Single(profile => profile.ProfileKey == "full-stack-product-engineer").CurrentVersionNumber);
         foreach (var profileKey in new[]
         {
             "cloud-solutions-architect",
@@ -50,14 +51,14 @@ public sealed class PublisherTests(ApiFactory api)
         var versions = await db.CareerProfileVersions
             .Include(version => version.CareerProfile)
             .ToListAsync(Ct);
-        Assert.Equal(41, versions.Count);
+        Assert.Equal(42, versions.Count);
         Assert.All(versions, version =>
         {
             Assert.Equal("published", version.Status);
             Assert.Equal(At, version.PublishedAt);
         });
 
-        Assert.Equal(828, await db.ProfileCompetencies.CountAsync(Ct));
+        Assert.Equal(850, await db.ProfileCompetencies.CountAsync(Ct));
 
         var dotnetVersionId = versions.Single(version =>
             version.CareerProfile.ProfileKey == "dotnet-backend-engineer" && version.VersionNumber == 3).Id;

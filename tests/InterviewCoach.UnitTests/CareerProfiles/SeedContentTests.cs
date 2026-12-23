@@ -10,7 +10,7 @@ public sealed class SeedContentTests
         var set = Load();
 
         Assert.Empty(set.Violations);
-        Assert.Equal(41, set.Files.Count);
+        Assert.Equal(42, set.Files.Count);
         Assert.Equal(
             new[]
             {
@@ -37,6 +37,7 @@ public sealed class SeedContentTests
                 "engineering-manager",
                 "engineering-manager",
                 "engineering-manager",
+                "full-stack-product-engineer",
                 "ml-platform-engineer",
                 "ml-platform-engineer",
                 "ml-platform-engineer",
@@ -75,14 +76,18 @@ public sealed class SeedContentTests
             ["ml-platform-engineer"] = [0.30m, 0.30m, 0.15m, 0.05m, 0.20m],
             ["platform-sre-engineer"] = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
             ["security-engineer"] = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
+            ["full-stack-product-engineer"] = [0.25m, 0.25m, 0.15m, 0.05m, 0.30m],
         };
+        // These profiles started on rubric version 2, so no version 1 rubric exists for them.
+        string[] firstVersionIsCurrent = ["full-stack-product-engineer"];
         var currentKeys = currentWeights.Keys.Where(key => key != "dotnet-backend-engineer" && key != "ai-engineer").ToHashSet(StringComparer.Ordinal);
 
         foreach (var file in set.Files)
         {
             var isCurrent = (file.Content.ProfileKey == "dotnet-backend-engineer" && file.Content.Version == 3)
                 || (file.Content.ProfileKey == "ai-engineer" && file.Content.Version == 2)
-                || (currentKeys.Contains(file.Content.ProfileKey) && file.Content.Version >= 2);
+                || (currentKeys.Contains(file.Content.ProfileKey) && file.Content.Version >= 2)
+                || firstVersionIsCurrent.Contains(file.Content.ProfileKey);
             Assert.Equal(expectedKeys, file.Content.Rubric.Dimensions.Select(dimension => dimension.Key));
 
             if (isCurrent)
@@ -141,6 +146,10 @@ public sealed class SeedContentTests
                 [new CodingCapability("python", "static-review", true, false)],
                 Latest(set, profileKey).Content.CodingCapabilities);
         }
+
+        Assert.Equal(
+            [new CodingCapability("csharp", "static-review", true, false)],
+            Latest(set, "full-stack-product-engineer").Content.CodingCapabilities);
 
         Assert.Empty(Latest(set, "engineering-manager").Content.CodingCapabilities);
     }
