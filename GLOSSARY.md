@@ -245,7 +245,7 @@ The server-resolved content chosen for one Grounded Explainer request: a Guided 
 _Avoid_: Client content, pasted text, general question
 
 **Guided Study Lesson**:
-A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers, 1-2 Explain It Back short-answer prompts on new lessons (`study-lesson-4`) and completion/provenance metadata. Its whole body or one server-validated lesson section can be explained on explicit request through the Grounded Explainer; selected content is sent only on that request and nothing is stored.
+A numbered, source-grounded Markdown lesson in a Guided Study Workspace with a mission tie, one win, primary workspace resource, citations restricted to supplied resources or app evidence, follow-up reminder, 2-4 retrieval multiple-choice questions with balanced correct answers, 1-2 Explain It Back short-answer prompts on new lessons (`study-lesson-5`, which also adds a short rationale for each quiz option, shown only after a wrong answer) and completion/provenance metadata. Its whole body or one server-validated lesson section can be explained on explicit request through the Grounded Explainer; selected content is sent only on that request and nothing is stored.
 _Avoid_: Slide, flashcard deck, chat response
 
 **Explain It Back**:
