@@ -23,6 +23,8 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
 
     private const int MaxExplainBackKeyPoints = 5;
     private const int MaxExplainBackCitations = 8;
+    private const int MaxExplainBackExplanationCharacters = 2000;
+    private const int MaxExplainBackAttemptsPerPrompt = 10;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -613,6 +615,125 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
         return Ok(ToAttemptView(attempt, ReadAttemptResults(attempt)));
     }
 
+    public async Task<DocumentOutcome<StudyExplainBackAttemptView>> SaveExplainBackAttemptAsync(
+        Guid lessonId,
+        StudyExplainBackAttemptInput? input,
+        CancellationToken ct)
+    {
+        var lesson = await db.StudyLessons
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == lessonId, ct);
+        if (lesson is null)
+        {
+            return Failed<StudyExplainBackAttemptView>(StudyErrors.LessonNotFound);
+        }
+
+        var trimmedPromptId = input?.PromptId?.Trim() ?? string.Empty;
+        var prompt = string.IsNullOrEmpty(trimmedPromptId)
+            ? null
+            : ReadExplainBack(lesson.ExplainBack)
+                .FirstOrDefault(row => string.Equals(row.Id, trimmedPromptId, StringComparison.Ordinal));
+        var promptValid = prompt is not null
+            && ReviewQueueRules.IsCanonicalExplainBackPromptId(prompt.Id)
+            && prompt.KeyPoints.Count is >= 2 and <= MaxExplainBackKeyPoints;
+
+        var errors = new Dictionary<string, string[]>();
+        if (!promptValid)
+        {
+            errors["promptId"] = ["Choose an Explain it back prompt."];
+        }
+
+        var explanation = (input?.Explanation ?? string.Empty).Trim();
+        if (explanation.Length == 0)
+        {
+            errors["explanation"] = ["Write your explanation first."];
+        }
+        else if (explanation.Length > MaxExplainBackExplanationCharacters)
+        {
+            errors["explanation"] = ["Keep your explanation to 2,000 characters or fewer."];
+        }
+
+        var indexes = input?.CheckedKeyPointIndexes ?? [];
+        if (promptValid
+            && (indexes.Any(index => index < 0 || index >= prompt!.KeyPoints.Count)
+                || indexes.Distinct().Count() != indexes.Count))
+        {
+            errors["checkedKeyPointIndexes"] = ["Choose key points from the list."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return Invalid<StudyExplainBackAttemptView>(errors);
+        }
+
+        var promptId = prompt!.Id;
+        var sortedIndexes = indexes.Order().ToList();
+        var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var attempt = new StudyExplainBackAttempt
+        {
+            Id = Guid.NewGuid(),
+            StudyLessonId = lessonId,
+            PromptId = promptId,
+            Explanation = explanation,
+            CheckedKeyPoints = JsonSerializer.Serialize(sortedIndexes, JsonOptions),
+            CheckedCount = sortedIndexes.Count,
+            KeyPointCount = prompt.KeyPoints.Count,
+            CreatedAt = now,
+        };
+        db.StudyExplainBackAttempts.Add(attempt);
+        await db.SaveChangesAsync(ct);
+        var keepIds = db.StudyExplainBackAttempts
+            .Where(row => row.StudyLessonId == lessonId && row.PromptId == promptId)
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .Take(MaxExplainBackAttemptsPerPrompt)
+            .Select(row => row.Id);
+        await db.StudyExplainBackAttempts
+            .Where(row => row.StudyLessonId == lessonId
+                && row.PromptId == promptId
+                && !keepIds.Contains(row.Id))
+            .ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return Ok(ToExplainBackAttemptView(attempt, sortedIndexes));
+    }
+
+    public async Task<DocumentOutcome<IReadOnlyList<StudyExplainBackAttemptView>>> ListExplainBackAttemptsAsync(
+        Guid lessonId,
+        CancellationToken ct)
+    {
+        var lessonExists = await db.StudyLessons
+            .AsNoTracking()
+            .AnyAsync(row => row.Id == lessonId, ct);
+        if (!lessonExists)
+        {
+            return Failed<IReadOnlyList<StudyExplainBackAttemptView>>(StudyErrors.LessonNotFound);
+        }
+
+        var attempts = await db.StudyExplainBackAttempts
+            .AsNoTracking()
+            .Where(row => row.StudyLessonId == lessonId)
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .ToListAsync(ct);
+        var views = new List<StudyExplainBackAttemptView>(attempts.Count);
+        var perPromptCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var attempt in attempts)
+        {
+            var count = perPromptCounts.GetValueOrDefault(attempt.PromptId);
+            if (count >= MaxExplainBackAttemptsPerPrompt)
+            {
+                continue;
+            }
+
+            perPromptCounts[attempt.PromptId] = count + 1;
+            views.Add(ToExplainBackAttemptView(attempt, ReadCheckedKeyPoints(attempt.CheckedKeyPoints)));
+        }
+
+        return Ok<IReadOnlyList<StudyExplainBackAttemptView>>(views);
+    }
+
     public async Task<DocumentOutcome<StudyReferenceDocView>> ReadReferenceDocAsync(
         Guid referenceId,
         CancellationToken ct)
@@ -1083,6 +1204,34 @@ public sealed class StudyService(AppDbContext db, TimeProvider clock)
         }
 
         return prompts;
+    }
+
+    private static StudyExplainBackAttemptView ToExplainBackAttemptView(
+        StudyExplainBackAttempt attempt,
+        IReadOnlyList<int> checkedKeyPointIndexes) =>
+        new(
+            attempt.Id,
+            attempt.PromptId,
+            attempt.Explanation,
+            checkedKeyPointIndexes,
+            attempt.CheckedCount,
+            attempt.KeyPointCount,
+            attempt.CreatedAt);
+
+    internal static IReadOnlyList<int> ReadCheckedKeyPoints(string? json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<IReadOnlyList<int>>(json ?? "[]", JsonOptions) ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+        catch (NotSupportedException)
+        {
+            return [];
+        }
     }
 
     internal static IReadOnlyList<StudyQuizAnswerResultView> ReadAttemptResults(StudyQuizAttempt attempt) =>

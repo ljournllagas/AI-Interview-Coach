@@ -44,6 +44,9 @@ public static class StudyEndpoints
         lessons.MapPost("/{id:guid}/quiz-checks", CheckQuizAnswer)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         lessons.MapGet("/{id:guid}/quiz-attempts", ListQuizAttempts);
+        lessons.MapPost("/{id:guid}/explain-back-attempts", SaveExplainBackAttempt)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
+        lessons.MapGet("/{id:guid}/explain-back-attempts", ListExplainBackAttempts);
 
         var attempts = app.MapGroup("/api/v1/study-quiz-attempts").RequireAuthorization();
         attempts.MapGet("/{id:guid}", GetQuizAttempt);
@@ -169,6 +172,23 @@ public static class StudyEndpoints
         CancellationToken cancellationToken) =>
         DocumentResults.ToHttp(
             await service.ListQuizAttemptsAsync(id, cancellationToken),
+            view => Results.Ok(view));
+
+    private static async Task<IResult> SaveExplainBackAttempt(
+        Guid id,
+        StudyExplainBackAttemptInput? input,
+        StudyService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.SaveExplainBackAttemptAsync(id, input, cancellationToken),
+            view => TypedResults.Created($"/api/v1/study-lessons/{id}/explain-back-attempts", view));
+
+    private static async Task<IResult> ListExplainBackAttempts(
+        Guid id,
+        StudyService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.ListExplainBackAttemptsAsync(id, cancellationToken),
             view => Results.Ok(view));
 
     private static async Task<IResult> GetQuizAttempt(
