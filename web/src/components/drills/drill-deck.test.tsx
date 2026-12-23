@@ -169,6 +169,7 @@ const profiles = [
   { key: "data-engineer", displayName: "Data Engineer" },
   { key: "ml-platform-engineer", displayName: "ML Platform Engineer" },
   { key: "engineering-manager", displayName: "Engineering Manager" },
+  { key: "data-scientist", displayName: "Data Scientist" },
   { key: "full-stack-product-engineer", displayName: "Full-Stack Product Engineer" },
 ];
 

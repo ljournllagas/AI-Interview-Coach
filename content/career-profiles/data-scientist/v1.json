@@ -1,0 +1,901 @@
+{
+  "profileKey": "data-scientist",
+  "displayName": "Data Scientist",
+  "description": "Answering business and product questions with statistics, experiments, causal inference and machine learning. Works from decision framing through analysis, model validation, causal evidence and clear communication of uncertainty.",
+  "version": 1,
+  "changeNotes": "First version of the Data Scientist profile.",
+  "codingCapabilities": [
+    {
+      "language": "python",
+      "editorMode": "static-review",
+      "staticReview": true,
+      "execution": false
+    }
+  ],
+  "questionTypeMix": {
+    "junior": {
+      "concept": 0.3,
+      "scenarioDesign": 0.2,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.1,
+      "codeWriting": 0.2
+    },
+    "mid": {
+      "concept": 0.2,
+      "scenarioDesign": 0.3,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.1,
+      "codeWriting": 0.15
+    },
+    "senior": {
+      "concept": 0.15,
+      "scenarioDesign": 0.4,
+      "diagnoseDebug": 0.25,
+      "codeReading": 0.1,
+      "codeWriting": 0.1
+    },
+    "architect": {
+      "concept": 0.1,
+      "scenarioDesign": 0.5,
+      "diagnoseDebug": 0.2,
+      "codeReading": 0.1,
+      "codeWriting": 0.1
+    }
+  },
+  "competencies": [
+    {
+      "key": "data.probability-foundations",
+      "category": "Statistics and inference",
+      "displayName": "Probability and distributions",
+      "description": "Conditional probability, expectation, variance and common distributions.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains conditional probability and expectation in plain terms and picks a sensible distribution for a simple process.",
+        "mid": "Models a noisy measurement with the right distribution and checks variance assumptions before choosing a summary.",
+        "senior": "Diagnoses probability assumptions behind a flawed analysis and chooses approximations that keep uncertainty honest.",
+        "architect": "Sets the statistical rigor expected across analyses and reviews where probability assumptions could mislead decisions."
+      },
+      "skills": [
+        {
+          "key": "statistics-probability",
+          "relevance": 1
+        },
+        {
+          "key": "probability-distributions",
+          "relevance": 1
+        },
+        {
+          "key": "expected-value-variance",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A risk score uses mean claim amounts, but a few massive claims dominate. Choose a suitable distribution and summary.",
+        "Two teams average a ratio metric at different grains and disagree on the expected value. Trace the probability logic.",
+        "A count model assumes a Poisson distribution, but the data has far more zeros than its mean allows."
+      ]
+    },
+    {
+      "key": "data.statistical-inference",
+      "category": "Statistics and inference",
+      "displayName": "Estimation and hypothesis testing",
+      "description": "Estimation, confidence intervals, p-values, power and bootstrap for decisions.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Explains what a confidence interval and a p-value mean and when a difference is worth testing.",
+        "mid": "Runs a hypothesis test or bootstrap for a business question and reports the effect size with its uncertainty.",
+        "senior": "Detects p-hacking, underpowered claims and broken interval methods, and chooses robust inference for messy data.",
+        "architect": "Sets how the organization judges statistical evidence and where significance claims need review."
+      },
+      "skills": [
+        {
+          "key": "statistical-inference",
+          "relevance": 1
+        },
+        {
+          "key": "confidence-intervals-bootstrap",
+          "relevance": 1
+        },
+        {
+          "key": "hypothesis-testing-pvalues",
+          "relevance": 0.6
+        },
+        {
+          "key": "statistical-power",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A report says the new checkout raised conversion with p equals 0.049 after testing seven metrics.",
+        "A small pilot shows a 3% lift and leadership wants a rollout decision today.",
+        "A bootstrap interval for average order value changes a lot between runs because a few very large orders appear in only some resamples."
+      ]
+    },
+    {
+      "key": "data.regression-analysis",
+      "category": "Statistics and inference",
+      "displayName": "Regression and interpretation",
+      "description": "Linear and logistic regression, their assumptions and interaction effects.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Fits a simple linear or logistic regression and correctly reads the sign and size of a coefficient.",
+        "mid": "Checks regression assumptions, handles interactions and chooses the right link for a binary outcome.",
+        "senior": "Diagnoses omitted variables, non-linear effects and influential points and defends the model's interpretation.",
+        "architect": "Guides when regression evidence is strong enough to shape pricing, risk or policy decisions."
+      },
+      "skills": [
+        {
+          "key": "regression-modeling",
+          "relevance": 1
+        },
+        {
+          "key": "regression-diagnostics",
+          "relevance": 1
+        },
+        {
+          "key": "interaction-effects",
+          "relevance": 0.6
+        },
+        {
+          "key": "ml-metrics",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A price elasticity coefficient changes sign when the model adds a competitor promotion indicator.",
+        "A churn logistic model predicts well, but the odds ratio for contract type looks implausibly large.",
+        "A marketing team adds ten interaction terms and no one can explain the resulting coefficients to finance."
+      ]
+    },
+    {
+      "key": "data.bayesian-analysis",
+      "category": "Statistics and inference",
+      "displayName": "Bayesian reasoning and models",
+      "description": "Priors, posteriors and hierarchical models for reasoning under uncertainty.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains how a prior and likelihood combine into a posterior in a simple update.",
+        "mid": "Uses a Bayesian model with a sensible prior and reports the posterior with a credible range.",
+        "senior": "Builds hierarchical models that borrow strength across groups and diagnoses prior sensitivity and convergence.",
+        "architect": "Decides where probabilistic modeling and sequential updating fit across the analytics portfolio."
+      },
+      "skills": [
+        {
+          "key": "bayesian-inference",
+          "relevance": 1
+        },
+        {
+          "key": "priors-posteriors",
+          "relevance": 1
+        },
+        {
+          "key": "hierarchical-models",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A store-level conversion estimate is noisy for small stores. Decide how a hierarchical model pools strength.",
+        "A beta prior moves the launch estimate sharply because the test has only 40 conversions.",
+        "A Bayesian marketing mix model runs for hours and the team cannot tell if it converged."
+      ]
+    },
+    {
+      "key": "data.experiment-planning",
+      "category": "Experiments and causal inference",
+      "displayName": "Experiment design and power",
+      "description": "Randomization units, sample size, power and guardrail metrics for experiments.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Names the randomization unit and the primary metric before an experiment starts.",
+        "mid": "Sizes an experiment from baseline variance and minimum detectable effect, and defines guardrail metrics upfront.",
+        "senior": "Designs experiments with clustered randomization, interference and power constraints across a product area.",
+        "architect": "Sets experimentation standards across teams, including when experiments are impossible and alternatives apply."
+      },
+      "skills": [
+        {
+          "key": "experiment-design",
+          "relevance": 1
+        },
+        {
+          "key": "statistical-power",
+          "relevance": 1
+        },
+        {
+          "key": "guardrail-metrics",
+          "relevance": 0.6
+        },
+        {
+          "key": "randomization-units",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A checkout test plans to randomize users, but promotions are applied at the store level.",
+        "The team launches a two-week A/B test that can only detect a 12% lift, not the 2% lift they expect.",
+        "A ride-sharing pricing test suffers interference because drivers serve both treatment and control riders."
+      ]
+    },
+    {
+      "key": "data.experiment-analysis",
+      "category": "Experiments and causal inference",
+      "displayName": "Experiment analysis and pitfalls",
+      "description": "Preventing peeking, multiple-test errors, sample ratio mismatch and variance traps.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Reads an experiment readout and checks the sample counts and primary metric before trusting the result.",
+        "mid": "Analyzes an experiment with a pre-registered method and catches peeking, multiple comparisons or sample ratio mismatch.",
+        "senior": "Diagnoses a misleading experiment result and applies variance reduction or sequential methods without p-hacking.",
+        "architect": "Sets the standards for experiment quality, analysis review and escalation when results conflict with business expectations."
+      },
+      "skills": [
+        {
+          "key": "experiment-analysis-pitfalls",
+          "relevance": 1
+        },
+        {
+          "key": "sequential-testing-peeking",
+          "relevance": 0.6
+        },
+        {
+          "key": "multiple-testing-correction",
+          "relevance": 0.6
+        },
+        {
+          "key": "sample-ratio-mismatch",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Treatment has 8% more sessions than control and the team celebrates a significant lift on engagement.",
+        "A dashboard alerts every morning and the experiment turns significant on day three then fades by day ten.",
+        "The team tests twelve config variants and reports the one that beat control at p equals 0.01."
+      ]
+    },
+    {
+      "key": "data.causal-inference",
+      "category": "Experiments and causal inference",
+      "displayName": "Causal inference from observational data",
+      "description": "Confounding, causal graphs, matching and difference in differences for observational data.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains why correlation in observational data does not establish cause.",
+        "mid": "Draws a causal graph, identifies a confounder and applies matching or weighting for an observational comparison.",
+        "senior": "Defends an identification strategy with a causal graph and chooses difference in differences, matching or another estimator.",
+        "architect": "Decides where causal evidence is required for high-stakes decisions and how teams separate association from effect."
+      },
+      "skills": [
+        {
+          "key": "causal-inference",
+          "relevance": 1
+        },
+        {
+          "key": "causal-graphs",
+          "relevance": 1
+        },
+        {
+          "key": "matching-weighting",
+          "relevance": 0.6
+        },
+        {
+          "key": "difference-in-differences",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Customers who use the loyalty app spend 30% more. Leadership wants to credit the app.",
+        "A state raises its minimum wage and the analyst compares employment before and after without a control group.",
+        "A new feature launches only to power users and the analyst wants to estimate its causal effect."
+      ]
+    },
+    {
+      "key": "data.supervised-modeling",
+      "category": "Machine learning models",
+      "displayName": "Supervised models and model choice",
+      "description": "Baselines, regularization, trees and boosting for predictive modeling.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Fits a baseline model and explains why a simple baseline comes before complex models.",
+        "mid": "Compares regularized linear, tree and boosting models with proper validation and chooses one from evidence.",
+        "senior": "Guides model choice across accuracy, interpretability, cost and robustness, and challenges a weak baseline.",
+        "architect": "Sets modeling standards and decides where predictive models belong in the product portfolio."
+      },
+      "skills": [
+        {
+          "key": "supervised-unsupervised-learning",
+          "relevance": 1
+        },
+        {
+          "key": "regularized-models",
+          "relevance": 1
+        },
+        {
+          "key": "tree-ensembles",
+          "relevance": 1
+        },
+        {
+          "key": "model-selection",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A fraud model reaches 96% accuracy by predicting no fraud every time.",
+        "A gradient boosting model beats a logistic model by 0.2% AUC but costs ten times more to serve.",
+        "A team wants a neural network for a small tabular dataset of 2,000 rows."
+      ]
+    },
+    {
+      "key": "data.feature-leakage",
+      "category": "Machine learning models",
+      "displayName": "Feature design and leakage",
+      "description": "Encoding, preprocessing pipelines and preventing target and time leakage.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains why a feature computed after the outcome occurs cannot be used for training.",
+        "mid": "Builds preprocessing pipelines that fit encoders inside cross-validation and audits features for time leakage.",
+        "senior": "Designs feature generation and validation splits that reproduce production timing and prevent target leakage.",
+        "architect": "Sets standards for feature ownership, timing and leakage review across production models."
+      },
+      "skills": [
+        {
+          "key": "feature-engineering",
+          "relevance": 1
+        },
+        {
+          "key": "feature-leakage",
+          "relevance": 1
+        },
+        {
+          "key": "categorical-encodings",
+          "relevance": 0.6
+        },
+        {
+          "key": "preprocessing-pipelines",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A churn model scores 0.98 AUC because the cancellation reason code is recorded after cancellation.",
+        "Target encoding fitted on the full dataset inflates validation accuracy before a production run.",
+        "A demand model uses current-week inventory counts even though the forecast must be made on Friday."
+      ]
+    },
+    {
+      "key": "data.model-validation",
+      "category": "Machine learning models",
+      "displayName": "Model validation and metrics",
+      "description": "Cross-validation, imbalance, thresholds, calibration and honest model metrics.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Splits data into train and test sets and explains why accuracy alone is a poor metric for an imbalanced target.",
+        "mid": "Uses stratified cross-validation, selects thresholds from costs and reports calibration alongside discrimination.",
+        "senior": "Designs validation that mirrors deployment, handles grouped or temporal data and tests calibration and fairness.",
+        "architect": "Sets model validation bars and review gates across teams so metrics match business risk."
+      },
+      "skills": [
+        {
+          "key": "cross-validation",
+          "relevance": 1
+        },
+        {
+          "key": "ml-metrics",
+          "relevance": 1
+        },
+        {
+          "key": "class-imbalance",
+          "relevance": 0.6
+        },
+        {
+          "key": "probability-calibration",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A sepsis classifier has an AUC of 0.91 but flags 40% of patients to catch most cases.",
+        "A random cross-validation split for a recommender uses future interactions in training.",
+        "A credit model scores well on AUC, but predicted probabilities are twice the observed default rate."
+      ]
+    },
+    {
+      "key": "data.unsupervised-segmentation",
+      "category": "Machine learning models",
+      "displayName": "Clustering and dimension reduction",
+      "description": "Clustering, principal components, stability checks and useful segments.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Runs k-means on a small feature set and describes the resulting groups.",
+        "mid": "Scales features before clustering, picks the number of clusters from evidence and checks whether segments differ on business outcomes.",
+        "senior": "Diagnoses unstable clusters and chooses between clustering, dimension reduction and simpler rule-based segments.",
+        "architect": "Sets how segmentation is governed across teams so segments stay interpretable and actionable."
+      },
+      "skills": [
+        {
+          "key": "clustering",
+          "relevance": 1
+        },
+        {
+          "key": "dimensionality-reduction",
+          "relevance": 1
+        },
+        {
+          "key": "cluster-stability",
+          "relevance": 0.6
+        },
+        {
+          "key": "supervised-unsupervised-learning",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A k-means run on raw spend columns puts every high-spender in one cluster and rest in another.",
+        "The same customer data produces five clusters on Monday and seven on Tuesday after a rerun.",
+        "A marketing team wants ten personas from a survey of 150 customers."
+      ]
+    },
+    {
+      "key": "data.time-series-forecasting",
+      "category": "Applied modeling",
+      "displayName": "Time series and forecasting",
+      "description": "Seasonality, baselines, rolling evaluation and forecast intervals.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Plots a time series and explains trend, seasonality and why a naive baseline matters.",
+        "mid": "Compares baselines and forecasting models with rolling-origin backtesting and reports forecast error by horizon.",
+        "senior": "Designs forecasts for hierarchical or intermittent demand with correct validation and prediction intervals.",
+        "architect": "Sets forecasting practice across the business, including where forecasts feed planning and how error is monitored."
+      },
+      "skills": [
+        {
+          "key": "time-series-analysis",
+          "relevance": 1
+        },
+        {
+          "key": "forecasting-methods",
+          "relevance": 1
+        },
+        {
+          "key": "rolling-origin-backtesting",
+          "relevance": 0.6
+        },
+        {
+          "key": "forecast-intervals",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A weekly sales forecast uses a random train-test split and reports an error far lower than last quarter's.",
+        "A retailer needs demand forecasts for 400 stores and a combined national plan that adds up.",
+        "Call volume forecasts are accurate on average but miss every holiday Monday."
+      ]
+    },
+    {
+      "key": "data.recommendation-ranking",
+      "category": "Applied modeling",
+      "displayName": "Recommendation and ranking",
+      "description": "Collaborative filtering, ranking metrics, exposure feedback loops and cold start.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Explains how collaborative filtering suggests items from user-item interactions.",
+        "mid": "Evaluates a recommender with ranking metrics and tests whether offline gains show up in online clicks.",
+        "senior": "Diagnoses feedback loops and exposure bias and designs evaluation that includes exploration and cold start.",
+        "architect": "Sets recommendation quality strategy across products, balancing relevance, diversity, business rules and long-term effects."
+      },
+      "skills": [
+        {
+          "key": "recommender-systems",
+          "relevance": 1
+        },
+        {
+          "key": "ranking-metrics",
+          "relevance": 1
+        },
+        {
+          "key": "feedback-loops",
+          "relevance": 0.6
+        },
+        {
+          "key": "recommendation-exploration",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A recommender ranks popular items first and keeps recommending what users already bought.",
+        "An offline model improves recall at ten by 15%, but online click-through drops after launch.",
+        "New products never appear in recommendations because no interaction data exists for them."
+      ]
+    },
+    {
+      "key": "data.text-llm-analysis",
+      "category": "Applied modeling",
+      "displayName": "Text analysis with language models",
+      "description": "Labeling text with language models, agreement checks, validation and bias.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Defines a text labeling task and measures how often two people agree on labels.",
+        "mid": "Uses a language model to label text at scale and validates its output against a human-labelled sample.",
+        "senior": "Designs an LLM labeling pipeline with clear rubrics, agreement checks, bias audits and bias mitigation.",
+        "architect": "Sets standards for using language models in research and analysis, including validation and review."
+      },
+      "skills": [
+        {
+          "key": "llm-text-labeling",
+          "relevance": 1
+        },
+        {
+          "key": "annotator-agreement",
+          "relevance": 1
+        },
+        {
+          "key": "llm-evaluation-datasets",
+          "relevance": 0.6
+        },
+        {
+          "key": "llm-label-bias",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A language model labels support tickets as angry or neutral, and 18% of a human review disagrees.",
+        "Two analysts label the same 200 reviews and agree on 62% of cases while the task expects 85%.",
+        "A model labels reviews from one dialect as more negative than human raters do."
+      ]
+    },
+    {
+      "key": "data.explainability-fairness",
+      "category": "Applied modeling",
+      "displayName": "Explainability and fairness",
+      "description": "Feature importance, explanation limits and fairness metrics for models.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Uses global feature importance to say which inputs a model relies on overall, and explains that this is not a cause.",
+        "mid": "Uses feature importance and Shapley-based explanations carefully and checks fairness metrics across groups.",
+        "senior": "Distinguishes true model behavior from post-hoc explanations and audits fairness with the right trade-offs.",
+        "architect": "Sets governance for model transparency and fairness, including when explanations are required and how disputes are reviewed."
+      },
+      "skills": [
+        {
+          "key": "feature-importance",
+          "relevance": 1
+        },
+        {
+          "key": "fairness-metrics",
+          "relevance": 1
+        },
+        {
+          "key": "explainability-limits",
+          "relevance": 0.6
+        },
+        {
+          "key": "model-cards-documentation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A hiring model puts zip code at the top of its feature importance list and the legal team asks why.",
+        "A post-hoc explanation says a rejected loan was due to income, while the model mainly uses neighborhood.",
+        "A fairness audit shows equal overall accuracy but a much higher false-positive rate for one group."
+      ]
+    },
+    {
+      "key": "data.sql-analytics",
+      "category": "Analysis craft and computing",
+      "displayName": "SQL for analysis",
+      "description": "Joins, window functions, cohorts, funnels and grain errors in SQL.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Writes SQL joins and filters to answer a clear analysis question and checks row counts for fan-out.",
+        "mid": "Uses window functions, cohorts and funnels to answer product questions and validates grain before sharing results.",
+        "senior": "Designs analysis queries over large tables that stay correct under duplicate events, late data and complex cohorts.",
+        "architect": "Sets analytics SQL conventions and data modeling expectations that keep headline metrics consistent."
+      },
+      "skills": [
+        {
+          "key": "sql-querying",
+          "relevance": 1
+        },
+        {
+          "key": "window-functions",
+          "relevance": 1
+        },
+        {
+          "key": "cohort-funnel-analysis",
+          "relevance": 0.6
+        },
+        {
+          "key": "grain-errors",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A monthly revenue query joins orders to order_items and reports revenue 90% too high.",
+        "A weekly retention cohort query counts users who signed up before the cohort week started.",
+        "A funnel report shows a 0% step conversion because the checkout event joins on the wrong session key."
+      ]
+    },
+    {
+      "key": "data.python-dataframes",
+      "category": "Analysis craft and computing",
+      "displayName": "Python analysis with dataframes",
+      "description": "Vectorization, joins, memory and testing for Python dataframe analysis.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Loads a CSV into a dataframe and filters, groups and summarizes a column correctly.",
+        "mid": "Joins and reshapes dataframes with explicit dtypes and tests transformation functions on small samples.",
+        "senior": "Diagnoses memory spikes and slow pandas code, chooses vectorized operations and writes tests for pipeline logic.",
+        "architect": "Sets Python analysis conventions across teams so notebooks and pipelines share tested, efficient code."
+      },
+      "skills": [
+        {
+          "key": "python-language",
+          "relevance": 1
+        },
+        {
+          "key": "dataframe-analysis",
+          "relevance": 1
+        },
+        {
+          "key": "dataframe-vectorization",
+          "relevance": 0.6
+        },
+        {
+          "key": "unit-testing",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A notebook runs out of memory while merging a 2 GB orders dataframe with a lookup table.",
+        "An analyst loops over a million rows to compute a rolling average and the job takes an hour.",
+        "A join silently converts invoice IDs to floats and three invoices disappear."
+      ]
+    },
+    {
+      "key": "data.exploratory-analysis",
+      "category": "Analysis craft and computing",
+      "displayName": "Exploration, missing data and outliers",
+      "description": "Distributions, missing data mechanisms, outliers and bias during exploration.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Plots distributions and summarizes missingness before modeling or reporting.",
+        "mid": "Distinguishes missing completely at random from informative missingness and treats outliers with a defensible approach.",
+        "senior": "Detects selection bias and misleading patterns in messy data and decides whether analysis can proceed.",
+        "architect": "Sets standards for data exploration quality and documentation across analytics teams."
+      },
+      "skills": [
+        {
+          "key": "exploratory-data-analysis",
+          "relevance": 1
+        },
+        {
+          "key": "missing-data",
+          "relevance": 1
+        },
+        {
+          "key": "outlier-detection",
+          "relevance": 0.6
+        },
+        {
+          "key": "data-validation-cleaning",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Average session time drops 20% after a tracking change that stopped logging the final page.",
+        "A satisfaction survey is completed mostly by customers who already gave five stars.",
+        "A mean order value jumps because three wholesale orders of 50,000 units sit in a retail dataset."
+      ]
+    },
+    {
+      "key": "data.reproducible-analysis",
+      "category": "Analysis craft and computing",
+      "displayName": "Reproducible analysis and model handover",
+      "description": "Environments, versioning, review and drift checks for reproducible analysis and handover.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Runs an analysis from a documented environment and saves the data and code versions used.",
+        "mid": "Packages analysis code with pinned dependencies, versioned data and a reviewable notebook or script.",
+        "senior": "Designs reproducible handover with versioned data, reviewable code and monitoring for drift after deployment.",
+        "architect": "Sets the environment and documentation standards that make analyses and models auditable across teams."
+      },
+      "skills": [
+        {
+          "key": "data-versioning",
+          "relevance": 1
+        },
+        {
+          "key": "python-packaging-environments",
+          "relevance": 1
+        },
+        {
+          "key": "experiment-tracking",
+          "relevance": 0.6
+        },
+        {
+          "key": "model-handover",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "A quarterly report cannot be rerun because the analyst's environment has an unpinned pandas library.",
+        "A model handed to engineering starts producing worse scores after a source table changes its schema.",
+        "Two analysts get different churn numbers from the same database because one filters trial accounts differently."
+      ]
+    },
+    {
+      "key": "data.problem-framing",
+      "category": "Decisions and influence",
+      "displayName": "Problem framing and analysis planning",
+      "description": "Starting from the decision, fitting the method and scoping the analysis.",
+      "coverageWeight": 0.06,
+      "levelExpectations": {
+        "junior": "Turns a vague business question into a specific measurable question with a clear decision owner.",
+        "mid": "Chooses the simplest method that answers the decision and scopes the analysis within time and data constraints.",
+        "senior": "Reframes a request when the stated problem hides a different decision and negotiates scope with stakeholders.",
+        "architect": "Sets how teams prioritize analysis work and judge whether a question deserves a data-heavy investment."
+      },
+      "skills": [
+        {
+          "key": "problem-framing",
+          "relevance": 1
+        },
+        {
+          "key": "data-informed-decisions",
+          "relevance": 1
+        },
+        {
+          "key": "analysis-planning",
+          "relevance": 0.6
+        },
+        {
+          "key": "requirements-elicitation",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An executive asks for a churn model when the real question is why renewals dropped last month.",
+        "A team wants a complex causal model to choose between two onboarding designs, but a simple experiment answers it faster.",
+        "The analytics backlog has 30 requests and no one can say which decisions they support."
+      ]
+    },
+    {
+      "key": "data.metric-design",
+      "category": "Decisions and influence",
+      "displayName": "Metric design and measurement",
+      "description": "North-star metrics, guardrails, proxies and Goodhart effects.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Defines a metric with a clear numerator, denominator and data source.",
+        "mid": "Designs a primary metric with guardrails and checks whether a proxy tracks the outcome it represents.",
+        "senior": "Audits metrics for Goodhart effects, conflicting definitions and gaming behavior before they drive targets.",
+        "architect": "Sets metric governance across the business so decisions use consistent, honest measures."
+      },
+      "skills": [
+        {
+          "key": "metric-definition",
+          "relevance": 1
+        },
+        {
+          "key": "guardrail-metrics",
+          "relevance": 1
+        },
+        {
+          "key": "proxy-metrics",
+          "relevance": 0.6
+        },
+        {
+          "key": "outcome-metrics",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "Support agents close tickets faster by marking them resolved before the customer confirms.",
+        "Two dashboards report active users with different definitions and a board meeting turns into an argument.",
+        "A product team optimizes daily sessions, and notification spam raises the number while satisfaction falls."
+      ]
+    },
+    {
+      "key": "data.decision-communication",
+      "category": "Decisions and influence",
+      "displayName": "Communicating results and uncertainty",
+      "description": "Charts, effect sizes, uncertainty and recommendations for decision makers.",
+      "coverageWeight": 0.04,
+      "levelExpectations": {
+        "junior": "Presents a chart with a clear title and states the main finding in one sentence.",
+        "mid": "Communicates an effect size with its uncertainty and recommends an action tied to the decision.",
+        "senior": "Presents uncomfortable or ambiguous results to executives and defends interpretation while acknowledging limits.",
+        "architect": "Sets how analytical findings reach decision makers and how uncertainty is represented in governance."
+      },
+      "skills": [
+        {
+          "key": "data-storytelling",
+          "relevance": 1
+        },
+        {
+          "key": "data-visualization",
+          "relevance": 1
+        },
+        {
+          "key": "uncertainty-communication",
+          "relevance": 0.6
+        },
+        {
+          "key": "stakeholder-communication",
+          "relevance": 0.6
+        }
+      ],
+      "scenarioSeeds": [
+        "An analyst presents a 40-slide regression output to executives who need a go or no-go on pricing.",
+        "Leaders ask for a single forecast number, but the honest answer is a wide range with clear drivers.",
+        "A chart truncates the y-axis and makes a two-point conversion gap look like a doubling."
+      ]
+    }
+  ],
+  "rubric": {
+    "rubricVersion": "2",
+    "dimensions": [
+      {
+        "key": "technical_accuracy",
+        "displayName": "Technical Accuracy",
+        "weight": 0.3,
+        "evidenceRequirement": "A checkable claim about statistics, experimentation, causal methods, machine learning, data analysis or metrics that is right or wrong.",
+        "anchors": {
+          "1-2": "For the Target Level, core claims about statistics, experiments, models or data analysis are wrong, or the conclusion would mislead a decision.",
+          "3-4": "For the Target Level, several significant statistical or modeling misconceptions (for example about p-values, leakage, confounding or regression) undermine the answer.",
+          "5-6": "For the Target Level, the answer is mostly correct with minor errors or imprecisions that would not overturn the conclusion.",
+          "7-8": "For the Target Level, the answer is correct, including the assumptions, uncertainty and failure modes a careful data scientist would raise.",
+          "9-10": "For the Target Level, the answer is correct and precise throughout, separates evidence from assumption and corrects common statistical misconceptions."
+        }
+      },
+      {
+        "key": "depth_of_knowledge",
+        "displayName": "Depth of Knowledge",
+        "weight": 0.3,
+        "evidenceRequirement": "An explanation of why a statistical or modeling method works, or a trade-off between approaches, beyond naming a test, library or algorithm.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer only names tests, libraries or algorithms, with no understanding of how or when they work.",
+          "3-4": "For the Target Level, the answer describes what a method does but not why it works, what assumptions it needs or how it fails.",
+          "5-6": "For the Target Level, the answer explains the main mechanism and the obvious trade-off.",
+          "7-8": "For the Target Level, the answer explains assumptions, failure modes (for example confounding, leakage, calibration, power) and compares alternatives with evidence.",
+          "9-10": "For the Target Level, the answer connects statistics, data, modeling and decisions, anticipates second-order effects and knows the limits of each method."
+        }
+      },
+      {
+        "key": "communication_clarity",
+        "displayName": "Communication & Clarity",
+        "weight": 0.15,
+        "evidenceRequirement": "An answer long enough to show structure: an explanation, a design walk-through or a justified choice. A one-line factual reply is Not Assessed.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer is hard to follow: no structure, key terms misused, and the listener cannot tell what was claimed.",
+          "3-4": "For the Target Level, the main point can be found but is buried; the order jumps around and terms are vague or inconsistent.",
+          "5-6": "For the Target Level, the answer is understandable with some effort: a recognisable structure, mostly precise terms, occasional rambling or gaps in the reasoning chain.",
+          "7-8": "For the Target Level, the answer leads with the point, follows a clear order, uses precise terms and states assumptions; a listener could repeat the argument.",
+          "9-10": "For the Target Level, the answer is concise and well ordered, adapts depth to the question, signposts trade-offs and makes a complex idea easy to follow without losing accuracy."
+        }
+      },
+      {
+        "key": "confidence_delivery",
+        "displayName": "Confidence & Delivery",
+        "weight": 0.05,
+        "evidenceRequirement": "Observable behaviour in the answer only: whether it commits to a position, states uncertainty honestly and recovers from a challenge. Never inferred from accent, gender, writing style or speaking style. Not Assessed when the answer gives nothing to observe.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer avoids committing to anything, or asserts guesses as facts with no sign of uncertainty, and collapses when challenged.",
+          "3-4": "For the Target Level, the answer hedges most claims or overstates weak ones; when challenged it abandons its position without reasoning.",
+          "5-6": "For the Target Level, the answer commits to a position on familiar ground and hedges elsewhere, sometimes without saying why.",
+          "7-8": "For the Target Level, the answer commits to a clear position, separates what it knows from what it is assuming, and holds or revises the position with reasons when challenged.",
+          "9-10": "For the Target Level, the answer is decisive where evidence supports it, explicit about uncertainty where it does not, and handles a challenge by testing the claim rather than defending it."
+        }
+      },
+      {
+        "key": "practical_application",
+        "displayName": "Practical Application",
+        "weight": 0.2,
+        "evidenceRequirement": "An answer applied to a concrete analysis or decision: the scenario given, a dataset, code or the candidate's own experience.",
+        "anchors": {
+          "1-2": "For the Target Level, the answer stays abstract and offers no analysis or action a team could use in the scenario.",
+          "3-4": "For the Target Level, the proposal is generic, ignores the data's grain, quality or constraints, or jumps to a method without a reason.",
+          "5-6": "For the Target Level, the proposal fits the scenario and would work, but has no plan to validate the result or measure its impact.",
+          "7-8": "For the Target Level, the proposal fits the constraints, validates assumptions and uncertainty, and ties the result to a decision and its risk.",
+          "9-10": "For the Target Level, the proposal is what an experienced data scientist would deliver: the simplest valid method, checked against baselines, with clear uncertainty and a decision the business can act on."
+        }
+      }
+    ]
+  }
+}

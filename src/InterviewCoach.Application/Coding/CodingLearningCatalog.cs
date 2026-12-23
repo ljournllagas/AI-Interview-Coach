@@ -72,6 +72,22 @@ public static class CodingLearningCatalog
             "O(n) time",
             "O(n) space"),
         new(
+            "cohen-kappa-agreement",
+            [
+                new("cohen_kappa(['negative', 'positive', 'negative', 'neutral', 'positive'], ['negative', 'positive', 'negative', 'neutral', 'negative'])", "0.6875", "The annotators agree on four of five items, and kappa corrects that raw agreement for chance."),
+                new("cohen_kappa(['angry', 'neutral', 'angry', 'neutral'], ['angry', 'angry', 'angry', 'neutral'])", "0.5", "Three matching labels give observed agreement of 0.75 and expected agreement of 0.5."),
+                new("cohen_kappa(['yes', 'no'], ['no', 'yes'])", "-1.0", "Complete disagreement scores below zero because it is worse than chance."),
+                new("cohen_kappa(['yes', ''], ['yes', 'no'])", "throws ValueError", "A blank label is rejected as invalid annotation input."),
+            ],
+            [
+                "Start by measuring observed agreement as the share of items where both annotators chose the same label.",
+                "Compute each annotator's label frequencies, multiply the matching frequencies, and sum them to get expected chance agreement.",
+                "Use the kappa ratio of observed minus expected over one minus expected. Reject blank labels or mismatched lengths. Return one when expected agreement is one.",
+            ],
+            "Cohen's kappa compares observed agreement with the agreement expected from each annotator's label frequencies alone. The observed agreement po is the share of matching labels. The expected agreement pe multiplies both annotators' label fractions and sums over the label set. Kappa divides po minus pe by one minus pe, so zero means chance-level agreement and one means perfect agreement. When pe equals one, both annotators used only one shared label, and the result is one. Counting labels is linear in the item count, with space for distinct labels.",
+            "O(n) time",
+            "O(d) space"),
+        new(
             "cosine-similarity",
             [
                 new("cosine_similarity([1.0, 2.0], [1.0, 2.0])", "1.0", "Vectors pointing the same way return a similarity of one."),
@@ -200,6 +216,38 @@ public static class CodingLearningCatalog
             "O(n + u log u) time",
             "O(u) space"),
         new(
+            "guardrail-launch-decision",
+            [
+                new("launch_decision(0.02, 0.01, [('latency', 0.0, -0.01)])", "[true, []]", "The primary lift clears its bar and the guardrail stays above its minimum."),
+                new("launch_decision(0.02, 0.01, [('refund_rate', -0.02, -0.01), ('latency', -0.01, -0.01)])", "[false, [\"refund_rate\"]]", "Only the refund guardrail falls below its minimum, so the launch is blocked."),
+                new("launch_decision(0.004, 0.005, [])", "[false, []]", "The primary metric misses its bar even though no guardrail fails."),
+                new("launch_decision(0.02, 0.01, [('latency', True, 0)])", "throws ValueError", "A boolean is not accepted as a numeric guardrail lift."),
+            ],
+            [
+                "Validate both primary values and every guardrail entry before deciding anything.",
+                "Mark a guardrail as breached only when its lift is strictly below its minimum, then collect and sort those names.",
+                "The launch is allowed when the primary lift reaches its minimum and the breached list is empty. Equality passes, and booleans are rejected as numbers.",
+            ],
+            "A launch decision combines a primary metric bar with guardrail bars that protect against side effects. A metric passes when its lift reaches the threshold, so equality passes. The decision lists every failing guardrail sorted by name to keep the output stable. The function validates all numbers as finite and rejects booleans, malformed entries, blank names and duplicate names. Validation and scanning cost time linear in the number of guardrails, and sorting the breached names dominates.",
+            "O(g log g) time",
+            "O(g) space"),
+        new(
+            "item-based-recommendations",
+            [
+                new("recommend_items({'t': ['a'], 'u1': ['a', 'b'], 'u2': ['a', 'b', 'c'], 'u3': ['b', 'c'], 'u4': ['c', 'd']}, 't', 5)", "[\"b\", \"c\"]", "Item b shares more users with item a than c does, and unseen item d has no shared user."),
+                new("recommend_items({'t': ['a'], 'u1': ['a', 'x', 'y'], 'u2': ['a', 'x', 'y']}, 't', 1)", "[\"x\"]", "Items x and y tie on score, so the alphabetically earlier id wins the single slot."),
+                new("recommend_items({'u1': ['a', 'b']}, 'new_user', 3)", "[]", "A user with no interaction history has no items to score candidates against."),
+                new("recommend_items({'u1': ['a']}, 'u1', 0)", "throws ValueError", "A non-positive recommendation count is rejected as invalid input."),
+            ],
+            [
+                "Validate the interactions dictionary, target user and item count before building any item-user sets.",
+                "Represent each item by the set of users who interacted with it. Score unseen items by summing their cosine similarity with the target user's items.",
+                "Deduplicate each user's item list. Reject blank ids and booleans where integers belong. Drop zero scores, sort by score descending then item id, and keep at most k.",
+            ],
+            "Item-based collaborative filtering represents each item by its binary user vector. Cosine similarity between two item vectors counts their shared users. Divide that count by the square root of the product of their user counts. An unseen item scores well when it shares many users with the items the target user already chose. The function builds item-user sets in one pass, then compares candidate items with target items. Sorting candidates by score and item id gives a deterministic ordering, and the cold-start path returns an empty list. Here N counts interactions, T counts target items, C counts candidates and U counts users. Time grows with candidate-target pairs times user set size plus sorting.",
+            "O(T * C * U + C log C) time",
+            "O(N + C) space"),
+        new(
             "keyset-page-filter",
             [
                 new("Solution.KeysetPage(new[] { 3, 1, 2 }, new[] { 10, 20, 20 }, 10, 0, 2)", "[3,1]", "Returns the first two ids after the cursor in page order."),
@@ -263,6 +311,22 @@ public static class CodingLearningCatalog
             "Clipping trims each outage to the reporting window so only time inside the window counts. Sorting the clipped ranges and extending the current range whenever the next start overlaps or touches it avoids double-counting shared time. The summed milliseconds divided by sixty thousand gives minutes; sorting dominates the work.",
             "O(n log n) time",
             "O(n) space"),
+        new(
+            "missingness-summary",
+            [
+                new("missing_rates([{'region': 'north', 'spend': None}, {'region': 'south', 'spend': 10}], ['region', 'spend'])", "[[\"region\", 0, 0.0], [\"spend\", 1, 0.5]]", "Column names are sorted, and a null spend value counts as missing."),
+                new("missing_rates([{'a': ''}, {}], ['a'])", "[[\"a\", 1, 0.5]]", "An empty string is present, while a missing key counts as missing."),
+                new("missing_rates([], ['b', 'a'])", "[[\"a\", 0, 0.0], [\"b\", 0, 0.0]]", "With no records every column has zero missing values and zero rate."),
+                new("missing_rates([], None)", "throws ValueError", "A missing column list is rejected before any counting starts."),
+            ],
+            [
+                "Validate records and columns first, remembering that Python strings are not lists of records or names.",
+                "For each column, count records whose key is absent or whose value is None, then divide by the record count.",
+                "Sort the column names. Return zero rates when there are no records. Reject duplicate or blank column names, and treat an empty string as present.",
+            ],
+            "A missingness summary is a first step in exploratory analysis because it shows which columns need treatment before modeling. Here only an absent key or a None value counts as missing, and an empty string remains a present value. Scanning each requested column against every record takes time proportional to records times columns. Sorting the output names adds a small ordering cost, and the result holds one entry per column.",
+            "O(r * c + c log c) time",
+            "O(c) space"),
         new(
             "normalize-features",
             [
@@ -344,6 +408,22 @@ public static class CodingLearningCatalog
             "O(n) time",
             "O(n) space"),
         new(
+            "past-only-group-mean",
+            [
+                new("past_group_mean(['a', 'a', 'a'], [10, 20, 30], 2)", "[null, null, 15.0]", "The third row averages the two earlier rows in its own group."),
+                new("past_group_mean(['a', 'b', 'a', 'b'], [1, 100, 3, 300], 1)", "[null, null, 1.0, 100.0]", "Each group reads only its own earlier value."),
+                new("past_group_mean([], [], 2)", "[]", "No input rows produce an empty result list."),
+                new("past_group_mean(['a', 'a'], [1, None], 1)", "throws ValueError", "A missing numeric value is rejected before features are computed."),
+            ],
+            [
+                "Validate lengths, the window and each row before computing any feature.",
+                "Keep a per-group history while walking rows in order. Compute the mean only from rows already seen for that group.",
+                "Return None until the group has at least window earlier rows. Average only the most recent window earlier values. Never include the current row.",
+            ],
+            "A trailing feature must use only information available before the prediction time, or it leaks future outcomes into training. Here each group keeps its own short history, and a row receives None until enough earlier rows exist. The mean comes from the immediately preceding window values of the same group. Each value enters and leaves its group history once through a deque and running sum. A group name separates histories so rows from another group never mix.",
+            "O(n) time",
+            "O(n) space"),
+        new(
             "plan-failover-cutover",
             [
                 new("plan_failover_cutover([(\"db\", []), (\"api\", [\"db\"]), (\"web\", [\"api\"])], 2)", "[[\"db\"],[\"api\"],[\"web\"]]", "Each service waits for the wave containing its dependency."),
@@ -359,6 +439,22 @@ public static class CodingLearningCatalog
             "The planner repeatedly finds services whose dependencies already sit in earlier waves, sorts those names, and slices off up to the parallel limit. Removing the chosen wave and repeating yields the earliest possible cutover while respecting the limit and dependency order. If remaining services exist but none are ready, the graph contains a cycle and the call fails.",
             "O(v * (v + e) + v log v) time",
             "O(v + e) space"),
+        new(
+            "poisson-pmf",
+            [
+                new("poisson_pmf(0, 2)", "0.1353352832366127", "With a mean of two events per interval, no event occurs with probability e to the power minus two."),
+                new("poisson_pmf(3, 2.5)", "0.21376301724973645", "Three events combine the exponential term with rate cubed and divide by three factorial."),
+                new("poisson_pmf(1, 0.5)", "0.3032653298563167", "A low event rate leaves a moderate chance of exactly one event."),
+                new("poisson_pmf(-1, 2)", "throws ValueError", "A negative event count is outside the non-negative integer domain."),
+            ],
+            [
+                "Validate the count and rate before computing anything, and remember booleans count as integers in Python.",
+                "Apply the Poisson mass function: e to the minus rate times rate to the power k, divided by k factorial.",
+                "Reject counts below zero or non-integer counts. Reject rates that are not finite positive numbers. Return a float from the formula.",
+            ],
+            "The Poisson mass function gives the probability of exactly k events when events arrive at a steady average rate. The rate is both the mean and the variance of the distribution. Counts must be non-negative integers and the rate must be a finite positive number. Booleans are rejected because Python treats them as integers. The factorial loop costs time proportional to k, and the computation keeps constant extra space.",
+            "O(k) time",
+            "O(1) space"),
         new(
             "probability-log-loss",
             [
@@ -536,6 +632,22 @@ public static class CodingLearningCatalog
             "O(n + d log d) time",
             "O(n) space"),
         new(
+            "sample-ratio-pvalue",
+            [
+                new("sample_ratio_pvalue(500, 500)", "1.0", "Equal arm counts match the planned split exactly, so the tail probability is one."),
+                new("sample_ratio_pvalue(560, 440)", "0.00014780231033445412", "A large imbalance produces a chi-square statistic of 14.4 and a very small tail probability."),
+                new("sample_ratio_pvalue(51, 49)", "0.8414805811217939", "A small sample with a two-item gap is still easy to explain by chance."),
+                new("sample_ratio_pvalue(0, 500)", "throws ValueError", "An empty control arm is not a valid positive count."),
+            ],
+            [
+                "Compare both arm counts with the expected half share of the total.",
+                "Compute the chi-square statistic as the sum of squared gaps divided by expected. Then convert it to a one-degree-of-freedom tail probability.",
+                "Validate positive integer counts and reject booleans. Use math.erfc on the square root of the statistic over two. Keep the result as a float.",
+            ],
+            "A sample ratio mismatch check compares observed arm counts with the planned allocation before reading the experiment result. The chi-square goodness-of-fit statistic sums the squared gaps divided by the expected counts. For two arms and equal expected counts there is one degree of freedom. Its upper-tail probability equals erfc of the square root of half the statistic. Small p-values flag a likely allocation bug, while a balanced split gives one. The calculation uses constant time and constant space.",
+            "O(1) time",
+            "O(1) space"),
+        new(
             "schema-drift-fields",
             [
                 new("schema_drift_fields([\"user_id\", \"email\"], [\"user_id\", \" email \"])", "[[],[]]", "Case and surrounding spaces are normalized before comparing."),
@@ -567,6 +679,22 @@ public static class CodingLearningCatalog
             "A single scan in input order returns the first healthy region whose replication lag fits the limit, which keeps selection deterministic. Validation walks the entries before selection so malformed input fails before any result is chosen. The work is linear in the number of regions and uses constant extra space.",
             "O(n) time",
             "O(1) space"),
+        new(
+            "shapley-attributions",
+            [
+                new("shapley_values([2, 7])", "[5.0]", "A single player receives the full difference between the grand coalition value and the empty value."),
+                new("shapley_values([0, 1, 2, 4])", "[1.5, 2.5]", "The two players share the coalition gain according to their average marginal contribution."),
+                new("shapley_values([0, 0, 0, 0, 0, 0, 0, 3])", "[1.0, 1.0, 1.0]", "Synergy appears only when all three players join, so each player receives one third of the gain."),
+                new("shapley_values([0, 1, 2])", "throws ValueError", "Three payoff entries cannot describe a whole number of players."),
+            ],
+            [
+                "Treat each subset of players as a bitmask index into the payoff table, and check the table size first.",
+                "For player i, add each subset that excludes i. Weight its marginal gain by the factorial-based Shapley weight. Collect one total per player.",
+                "Reject non-power-of-two lengths and non-finite values. Handle the one-payoff zero-player case as an empty list. Convert payoffs to floats before summing.",
+            ],
+            "A Shapley value assigns each player its average marginal contribution across all orders in which players can join the coalition. Grouping orders by the subset before player i gives the factorial weight |S|! times (n - |S| - 1)! divided by n!. Summing the weighted gains over every subset without i yields player i's value. The values add up to the grand coalition value minus the empty coalition value. Enumerating every player and every subset costs n times two to the n. Input validation also walks the payoff table.",
+            "O(n * 2^n) time",
+            "O(2^n) space"),
         new(
             "slo-window-burn",
             [

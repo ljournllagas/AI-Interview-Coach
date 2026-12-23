@@ -41,6 +41,7 @@ public static class CodingChallengeCatalog
         ["ml-platform-engineer"] = 4,
         ["platform-sre-engineer"] = 4,
         ["security-engineer"] = 4,
+        ["data-scientist"] = 8,
         ["full-stack-product-engineer"] = 8,
     };
 
@@ -813,6 +814,134 @@ public static class CodingChallengeCatalog
                 ["applies one-sided and identical changes", "resolves concurrent conflicts toward server", "keeps empty values distinct from deletion", "sorts keys and rejects invalid records"],
                 CSharpMergeOfflineEditsHarness,
                 "using System;\nusing System.Collections.Generic;\n\npublic static class Solution\n{\n    public static (string[] Merged, string[] Conflicts) MergeEdits(IReadOnlyDictionary<string, string> baseRecord, IReadOnlyDictionary<string, string> localRecord, IReadOnlyDictionary<string, string> serverRecord)\n    {\n        if (baseRecord is null) throw new ArgumentNullException(nameof(baseRecord));\n        if (localRecord is null) throw new ArgumentNullException(nameof(localRecord));\n        if (serverRecord is null) throw new ArgumentNullException(nameof(serverRecord));\n        Validate(baseRecord); Validate(localRecord); Validate(serverRecord);\n        var keys = new SortedSet<string>(StringComparer.Ordinal);\n        foreach (var pair in baseRecord) keys.Add(pair.Key);\n        foreach (var pair in localRecord) keys.Add(pair.Key);\n        foreach (var pair in serverRecord) keys.Add(pair.Key);\n        var merged = new List<string>();\n        var conflicts = new List<string>();\n        foreach (var key in keys)\n        {\n            var hasBase = baseRecord.TryGetValue(key, out var baseValue);\n            var hasLocal = localRecord.TryGetValue(key, out var localValue);\n            var hasServer = serverRecord.TryGetValue(key, out var serverValue);\n            var localChanged = hasBase != hasLocal || (hasBase && !string.Equals(baseValue, localValue, StringComparison.Ordinal));\n            var serverChanged = hasBase != hasServer || (hasBase && !string.Equals(baseValue, serverValue, StringComparison.Ordinal));\n            var takeServer = serverChanged;\n            if (localChanged && serverChanged)\n            {\n                var same = hasLocal == hasServer && (!hasLocal || string.Equals(localValue, serverValue, StringComparison.Ordinal));\n                if (!same) conflicts.Add(key);\n            }\n            var keep = takeServer ? hasServer : hasLocal;\n            if (keep) merged.Add(key + \"=\" + (takeServer ? serverValue : localValue));\n        }\n        return (merged.ToArray(), conflicts.ToArray());\n    }\n\n    private static void Validate(IReadOnlyDictionary<string, string> record)\n    {\n        foreach (var pair in record)\n            if (string.IsNullOrEmpty(pair.Key) || pair.Value is null) throw new ArgumentException(\"Keys must be non-empty and values non-null.\");\n    }\n}\n")),
+        new(
+            new CodingChallenge(
+                "poisson-pmf",
+                "Poisson count probability",
+                "python",
+                "data-scientist",
+                "Data Scientist",
+                "Implement poisson_pmf(k, rate). Return the probability of observing exactly k events from a Poisson process with mean rate as a float. Compute the value with math.exp(-rate) * rate ** k / math.factorial(k). The count k must be a non-negative integer, and booleans are rejected. The rate must be a finite positive number, and booleans are rejected. Raise ValueError for any invalid input.",
+                "def poisson_pmf(k, rate):\n    \"\"\"Return the Poisson probability of observing exactly k events.\"\"\"\n    # TODO: validate the inputs and compute the Poisson probability.\n    return 0.0\n",
+                "poisson_pmf", "easy", ["data.probability-foundations"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "poisson_pmf",
+                ["zero events match exponential decay", "counts match the poisson formula", "probabilities sum to one", "invalid counts and rates raise"],
+                PythonPoissonPmfHarness,
+                "import math\n\n\ndef poisson_pmf(k, rate):\n    if not isinstance(k, int) or isinstance(k, bool) or k < 0:\n        raise ValueError('k must be a non-negative integer')\n    if not isinstance(rate, (int, float)) or isinstance(rate, bool) or not math.isfinite(rate) or rate <= 0:\n        raise ValueError('rate must be a finite positive number')\n    return math.exp(-rate) * rate ** k / math.factorial(k)\n")),
+        new(
+            new CodingChallenge(
+                "missingness-summary",
+                "Missing value summary",
+                "python",
+                "data-scientist",
+                "Data Scientist",
+                "Implement missing_rates(records, columns): summarize missing values for each requested column. The records value must be a list or tuple of dictionaries. The columns value must be a list or tuple of non-blank strings. Raise ValueError for any other input, for duplicate column names, or for a record that is not a dictionary. A value counts as missing only when its key is absent or its value is None. An empty string counts as present. Return a list of [column, missing_count, missing_rate] entries sorted by column name ascending. The missing_rate is missing_count divided by the number of records as a float, or 0.0 when records is empty. Column names are compared exactly and are not trimmed.",
+                "def missing_rates(records, columns):\n    \"\"\"Summarize missing values for each requested column.\"\"\"\n    # TODO: validate inputs and count missing values per column.\n    return []\n",
+                "missing_rates", "easy", ["data.exploratory-analysis"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "missing_rates",
+                ["invalid inputs raise", "counts missing keys and null values", "sorts columns and computes rates", "empty records return zero rates"],
+                PythonMissingnessSummaryHarness,
+                "def missing_rates(records, columns):\n    if records is None or columns is None:\n        raise ValueError('records and columns are required')\n    if not isinstance(records, (list, tuple)) or not isinstance(columns, (list, tuple)):\n        raise ValueError('records and columns must be lists')\n    if any(not isinstance(c, str) or not c.strip() for c in columns) or len(set(columns)) != len(columns):\n        raise ValueError('columns must be distinct non-blank strings')\n    if any(not isinstance(r, dict) for r in records):\n        raise ValueError('records must be dictionaries')\n    total = len(records)\n    result = []\n    for column in sorted(columns):\n        missing = sum(1 for record in records if record.get(column) is None)\n        result.append([column, missing, missing / total if total else 0.0])\n    return result\n")),
+        new(
+            new CodingChallenge(
+                "sample-ratio-pvalue",
+                "Sample ratio mismatch p-value",
+                "python",
+                "data-scientist",
+                "Data Scientist",
+                "Implement sample_ratio_pvalue(control_count, treatment_count): test whether two experiment arm counts fit an equal 50/50 planned split. Both counts must be positive integers and booleans are rejected. Raise ValueError otherwise. Let total be the sum of both counts and expected be total / 2.0. Compute chi_square = (control_count - expected) ** 2 / expected + (treatment_count - expected) ** 2 / expected. Return the upper-tail probability of a one-degree-of-freedom chi-square distribution at chi_square. Compute the square root of chi_square / 2.0 and pass it to math.erfc. Return the result as a float.",
+                "def sample_ratio_pvalue(control_count, treatment_count):\n    \"\"\"Return the one-degree-of-freedom chi-square tail probability for an even split.\"\"\"\n    # TODO: validate the counts and compute the sample ratio mismatch p-value.\n    return 0.0\n",
+                "sample_ratio_pvalue", "medium", ["data.experiment-analysis"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "sample_ratio_pvalue",
+                ["balanced arms return one", "mismatch yields chi-square tail", "smaller gaps give larger tail values", "invalid counts raise"],
+                PythonSampleRatioPvalueHarness,
+                "import math\n\n\ndef sample_ratio_pvalue(control_count, treatment_count):\n    for count in (control_count, treatment_count):\n        if not isinstance(count, int) or isinstance(count, bool) or count <= 0:\n            raise ValueError('counts must be positive integers')\n    expected = (control_count + treatment_count) / 2.0\n    chi_square = ((control_count - expected) ** 2 / expected\n                  + (treatment_count - expected) ** 2 / expected)\n    return math.erfc(math.sqrt(chi_square / 2.0))\n")),
+        new(
+            new CodingChallenge(
+                "guardrail-launch-decision",
+                "Guardrail launch decision",
+                "python",
+                "data-scientist",
+                "Data Scientist",
+                "Implement launch_decision(primary_lift, min_primary_lift, guardrails): decide whether a launch passes its primary metric bar and all guardrail metric bars. The primary_lift and min_primary_lift values must be finite numbers, and booleans are rejected. The guardrails value must be a list or tuple of (name, lift, min_lift) entries. Each name must be a non-blank string unique across the list. Each lift and min_lift must be a finite number, and booleans are rejected. Raise ValueError for any invalid input. The primary metric passes when primary_lift >= min_primary_lift. A guardrail passes when its lift >= min_lift. Return (allowed, breached). The allowed value is True only when the primary passes and no guardrail fails. The breached value is the list of failing guardrail names sorted ascending. An empty guardrails list is valid.",
+                "def launch_decision(primary_lift, min_primary_lift, guardrails):\n    \"\"\"Decide whether primary and guardrail metrics allow a launch.\"\"\"\n    # TODO: validate inputs and check primary and guardrail thresholds.\n    return (False, [])\n",
+                "launch_decision", "medium", ["data.metric-design"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "launch_decision",
+                ["primary pass with clean guardrails is allowed", "guardrail breaches block launch and sort names", "primary miss blocks launch", "invalid inputs raise"],
+                PythonGuardrailLaunchDecisionHarness,
+                "import math\n\n\ndef is_number(value):\n    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)\n\n\ndef launch_decision(primary_lift, min_primary_lift, guardrails):\n    if not is_number(primary_lift) or not is_number(min_primary_lift):\n        raise ValueError('primary lift must be finite numbers')\n    if not isinstance(guardrails, (list, tuple)):\n        raise ValueError('guardrails must be a list')\n    seen = set()\n    parsed = []\n    for entry in guardrails:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError('guardrail must be (name, lift, min_lift)')\n        name, lift, min_lift = entry\n        if not isinstance(name, str) or not name.strip():\n            raise ValueError('guardrail name must be non-blank')\n        if name in seen:\n            raise ValueError('guardrail names must be unique')\n        if not is_number(lift) or not is_number(min_lift):\n            raise ValueError('guardrail lifts must be finite numbers')\n        seen.add(name)\n        parsed.append((name, lift, min_lift))\n    breached = sorted(name for name, lift, min_lift in parsed if lift < min_lift)\n    return (len(breached) == 0 and primary_lift >= min_primary_lift, breached)\n")),
+        new(
+            new CodingChallenge(
+                "past-only-group-mean",
+                "Past-only group mean",
+                "python",
+                "data-scientist",
+                "Data Scientist",
+                "Implement past_group_mean(groups, values, window). Compute a trailing feature for rows already in time order without using the current row or any later row. The groups and values inputs must be lists or tuples of equal length. Each group must be a non-blank string and each value must be a finite number with booleans rejected. The window must be an integer of at least one, and booleans are rejected. Raise ValueError for any invalid input. Process rows in input order. For each row, if its group has fewer than window earlier rows, return None for that row. Otherwise return the arithmetic mean of that group's immediately preceding window values as a float. Return a list aligned with the input rows. Group names are compared exactly.",
+                "def past_group_mean(groups, values, window):\n    \"\"\"Return the mean of each row's previous window values in its group.\"\"\"\n    # TODO: validate inputs and compute trailing group means without leakage.\n    return []\n",
+                "past_group_mean", "medium", ["data.feature-leakage"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "past_group_mean",
+                ["invalid inputs raise", "returns null until enough history exists", "keeps groups separate", "uses only the most recent window"],
+                PythonPastOnlyGroupMeanHarness,
+                "import math\nfrom collections import deque\n\n\ndef past_group_mean(groups, values, window):\n    if groups is None or values is None:\n        raise ValueError('groups and values are required')\n    if not isinstance(groups, (list, tuple)) or not isinstance(values, (list, tuple)):\n        raise ValueError('groups and values must be lists')\n    if len(groups) != len(values):\n        raise ValueError('groups and values must have the same length')\n    if not isinstance(window, int) or isinstance(window, bool) or window < 1:\n        raise ValueError('window must be a positive integer')\n    for group in groups:\n        if not isinstance(group, str) or not group.strip():\n            raise ValueError('group labels must be non-blank strings')\n    for value in values:\n        if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):\n            raise ValueError('values must be finite numbers')\n    queues = {}\n    sums = {}\n    result = []\n    for group, value in zip(groups, values):\n        queue = queues.setdefault(group, deque())\n        if len(queue) < window:\n            result.append(None)\n        else:\n            result.append(float(sums[group]) / window)\n        queue.append(value)\n        sums[group] = sums.get(group, 0) + value\n        if len(queue) > window:\n            sums[group] -= queue.popleft()\n    return result\n")),
+        new(
+            new CodingChallenge(
+                "cohen-kappa-agreement",
+                "Annotator agreement kappa",
+                "python",
+                "data-scientist",
+                "Data Scientist",
+                "Implement cohen_kappa(labels_a, labels_b): compute Cohen's kappa for two annotators who labelled the same items. Both label lists must be non-empty lists or tuples of the same length. Every label must be a non-blank string. Raise ValueError for any invalid input. Let n be the number of items and po be the fraction of items where both labels match. For each label, let p_a and p_b be its fractions in labels_a and labels_b. Let pe be the sum of p_a * p_b over all labels present in either list. Return (po - pe) / (1 - pe) as a float. Return 1.0 when pe equals 1.0. Label values are compared exactly.",
+                "def cohen_kappa(labels_a, labels_b):\n    \"\"\"Compute Cohen's kappa for two annotators on the same items.\"\"\"\n    # TODO: validate labels and compute observed and expected agreement.\n    return 0.0\n",
+                "cohen_kappa", "medium", ["data.text-llm-analysis"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "cohen_kappa",
+                ["perfect agreement returns one", "matches known kappa values", "negative kappa means below chance", "invalid label inputs raise"],
+                PythonCohenKappaAgreementHarness,
+                "from collections import Counter\n\n\ndef cohen_kappa(labels_a, labels_b):\n    if not isinstance(labels_a, (list, tuple)) or not isinstance(labels_b, (list, tuple)):\n        raise ValueError('labels must be lists')\n    if len(labels_a) == 0 or len(labels_a) != len(labels_b):\n        raise ValueError('label lists must be non-empty and equal length')\n    for a, b in zip(labels_a, labels_b):\n        if not isinstance(a, str) or not a.strip() or not isinstance(b, str) or not b.strip():\n            raise ValueError('labels must be non-blank strings')\n    n = len(labels_a)\n    po = sum(1 for a, b in zip(labels_a, labels_b) if a == b) / n\n    counts_a = Counter(labels_a)\n    counts_b = Counter(labels_b)\n    pe = sum((counts_a[label] / n) * (counts_b[label] / n) for label in counts_a.keys() | counts_b.keys())\n    if pe == 1.0:\n        return 1.0\n    return (po - pe) / (1 - pe)\n")),
+        new(
+            new CodingChallenge(
+                "shapley-attributions",
+                "Exact Shapley attributions",
+                "python",
+                "data-scientist",
+                "Data Scientist",
+                "Implement shapley_values(payoffs): compute the exact Shapley value for each player in a cooperative game with a small number of players. The payoffs value must be a list or tuple of 2**n finite numbers for n >= 0 players. Booleans are rejected. Index mask gives the game value when player i is present if bit i of mask is set. Raise ValueError when payoffs is not a list or tuple or is empty. Also raise ValueError when the length is not a power of two. Raise ValueError when a value is non-numeric or non-finite. Return a list of n floats ordered by player index. Player i's value is the sum over all subsets S not containing i of |S|! * (n - |S| - 1)! / n! * (payoffs[S union {i}] - payoffs[S]). For zero players (one payoff), return an empty list. For one player (two payoffs), return a single-element list with payoffs[1] - payoffs[0].",
+                "def shapley_values(payoffs):\n    \"\"\"Return exact Shapley values ordered by player index.\"\"\"\n    # TODO: validate the payoff table and compute each player's Shapley value.\n    return []\n",
+                "shapley_values", "hard", ["data.explainability-fairness"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "shapley_values",
+                ["invalid payoffs raise", "zero and one player games", "two player game splits synergy", "three player asymmetric game matches exact values"],
+                PythonShapleyAttributionsHarness,
+                "import math\n\n\ndef shapley_values(payoffs):\n    if not isinstance(payoffs, (list, tuple)) or len(payoffs) == 0:\n        raise ValueError('payoffs must be a non-empty list')\n    if len(payoffs) & (len(payoffs) - 1):\n        raise ValueError('payoffs length must be a power of two')\n    for value in payoffs:\n        if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):\n            raise ValueError('payoffs must be finite numbers')\n    n = len(payoffs).bit_length() - 1\n    factorial = math.factorial\n    values = [float(value) for value in payoffs]\n    result = []\n    for player in range(n):\n        bit = 1 << player\n        total = 0.0\n        for mask in range(1 << n):\n            if mask & bit:\n                continue\n            size = bin(mask).count('1')\n            weight = factorial(size) * factorial(n - size - 1) / factorial(n)\n            total += weight * (values[mask | bit] - values[mask])\n        result.append(total)\n    return result\n")),
+        new(
+            new CodingChallenge(
+                "item-based-recommendations",
+                "Item-based recommendations",
+                "python",
+                "data-scientist",
+                "Data Scientist",
+                "Implement recommend_items(interactions, target_user, k): recommend items for one user with item-based collaborative filtering over binary interactions. The interactions value must be a dictionary. It maps non-blank string user ids to lists or tuples of non-blank string item ids. Duplicate item ids for a user count once. The k value must be a positive integer, and booleans are rejected. The target_user must be a non-blank string. Raise ValueError for any invalid input. Ids are compared exactly and are not trimmed. If target_user is absent from interactions or has no items, return an empty list. Otherwise, for each item let U_i be the set of users who interacted with it. The cosine similarity between two items uses the size of U_i intersection U_j. Divide that size by the square root of |U_i| * |U_j|. A candidate item is not in target_user's list and appears for at least one user. Score each candidate by summing its cosine similarity with every item in target_user's list. Exclude candidates with a score of zero or less. Return at most k item ids sorted by score descending, breaking ties by item id ascending.",
+                "def recommend_items(interactions, target_user, k):\n    \"\"\"Recommend up to k unseen items from binary item-user interactions.\"\"\"\n    # TODO: validate inputs, score unseen items and return the top k ids.\n    return []\n",
+                "recommend_items", "hard", ["data.recommendation-ranking"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "recommend_items",
+                ["rejects invalid inputs", "scores by shared users and excludes seen items", "breaks score ties by item id and respects k", "handles cold start and empty histories"],
+                PythonItemBasedRecommendationsHarness,
+                "import math\n\n\ndef recommend_items(interactions, target_user, k):\n    if not isinstance(interactions, dict):\n        raise ValueError('interactions must be a dictionary')\n    if not isinstance(k, int) or isinstance(k, bool) or k < 1:\n        raise ValueError('k must be a positive integer')\n    if not isinstance(target_user, str) or not target_user.strip():\n        raise ValueError('target user must be a non-blank string')\n    user_items = {}\n    item_users = {}\n    for user, items in interactions.items():\n        if not isinstance(user, str) or not user.strip():\n            raise ValueError('user ids must be non-blank strings')\n        if not isinstance(items, (list, tuple)):\n            raise ValueError('user items must be lists')\n        seen = set()\n        for item in items:\n            if not isinstance(item, str) or not item.strip():\n                raise ValueError('item ids must be non-blank strings')\n            if item not in seen:\n                seen.add(item)\n                item_users.setdefault(item, set()).add(user)\n        user_items[user] = seen\n    if target_user not in user_items or not user_items[target_user]:\n        return []\n    target_items = user_items[target_user]\n    scored = []\n    for item in item_users:\n        if item in target_items:\n            continue\n        users = item_users[item]\n        score = 0.0\n        for seen_item in sorted(target_items):\n            other = item_users[seen_item]\n            score += len(users & other) / math.sqrt(len(users) * len(other))\n        if score > 0:\n            scored.append((item, score))\n    scored.sort(key=lambda pair: (-pair[1], pair[0]))\n    return [item for item, _ in scored[:k]]\n")),
     ];
 
     private const string CSharpHarnessPrelude = """
@@ -1565,6 +1694,192 @@ public static class CodingChallengeCatalog
                 Run("keeps empty values distinct from deletion", () => Is(Solution.MergeEdits(Dict("a", "old"), Dict("a", ""), Dict("a", "old")), new[] { "a=" }, Array.Empty<string>()) && Is(Solution.MergeEdits(Dict("a", "old"), Dict("a", ""), Dict()), Array.Empty<string>(), new[] { "a" }) && Is(Solution.MergeEdits(Dict(), Dict("b", ""), Dict()), new[] { "b=" }, Array.Empty<string>()));
                 Run("sorts keys and rejects invalid records", () => Is(Solution.MergeEdits(Dict("b", "old", "A", "old"), Dict("b", "new", "A", "old"), Dict("b", "old", "A", "new")), new[] { "A=new", "b=new" }, Array.Empty<string>()) && Is(Solution.MergeEdits(Dict("z", "old", "A", "old"), Dict("z", "local", "A", "local"), Dict("z", "server", "A", "server")), new[] { "A=server", "z=server" }, new[] { "A", "z" }) && Rejects(null, Dict(), Dict(), typeof(ArgumentNullException)) && Rejects(Dict(), null, Dict(), typeof(ArgumentNullException)) && Rejects(Dict(), Dict(), null, typeof(ArgumentNullException)) && Rejects(Dict("", "x"), Dict(), Dict(), typeof(ArgumentException)) && Rejects(Dict(), Dict("a", null!), Dict(), typeof(ArgumentException)));
         """ + "\n" + CSharpHarnessEpilogue;
+
+    private static readonly string PythonPoissonPmfHarness = PythonHarnessFooter + """
+        import math
+
+        from solution import poisson_pmf
+
+
+        def close(left, right):
+            return abs(left - right) <= 1e-9
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("zero events match exponential decay", lambda: close(poisson_pmf(0, 1), math.exp(-1)) and close(poisson_pmf(0, 2), math.exp(-2)))
+        run("counts match the poisson formula", lambda: close(poisson_pmf(3, 2.5), 0.21376301724973645) and close(poisson_pmf(1, 0.5), 0.3032653298563167))
+        run("probabilities sum to one", lambda: close(sum(poisson_pmf(k, 2.5) for k in range(30)), 1.0) and all(0.0 <= poisson_pmf(k, 2.0) <= 1.0 for k in range(10)))
+        run("invalid counts and rates raise", lambda: rejects(lambda: poisson_pmf(-1, 2)) and rejects(lambda: poisson_pmf(1.5, 2)) and rejects(lambda: poisson_pmf('1', 2)) and rejects(lambda: poisson_pmf(True, 2)) and rejects(lambda: poisson_pmf(1, 0)) and rejects(lambda: poisson_pmf(1, -2)) and rejects(lambda: poisson_pmf(1, float('nan'))) and rejects(lambda: poisson_pmf(1, float('inf'))) and rejects(lambda: poisson_pmf(1, None)) and rejects(lambda: poisson_pmf(1, True)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonMissingnessSummaryHarness = PythonHarnessFooter + """
+        from solution import missing_rates
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("invalid inputs raise", lambda: rejects(lambda: missing_rates(None, ['a'])) and rejects(lambda: missing_rates([], None)) and rejects(lambda: missing_rates('x', ['a'])) and rejects(lambda: missing_rates([], 'a')) and rejects(lambda: missing_rates([], ['a', 'a'])) and rejects(lambda: missing_rates([], [' '])) and rejects(lambda: missing_rates([], [1])) and rejects(lambda: missing_rates(['bad'], ['a'])))
+        run("counts missing keys and null values", lambda: missing_rates([{'a': None, 'b': ''}, {'a': 1}, {'a': '', 'b': 2}, {'a': 0, 'b': None}], ['a', 'b']) == [['a', 1, 0.25], ['b', 2, 0.5]])
+        run("sorts columns and computes rates", lambda: missing_rates(({'z': 1}, {'z': None}), ('z', 'a')) == [['a', 2, 1.0], ['z', 1, 0.5]] and missing_rates([{' a ': 1}], [' a ']) == [[' a ', 0, 0.0]])
+        run("empty records return zero rates", lambda: missing_rates([], ['b', 'a']) == [['a', 0, 0.0], ['b', 0, 0.0]])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonSampleRatioPvalueHarness = PythonHarnessFooter + """
+        import math
+
+        from solution import sample_ratio_pvalue
+
+
+        def close(left, right):
+            return abs(left - right) <= 1e-9
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("balanced arms return one", lambda: sample_ratio_pvalue(500, 500) == 1.0 and sample_ratio_pvalue(1, 1) == 1.0)
+        run("mismatch yields chi-square tail", lambda: close(sample_ratio_pvalue(560, 440), 0.00014780231033445412) and close(sample_ratio_pvalue(550, 450), 0.0015654022580025488))
+        run("smaller gaps give larger tail values", lambda: close(sample_ratio_pvalue(51, 49), 0.8414805811217939) and close(sample_ratio_pvalue(105, 95), 0.4795001221869534) and sample_ratio_pvalue(51, 49) > sample_ratio_pvalue(105, 95))
+        run("invalid counts raise", lambda: rejects(lambda: sample_ratio_pvalue(0, 500)) and rejects(lambda: sample_ratio_pvalue(-1, 500)) and rejects(lambda: sample_ratio_pvalue(5.0, 5)) and rejects(lambda: sample_ratio_pvalue(True, 5)) and rejects(lambda: sample_ratio_pvalue(None, 5)) and rejects(lambda: sample_ratio_pvalue('10', 5)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonGuardrailLaunchDecisionHarness = PythonHarnessFooter + """
+        from solution import launch_decision
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("primary pass with clean guardrails is allowed", lambda: launch_decision(0.02, 0.01, [('latency', 0.0, -0.01), ('refund_rate', -0.005, -0.01)]) == (True, []) and launch_decision(0.01, 0.01, []) == (True, []) and launch_decision(0.02, 0.01, (('latency', 0.0, -0.01),)) == (True, []))
+        run("guardrail breaches block launch and sort names", lambda: launch_decision(0.02, 0.01, [('refund_rate', -0.02, -0.01), ('latency', -0.02, 0.0)]) == (False, ['latency', 'refund_rate']) and launch_decision(0.02, 0.01, [('latency', -0.01, -0.01)]) == (True, []))
+        run("primary miss blocks launch", lambda: launch_decision(0.004, 0.005, []) == (False, []) and launch_decision(0.02, 0.01, []) == (True, []) and launch_decision(0.004, 0.005, [('latency', -0.02, 0.0)]) == (False, ['latency']))
+        run("invalid inputs raise", lambda: rejects(lambda: launch_decision(float('nan'), 0.01, [])) and rejects(lambda: launch_decision(0.02, True, [])) and rejects(lambda: launch_decision(0.02, 0.01, None)) and rejects(lambda: launch_decision(0.02, 0.01, 'bad')) and rejects(lambda: launch_decision(0.02, 0.01, [('latency', -0.02)])) and rejects(lambda: launch_decision(0.02, 0.01, [(' ', 0.0, -0.01)])) and rejects(lambda: launch_decision(0.02, 0.01, [(1, 0.0, -0.01)])) and rejects(lambda: launch_decision(0.02, 0.01, [('latency', True, 0.0)])) and rejects(lambda: launch_decision(0.02, 0.01, [('latency', 0.0, -0.01), ('latency', 0.0, -0.01)])) and rejects(lambda: launch_decision(0.02, 0.01, [('latency', float('inf'), 0.0)])))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonPastOnlyGroupMeanHarness = PythonHarnessFooter + """
+        from solution import past_group_mean
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("invalid inputs raise", lambda: rejects(lambda: past_group_mean(None, [], 1)) and rejects(lambda: past_group_mean([], None, 1)) and rejects(lambda: past_group_mean(['a'], [1, 2], 1)) and rejects(lambda: past_group_mean('a', [1], 1)) and rejects(lambda: past_group_mean(['a'], '1', 1)) and rejects(lambda: past_group_mean(['a'], [1], 0)) and rejects(lambda: past_group_mean(['a'], [1], True)) and rejects(lambda: past_group_mean(['a'], [1], 1.0)) and rejects(lambda: past_group_mean([' '], [1], 1)) and rejects(lambda: past_group_mean(['a'], [True], 1)) and rejects(lambda: past_group_mean(['a'], [float('nan')], 1)) and rejects(lambda: past_group_mean(['a'], [float('inf')], 1)))
+        run("returns null until enough history exists", lambda: past_group_mean(['a', 'a', 'a'], [1, 2, 3], 2) == [None, None, 1.5] and past_group_mean([], [], 2) == [])
+        run("keeps groups separate", lambda: past_group_mean(('a', 'b', 'a', 'b'), (1, 100, 3, 300), 1) == [None, None, 1.0, 100.0] and past_group_mean(['a', ' a'], [1, 2], 1) == [None, None])
+        run("uses only the most recent window", lambda: past_group_mean(['a', 'a', 'a', 'a'], [1, 2, 3, 4], 2) == [None, None, 1.5, 2.5])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonCohenKappaAgreementHarness = PythonHarnessFooter + """
+        from solution import cohen_kappa
+
+
+        def close(left, right):
+            return abs(left - right) <= 1e-9
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("perfect agreement returns one", lambda: cohen_kappa(['a', 'b', 'a'], ['a', 'b', 'a']) == 1.0 and cohen_kappa(['x', 'x'], ['x', 'x']) == 1.0)
+        run("matches known kappa values", lambda: close(cohen_kappa(['negative', 'positive', 'negative', 'neutral', 'positive'], ['negative', 'positive', 'negative', 'neutral', 'negative']), 0.6875) and close(cohen_kappa(['angry', 'neutral', 'angry', 'neutral'], ['angry', 'angry', 'angry', 'neutral']), 0.5) and close(cohen_kappa([' a', 'b'], ['a', 'b']), 1 / 3))
+        run("negative kappa means below chance", lambda: close(cohen_kappa(('yes', 'no'), ('no', 'yes')), -1.0) and close(cohen_kappa(['a', 'a', 'b', 'b'], ['b', 'b', 'a', 'a']), -1.0))
+        run("invalid label inputs raise", lambda: rejects(lambda: cohen_kappa([], [])) and rejects(lambda: cohen_kappa(['a'], ['a', 'b'])) and rejects(lambda: cohen_kappa(None, ['a'])) and rejects(lambda: cohen_kappa('ab', ['a'])) and rejects(lambda: cohen_kappa(['yes', ' '], ['yes', 'no'])) and rejects(lambda: cohen_kappa([1], [1])))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonShapleyAttributionsHarness = PythonHarnessFooter + """
+        import math
+
+        from solution import shapley_values
+
+
+        def close(left, right):
+            return abs(left - right) <= 1e-9
+
+
+        def close_list(actual, expected):
+            return len(actual) == len(expected) and all(close(a, b) for a, b in zip(actual, expected))
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("invalid payoffs raise", lambda: rejects(lambda: shapley_values(None)) and rejects(lambda: shapley_values([])) and rejects(lambda: shapley_values([0, 1, 2])) and rejects(lambda: shapley_values([0, True])) and rejects(lambda: shapley_values([0, float('nan')])) and rejects(lambda: shapley_values([0, float('inf')])) and rejects(lambda: shapley_values([0, '1'])) and rejects(lambda: shapley_values('ab')))
+        run("zero and one player games", lambda: shapley_values([5]) == [] and shapley_values((2, 7)) == [5.0])
+        run("two player game splits synergy", lambda: close_list(shapley_values([0, 1, 2, 4]), [1.5, 2.5]) and close_list(shapley_values([0, 0, 0, 3]), [1.5, 1.5]))
+        run("three player asymmetric game matches exact values", lambda: close_list(shapley_values([0, 0, 0, 1, 0, 1, 0, 1]), [2 / 3, 1 / 6, 1 / 6]) and close_list(shapley_values([0, 0, 0, 0, 0, 0, 0, 3]), [1.0, 1.0, 1.0]))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonItemBasedRecommendationsHarness = PythonHarnessFooter + """
+        from solution import recommend_items
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("rejects invalid inputs", lambda: rejects(lambda: recommend_items(None, 'u1', 1)) and rejects(lambda: recommend_items([], 'u1', 1)) and rejects(lambda: recommend_items({'u1': ['a']}, 'u1', 0)) and rejects(lambda: recommend_items({'u1': ['a']}, 'u1', -1)) and rejects(lambda: recommend_items({'u1': ['a']}, 'u1', True)) and rejects(lambda: recommend_items({'u1': ['a']}, 'u1', 1.0)) and rejects(lambda: recommend_items({'u1': ['a']}, ' ', 1)) and rejects(lambda: recommend_items({'u1': ['a']}, None, 1)) and rejects(lambda: recommend_items({' ': ['a']}, 'u1', 1)) and rejects(lambda: recommend_items({1: ['a']}, 'u1', 1)) and rejects(lambda: recommend_items({'u1': 'a'}, 'u1', 1)) and rejects(lambda: recommend_items({'u1': [' ']}, 'u1', 1)) and rejects(lambda: recommend_items({'u1': [1]}, 'u1', 1)))
+        run("scores by shared users and excludes seen items", lambda: recommend_items({'t': ['a'], 'u1': ['a', 'b'], 'u2': ['a', 'b', 'c'], 'u3': ['b', 'c'], 'u4': ['c', 'd']}, 't', 5) == ['b', 'c'] and recommend_items({'t': ('a',), 'u1': ('a', 'b')}, 't', 1) == ['b'])
+        run("breaks score ties by item id and respects k", lambda: recommend_items({'t': ['a'], 'u1': ['a', 'x', 'x', 'y'], 'u2': ['a', 'x', 'y']}, 't', 1) == ['x'] and recommend_items({'t': ['a'], 'u1': ['a', 'x', 'x', 'y'], 'u2': ['a', 'x', 'y']}, 't', 5) == ['x', 'y'])
+        run("handles cold start and empty histories", lambda: recommend_items({'u1': ['a', 'b']}, 'new_user', 3) == [] and recommend_items({'u1': ['a'], 'u2': []}, 'u2', 2) == [] and recommend_items({}, 'u1', 2) == [] and recommend_items({'t': [' a'], 'u1': ['a']}, 't', 1) == [])
+        """ + "\n" + PythonHarnessEnd;
 
     private static readonly IReadOnlyList<CatalogEntry> Entries = Build();
 }

@@ -1,0 +1,578 @@
+{
+  "profileKey": "data-scientist",
+  "profileVersion": 1,
+  "competencies": {
+    "data.probability-foundations": [
+      {
+        "kind": "knowledge",
+        "title": "4.6 Poisson Distribution - Introductory Statistics 2e | OpenStax",
+        "url": "https://openstax.org/books/introductory-statistics-2e/pages/4-6-poisson-distribution",
+        "notes": "Start here for the Poisson conditions, the rate parameter and worked interval examples. Read it before modeling arrival or ticket counts."
+      },
+      {
+        "kind": "knowledge",
+        "title": "1.3.6.6.9. Lognormal Distribution",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda3669.htm",
+        "notes": "Covers the lognormal definition, median, mean and spread formulas. Read it when positive skewed amounts make a normal model a poor fit."
+      },
+      {
+        "kind": "knowledge",
+        "title": "1.3.5.6. Measures of Scale",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda356.htm",
+        "notes": "Compares standard deviation, average absolute deviation, median absolute deviation and interquartile range under heavy tails. Read it before choosing a spread summary for skewed data."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Chapter 12 Poisson & Negative Binomial Regression | Bayes Rules! An Introduction to Applied Bayesian Modeling",
+        "url": "https://www.bayesrulesbook.com/chapter-12",
+        "notes": "Explains the Poisson equal mean and variance assumption, overdispersion and negative binomial models. Read it when count variability exceeds the mean."
+      }
+    ],
+    "data.statistical-inference": [
+      {
+        "kind": "knowledge",
+        "title": "7.1.4. What are confidence intervals?",
+        "url": "https://www.itl.nist.gov/div898/handbook/prc/section1/prc14.htm",
+        "notes": "Explains confidence levels, repeated sampling coverage and interval width when standard deviation is estimated. Start here for interval interpretation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "ttest_ind — SciPy v1.18.0 Manual",
+        "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_ind.html",
+        "notes": "Documents the two-sample t-test, its default equal-variance assumption and Welch alternative. Read it when choosing a test for two independent samples."
+      },
+      {
+        "kind": "knowledge",
+        "title": "bootstrap — SciPy v1.18.0 Manual",
+        "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html",
+        "notes": "Describes bootstrap resampling with replacement and the percentile, basic and bias-corrected methods. Read it before building an interval for a statistic without a simple formula."
+      },
+      {
+        "kind": "knowledge",
+        "title": "statsmodels.stats.multitest.multipletests — statsmodels 0.15.0",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html",
+        "notes": "Lists family-wise error rate and false discovery rate corrections with their options. Read it when a report covers many tests or metrics."
+      }
+    ],
+    "data.regression-analysis": [
+      {
+        "kind": "knowledge",
+        "title": "4.1.4.1. Linear Least Squares Regression",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd141.htm",
+        "notes": "Defines the linear least squares model and the minimization behind its coefficient estimates. Start here for the meaning of a linear model."
+      },
+      {
+        "kind": "knowledge",
+        "title": "FAQ: How do I interpret odds ratios in logistic regression? – OARC Stats",
+        "url": "https://stats.oarc.ucla.edu/other/mult-pkg/faq/general/faq-how-do-i-interpret-odds-ratios-in-logistic-regression/",
+        "notes": "Walks from probability to odds to odds ratios and covers interaction terms. Read it before interpreting logistic regression coefficients for stakeholders."
+      },
+      {
+        "kind": "knowledge",
+        "title": "1.1. Linear Models — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+        "notes": "Covers least squares, correlated features, ridge shrinkage and logistic regression. Read it when coefficients are unstable or penalties need explaining."
+      },
+      {
+        "kind": "knowledge",
+        "title": "4.4.4. How can I tell if a model fits my data?",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd44.htm",
+        "notes": "Shows why a high R-squared is not enough and explains graphical residual analysis. Read it when checking whether a regression model fits adequately."
+      }
+    ],
+    "data.bayesian-analysis": [
+      {
+        "kind": "knowledge",
+        "title": "2. Bayes’s Theorem — Think Bayes",
+        "url": "https://allendowney.github.io/ThinkBayes2/chap02.html",
+        "notes": "Defines prior, posterior and likelihood and works through Bayes's theorem step by step. Start here for the update logic."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Chapter 3 The Beta-Binomial Bayesian Model | Bayes Rules! An Introduction to Applied Bayesian Modeling",
+        "url": "https://www.bayesrulesbook.com/chapter-3",
+        "notes": "Builds the Beta-binomial model with priors, conjugate posterior and posterior mean formulas. Read it before updating a proportion from count data."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Chapter 8 Posterior Inference & Prediction | Bayes Rules! An Introduction to Applied Bayesian Modeling",
+        "url": "https://www.bayesrulesbook.com/chapter-8",
+        "notes": "Explains posterior means, credible intervals and hypothesis checks with worked Beta examples. Read it when reporting a posterior range to stakeholders."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Chapter 16 (Normal) Hierarchical Models without Predictors | Bayes Rules! An Introduction to Applied Bayesian Modeling",
+        "url": "https://www.bayesrulesbook.com/chapter-16",
+        "notes": "Compares complete pooling, no pooling and hierarchical partial pooling with shrinkage and sampling diagnostics. Read it before modeling grouped data with small groups."
+      }
+    ],
+    "data.experiment-planning": [
+      {
+        "kind": "knowledge",
+        "title": "Patterns of Trustworthy Experimentation: Pre-Experiment Stage - Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-pre-experiment-stage/",
+        "notes": "Explains how to frame a test hypothesis, choose a randomization unit and check power before launch. Read it when you plan a new experiment and need a practical checklist."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Statistical Challenges in Online Controlled Experiments: A Review of A/B Testing Methodology",
+        "url": "https://arxiv.org/abs/2212.11366",
+        "notes": "Reviews online experiment methodology across power, variance reduction, sequential testing, interference and sample ratio checks. Use it as a map to deeper methods after you know the basics."
+      },
+      {
+        "kind": "knowledge",
+        "title": "7.2.4.2. Sample sizes required",
+        "url": "https://itl.nist.gov/div898/handbook/prc/section2/prc242.htm",
+        "notes": "Derives the minimum sample size for testing a proportion from baseline rate, effect size, significance and power. Read it when you need to justify a binary metric sample size."
+      },
+      {
+        "kind": "knowledge",
+        "title": "3.3.3.3. Selecting Sample Sizes",
+        "url": "https://itl.nist.gov/div898/handbook/ppc/section3/ppc333.htm",
+        "notes": "Shows how population spread, desired precision, cost and practicality shape a sample size decision. Read it for the trade-offs behind a sizing choice."
+      }
+    ],
+    "data.experiment-analysis": [
+      {
+        "kind": "knowledge",
+        "title": "Patterns of Trustworthy Experimentation: During-Experiment Stage - Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-during-experiment-stage",
+        "notes": "Covers metric taxonomy, frequent checks, peeking, multiple testing, sample ratio mismatch alerts and novelty effects during a live test. Read it when you set up monitoring and analysis for a running experiment."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Patterns of Trustworthy Experimentation: Post-Experiment Stage - Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/",
+        "notes": "Explains final readout checks: audience and split balance, metric-level sample ratio mismatch, triggered analysis, dilution and ship decisions. Read it before analyzing a finished experiment."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Always Valid Inference: Bringing Sequential Analysis to A/B Testing",
+        "url": "https://arxiv.org/abs/1512.04922",
+        "notes": "Introduces always-valid p-values and confidence intervals for experiments monitored continuously and controls multiple testing in the sequential setting. Read it when the team wants daily monitoring or early stopping."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Ensure A/B Test Quality at Scale with Automated Randomization Validation and Sample Ratio Mismatch Detection",
+        "url": "https://arxiv.org/abs/2208.07766",
+        "notes": "Describes automated randomization validation with population stability index and sequential sample ratio mismatch detection in a large experimentation platform. Read it for advanced sample ratio mismatch monitoring practice."
+      }
+    ],
+    "data.causal-inference": [
+      {
+        "kind": "knowledge",
+        "title": "4 Directed Acyclic Graphs – Causal Inference: The Remix",
+        "url": "https://mixtape.scunning.com/04-directed_acyclical_graphs",
+        "notes": "Introduces causal graphs, backdoor paths, confounding and collider bias with examples. Read it first when you learn to choose adjustment variables."
+      },
+      {
+        "kind": "knowledge",
+        "title": "5 Unconfoundedness – Causal Inference: The Remix",
+        "url": "https://mixtape.scunning.com/05-causal_cross_sectional_designs",
+        "notes": "Covers selection on observables, confounders and colliders, matching, propensity scores, weighting and common support. Read it when you need a matching or weighting estimator for observational data."
+      },
+      {
+        "kind": "knowledge",
+        "title": "9 Difference-in-Differences Fundamentals – Causal Inference: The Remix",
+        "url": "https://mixtape.scunning.com/09-difference_in_differences",
+        "notes": "Explains two-by-two difference-in-differences, parallel trends, no anticipation, event studies and falsification checks. Read it when a policy or feature launches for only one group."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Causal Inference: What If (the book) — Miguel Hernán",
+        "url": "https://miguelhernan.org/whatifbook",
+        "notes": "Free online textbook on causal inference in three parts: without models, with models and from complex longitudinal data. Read it after introductory courses for a systematic treatment from Hernán and Robins."
+      }
+    ],
+    "data.supervised-modeling": [
+      {
+        "kind": "knowledge",
+        "title": "DummyClassifier — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html",
+        "notes": "Docs for the scikit-learn dummy classifier that ignores input features and predicts a simple rule. Use it to set a baseline score before trying a complex model."
+      },
+      {
+        "kind": "knowledge",
+        "title": "1.1. Linear Models — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+        "notes": "Covers ridge, lasso and logistic regression with coefficient penalties and scaling notes. Read it when you need regularized linear models or a stable baseline on collinear features."
+      },
+      {
+        "kind": "knowledge",
+        "title": "1.10. Decision Trees — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/tree.html",
+        "notes": "Explains how decision trees split data, overfit without limits and gain stability inside ensembles. Start here to understand the tree models behind forests and boosting."
+      },
+      {
+        "kind": "knowledge",
+        "title": "1.11. Ensembles: Gradient boosting, random forests, bagging, voting, stacking — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/ensemble.html",
+        "notes": "Compares bagging, random forests and gradient boosting with parameters, speed notes and interpretation limits. Read it before choosing a tree ensemble for tabular data."
+      }
+    ],
+    "data.feature-leakage": [
+      {
+        "kind": "knowledge",
+        "title": "12. Common pitfalls and recommended practices — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html",
+        "notes": "Defines data leakage and shows how wrong preprocessing and random state handling distort validation. Read it early when building your first modelling workflow."
+      },
+      {
+        "kind": "knowledge",
+        "title": "8.1. Pipelines and composite estimators — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/compose.html",
+        "notes": "Shows how pipelines and column transformers keep transforms inside cross-validation and prevent leakage. Read it when rebuilding a workflow that scales or encodes features."
+      },
+      {
+        "kind": "knowledge",
+        "title": "8.3. Preprocessing data — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/preprocessing.html",
+        "notes": "Covers scaling, one-hot encoding, target encoding and fit rules for training versus test data. Use it when encoding high-cardinality categories or checking leakage in preprocessors."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Rules of Machine Learning: | Google for Developers",
+        "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+        "notes": "Martin Zinkevich's rules cover simple baselines, training-serving skew and logging features at serving time. Read the training-serving rules when production timing matters."
+      }
+    ],
+    "data.model-validation": [
+      {
+        "kind": "knowledge",
+        "title": "3.1. Cross-validation: evaluating estimator performance — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+        "notes": "Explains k-fold cross-validation, stratified folds, grouped splits and time-series split with examples. Read it when choosing a validation scheme for deployment-like evaluation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "3.4. Metrics and scoring: quantifying the quality of predictions — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/model_evaluation.html",
+        "notes": "Reference for classification, regression and clustering metrics, including balanced accuracy and precision-recall trade-offs. Keep it open when selecting metrics for imbalanced or asymmetric costs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "1.16. Probability calibration — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/calibration.html",
+        "notes": "Explains reliability diagrams and sigmoid, isotonic and temperature calibration with worked examples. Read it when predicted probabilities drive risk or pricing decisions."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Classification: ROC and AUC | Machine Learning | Google for Developers",
+        "url": "https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc",
+        "notes": "Visual guide to the receiver operating characteristic curve, threshold trade-offs and area under the curve. Start here for intuition on imbalanced data and threshold choices."
+      }
+    ],
+    "data.unsupervised-segmentation": [
+      {
+        "kind": "knowledge",
+        "title": "2.3. Clustering — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/clustering.html",
+        "notes": "Compares clustering algorithms, explains k-means assumptions, inertia and silhouette evaluation. Read it when choosing a clustering method and checking whether clusters fit the data shape."
+      },
+      {
+        "kind": "knowledge",
+        "title": "2.5. Decomposing signals in components (matrix factorization problems) — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/decomposition.html",
+        "notes": "Covers principal component analysis and related decomposition methods with variance and scaling notes. Read it when reducing dimensions before clustering or modelling."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Selecting the number of clusters with silhouette analysis on KMeans clustering — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/auto_examples/cluster/plot_kmeans_silhouette_analysis.html",
+        "notes": "Worked example that plots silhouette scores across candidate cluster counts. Use it when you need evidence for choosing k and a plain view of cluster separation."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Importance of Feature Scaling — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/auto_examples/preprocessing/plot_scaling_importance.html",
+        "notes": "Shows how unscaled feature ranges distort distances and principal components, with before-and-after comparisons. Read it when clustering or distance models behave oddly on raw units."
+      }
+    ],
+    "data.time-series-forecasting": [
+      {
+        "kind": "knowledge",
+        "title": "6.4.4.3. Seasonality",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section4/pmc443.htm",
+        "notes": "Explains how to detect periodic patterns with run sequence plots, seasonal subseries plots and autocorrelation. Read it first when a series may have a fixed calendar pattern."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Lecture 8: The machine learning workflow I, time series — Systems and Toolchains for AI Engineers",
+        "url": "https://kitchingroup.cheme.cmu.edu/f26-06763/lectures/l08/notes.html",
+        "notes": "Covers persistence and seasonal naive baselines, skill scores and honest time-ordered evaluation with a horizon gap. Read it when you build or review a forecasting baseline and backtest."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Forecast evaluation for data scientists: common pitfalls and best practices",
+        "url": "https://researchmgt.monash.edu/ws/portalfiles/portal/518081226/422049139_oa.pdf",
+        "notes": "Reviews common mistakes in forecast evaluation, including weak benchmarks, random splits and horizon aggregation. Read it when designing a backtest or comparing a new model with simple baselines."
+      },
+      {
+        "kind": "knowledge",
+        "title": "HierarchicalForecast: A Reference Framework for Hierarchical Forecasting",
+        "url": "https://arxiv.org/html/2207.03517",
+        "notes": "Explains coherent forecasts for hierarchical series, reconciliation methods and probabilistic intervals. Read it when forecasts at several levels must add up and you need evaluation across the hierarchy."
+      }
+    ],
+    "data.recommendation-ranking": [
+      {
+        "kind": "knowledge",
+        "title": "Recommendation systems overview | Machine Learning | Google for Developers",
+        "url": "https://developers.google.com/machine-learning/recommendation/overview/types",
+        "notes": "Describes the three stages of a recommender: candidate generation, scoring and re-ranking. Read it first for the overall pipeline before diving into a model or metric."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Candidate generation overview | Machine Learning | Google for Developers",
+        "url": "https://developers.google.com/machine-learning/recommendation/overview/candidate-generation",
+        "notes": "Compares content-based and collaborative filtering and shows how cosine, dot product and Euclidean similarity change rankings. Read it when explaining embeddings or diagnosing popularity bias in candidate retrieval."
+      },
+      {
+        "kind": "knowledge",
+        "title": "ndcg_score — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.ndcg_score.html",
+        "notes": "Defines normalized discounted cumulative gain and how to compute it for ranked lists with ties. Read it when you need a rank-aware offline metric and must explain its cutoff or tie handling."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Recommender Systems: A Primer",
+        "url": "https://arxiv.org/html/2302.02579",
+        "notes": "Covers collaborative filtering, ranking metrics, online and offline evaluation, popularity bias, feedback loops and cold start. Read it when you need a broad reference for recommender evaluation and failure modes."
+      }
+    ],
+    "data.text-llm-analysis": [
+      {
+        "kind": "knowledge",
+        "title": "cohen_kappa_score — scikit-learn 1.10.0 documentation",
+        "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html",
+        "notes": "Shows the formula for Cohen's kappa and what observed and chance agreement mean. Read it when you measure agreement between two annotators or labelers."
+      },
+      {
+        "kind": "knowledge",
+        "title": "[2303.15056] ChatGPT Outperforms Crowd-Workers for Text-Annotation Tasks",
+        "url": "https://arxiv.org/abs/2303.15056",
+        "notes": "Reports a large comparison of language model labels with crowd-worker and trained-annotator labels on 2,382 tweets. Read it to see where language model labeling shows promise and which tasks it covers."
+      },
+      {
+        "kind": "knowledge",
+        "title": "LLMs instead of Human Judges? A Large Scale Empirical Study across 20 NLP Evaluation Tasks - ACL Anthology",
+        "url": "https://aclanthology.org/2025.acl-short.20/",
+        "notes": "Evaluates eleven language models as judges across twenty annotated datasets and finds wide variation. Read it before replacing human judgment with a model evaluator."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Bias in, Bias out: Annotation Bias in Multilingual Large Language Models - ACL Anthology",
+        "url": "https://aclanthology.org/2025.ommm-1.1/",
+        "notes": "Defines instruction, annotator and cultural annotation bias and reviews detection and mitigation methods. Read it when a labeling pipeline needs a bias audit across dialects or languages."
+      }
+    ],
+    "data.explainability-fairness": [
+      {
+        "kind": "knowledge",
+        "title": "23 Permutation Feature Importance – Interpretable Machine Learning",
+        "url": "https://christophm.github.io/interpretable-ml-book/feature-importance.html",
+        "notes": "Explains how permutation feature importance works, when to use held-out data and where correlated features mislead. Read it when you need a model-agnostic global importance check."
+      },
+      {
+        "kind": "knowledge",
+        "title": "17 Shapley Values – Interpretable Machine Learning",
+        "url": "https://christophm.github.io/interpretable-ml-book/shapley.html",
+        "notes": "Introduces Shapley values for local feature contributions and lists computation cost and interpretation limits. Read it before presenting individual explanations from a black-box model."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Classification",
+        "url": "https://fairmlbook.org/classification.html",
+        "notes": "Defines demographic parity, equalized odds, equal opportunity and calibration with worked examples and trade-offs. Read it when choosing fairness metrics for a classifier."
+      },
+      {
+        "kind": "knowledge",
+        "title": "[1811.10154] Stop Explaining Black Box Machine Learning Models for High Stakes Decisions and Use Interpretable Models Instead",
+        "url": "https://arxiv.org/abs/1811.10154",
+        "notes": "Argues that high-stakes decisions need inherently interpretable models instead of post-hoc explanations. Read it before designing explanation or review policy for lending, hiring or healthcare models."
+      }
+    ],
+    "data.sql-analytics": [
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Documentation: 19: 2.6. Joins Between Tables",
+        "url": "https://www.postgresql.org/docs/current/tutorial-join.html",
+        "notes": "Introduces inner and left outer joins with weather examples and poses right and full outer joins as an exercise. Read it first when you need to explain how join conditions pair rows."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Documentation: 19: 3.5. Window Functions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-window.html",
+        "notes": "Explains partitioning, ordering, row_number and window frames with worked salary examples. Read it when you build cohorts, rankings or running totals."
+      },
+      {
+        "kind": "knowledge",
+        "title": "PostgreSQL: Documentation: 19: 7.2. Table Expressions",
+        "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html",
+        "notes": "Covers join types, grouping sets, lateral subqueries and window processing in detail. Use it as a reference when a join multiplies rows or a query needs several aggregation levels."
+      },
+      {
+        "kind": "knowledge",
+        "title": "QUALIFY Clause – DuckDB",
+        "url": "https://duckdb.org/docs/1.5/sql/query_syntax/qualify",
+        "notes": "Shows how QUALIFY filters window function results and compares that with a WITH clause subquery. Read it when you deduplicate events or keep top rows per partition."
+      }
+    ],
+    "data.python-dataframes": [
+      {
+        "kind": "knowledge",
+        "title": "10 minutes to pandas — pandas 3.1.2 documentation",
+        "url": "https://pandas.pydata.org/docs/user_guide/10min.html",
+        "notes": "Walks through loading CSV files, selecting rows and grouping data in short examples. Read it first when you need a quick tour of core dataframe operations."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Merge, join, concatenate and compare — pandas 3.1.2 documentation",
+        "url": "https://pandas.pydata.org/docs/user_guide/merging.html",
+        "notes": "Explains merge types, many-to-many joins, duplicate key warnings and the validate argument. Read it before joining tables where key uniqueness is uncertain."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Scaling to large datasets — pandas 3.1.2 documentation",
+        "url": "https://pandas.pydata.org/docs/user_guide/scale.html",
+        "notes": "Shows how to load fewer columns, use compact dtypes, downcast numbers and chunk work. Read it when a notebook runs out of memory or slows down on large frames."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Enhancing performance — pandas 3.1.2 documentation",
+        "url": "https://pandas.pydata.org/docs/user_guide/enhancingperf.html",
+        "notes": "Explains how to replace row loops with vectorized column operations and when compiled alternatives help. Read it when slow pandas code needs a faster column-wise approach."
+      }
+    ],
+    "data.exploratory-analysis": [
+      {
+        "kind": "knowledge",
+        "title": "1.1.1. What is EDA?",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+        "notes": "Introduces exploratory data analysis as a graphical approach to finding structure, outliers and assumptions. Read it first when you plan how to explore an unfamiliar dataset."
+      },
+      {
+        "kind": "knowledge",
+        "title": "1.3.5.17. Detection of Outliers",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm",
+        "notes": "Explains outlier labeling, accommodation, masking and modified z-scores with graphical checks. Read it when a mean looks wrong or a few points dominate a distribution."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Missing Data and Multiple Imputation | Columbia University Mailman School of Public Health",
+        "url": "https://www.publichealth.columbia.edu/research/population-health-methods/missing-data-and-multiple-imputation",
+        "notes": "Describes missing completely at random, missing at random and informative missingness with examples. Read it when you must choose an assumption and an imputation method for missing data."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Selection bias | Catalog of Bias",
+        "url": "https://catalogofbias.org/biases/selection-bias/",
+        "notes": "Defines selection bias with cases on self-selection and healthy-user bias plus preventive reporting steps. Read it when sampled groups may differ from the population of interest."
+      }
+    ],
+    "data.reproducible-analysis": [
+      {
+        "kind": "knowledge",
+        "title": "Ten Simple Rules for Reproducible Computational Research | PLOS Computational Biology",
+        "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003285",
+        "notes": "Lists ten practical rules for tracking inputs, code, versions, seeds and outputs. Read it first when you want a checklist for a rerunnable analysis."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Research Compendia - The Turing Way",
+        "url": "https://book.the-turing-way.org/reproducible-research/compendia",
+        "notes": "Explains how to structure data, code and outputs in one folder with a README and a described environment. Read it when you package an analysis for handover or review."
+      },
+      {
+        "kind": "knowledge",
+        "title": "12. Virtual Environments and Packages — Python 3.15.3 documentation",
+        "url": "https://docs.python.org/3/tutorial/venv.html",
+        "notes": "Shows how to create a virtual environment, freeze exact package versions and install from a requirements file. Read it when you pin dependencies for a handover."
+      },
+      {
+        "kind": "knowledge",
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning | Cloud Architecture Center | Google Cloud Documentation",
+        "url": "https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+        "notes": "Covers data and model validation, continuous training, feature stores and monitoring for drift. Read it when a model moves to production and needs a retrain path."
+      }
+    ],
+    "data.problem-framing": [
+      {
+        "kind": "knowledge",
+        "title": "Guide for Project Design - The Turing Way",
+        "url": "https://book.the-turing-way.org/project-design/project-design",
+        "notes": "Introduces scoping a project through its main questions, goals, outcomes, resources, people and constraints. Start here before you turn a request into an analysis plan."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Getting Started Checklist - The Turing Way",
+        "url": "https://book.the-turing-way.org/project-design/pd-overview/pd-checklist",
+        "notes": "Lists practical planning prompts for aims, timeline, methods, stakeholders and reporting. Read it when you need a checklist to agree the scope with a project team."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Framing Data Science Problems the Right Way From the Start",
+        "url": "https://sloanreview.mit.edu/article/framing-data-science-problems-the-right-way-from-the-start/",
+        "notes": "Explains why teams should define the problem before analysis and separate a problem from its proposed solution. Read it when a request arrives with a method already attached."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Magenta Book: Central Government guidance on evaluation (HTML) - GOV.UK",
+        "url": "https://www.gov.uk/government/publications/the-magenta-book/magenta-book-central-government-guidance-on-evaluation-html",
+        "notes": "Government guidance on evaluation scoping, theory of change, decision points and proportionate methods. Read the scoping guidance when an analysis must report by a fixed decision date."
+      }
+    ],
+    "data.metric-design": [
+      {
+        "kind": "knowledge",
+        "title": "Measuring the User Experience on a Large Scale: User-Centered Metrics for Web Applications",
+        "url": "https://research.google/pubs/measuring-the-user-experience-on-a-large-scale-user-centered-metrics-for-web-applications/",
+        "notes": "Describes a framework for user-centered metrics and a process for mapping product goals to metrics. Start here when a team needs to tie a dashboard metric to a user goal."
+      },
+      {
+        "kind": "knowledge",
+        "title": "The Goal Question Metric Approach",
+        "url": "https://www.cs.umd.edu/~mvz/handouts/gqm.pdf",
+        "notes": "Describes the Goal Question Metric method, which links each measurement goal to questions and quantitative metrics. Read it when you want a top-down way to decide which metrics a goal needs."
+      },
+      {
+        "kind": "knowledge",
+        "title": "STEDII Properties of a Good Metric - Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/stedii-properties-of-a-good-metric",
+        "notes": "Explains six properties of a strong experiment metric, including sensitivity, trustworthiness and fairness. Read it when you must choose between a success metric, a proxy and a guardrail."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Corrective Policy and Goodhart’s Law: The Case of Carbon Emissions from Automobiles",
+        "url": "https://economics.yale.edu/sites/default/files/reynaertsallee_gaming_201611.pdf",
+        "notes": "A working paper that models how incentives shift behavior from real improvement to gaming a measure. Read it before you tie bonuses or targets to a metric."
+      }
+    ],
+    "data.decision-communication": [
+      {
+        "kind": "knowledge",
+        "title": "Ten Simple Rules for Better Figures | PLOS Computational Biology",
+        "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003833",
+        "notes": "Gives practical rules for titles, captions, colour and honest axes in scientific figures. Start here before you send a chart to executives or publish a plot."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Writing about data – Government Analysis Function",
+        "url": "https://analysisfunction.civilservice.gov.uk/policy-store/writing-about-data",
+        "notes": "Guidance on plain language, leading with the key point, context and transparency about uncertainty. Read it when you write the narrative that accompanies a chart or table."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Communicating quality, uncertainty and change – Government Analysis Function",
+        "url": "https://analysisfunction.civilservice.gov.uk/policy-store/communicating-quality-uncertainty-and-change/",
+        "notes": "Shows how to report uncertainty, effect direction and size, and what readers can and cannot conclude. Read it before presenting an estimate that a decision depends on."
+      },
+      {
+        "kind": "knowledge",
+        "title": "Presenting and communicating uncertainty",
+        "url": "https://analystsuncertaintytoolkit.github.io/UncertaintyWeb/chapter_6.html",
+        "notes": "Government toolkit guidance on ranges, caveats, visual choices and framing results for decision makers. Read it when an executive asks for a single number from an uncertain forecast."
+      }
+    ]
+  }
+}

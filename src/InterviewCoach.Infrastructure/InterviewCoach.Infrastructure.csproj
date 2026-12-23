@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="InterviewCoach.IntegrationTests" />
     <InternalsVisibleTo Include="InterviewCoach.UnitTests" />
   </ItemGroup>
 

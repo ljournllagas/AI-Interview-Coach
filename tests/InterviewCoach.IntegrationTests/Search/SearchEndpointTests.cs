@@ -1,9 +1,12 @@
 using System.Net;
 using System.Text.Json;
+using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Search;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.Study;
+using InterviewCoach.Infrastructure.Drills;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.PrepBank;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -568,9 +571,14 @@ public sealed class SearchEndpointTests(ApiFactory factory)
             var encoded = Uri.EscapeDataString(literal);
             var result = await SearchAsync(client, $"?q={encoded}&limit=50");
             Assert.Equal(HttpStatusCode.OK, result.Response.StatusCode);
-            Assert.True(
-                result.Body.GetProperty("totalCount").GetInt32() < 50,
-                $"Expected literal '{literal}' not to act as a wildcard.");
+
+            // A new user has no content, and no competency text holds these characters.
+            var expected = InterviewDrillCatalog.Entries.Count(entry => entry.Title.Contains(literal))
+                + CodingChallengeCatalog.Challenges.Count(challenge =>
+                    challenge.Title.Contains(literal) || challenge.Description.Contains(literal))
+                + PrepBankCatalog.All.SelectMany(bank => bank.Items)
+                    .Count(item => item.Question.Contains(literal));
+            Assert.Equal(expected, result.Body.GetProperty("totalCount").GetInt32());
         }
 
         var apostrophe = await SearchAsync(client, $"?q={Uri.EscapeDataString("'")}&limit=50");

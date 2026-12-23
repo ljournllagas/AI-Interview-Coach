@@ -10,7 +10,7 @@ public sealed class SeedContentTests
         var set = Load();
 
         Assert.Empty(set.Violations);
-        Assert.Equal(42, set.Files.Count);
+        Assert.Equal(43, set.Files.Count);
         Assert.Equal(
             new[]
             {
@@ -28,6 +28,7 @@ public sealed class SeedContentTests
                 "data-engineer",
                 "data-engineer",
                 "data-engineer",
+                "data-scientist",
                 "dotnet-backend-engineer",
                 "dotnet-backend-engineer",
                 "dotnet-backend-engineer",
@@ -76,10 +77,11 @@ public sealed class SeedContentTests
             ["ml-platform-engineer"] = [0.30m, 0.30m, 0.15m, 0.05m, 0.20m],
             ["platform-sre-engineer"] = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
             ["security-engineer"] = [0.35m, 0.25m, 0.15m, 0.05m, 0.20m],
+            ["data-scientist"] = [0.30m, 0.30m, 0.15m, 0.05m, 0.20m],
             ["full-stack-product-engineer"] = [0.25m, 0.25m, 0.15m, 0.05m, 0.30m],
         };
         // These profiles started on rubric version 2, so no version 1 rubric exists for them.
-        string[] firstVersionIsCurrent = ["full-stack-product-engineer"];
+        string[] firstVersionIsCurrent = ["full-stack-product-engineer", "data-scientist"];
         var currentKeys = currentWeights.Keys.Where(key => key != "dotnet-backend-engineer" && key != "ai-engineer").ToHashSet(StringComparer.Ordinal);
 
         foreach (var file in set.Files)
@@ -150,6 +152,10 @@ public sealed class SeedContentTests
         Assert.Equal(
             [new CodingCapability("csharp", "static-review", true, false)],
             Latest(set, "full-stack-product-engineer").Content.CodingCapabilities);
+
+        Assert.Equal(
+            [new CodingCapability("python", "static-review", true, false)],
+            Latest(set, "data-scientist").Content.CodingCapabilities);
 
         Assert.Empty(Latest(set, "engineering-manager").Content.CodingCapabilities);
     }

@@ -228,6 +228,46 @@ public static class PrepBriefCodingPlan
             "full-stack-product-engineer",
             ["offline sync", "conflict resolution", "three-way merge", "realtime", "collaboration"],
             "Practice resolving concurrent offline edits against a shared base while reporting conflicts."),
+        new(
+            "poisson-pmf",
+            "data-scientist",
+            ["probability", "poisson", "distribution", "count", "statistics"],
+            "Practice computing Poisson count probabilities for steady arrival-rate questions."),
+        new(
+            "missingness-summary",
+            "data-scientist",
+            ["exploratory analysis", "missing data", "data quality", "python"],
+            "Practice summarizing missingness per column before cleaning or modeling."),
+        new(
+            "sample-ratio-pvalue",
+            "data-scientist",
+            ["experiment", "sample ratio mismatch", "a/b test", "chi-square", "p-value"],
+            "Practice testing experiment arm counts for sample ratio mismatch before trusting a readout."),
+        new(
+            "guardrail-launch-decision",
+            "data-scientist",
+            ["metrics", "guardrails", "experiment decision", "launch", "measurement"],
+            "Practice applying a primary metric threshold alongside guardrail metric thresholds."),
+        new(
+            "past-only-group-mean",
+            "data-scientist",
+            ["feature engineering", "feature leakage", "rolling average", "time series"],
+            "Practice building leakage-safe trailing features using only past rows."),
+        new(
+            "cohen-kappa-agreement",
+            "data-scientist",
+            ["annotator agreement", "cohen kappa", "labeling", "text analysis", "evaluation"],
+            "Practice computing chance-corrected annotator agreement before trusting text labels."),
+        new(
+            "shapley-attributions",
+            "data-scientist",
+            ["explainability", "shapley", "feature importance", "model interpretability"],
+            "Practice computing exact Shapley attributions over a small cooperative game for model explanations."),
+        new(
+            "item-based-recommendations",
+            "data-scientist",
+            ["recommender systems", "collaborative filtering", "ranking", "cosine similarity", "recommendations"],
+            "Practice scoring unseen items with item-based collaborative filtering for a ranking."),
     ];
 
     public static IReadOnlyList<PrepBriefCodingRecommendationView> Build(

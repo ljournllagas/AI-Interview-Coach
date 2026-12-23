@@ -42,6 +42,7 @@ describe("profilePresentation", () => {
       "ml-platform-engineer",
       "platform-sre-engineer",
       "security-engineer",
+      "data-scientist",
       "full-stack-product-engineer",
     ];
     const hooks = new Set(keys.map((key) => profilePresentation(key).hook));

@@ -4309,6 +4309,1404 @@
       ]
     },
     {
+      "id": "ds-poisson-distribution",
+      "term": "Poisson distribution",
+      "aliases": [
+        "Poisson model"
+      ],
+      "definition": "A probability model for counts of events in a fixed interval with a steady average rate.",
+      "example": "Tickets that arrive steadily at 16 per hour follow a Poisson distribution over a 15-minute window.",
+      "relatedTermIds": [
+        "ds-expected-value",
+        "ds-overdispersion",
+        "ds-negative-binomial-distribution"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.probability-foundations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.probability-foundations:junior:1"
+      ]
+    },
+    {
+      "id": "ds-expected-value",
+      "term": "Expected value",
+      "aliases": [
+        "Expectation"
+      ],
+      "definition": "The long-term average outcome of a random variable over many repeated trials.",
+      "example": "A 15-minute ticket count with mean 4 has an expected value of 4 tickets.",
+      "relatedTermIds": [
+        "ds-poisson-distribution"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.probability-foundations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.probability-foundations:junior:1"
+      ]
+    },
+    {
+      "id": "ds-overdispersion",
+      "term": "Overdispersion",
+      "aliases": [],
+      "definition": "A condition where observed count variability exceeds the variability assumed by the probability model.",
+      "example": "Daily ticket counts with mean 3 and variance 18 show overdispersion under a Poisson model.",
+      "relatedTermIds": [
+        "ds-poisson-distribution",
+        "ds-negative-binomial-distribution"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.probability-foundations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.probability-foundations:senior:1"
+      ]
+    },
+    {
+      "id": "ds-negative-binomial-distribution",
+      "term": "Negative binomial distribution",
+      "aliases": [
+        "Negative binomial model"
+      ],
+      "definition": "A count distribution whose variance can exceed its mean through a dispersion parameter.",
+      "example": "A negative binomial model handles daily ticket counts whose variance is six times the mean.",
+      "relatedTermIds": [
+        "ds-overdispersion",
+        "ds-poisson-distribution"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.probability-foundations"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.probability-foundations:senior:1"
+      ]
+    },
+    {
+      "id": "ds-confidence-interval",
+      "term": "Confidence interval",
+      "aliases": [
+        "Confidence intervals"
+      ],
+      "definition": "A range of plausible values for a population parameter built from sample data.",
+      "example": "A 95% confidence interval around a 50 dollar sample mean runs from 48.04 to 51.96.",
+      "relatedTermIds": [
+        "ds-bootstrap",
+        "ds-credible-interval"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.statistical-inference"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.statistical-inference:junior:1"
+      ]
+    },
+    {
+      "id": "ds-bootstrap",
+      "term": "Bootstrap",
+      "aliases": [
+        "Bootstrap resampling",
+        "Bootstrap interval"
+      ],
+      "definition": "A resampling method that estimates the sampling distribution of a statistic from the observed sample.",
+      "example": "Resample 200 order values with replacement and compute the median across many resamples.",
+      "relatedTermIds": [
+        "ds-confidence-interval"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.statistical-inference"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.statistical-inference:mid:1"
+      ]
+    },
+    {
+      "id": "ds-family-wise-error-rate",
+      "term": "Family-wise error rate",
+      "aliases": [
+        "FWER"
+      ],
+      "definition": "The probability that a set of hypothesis tests contains at least one false positive.",
+      "example": "Testing seven metrics at the 5% level raises the family-wise error rate above 5%.",
+      "relatedTermIds": [
+        "ds-multiple-comparisons"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.statistical-inference"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.statistical-inference:senior:1"
+      ]
+    },
+    {
+      "id": "ds-multiple-comparisons",
+      "term": "Multiple comparisons",
+      "aliases": [
+        "Multiple testing"
+      ],
+      "definition": "The problem of inflated false positive risk when many hypothesis tests run on the same data.",
+      "example": "Bonferroni correction raises a p-value of 0.049 across seven tests to 0.343.",
+      "relatedTermIds": [
+        "ds-family-wise-error-rate"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.statistical-inference"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.statistical-inference:senior:1"
+      ]
+    },
+    {
+      "id": "ds-regression-coefficient",
+      "term": "Regression coefficient",
+      "aliases": [
+        "Coefficient estimate",
+        "Slope coefficient"
+      ],
+      "definition": "The estimated change in the model prediction for a one-unit change in one predictor.",
+      "example": "A tenure coefficient of 2.40 means predicted monthly spend rises by 2.40 dollars per year.",
+      "relatedTermIds": [
+        "ds-multicollinearity",
+        "ds-odds-ratio"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.regression-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.regression-analysis:junior:1"
+      ]
+    },
+    {
+      "id": "ds-odds-ratio",
+      "term": "Odds ratio",
+      "aliases": [
+        "Odds ratios"
+      ],
+      "definition": "The ratio of odds in one group to odds in a reference group, equal to the exponentiated logistic coefficient.",
+      "example": "An odds ratio of 2 doubles the odds of churn, while predicted probability rises by less than double.",
+      "relatedTermIds": [
+        "ds-regression-coefficient"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.regression-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.regression-analysis:mid:1"
+      ]
+    },
+    {
+      "id": "ds-multicollinearity",
+      "term": "Multicollinearity",
+      "aliases": [],
+      "definition": "A condition where correlated predictors make regression coefficients unstable and inflate their variance.",
+      "example": "Price and competitor promotion correlate at 0.999, so adding promotion flips the price coefficient sign.",
+      "relatedTermIds": [
+        "ds-regression-coefficient"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.regression-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.regression-analysis:senior:1"
+      ]
+    },
+    {
+      "id": "ds-prior",
+      "term": "Prior",
+      "aliases": [
+        "Prior probability",
+        "Prior distribution"
+      ],
+      "definition": "The probability distribution of a parameter or hypothesis before observing the new data.",
+      "example": "A triage model starts with a 1% prior probability that a ticket is urgent.",
+      "relatedTermIds": [
+        "ds-posterior"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.bayesian-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.bayesian-analysis:junior:1"
+      ]
+    },
+    {
+      "id": "ds-posterior",
+      "term": "Posterior",
+      "aliases": [
+        "Posterior probability",
+        "Posterior distribution"
+      ],
+      "definition": "The probability distribution of a parameter or hypothesis after combining the prior with observed data.",
+      "example": "After one flag, the posterior probability of urgency rises from 1% to 15.4%.",
+      "relatedTermIds": [
+        "ds-prior",
+        "ds-credible-interval"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.bayesian-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.bayesian-analysis:junior:1"
+      ]
+    },
+    {
+      "id": "ds-credible-interval",
+      "term": "Credible interval",
+      "aliases": [
+        "Posterior credible interval"
+      ],
+      "definition": "A range of parameter values that holds a stated posterior probability, such as 95%.",
+      "example": "A beta posterior with parameters 18 and 92 gives a 95% credible interval from 0.10 to 0.24.",
+      "relatedTermIds": [
+        "ds-posterior",
+        "ds-confidence-interval"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.bayesian-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.bayesian-analysis:mid:1"
+      ]
+    },
+    {
+      "id": "ds-hierarchical-model",
+      "term": "Hierarchical model",
+      "aliases": [
+        "Hierarchical Bayesian model",
+        "Partial pooling model"
+      ],
+      "definition": "A Bayesian model with group-level parameters that borrow strength from all groups through shared priors.",
+      "example": "A store-level conversion model shrinks noisy small-store estimates toward the global rate.",
+      "relatedTermIds": [
+        "ds-shrinkage",
+        "ds-prior"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.bayesian-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.bayesian-analysis:senior:1"
+      ]
+    },
+    {
+      "id": "ds-shrinkage",
+      "term": "Shrinkage",
+      "aliases": [
+        "Shrinkage effect"
+      ],
+      "definition": "The pull of group estimates toward a global mean when a hierarchical model borrows strength.",
+      "example": "Small stores shrink more toward the global conversion rate than large stores do.",
+      "relatedTermIds": [
+        "ds-hierarchical-model"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.bayesian-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.bayesian-analysis:senior:1"
+      ]
+    },
+    {
+      "id": "ds-randomization-unit",
+      "term": "Randomization unit",
+      "aliases": [
+        "Unit of randomization"
+      ],
+      "definition": "The entity an experiment assigns to treatment or control, such as a user, session, store or market.",
+      "example": "A store-level promotion test assigns whole stores instead of individual shoppers.",
+      "relatedTermIds": [
+        "ds-statistical-power",
+        "ds-minimum-detectable-effect",
+        "full-ab-test"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.experiment-planning"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.experiment-planning:junior:1"
+      ]
+    },
+    {
+      "id": "ds-statistical-power",
+      "term": "Statistical power",
+      "aliases": [
+        "Test power"
+      ],
+      "definition": "The probability that a test detects a real effect of a given size.",
+      "example": "A test with 80 percent power misses a real two percent lift about one time in five.",
+      "relatedTermIds": [
+        "ds-minimum-detectable-effect",
+        "ds-randomization-unit",
+        "full-ab-test"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.experiment-planning"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.experiment-planning:mid:1"
+      ]
+    },
+    {
+      "id": "ds-minimum-detectable-effect",
+      "term": "Minimum detectable effect",
+      "aliases": [
+        "MDE"
+      ],
+      "definition": "The smallest true effect size that an experiment has enough power to detect.",
+      "example": "A two-week test may only detect a lift of 12 percent, not the expected 2 percent.",
+      "relatedTermIds": [
+        "ds-statistical-power",
+        "ds-randomization-unit"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.experiment-planning"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.experiment-planning:mid:1"
+      ]
+    },
+    {
+      "id": "ds-peeking",
+      "term": "Peeking",
+      "aliases": [
+        "Optional stopping"
+      ],
+      "definition": "Checking an experiment repeatedly and stopping when the result looks significant.",
+      "example": "A daily dashboard showed a win on day three, then the effect vanished by day ten.",
+      "relatedTermIds": [
+        "ds-statistical-power",
+        "ds-minimum-detectable-effect"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.experiment-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.experiment-analysis:mid:1"
+      ]
+    },
+    {
+      "id": "ds-confounding",
+      "term": "Confounding",
+      "aliases": [
+        "Confounder"
+      ],
+      "definition": "Bias that arises when a third variable affects both the treatment and the outcome.",
+      "example": "Loyalty app users may spend more because they already buy more often.",
+      "relatedTermIds": [
+        "ds-causal-graph",
+        "ds-difference-in-differences"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.causal-inference"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.causal-inference:junior:1"
+      ]
+    },
+    {
+      "id": "ds-causal-graph",
+      "term": "Causal graph",
+      "aliases": [
+        "Directed acyclic graph",
+        "DAG"
+      ],
+      "definition": "A diagram of variables and arrows that shows assumed causal effects and shared causes.",
+      "example": "A causal graph marks income as a shared cause of college attendance and earnings.",
+      "relatedTermIds": [
+        "ds-confounding",
+        "ds-difference-in-differences"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.causal-inference"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.causal-inference:mid:1"
+      ]
+    },
+    {
+      "id": "ds-difference-in-differences",
+      "term": "Difference-in-differences",
+      "aliases": [
+        "DiD"
+      ],
+      "definition": "A method that compares outcome changes over time between a treated group and an untreated group.",
+      "example": "A state minimum wage change compares job changes in that state with neighboring states.",
+      "relatedTermIds": [
+        "ds-confounding",
+        "ds-causal-graph"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.causal-inference"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.causal-inference:senior:1"
+      ]
+    },
+    {
+      "id": "ds-supervised-learning",
+      "term": "Supervised learning",
+      "aliases": [
+        "Supervised model"
+      ],
+      "definition": "A modeling approach that learns a mapping from labelled examples to a target outcome.",
+      "example": "A churn model learns from past customers whose cancel or renew outcome a team already recorded.",
+      "relatedTermIds": [
+        "ds-baseline-model",
+        "ds-regularization",
+        "ds-data-leakage"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.supervised-modeling"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.supervised-modeling:junior:1"
+      ]
+    },
+    {
+      "id": "ds-baseline-model",
+      "term": "Baseline model",
+      "aliases": [
+        "Baseline classifier",
+        "Dummy baseline"
+      ],
+      "definition": "A simple reference model that sets the minimum score a useful model must beat.",
+      "example": "A fraud baseline predicts no fraud for every transaction and reaches 96 percent accuracy.",
+      "relatedTermIds": [
+        "ds-supervised-learning",
+        "ds-precision-recall",
+        "ds-cross-validation"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.supervised-modeling"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.supervised-modeling:junior:1"
+      ]
+    },
+    {
+      "id": "ds-regularization",
+      "term": "Regularization",
+      "aliases": [],
+      "definition": "A constraint that shrinks model coefficients to reduce overfitting and improve performance on new data.",
+      "example": "Ridge regression shrinks coefficients toward zero while Lasso can drop unhelpful features completely.",
+      "relatedTermIds": [
+        "ds-supervised-learning",
+        "ds-baseline-model"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.supervised-modeling"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.supervised-modeling:mid:1"
+      ]
+    },
+    {
+      "id": "ds-data-leakage",
+      "term": "Data leakage",
+      "aliases": [
+        "Leakage",
+        "Target leakage"
+      ],
+      "definition": "Information that is unavailable at prediction time but used to build or evaluate a model.",
+      "example": "A churn model uses a cancellation reason code that agents write only after the customer cancels.",
+      "relatedTermIds": [
+        "ds-training-serving-skew",
+        "ds-cross-validation",
+        "ds-supervised-learning"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.feature-leakage"
+        },
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.model-validation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.feature-leakage:junior:1",
+        "data-scientist:data.feature-leakage:mid:1"
+      ]
+    },
+    {
+      "id": "ds-training-serving-skew",
+      "term": "Training-serving skew",
+      "aliases": [],
+      "definition": "A gap between model performance in training and in production, often caused by different feature handling or changed data.",
+      "example": "A demand model trains on current inventory that the Friday forecast pipeline cannot access.",
+      "relatedTermIds": [
+        "ds-data-leakage"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.feature-leakage"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.feature-leakage:senior:1"
+      ]
+    },
+    {
+      "id": "ds-cross-validation",
+      "term": "Cross-validation",
+      "aliases": [
+        "Cross validation",
+        "k-fold cross-validation"
+      ],
+      "definition": "A validation method that fits a model on several folds of data and tests each fold in turn.",
+      "example": "Five-fold cross-validation trains on four parts and scores on the held-out fifth part each round.",
+      "relatedTermIds": [
+        "ds-data-leakage",
+        "ds-baseline-model",
+        "ds-probability-calibration"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.model-validation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.model-validation:senior:1"
+      ]
+    },
+    {
+      "id": "ds-probability-calibration",
+      "term": "Probability calibration",
+      "aliases": [
+        "Model calibration"
+      ],
+      "definition": "The match between predicted probabilities and observed outcome rates across groups of predictions.",
+      "example": "If a model assigns 0.8 risk to ten loans, a calibrated score predicts about eight defaults.",
+      "relatedTermIds": [
+        "ds-cross-validation",
+        "ds-precision-recall"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.model-validation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.model-validation:mid:1"
+      ]
+    },
+    {
+      "id": "ds-precision-recall",
+      "term": "Precision and recall",
+      "aliases": [],
+      "definition": "Two classification metrics. Precision measures how many positive predictions are right, and recall measures how many real positives a model finds.",
+      "example": "A sepsis model with high recall catches most sick patients but may trigger false alarms and lower precision.",
+      "relatedTermIds": [
+        "ds-baseline-model",
+        "ds-probability-calibration"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.model-validation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.model-validation:junior:1"
+      ]
+    },
+    {
+      "id": "ds-clustering",
+      "term": "Clustering",
+      "aliases": [
+        "Cluster analysis"
+      ],
+      "definition": "An unsupervised method that groups similar data points without using labelled outcomes.",
+      "example": "K-means groups customers by tenure and spend without knowing which customers later churned.",
+      "relatedTermIds": [
+        "ds-silhouette-score",
+        "ds-principal-component-analysis"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.unsupervised-segmentation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.unsupervised-segmentation:junior:1"
+      ]
+    },
+    {
+      "id": "ds-principal-component-analysis",
+      "term": "Principal component analysis",
+      "aliases": [
+        "PCA"
+      ],
+      "definition": "A dimension reduction method that projects data onto orthogonal directions that explain the most variance.",
+      "example": "A team compresses twenty scaled survey answers into three components before plotting respondents.",
+      "relatedTermIds": [
+        "ds-clustering"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.unsupervised-segmentation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.unsupervised-segmentation:senior:1"
+      ]
+    },
+    {
+      "id": "ds-silhouette-score",
+      "term": "Silhouette score",
+      "aliases": [
+        "Silhouette coefficient"
+      ],
+      "definition": "A clustering metric that compares each point's distance inside its cluster with its distance to the nearest other cluster.",
+      "example": "A silhouette near one suggests separated clusters, while a value near zero suggests overlap.",
+      "relatedTermIds": [
+        "ds-clustering"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.unsupervised-segmentation"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.unsupervised-segmentation:senior:1"
+      ]
+    },
+    {
+      "id": "ds-seasonality",
+      "term": "Seasonality",
+      "aliases": [],
+      "definition": "A repeating pattern in a time series that follows a fixed calendar period. It makes the series nonstationary and needs its own model term or feature.",
+      "example": "Retail sales peak each December and fall in January.",
+      "relatedTermIds": [
+        "ds-rolling-origin-backtest",
+        "ds-forecast-reconciliation"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.time-series-forecasting"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.time-series-forecasting:junior:1"
+      ]
+    },
+    {
+      "id": "ds-rolling-origin-backtest",
+      "term": "Rolling-origin backtest",
+      "aliases": [
+        "Walk-forward backtest"
+      ],
+      "definition": "An evaluation method that trains on data up to a cutoff and tests on the next block. It moves the cutoff forward and repeats across several folds.",
+      "example": "A weekly model trains through March and forecasts April at four cutoffs.",
+      "relatedTermIds": [
+        "ds-seasonality",
+        "ds-forecast-reconciliation"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.time-series-forecasting"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.time-series-forecasting:mid:1"
+      ]
+    },
+    {
+      "id": "ds-forecast-reconciliation",
+      "term": "Forecast reconciliation",
+      "aliases": [
+        "Hierarchical reconciliation"
+      ],
+      "definition": "A step that adjusts base forecasts so all hierarchy levels add up to the same totals. It balances store, region and national plans that disagree.",
+      "example": "Store forecasts sum to 100 while the national plan says 110, so reconciliation closes the gap.",
+      "relatedTermIds": [
+        "ds-rolling-origin-backtest",
+        "ds-seasonality"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.time-series-forecasting"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.time-series-forecasting:senior:1"
+      ]
+    },
+    {
+      "id": "ds-collaborative-filtering",
+      "term": "Collaborative filtering",
+      "aliases": [],
+      "definition": "A recommendation method that predicts items from patterns in user-item interactions. It finds users or items with similar behaviour in an embedding space.",
+      "example": "A user who liked two films that another user liked gets that user's third film.",
+      "relatedTermIds": [
+        "ds-normalized-discounted-cumulative-gain",
+        "ds-feedback-loop"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.recommendation-ranking"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.recommendation-ranking:junior:1"
+      ]
+    },
+    {
+      "id": "ds-normalized-discounted-cumulative-gain",
+      "term": "Normalized discounted cumulative gain",
+      "aliases": [
+        "nDCG"
+      ],
+      "definition": "A ranking metric that sums graded relevance in predicted order with a logarithmic discount. It divides the result by the ideal score for the same items.",
+      "example": "A list with the most relevant items first scores 1.0.",
+      "relatedTermIds": [
+        "ds-collaborative-filtering"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.recommendation-ranking"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.recommendation-ranking:mid:1"
+      ]
+    },
+    {
+      "id": "ds-feedback-loop",
+      "term": "Feedback loop",
+      "aliases": [
+        "Exposure feedback loop"
+      ],
+      "definition": "A cycle where a recommender trains on interactions produced by its own rankings. Popular items gain exposure and data, so later models rank them higher again.",
+      "example": "Top search results get more clicks and then dominate the next ranking.",
+      "relatedTermIds": [
+        "ds-collaborative-filtering"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.recommendation-ranking"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.recommendation-ranking:senior:1"
+      ]
+    },
+    {
+      "id": "ds-inter-annotator-agreement",
+      "term": "Inter-annotator agreement",
+      "aliases": [
+        "Labeler agreement"
+      ],
+      "definition": "A measure of how often two or more annotators assign the same label to the same item. Chance-corrected forms such as Cohen's kappa adjust for labels that match by luck.",
+      "example": "Two analysts agree on 62 of 100 reviews before chance correction.",
+      "relatedTermIds": [
+        "ds-annotation-bias"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.text-llm-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.text-llm-analysis:junior:1"
+      ]
+    },
+    {
+      "id": "ds-annotation-bias",
+      "term": "Annotation bias",
+      "aliases": [],
+      "definition": "A systematic distortion in labels caused by task wording, annotator background or cultural mismatch. It can make one dialect look more negative than human raters expect.",
+      "example": "A rubric that marks one dialect as rude produces skewed labels.",
+      "relatedTermIds": [
+        "ds-inter-annotator-agreement",
+        "ds-equalized-odds"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.text-llm-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.text-llm-analysis:senior:1"
+      ]
+    },
+    {
+      "id": "ds-permutation-feature-importance",
+      "term": "Permutation feature importance",
+      "aliases": [
+        "Model reliance"
+      ],
+      "definition": "A global importance score that measures the error increase after shuffling one feature column. It shows model reliance rather than a causal effect.",
+      "example": "Shuffling the income column raises error, so the model relies on income.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.explainability-fairness"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.explainability-fairness:junior:1"
+      ]
+    },
+    {
+      "id": "ds-equalized-odds",
+      "term": "Equalized odds",
+      "aliases": [],
+      "definition": "A fairness criterion that requires equal true-positive and false-positive rates across groups. It checks whether each group faces the same error rates for both outcomes.",
+      "example": "Group A has a higher false-positive rate than group B, so equalized odds fails.",
+      "relatedTermIds": [
+        "ds-annotation-bias"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.explainability-fairness"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.explainability-fairness:mid:1"
+      ]
+    },
+    {
+      "id": "ds-query-grain",
+      "term": "Query grain",
+      "aliases": [],
+      "definition": "The level of detail that one row of a query result represents. A join to a table with several matching rows per key changes the grain and multiplies rows.",
+      "example": "An order table has one row per order, but a join to order items gives one row per item.",
+      "relatedTermIds": [
+        "ds-dataframe-merge",
+        "ds-window-function"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.sql-analytics"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.sql-analytics:junior:1"
+      ]
+    },
+    {
+      "id": "ds-window-function",
+      "term": "Window function",
+      "aliases": [],
+      "definition": "An SQL function that computes a value across related rows while it keeps each row separate. An OVER clause defines the partitions and ordering for the calculation.",
+      "example": "A ranking function over a department partition numbers each employee from highest to lowest.",
+      "relatedTermIds": [
+        "ds-query-grain",
+        "ds-cohort-analysis"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.sql-analytics"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.sql-analytics:mid:1"
+      ]
+    },
+    {
+      "id": "ds-cohort-analysis",
+      "term": "Cohort analysis",
+      "aliases": [
+        "Cohort"
+      ],
+      "definition": "An analysis that groups users by a shared starting event, such as signup week. It tracks later activity and compares retention or behavior across those groups.",
+      "example": "A weekly signup cohort compares week one and week four retention for each signup week.",
+      "relatedTermIds": [
+        "ds-window-function"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.sql-analytics"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.sql-analytics:mid:1"
+      ]
+    },
+    {
+      "id": "ds-dataframe-merge",
+      "term": "Dataframe merge",
+      "aliases": [],
+      "definition": "An operation that combines two dataframes by matching values in shared key columns. It returns one row for every matching pair when keys repeat on both sides.",
+      "example": "Merging orders with a duplicate lookup key repeats matching orders and inflates the revenue total.",
+      "relatedTermIds": [
+        "ds-query-grain"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.python-dataframes"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.python-dataframes:mid:1"
+      ]
+    },
+    {
+      "id": "ds-vectorization",
+      "term": "Vectorization",
+      "aliases": [
+        "Vectorized operation",
+        "Vectorized operations"
+      ],
+      "definition": "A style of dataframe code that applies one operation to a whole column at once. It avoids slow row-by-row Python loops and runs the work in compiled code.",
+      "example": "Multiplying a revenue column by one tax rate runs as one vectorized operation.",
+      "relatedTermIds": [
+        "ds-dataframe-merge"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.python-dataframes"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.python-dataframes:senior:1"
+      ]
+    },
+    {
+      "id": "ds-mcar",
+      "term": "Missing completely at random",
+      "aliases": [
+        "MCAR"
+      ],
+      "definition": "A missing-data mechanism where the chance of a missing value is independent of all data. The observed rows then look like a random sample of the full data.",
+      "example": "A batch of lab samples lost in transit creates missing values that are missing completely at random.",
+      "relatedTermIds": [
+        "ds-mnar"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.exploratory-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.exploratory-analysis:mid:1"
+      ]
+    },
+    {
+      "id": "ds-mnar",
+      "term": "Missing not at random",
+      "aliases": [
+        "MNAR",
+        "Informative missingness"
+      ],
+      "definition": "A missing-data mechanism where missingness depends on the missing value itself or on an unmeasured factor. Standard complete-case analysis can stay biased under this mechanism.",
+      "example": "High earners skip the income question, so income is missing not at random.",
+      "relatedTermIds": [
+        "ds-mcar",
+        "ds-selection-bias"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.exploratory-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.exploratory-analysis:mid:1"
+      ]
+    },
+    {
+      "id": "ds-selection-bias",
+      "term": "Selection bias",
+      "aliases": [],
+      "definition": "A systematic error that appears when the people included in a study differ from the population of interest. The observed group then gives a biased estimate of the outcome.",
+      "example": "A satisfaction survey answered mostly by five-star customers overstates the true satisfaction score.",
+      "relatedTermIds": [
+        "ds-mnar"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.exploratory-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.exploratory-analysis:senior:1"
+      ]
+    },
+    {
+      "id": "ds-dependency-pinning",
+      "term": "Dependency pinning",
+      "aliases": [
+        "Version pinning",
+        "Pinned dependencies"
+      ],
+      "definition": "The practice of recording exact package versions so a project rebuilds the same environment later. A requirements file often holds the pinned versions next to the analysis code.",
+      "example": "A requirements file pins pandas to one version, and pip installs that exact version for a teammate.",
+      "relatedTermIds": [
+        "ds-data-drift"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.reproducible-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.reproducible-analysis:mid:1"
+      ]
+    },
+    {
+      "id": "ds-data-drift",
+      "term": "Data drift",
+      "aliases": [
+        "Model drift",
+        "Concept drift"
+      ],
+      "definition": "A change in input data or in the input-to-outcome relationship that makes a deployed model less accurate. Monitoring detects the change and can trigger retraining or review.",
+      "example": "A pricing model loses accuracy after a competitor promotion changes how customers respond to prices.",
+      "relatedTermIds": [
+        "ds-dependency-pinning"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.reproducible-analysis"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.reproducible-analysis:senior:1"
+      ]
+    },
+    {
+      "id": "ds-problem-framing",
+      "term": "Problem framing",
+      "aliases": [],
+      "definition": "The step of defining the decision, question, scope and constraints before analysis starts.",
+      "example": "Problem framing turns a request for a churn model into the decision and evidence the executive needs.",
+      "relatedTermIds": [
+        "ds-analysis-scoping",
+        "ds-decision-owner",
+        "ds-root-cause"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.problem-framing"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.problem-framing:senior:1"
+      ]
+    },
+    {
+      "id": "ds-analysis-scoping",
+      "term": "Analysis scoping",
+      "aliases": [],
+      "definition": "Setting the question, goals, resources, timeline and constraints for an analysis before work begins.",
+      "example": "Analysis scoping before a six-week project fixes the decision deadline and the data the team can reach.",
+      "relatedTermIds": [
+        "ds-problem-framing",
+        "ds-decision-owner"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.problem-framing"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.problem-framing:mid:1"
+      ]
+    },
+    {
+      "id": "ds-decision-owner",
+      "term": "Decision owner",
+      "aliases": [],
+      "definition": "The person accountable for a decision and for acting on the analysis that informs it.",
+      "example": "The sales director as decision owner names the deadline for the renewal analysis.",
+      "relatedTermIds": [
+        "ds-problem-framing",
+        "ds-analysis-scoping"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.problem-framing"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.problem-framing:junior:1"
+      ]
+    },
+    {
+      "id": "ds-root-cause",
+      "term": "Root cause",
+      "aliases": [],
+      "definition": "The underlying reason a problem occurs, as distinct from its first visible symptom.",
+      "example": "Unclean data is a symptom, while the pipeline defect that creates it is the root cause.",
+      "relatedTermIds": [
+        "ds-problem-framing"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.problem-framing"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.problem-framing:senior:1"
+      ]
+    },
+    {
+      "id": "ds-normalized-metric",
+      "term": "Normalized metric",
+      "aliases": [],
+      "definition": "A metric that divides a count by a suitable base so groups of different sizes can compare.",
+      "example": "Completions per active user is a normalized metric, while the raw completion count is not.",
+      "relatedTermIds": [
+        "ds-proxy-metric"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.metric-design"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.metric-design:junior:1"
+      ]
+    },
+    {
+      "id": "ds-proxy-metric",
+      "term": "Proxy metric",
+      "aliases": [],
+      "definition": "A quick measure that stands in for a slower or harder-to-observe outcome.",
+      "example": "Daily sessions acts as a proxy metric for long-term retention when the two move together.",
+      "relatedTermIds": [
+        "ds-normalized-metric",
+        "ds-goodharts-law"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.metric-design"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.metric-design:mid:1"
+      ]
+    },
+    {
+      "id": "ds-goodharts-law",
+      "term": "Goodhart's law",
+      "aliases": [],
+      "definition": "The principle that a measure used as a target stops being a good measure.",
+      "example": "Tying bonuses to average handle time invites metric gaming under Goodhart's law.",
+      "relatedTermIds": [
+        "ds-metric-gaming",
+        "ds-proxy-metric"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.metric-design"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.metric-design:senior:1"
+      ]
+    },
+    {
+      "id": "ds-metric-gaming",
+      "term": "Metric gaming",
+      "aliases": [],
+      "definition": "Behavior that improves a measured score without improving the outcome the score should represent.",
+      "example": "Agents game the handle-time metric by closing tickets before customers confirm the fix.",
+      "relatedTermIds": [
+        "ds-goodharts-law"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.metric-design"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.metric-design:senior:1"
+      ]
+    },
+    {
+      "id": "ds-effect-size",
+      "term": "Effect size",
+      "aliases": [],
+      "definition": "The size of a difference or relationship measured on the scale the decision cares about.",
+      "example": "The pricing test reports a 3% effect size with a range from -0.5% to 6.5%.",
+      "relatedTermIds": [
+        "ds-uncertainty-communication"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.decision-communication"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.decision-communication:mid:1"
+      ]
+    },
+    {
+      "id": "ds-uncertainty-communication",
+      "term": "Uncertainty communication",
+      "aliases": [],
+      "definition": "Explaining how uncertain a result is and what that uncertainty means for a decision.",
+      "example": "Uncertainty communication pairs the forecast range with the action each outcome would support.",
+      "relatedTermIds": [
+        "ds-effect-size",
+        "ds-central-estimate"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.decision-communication"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.decision-communication:senior:1"
+      ]
+    },
+    {
+      "id": "ds-central-estimate",
+      "term": "Central estimate",
+      "aliases": [],
+      "definition": "A single representative value shown alongside the range of plausible outcomes around it.",
+      "example": "The forecast gives a central estimate of 1,500 units inside a range of 1,200 to 1,800.",
+      "relatedTermIds": [
+        "ds-uncertainty-communication"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.decision-communication"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.decision-communication:senior:1"
+      ]
+    },
+    {
+      "id": "ds-data-storytelling",
+      "term": "Data storytelling",
+      "aliases": [],
+      "definition": "Presenting an analysis around one clear message that supports a decision or action.",
+      "example": "Data storytelling leads with the 12% signup rise, then shows the chart that supports it.",
+      "relatedTermIds": [
+        "ds-uncertainty-communication",
+        "ds-problem-framing"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "data-scientist",
+          "competencyKey": "data.decision-communication"
+        }
+      ],
+      "sourceQuestionIds": [
+        "data-scientist:data.decision-communication:junior:1"
+      ]
+    },
+    {
       "id": "full-type-narrowing",
       "term": "Type narrowing",
       "aliases": [

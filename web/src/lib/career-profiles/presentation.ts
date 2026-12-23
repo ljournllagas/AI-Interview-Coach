@@ -2,6 +2,7 @@ import {
   Activity,
   AppWindow,
   BrainCircuit,
+  ChartScatter,
   Cloud,
   Database,
   Layers,
@@ -82,6 +83,12 @@ const presentations: Record<string, ProfilePresentation> = {
     accent: "sky",
     hook: "Ship web products end to end",
     displayName: "Full-Stack Product Engineer",
+  },
+  "data-scientist": {
+    icon: ChartScatter,
+    accent: "indigo",
+    hook: "Turn data into sound decisions",
+    displayName: "Data Scientist",
   },
 };
 

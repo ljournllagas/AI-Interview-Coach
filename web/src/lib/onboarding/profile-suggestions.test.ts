@@ -12,6 +12,7 @@ const allKeys = [
   "platform-sre-engineer",
   "security-engineer",
   "full-stack-product-engineer",
+  "data-scientist",
 ];
 
 describe("suggestedProfileKeys", () => {
@@ -21,6 +22,9 @@ describe("suggestedProfileKeys", () => {
     ["AI/ML Engineer", ["ai-engineer", "ml-platform-engineer"]],
     ["Cloud Architect", ["cloud-solutions-architect", "platform-sre-engineer"]],
     ["Data Engineer", ["data-engineer"]],
+    ["Data scientist", ["data-scientist", "data-engineer"]],
+    ["Data analyst", ["data-scientist", "data-engineer"]],
+    ["Statistician", ["data-scientist"]],
     ["Engineering Manager", ["engineering-manager"]],
     ["Team Lead", ["engineering-manager"]],
     ["Site Reliability Engineer", ["platform-sre-engineer"]],

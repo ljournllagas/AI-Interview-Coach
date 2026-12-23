@@ -53,6 +53,12 @@ public static class InterviewDrillCatalog
         new("full-stack-product-engineer", "full-browser-session-csp-cors", "full.browser-security-sessions", "Cookie flags, cross-origin policy and script policy"),
         new("full-stack-product-engineer", "full-testing-flaky-end-to-end-suite", "full.testing-strategy", "Isolating a flaky end-to-end suite"),
         new("full-stack-product-engineer", "full-product-dashboard-thin-slice", "full.product-discovery", "Turning a filter-heavy dashboard request into a thin slice"),
+        new("data-scientist", "ds-statistical-inference-segment-test", "data.statistical-inference", "Reporting a segment lift with honest uncertainty"),
+        new("data-scientist", "ds-experiment-analysis-broken-split", "data.experiment-analysis", "A checkout test with an unbalanced browser split"),
+        new("data-scientist", "ds-feature-leakage-retention-offer", "data.feature-leakage", "Leakage from a retention offer recorded after cancellation"),
+        new("data-scientist", "ds-time-series-shuffled-split", "data.time-series-forecasting", "A shuffled split hides a morning forecast error"),
+        new("data-scientist", "ds-exploratory-tracking-gap", "data.exploratory-analysis", "A session metric drop after a tracking release"),
+        new("data-scientist", "ds-decision-communication-forecast-range", "data.decision-communication", "Presenting a wide forecast range to a finance executive"),
     ];
 
     private static readonly HashSet<string> ProfileKeys =

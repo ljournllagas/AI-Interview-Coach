@@ -92,6 +92,14 @@ public static class LearningPlanRules
             [("full-stack-product-engineer", "funnel-event-counts")] = "full.product-analytics-experiments",
             [("full-stack-product-engineer", "parse-sse-events")] = "full.ai-product-features",
             [("full-stack-product-engineer", "merge-offline-edits")] = "full.realtime-collaboration",
+            [("data-scientist", "poisson-pmf")] = "data.probability-foundations",
+            [("data-scientist", "missingness-summary")] = "data.exploratory-analysis",
+            [("data-scientist", "sample-ratio-pvalue")] = "data.experiment-analysis",
+            [("data-scientist", "guardrail-launch-decision")] = "data.metric-design",
+            [("data-scientist", "past-only-group-mean")] = "data.feature-leakage",
+            [("data-scientist", "cohen-kappa-agreement")] = "data.text-llm-analysis",
+            [("data-scientist", "shapley-attributions")] = "data.explainability-fairness",
+            [("data-scientist", "item-based-recommendations")] = "data.recommendation-ranking",
         };
 
     public static string? CompetencyForChallenge(string profileKey, string challengeKey) =>

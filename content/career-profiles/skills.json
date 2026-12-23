@@ -2138,5 +2138,315 @@
     "key": "websockets-sse",
     "displayName": "WebSocket and server-sent events",
     "category": "Web and APIs"
+  },
+  {
+    "key": "analysis-planning",
+    "displayName": "Analysis planning and scoping",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "annotator-agreement",
+    "displayName": "Inter-annotator agreement",
+    "category": "AI and ML"
+  },
+  {
+    "key": "bayesian-inference",
+    "displayName": "Bayesian inference",
+    "category": "AI and ML"
+  },
+  {
+    "key": "categorical-encodings",
+    "displayName": "Categorical encodings",
+    "category": "AI and ML"
+  },
+  {
+    "key": "causal-graphs",
+    "displayName": "Causal graphs",
+    "category": "AI and ML"
+  },
+  {
+    "key": "causal-inference",
+    "displayName": "Causal inference and identification",
+    "category": "AI and ML"
+  },
+  {
+    "key": "class-imbalance",
+    "displayName": "Class imbalance",
+    "category": "AI and ML"
+  },
+  {
+    "key": "cluster-stability",
+    "displayName": "Cluster validation and stability",
+    "category": "AI and ML"
+  },
+  {
+    "key": "clustering",
+    "displayName": "Clustering methods",
+    "category": "AI and ML"
+  },
+  {
+    "key": "cohort-funnel-analysis",
+    "displayName": "Cohort and funnel analysis",
+    "category": "Data"
+  },
+  {
+    "key": "confidence-intervals-bootstrap",
+    "displayName": "Confidence intervals and bootstrap",
+    "category": "AI and ML"
+  },
+  {
+    "key": "cross-validation",
+    "displayName": "Cross-validation strategies",
+    "category": "AI and ML"
+  },
+  {
+    "key": "dataframe-analysis",
+    "displayName": "Dataframe analysis and joins",
+    "category": "Data"
+  },
+  {
+    "key": "dataframe-vectorization",
+    "displayName": "Vectorization and memory in dataframes",
+    "category": "Data"
+  },
+  {
+    "key": "data-visualization",
+    "displayName": "Data visualization",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "difference-in-differences",
+    "displayName": "Difference-in-differences",
+    "category": "AI and ML"
+  },
+  {
+    "key": "dimensionality-reduction",
+    "displayName": "Dimension reduction and principal component analysis",
+    "category": "AI and ML"
+  },
+  {
+    "key": "expected-value-variance",
+    "displayName": "Expectation and variance",
+    "category": "AI and ML"
+  },
+  {
+    "key": "experiment-analysis-pitfalls",
+    "displayName": "Experiment analysis pitfalls",
+    "category": "AI and ML"
+  },
+  {
+    "key": "explainability-limits",
+    "displayName": "Limits of post-hoc explanations",
+    "category": "AI and ML"
+  },
+  {
+    "key": "exploratory-data-analysis",
+    "displayName": "Exploratory data analysis",
+    "category": "Data"
+  },
+  {
+    "key": "fairness-metrics",
+    "displayName": "Fairness metrics and bias audits",
+    "category": "AI and ML"
+  },
+  {
+    "key": "feature-importance",
+    "displayName": "Feature importance and Shapley values",
+    "category": "AI and ML"
+  },
+  {
+    "key": "feature-leakage",
+    "displayName": "Feature and target leakage",
+    "category": "AI and ML"
+  },
+  {
+    "key": "feedback-loops",
+    "displayName": "Feedback loops and exposure bias",
+    "category": "AI and ML"
+  },
+  {
+    "key": "forecast-intervals",
+    "displayName": "Forecast intervals",
+    "category": "AI and ML"
+  },
+  {
+    "key": "forecasting-methods",
+    "displayName": "Forecasting models and baselines",
+    "category": "AI and ML"
+  },
+  {
+    "key": "grain-errors",
+    "displayName": "Grain and join fan-out errors",
+    "category": "Data"
+  },
+  {
+    "key": "guardrail-metrics",
+    "displayName": "Guardrail metrics",
+    "category": "AI and ML"
+  },
+  {
+    "key": "hierarchical-models",
+    "displayName": "Hierarchical Bayesian models",
+    "category": "AI and ML"
+  },
+  {
+    "key": "hypothesis-testing-pvalues",
+    "displayName": "Hypothesis testing and p-values",
+    "category": "AI and ML"
+  },
+  {
+    "key": "interaction-effects",
+    "displayName": "Interactions and effect modification",
+    "category": "AI and ML"
+  },
+  {
+    "key": "llm-label-bias",
+    "displayName": "Bias in LLM labeling",
+    "category": "LLM applications"
+  },
+  {
+    "key": "llm-text-labeling",
+    "displayName": "LLM text labeling",
+    "category": "LLM applications"
+  },
+  {
+    "key": "matching-weighting",
+    "displayName": "Matching and weighting",
+    "category": "AI and ML"
+  },
+  {
+    "key": "metric-definition",
+    "displayName": "Metric definition and measurement",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "missing-data",
+    "displayName": "Missing data mechanisms",
+    "category": "Data"
+  },
+  {
+    "key": "model-handover",
+    "displayName": "Model handover and drift checks",
+    "category": "AI and ML"
+  },
+  {
+    "key": "multiple-testing-correction",
+    "displayName": "Multiple testing correction",
+    "category": "AI and ML"
+  },
+  {
+    "key": "outlier-detection",
+    "displayName": "Outliers and robust statistics",
+    "category": "Data"
+  },
+  {
+    "key": "preprocessing-pipelines",
+    "displayName": "Preprocessing pipelines",
+    "category": "AI and ML"
+  },
+  {
+    "key": "priors-posteriors",
+    "displayName": "Priors and posteriors",
+    "category": "AI and ML"
+  },
+  {
+    "key": "probability-calibration",
+    "displayName": "Probability calibration and thresholds",
+    "category": "AI and ML"
+  },
+  {
+    "key": "probability-distributions",
+    "displayName": "Probability distributions",
+    "category": "AI and ML"
+  },
+  {
+    "key": "problem-framing",
+    "displayName": "Problem framing",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "proxy-metrics",
+    "displayName": "Proxy metrics and Goodhart effects",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "randomization-units",
+    "displayName": "Randomization units",
+    "category": "AI and ML"
+  },
+  {
+    "key": "ranking-metrics",
+    "displayName": "Ranking metrics",
+    "category": "AI and ML"
+  },
+  {
+    "key": "recommendation-exploration",
+    "displayName": "Cold start and exploration",
+    "category": "AI and ML"
+  },
+  {
+    "key": "recommender-systems",
+    "displayName": "Recommender systems and collaborative filtering",
+    "category": "AI and ML"
+  },
+  {
+    "key": "regression-diagnostics",
+    "displayName": "Regression assumptions and diagnostics",
+    "category": "AI and ML"
+  },
+  {
+    "key": "regression-modeling",
+    "displayName": "Linear and logistic regression",
+    "category": "AI and ML"
+  },
+  {
+    "key": "regularized-models",
+    "displayName": "Regularization in models",
+    "category": "AI and ML"
+  },
+  {
+    "key": "rolling-origin-backtesting",
+    "displayName": "Rolling-origin backtesting",
+    "category": "AI and ML"
+  },
+  {
+    "key": "sample-ratio-mismatch",
+    "displayName": "Sample ratio mismatch",
+    "category": "AI and ML"
+  },
+  {
+    "key": "sequential-testing-peeking",
+    "displayName": "Peeking and sequential testing",
+    "category": "AI and ML"
+  },
+  {
+    "key": "statistical-inference",
+    "displayName": "Statistical estimation and inference",
+    "category": "AI and ML"
+  },
+  {
+    "key": "statistical-power",
+    "displayName": "Statistical power and sample size",
+    "category": "AI and ML"
+  },
+  {
+    "key": "time-series-analysis",
+    "displayName": "Time series analysis",
+    "category": "AI and ML"
+  },
+  {
+    "key": "tree-ensembles",
+    "displayName": "Trees and gradient boosting",
+    "category": "AI and ML"
+  },
+  {
+    "key": "uncertainty-communication",
+    "displayName": "Communicating uncertainty",
+    "category": "Leadership and delivery"
+  },
+  {
+    "key": "window-functions",
+    "displayName": "SQL window functions",
+    "category": "Data"
   }
 ]

@@ -109,7 +109,9 @@ expect(suggestedProfileKeys("Full-stack .NET developer", allKeys).slice(0, 2)).t
 
 **Interfaces:** as Task 1.
 
-- [ ] **Step 1:** Do Steps 2 to 5 of Task 1 for `data-scientist`. New glossary ids must differ from the existing `data-*` ids.
+- [x] **Step 1:** Do Steps 2 to 5 of Task 1 for `data-scientist`. New glossary ids must differ from the existing `data-*` ids.
+
+**Ruling:** A source check does not find an answer that is wrong for its question. Checkers now also test the reasoning: the diagnosis must explain each fact in the question, and the code output must agree with the text. This test failed 7 data scientist items and 9 full-stack items that had passed the source check. The authors fixed all 16 and a checker passed them again.
 
 ### Task 4: Publish and wire data-scientist
 
@@ -117,7 +119,7 @@ expect(suggestedProfileKeys("Full-stack .NET developer", allKeys).slice(0, 2)).t
 
 **Files:** as Task 2, with `data-scientist` in each path.
 
-- [ ] **Step 1: Write the failing onboarding test:**
+- [x] **Step 1: Write the failing onboarding test:**
 
 ```ts
 expect(suggestedProfileKeys("Data scientist", allKeys).slice(0, 2)).toEqual(["data-scientist", "data-engineer"]);
@@ -126,7 +128,11 @@ expect(suggestedProfileKeys("Statistician", allKeys)).toEqual(["data-scientist"]
 expect(suggestedProfileKeys("Data engineer", allKeys)).toEqual(["data-engineer"]);
 ```
 
-- [ ] **Step 2: See it fail,** then do Steps 3 to 6 of Task 2 for `data-scientist`. Expected counts: 43 profile files, 10 profiles, 218 competencies, 654 prep items, 53 drills, 52 challenges.
+- [x] **Step 2: See it fail,** then do Steps 3 to 6 of Task 2 for `data-scientist`. Expected counts: 43 profile files, 10 profiles, 218 competencies, 654 prep items, 53 drills, 52 challenges.
+
+**Ruling:** `Literal_characters_and_sql_metacharacters_match_literally` allowed fewer than 50 hits for `_`. Python challenges hold real `_` characters, so the catalog reached that limit. The test now expects the exact number of literal matches, which is stricter. The integration tests can read internal Infrastructure types for this count.
+
+**Ruling:** The full .NET run had 2,186 tests with that one failure. The search and Prep Bank classes passed after the fix (24 tests).
 
 ### Task 5: Stage the forward-deployed-ai-engineer content
 

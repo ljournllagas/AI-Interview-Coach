@@ -17,6 +17,7 @@ Research combined 2027+ labor-market and skills reports with representative job 
 - **Architecture and management are the two main senior ladders from backend engineering.** Solutions Architect averaged $181k posted pay with a median of 7 years' experience; 67% of ads asked for stakeholder management and 66% communication. Engineering Manager is the third-largest tech role by ads (4,333) with median posted pay $206k; 86% of ads named leadership and 59% stakeholder management. Motion 2027 reports senior Cybersecurity Architect salaries up to +22% year over year, network security engineers +14%, and AI engineers +8%, with employers understaffed in AI (47%), cybersecurity (40%) and platform engineering (34%).
 - **2027 enterprise trends reward governance, evaluation and architecture, not just model access.** Gartner predicts 70% of software teams will use eval-driven development by 2028, 60% of regulated enterprises will move AI workloads to local infrastructure by 2028, and 25% of breaches will be linked to AI agent abuse by 2028. This makes evaluation pipelines, agent identity, model gateways, AI governance and cloud/security architecture first-class interview topics.
 - **Front-end-only work is giving way to full-stack work.** BLS projects software developers, quality assurance analysts and testers +10% for 2025–35, with about 106,100 openings a year, but web developers and digital designers only +5%. The Pragmatic Engineer reports that front-end-only roles are shrinking while full-stack becomes the norm. In the Stack Overflow 2026 survey, 62.0% of respondents used JavaScript, 43.8% used TypeScript and 41.5% used React.
+- **Data science remains one of the fastest-growing occupations.** BLS projects data scientists +35% for 2025–35, from 275,600 to 371,000 jobs, with about 24,800 openings a year. The occupation is among the ten fastest growing in that release.
 
 ## 3. Demand ranking and .NET Backend Engineer roadmap fit
 
@@ -38,6 +39,7 @@ These profiles came after the ranking above. They have no demand score, because 
 | Career Profile | Key | What it adds to the career roadmap |
 |---|---|---|
 | Full-Stack Product Engineer | `full-stack-product-engineer` | Product route from backend: browser, React and TypeScript concepts, accessibility, web performance, server boundaries and product judgement. |
+| Data Scientist | `data-scientist` | Analysis route from data work: statistics, experiments, causal inference, modelling and decision support. |
 
 ## 4. Profile-by-profile assessment and coverage
 
@@ -80,6 +82,8 @@ The sources below were accessed on 24 December 2026.
 22. Stack Overflow, *2026 Developer Survey: Technology* — https://survey.stackoverflow.co/2026/technology
 23. The Pragmatic Engineer, *The job market in 2026, part 2* — https://newsletter.pragmaticengineer.com/p/the-job-market-in-2026-part-2
 24. CIO, reporting Indeed Hiring Lab data, *IT hiring sees a boost as software development jobs slowly bounce back* — https://www.cio.com/article/4195780/it-hiring-sees-a-boost-as-software-development-jobs-slowly-bounce-back.html
+25. US BLS, *Occupational Outlook Handbook: Data Scientists* (30 November 2026) — https://www.bls.gov/ooh/math/data-scientists.htm
+26. US BLS, *Employment Projections 2025–35* news release USDL-26-1422 (27 August 2026) — https://www.bls.gov/news.release/ecopro.nr0.htm
 
 ## 6. Detailed competency and linked-skill coverage
 
@@ -608,3 +612,109 @@ The sources below were accessed on 24 December 2026.
 - `full.architecture-decisions`: A team wants to extract the web frontend into its own repository and deploy pipeline because release schedules clash.
 - `full.architecture-decisions`: Buying a payment provider would ship in two weeks, while building in-house is estimated at three months; decide and record why.
 - `full.architecture-decisions`: A shared component library and the app deploy together, so a ten-minute app rollback also rolls back library fixes.
+
+### Data Scientist (`data-scientist`)
+
+**Competency prefix:** `data.` · **Version:** 1 · **Coding language:** Python
+
+**Description:** Answering business and product questions with statistics, experiments, causal inference and machine learning. Works from decision framing through analysis, model validation, causal evidence and clear communication of uncertainty.
+
+**Assessment:** BLS projects data scientists +35% for 2025–35, with about 24,800 openings a year, and places the occupation among the ten fastest growing. Python, the profile's coding language, was used by 58.0% of respondents in the Stack Overflow 2026 survey. **Bridge from .NET Backend Engineer:** SQL, testing and production discipline carry over. The gap is statistics, experiment design, causal inference, modelling and communicating uncertainty. The profile leaves pipelines to Data Engineer and model serving to ML & AI Platform Engineer.
+
+**Rubric:** Technical Accuracy 30%, Depth of Knowledge 30%, Communication & Clarity 15%, Confidence & Delivery 5%, Practical Application 20%.
+
+**Question-type mix:** junior concept 30%/scenarioDesign 20%/diagnoseDebug 20%/codeReading 10%/codeWriting 20%; mid concept 20%/scenarioDesign 30%/diagnoseDebug 25%/codeReading 10%/codeWriting 15%; senior concept 15%/scenarioDesign 40%/diagnoseDebug 25%/codeReading 10%/codeWriting 10%; architect concept 10%/scenarioDesign 50%/diagnoseDebug 20%/codeReading 10%/codeWriting 10%.
+
+| Category | Competency key | Competency | Weight | Linked skills (relevance) |
+|---|---|---|---:|---|
+| Statistics and inference | `data.probability-foundations` | Probability and distributions | 0.040 | `statistics-probability` (1.0), `probability-distributions` (1.0), `expected-value-variance` (0.6) |
+| Statistics and inference | `data.statistical-inference` | Estimation and hypothesis testing | 0.060 | `statistical-inference` (1.0), `confidence-intervals-bootstrap` (1.0), `hypothesis-testing-pvalues` (0.6), `statistical-power` (0.6) |
+| Statistics and inference | `data.regression-analysis` | Regression and interpretation | 0.040 | `regression-modeling` (1.0), `regression-diagnostics` (1.0), `interaction-effects` (0.6), `ml-metrics` (0.6) |
+| Statistics and inference | `data.bayesian-analysis` | Bayesian reasoning and models | 0.040 | `bayesian-inference` (1.0), `priors-posteriors` (1.0), `hierarchical-models` (0.6) |
+| Experiments and causal inference | `data.experiment-planning` | Experiment design and power | 0.060 | `experiment-design` (1.0), `statistical-power` (1.0), `guardrail-metrics` (0.6), `randomization-units` (0.6) |
+| Experiments and causal inference | `data.experiment-analysis` | Experiment analysis and pitfalls | 0.040 | `experiment-analysis-pitfalls` (1.0), `sequential-testing-peeking` (0.6), `multiple-testing-correction` (0.6), `sample-ratio-mismatch` (0.6) |
+| Experiments and causal inference | `data.causal-inference` | Causal inference from observational data | 0.040 | `causal-inference` (1.0), `causal-graphs` (1.0), `matching-weighting` (0.6), `difference-in-differences` (0.6) |
+| Machine learning models | `data.supervised-modeling` | Supervised models and model choice | 0.060 | `supervised-unsupervised-learning` (1.0), `regularized-models` (1.0), `tree-ensembles` (1.0), `model-selection` (0.6) |
+| Machine learning models | `data.feature-leakage` | Feature design and leakage | 0.040 | `feature-engineering` (1.0), `feature-leakage` (1.0), `categorical-encodings` (0.6), `preprocessing-pipelines` (0.6) |
+| Machine learning models | `data.model-validation` | Model validation and metrics | 0.040 | `cross-validation` (1.0), `ml-metrics` (1.0), `class-imbalance` (0.6), `probability-calibration` (0.6) |
+| Machine learning models | `data.unsupervised-segmentation` | Clustering and dimension reduction | 0.040 | `clustering` (1.0), `dimensionality-reduction` (1.0), `cluster-stability` (0.6), `supervised-unsupervised-learning` (0.6) |
+| Applied modeling | `data.time-series-forecasting` | Time series and forecasting | 0.060 | `time-series-analysis` (1.0), `forecasting-methods` (1.0), `rolling-origin-backtesting` (0.6), `forecast-intervals` (0.6) |
+| Applied modeling | `data.recommendation-ranking` | Recommendation and ranking | 0.040 | `recommender-systems` (1.0), `ranking-metrics` (1.0), `feedback-loops` (0.6), `recommendation-exploration` (0.6) |
+| Applied modeling | `data.text-llm-analysis` | Text analysis with language models | 0.040 | `llm-text-labeling` (1.0), `annotator-agreement` (1.0), `llm-evaluation-datasets` (0.6), `llm-label-bias` (0.6) |
+| Applied modeling | `data.explainability-fairness` | Explainability and fairness | 0.040 | `feature-importance` (1.0), `fairness-metrics` (1.0), `explainability-limits` (0.6), `model-cards-documentation` (0.6) |
+| Analysis craft and computing | `data.sql-analytics` | SQL for analysis | 0.060 | `sql-querying` (1.0), `window-functions` (1.0), `cohort-funnel-analysis` (0.6), `grain-errors` (0.6) |
+| Analysis craft and computing | `data.python-dataframes` | Python analysis with dataframes | 0.040 | `python-language` (1.0), `dataframe-analysis` (1.0), `dataframe-vectorization` (0.6), `unit-testing` (0.6) |
+| Analysis craft and computing | `data.exploratory-analysis` | Exploration, missing data and outliers | 0.040 | `exploratory-data-analysis` (1.0), `missing-data` (1.0), `outlier-detection` (0.6), `data-validation-cleaning` (0.6) |
+| Analysis craft and computing | `data.reproducible-analysis` | Reproducible analysis and model handover | 0.040 | `data-versioning` (1.0), `python-packaging-environments` (1.0), `experiment-tracking` (0.6), `model-handover` (0.6) |
+| Decisions and influence | `data.problem-framing` | Problem framing and analysis planning | 0.060 | `problem-framing` (1.0), `data-informed-decisions` (1.0), `analysis-planning` (0.6), `requirements-elicitation` (0.6) |
+| Decisions and influence | `data.metric-design` | Metric design and measurement | 0.040 | `metric-definition` (1.0), `guardrail-metrics` (1.0), `proxy-metrics` (0.6), `outcome-metrics` (0.6) |
+| Decisions and influence | `data.decision-communication` | Communicating results and uncertainty | 0.040 | `data-storytelling` (1.0), `data-visualization` (1.0), `uncertainty-communication` (0.6), `stakeholder-communication` (0.6) |
+
+**Scenario seeds:**
+
+- `data.probability-foundations`: A risk score uses mean claim amounts, but a few massive claims dominate. Choose a suitable distribution and summary.
+- `data.probability-foundations`: Two teams average a ratio metric at different grains and disagree on the expected value. Trace the probability logic.
+- `data.probability-foundations`: A count model assumes a Poisson distribution, but the data has far more zeros than its mean allows.
+- `data.statistical-inference`: A report says the new checkout raised conversion with p equals 0.049 after testing seven metrics.
+- `data.statistical-inference`: A small pilot shows a 3% lift and leadership wants a rollout decision today.
+- `data.statistical-inference`: A bootstrap interval for average order value changes a lot between runs because a few very large orders appear in only some resamples.
+- `data.regression-analysis`: A price elasticity coefficient changes sign when the model adds a competitor promotion indicator.
+- `data.regression-analysis`: A churn logistic model predicts well, but the odds ratio for contract type looks implausibly large.
+- `data.regression-analysis`: A marketing team adds ten interaction terms and no one can explain the resulting coefficients to finance.
+- `data.bayesian-analysis`: A store-level conversion estimate is noisy for small stores. Decide how a hierarchical model pools strength.
+- `data.bayesian-analysis`: A beta prior moves the launch estimate sharply because the test has only 40 conversions.
+- `data.bayesian-analysis`: A Bayesian marketing mix model runs for hours and the team cannot tell if it converged.
+- `data.experiment-planning`: A checkout test plans to randomize users, but promotions are applied at the store level.
+- `data.experiment-planning`: The team launches a two-week A/B test that can only detect a 12% lift, not the 2% lift they expect.
+- `data.experiment-planning`: A ride-sharing pricing test suffers interference because drivers serve both treatment and control riders.
+- `data.experiment-analysis`: Treatment has 8% more sessions than control and the team celebrates a significant lift on engagement.
+- `data.experiment-analysis`: A dashboard alerts every morning and the experiment turns significant on day three then fades by day ten.
+- `data.experiment-analysis`: The team tests twelve config variants and reports the one that beat control at p equals 0.01.
+- `data.causal-inference`: Customers who use the loyalty app spend 30% more. Leadership wants to credit the app.
+- `data.causal-inference`: A state raises its minimum wage and the analyst compares employment before and after without a control group.
+- `data.causal-inference`: A new feature launches only to power users and the analyst wants to estimate its causal effect.
+- `data.supervised-modeling`: A fraud model reaches 96% accuracy by predicting no fraud every time.
+- `data.supervised-modeling`: A gradient boosting model beats a logistic model by 0.2% AUC but costs ten times more to serve.
+- `data.supervised-modeling`: A team wants a neural network for a small tabular dataset of 2,000 rows.
+- `data.feature-leakage`: A churn model scores 0.98 AUC because the cancellation reason code is recorded after cancellation.
+- `data.feature-leakage`: Target encoding fitted on the full dataset inflates validation accuracy before a production run.
+- `data.feature-leakage`: A demand model uses current-week inventory counts even though the forecast must be made on Friday.
+- `data.model-validation`: A sepsis classifier has an AUC of 0.91 but flags 40% of patients to catch most cases.
+- `data.model-validation`: A random cross-validation split for a recommender uses future interactions in training.
+- `data.model-validation`: A credit model scores well on AUC, but predicted probabilities are twice the observed default rate.
+- `data.unsupervised-segmentation`: A k-means run on raw spend columns puts every high-spender in one cluster and rest in another.
+- `data.unsupervised-segmentation`: The same customer data produces five clusters on Monday and seven on Tuesday after a rerun.
+- `data.unsupervised-segmentation`: A marketing team wants ten personas from a survey of 150 customers.
+- `data.time-series-forecasting`: A weekly sales forecast uses a random train-test split and reports an error far lower than last quarter's.
+- `data.time-series-forecasting`: A retailer needs demand forecasts for 400 stores and a combined national plan that adds up.
+- `data.time-series-forecasting`: Call volume forecasts are accurate on average but miss every holiday Monday.
+- `data.recommendation-ranking`: A recommender ranks popular items first and keeps recommending what users already bought.
+- `data.recommendation-ranking`: An offline model improves recall at ten by 15%, but online click-through drops after launch.
+- `data.recommendation-ranking`: New products never appear in recommendations because no interaction data exists for them.
+- `data.text-llm-analysis`: A language model labels support tickets as angry or neutral, and 18% of a human review disagrees.
+- `data.text-llm-analysis`: Two analysts label the same 200 reviews and agree on 62% of cases while the task expects 85%.
+- `data.text-llm-analysis`: A model labels reviews from one dialect as more negative than human raters do.
+- `data.explainability-fairness`: A hiring model puts zip code at the top of its feature importance list and the legal team asks why.
+- `data.explainability-fairness`: A post-hoc explanation says a rejected loan was due to income, while the model mainly uses neighborhood.
+- `data.explainability-fairness`: A fairness audit shows equal overall accuracy but a much higher false-positive rate for one group.
+- `data.sql-analytics`: A monthly revenue query joins orders to order_items and reports revenue 90% too high.
+- `data.sql-analytics`: A weekly retention cohort query counts users who signed up before the cohort week started.
+- `data.sql-analytics`: A funnel report shows a 0% step conversion because the checkout event joins on the wrong session key.
+- `data.python-dataframes`: A notebook runs out of memory while merging a 2 GB orders dataframe with a lookup table.
+- `data.python-dataframes`: An analyst loops over a million rows to compute a rolling average and the job takes an hour.
+- `data.python-dataframes`: A join silently converts invoice IDs to floats and three invoices disappear.
+- `data.exploratory-analysis`: Average session time drops 20% after a tracking change that stopped logging the final page.
+- `data.exploratory-analysis`: A satisfaction survey is completed mostly by customers who already gave five stars.
+- `data.exploratory-analysis`: A mean order value jumps because three wholesale orders of 50,000 units sit in a retail dataset.
+- `data.reproducible-analysis`: A quarterly report cannot be rerun because the analyst's environment has an unpinned pandas library.
+- `data.reproducible-analysis`: A model handed to engineering starts producing worse scores after a source table changes its schema.
+- `data.reproducible-analysis`: Two analysts get different churn numbers from the same database because one filters trial accounts differently.
+- `data.problem-framing`: An executive asks for a churn model when the real question is why renewals dropped last month.
+- `data.problem-framing`: A team wants a complex causal model to choose between two onboarding designs, but a simple experiment answers it faster.
+- `data.problem-framing`: The analytics backlog has 30 requests and no one can say which decisions they support.
+- `data.metric-design`: Support agents close tickets faster by marking them resolved before the customer confirms.
+- `data.metric-design`: Two dashboards report active users with different definitions and a board meeting turns into an argument.
+- `data.metric-design`: A product team optimizes daily sessions, and notification spam raises the number while satisfaction falls.
+- `data.decision-communication`: An analyst presents a 40-slide regression output to executives who need a go or no-go on pricing.
+- `data.decision-communication`: Leaders ask for a single forecast number, but the honest answer is a wide range with clear drivers.
+- `data.decision-communication`: A chart truncates the y-axis and makes a two-point conversion gap look like a doubling.

@@ -10,6 +10,10 @@ const suggestionRules: { pattern: RegExp; keys: string[] }[] = [
     keys: ["dotnet-backend-engineer"],
   },
   {
+    pattern: /\b(data (scientist|science|analyst)|statistician)\b/i,
+    keys: ["data-scientist"],
+  },
+  {
     pattern: /\b(ai|ml|machine learning|llm|rag|genai|generative ai)\b/i,
     keys: ["ai-engineer", "ml-platform-engineer"],
   },

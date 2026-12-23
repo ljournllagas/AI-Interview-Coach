@@ -15,12 +15,13 @@ public sealed class CodingChallengeCatalogTests
         CodingChallengeCatalog.ValidateCatalog();
         var challenges = CodingChallengeCatalog.Challenges;
 
-        Assert.Equal(44, challenges.Count);
+        Assert.Equal(52, challenges.Count);
         Assert.Equal(
             [
                 "cosine-similarity", "eval-pass-at-k", "merge-intervals", "reciprocal-rank-fusion", "text-chunk-overlap", "token-f1", "tool-loop-budget", "top-k-tokens",
                 "allocate-cost", "plan-failover-cutover", "select-standby-region", "untagged-resources",
                 "partition-late-events", "schema-drift-fields", "streaming-window-totals", "upsert-latest-rows",
+                "cohen-kappa-agreement", "guardrail-launch-decision", "item-based-recommendations", "missingness-summary", "past-only-group-mean", "poisson-pmf", "sample-ratio-pvalue", "shapley-attributions",
                 "chunk-by-size", "distinct-in-order", "group-totals", "keyset-page-filter", "outbox-dispatch-plan", "paginate-window", "rate-limit-window", "retry-delays",
                 "describe-tagged-event", "evaluate-if-none-match", "funnel-event-counts", "merge-offline-edits", "parse-sse-events", "rate-core-web-vitals", "stale-response-filter", "wcag-contrast-ratio",
                 "normalize-features", "probability-log-loss", "prune-stale-versions", "reliability-calibration-error",
@@ -33,6 +34,7 @@ public sealed class CodingChallengeCatalogTests
                 "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer",
                 "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect",
                 "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer",
+                "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist",
                 ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer",
                 "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer",
                 "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer",
@@ -45,6 +47,7 @@ public sealed class CodingChallengeCatalogTests
                 "python", "python", "python", "python", "python", "python", "python", "python",
                 "python", "python", "python", "python",
                 "python", "python", "python", "python",
+                "python", "python", "python", "python", "python", "python", "python", "python",
                 "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp",
                 "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp",
                 "python", "python", "python", "python",
@@ -57,6 +60,7 @@ public sealed class CodingChallengeCatalogTests
                 "medium", "hard", "easy", "hard", "medium", "medium", "medium", "easy",
                 "medium", "hard", "medium", "medium",
                 "medium", "medium", "hard", "medium",
+                "medium", "medium", "hard", "easy", "medium", "easy", "medium", "hard",
                 "easy", "easy", "medium", "medium", "hard", "medium", "medium", "medium",
                 "medium", "medium", "medium", "hard", "hard", "easy", "medium", "easy",
                 "easy", "medium", "medium", "hard",
@@ -74,6 +78,7 @@ public sealed class CodingChallengeCatalogTests
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "ai-engineer"));
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "dotnet-backend-engineer"));
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "full-stack-product-engineer"));
+        Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "data-scientist"));
         foreach (var profileKey in new[]
         {
             "cloud-solutions-architect",
@@ -238,7 +243,7 @@ public sealed class CodingChallengeCatalogTests
                 group => group.OrderBy(file => file.Content.Version).Last().Content,
                 StringComparer.Ordinal);
 
-        Assert.Equal(44, CodingChallengeCatalog.Challenges.Count);
+        Assert.Equal(52, CodingChallengeCatalog.Challenges.Count);
         foreach (var challenge in CodingChallengeCatalog.Challenges)
         {
             Assert.NotEmpty(challenge.CompetencyKeys);

@@ -3218,6 +3218,573 @@ print("Kept: " + ", ".join(kept))
         "The one-week slice ships and customers still ask for one extra filter. What evidence do you collect before you add it?",
     },
   ],
+  "data-scientist": [
+    {
+      id: "ds-statistical-inference-segment-test",
+      title: "Reporting a segment lift with honest uncertainty",
+      competencyKey: "data.statistical-inference",
+      competencyName: "Estimation and hypothesis testing",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "American Statistical Association Releases Statement on Statistical Significance and P-Values",
+          publisher: "American Statistical Association",
+          url: "https://www.amstat.org/docs/default-source/amstat-documents/p-valuestatement.pdf",
+        },
+        {
+          title: "7.1.3.1. Critical values and p values",
+          publisher: "NIST/SEMATECH e-Handbook of Statistical Methods",
+          url: "https://www.itl.nist.gov/div898/handbook/prc/section1/prc131.htm",
+        },
+        {
+          title: "7.1.4. What are confidence intervals?",
+          publisher: "NIST/SEMATECH e-Handbook of Statistical Methods",
+          url: "https://www.itl.nist.gov/div898/handbook/prc/section1/prc14.htm",
+        },
+        {
+          title: "statsmodels.stats.multitest.multipletests — statsmodels 0.15.0",
+          publisher: "statsmodels",
+          url: "https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html",
+        },
+        {
+          title: "bootstrap — SciPy v1.18.0 Manual",
+          publisher: "SciPy",
+          url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html",
+        },
+      ],
+      prompt:
+        "A pricing analyst compares revenue per account across two plans in four customer segments. The largest segment has 60 accounts and shows $4.10 higher revenue per account with p = 0.04 from a t-test. Several accounts spend far more than the rest. The team wants to announce a pricing win today. Explain what the p-value supports, why the segment choice matters, and how you would report the effect with uncertainty.",
+      keyPoints: [
+        "A p-value gives the probability of a result at least as extreme as observed under the null.",
+        "Four segment tests raise the chance of a false positive without a correction.",
+        "A confidence interval gives a range of plausible effect sizes for the segment.",
+        "Revenue skew makes the t-test unreliable, so a bootstrap interval fits better.",
+        "Report the corrected interval and the small sample size before any rollout.",
+      ],
+      modelAnswer: `**Summary.** The p-value alone does not show a real revenue gain. The segment is small, picked from four tests, and skewed. Report the effect size with a corrected interval before any rollout.
+
+- A p-value is the probability of a test statistic at least as extreme as observed.
+- That probability assumes the null hypothesis is true.
+- The American Statistical Association warns that a p-value does not measure effect size.
+- It also does not measure the probability that the new plan wins.
+- Testing four segments increases the chance of a false positive.
+- Apply a multiple-testing correction such as Holm or Benjamini-Hochberg across the four tests.
+- The statsmodels correction function lists Bonferroni, Holm, and false discovery rate methods.
+- The 95% confidence interval describes coverage over repeated samples, not one fixed interval.
+- Report the interval in dollars alongside the point estimate.
+- A few very large enterprise accounts skew revenue per account.
+- The t-test mean depends on those heavy tails and loses precision.
+- Bootstrap resampling draws accounts with replacement to estimate the sampling distribution.
+- The scientific Python bootstrap function defaults to 9999 resamples and bias-corrected accelerated intervals.
+- With 60 accounts, the interval stays wide even when the point estimate looks strong.
+- Inspect the largest accounts to check whether one enterprise customer drives the gap.
+- Separate the segment result from the other three segments and report all four estimates.
+- Recommend a broader test before the company announces a pricing win.
+
+\`\`\`mermaid
+flowchart TD
+    Claim["Segment gain p = 0.04"] --> Check{"Was segment picked after four tests?"}
+    Check -->|"Yes"| Correct["Apply multiple-testing correction"]
+    Check -->|"No"| Skew["Inspect revenue skew and outliers"]
+    Correct --> Interval["Report bootstrap confidence interval"]
+    Skew --> Interval
+    Interval --> Decide["Rollout only with effect size and narrow range"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int tests = 4;
+int pBasisPoints = 400;
+int adjusted = pBasisPoints * tests;
+int threshold = 5 * 100;
+Console.WriteLine($"Tests: {tests}");
+Console.WriteLine($"Adjusted p: {adjusted} basis points");
+Console.WriteLine(adjusted > threshold ? "Not significant after correction" : "Significant after correction");
+\`\`\`
+
+\`\`\`python
+tests = 4
+p_basis_points = 400
+adjusted = p_basis_points * tests
+threshold = 5 * 100
+print(f"Tests: {tests}")
+print(f"Adjusted p: {adjusted} basis points")
+print("Not significant after correction" if adjusted > threshold else "Significant after correction")
+\`\`\``,
+      followUp:
+        "The analyst then drops two segments and reports p = 0.04 again. What do you ask next?",
+    },
+    {
+      id: "ds-experiment-analysis-broken-split",
+      title: "A checkout test with an unbalanced browser split",
+      competencyKey: "data.experiment-analysis",
+      competencyName: "Experiment analysis and pitfalls",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Patterns of Trustworthy Experimentation: During-Experiment Stage - Microsoft Research",
+          publisher: "Microsoft Research",
+          url: "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-during-experiment-stage/",
+        },
+        {
+          title: "Patterns of Trustworthy Experimentation: Post-Experiment Stage - Microsoft Research",
+          publisher: "Microsoft Research",
+          url: "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/",
+        },
+        {
+          title: "Always Valid Inference: Bringing Sequential Analysis to A/B Testing",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/1512.04922",
+        },
+        {
+          title: "Ensure A/B Test Quality at Scale with Automated Randomization Validation and Sample Ratio Mismatch Detection",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2208.07766",
+        },
+      ],
+      prompt:
+        "A checkout experiment runs for 14 days on a 50/50 user split. On day 12, treatment shows 11% more sessions than control. A tracking release dropped some control events on one browser. The primary revenue metric is positive, while a latency guardrail is worse. The team asks whether to ship today. Diagnose the validity threats and design a sound final analysis and decision rule.",
+      keyPoints: [
+        "The experiment planned equal arms, so treatment and control counts should match 50/50.",
+        "Treatment with 11% more sessions points to a sample ratio mismatch in assignment or logging.",
+        "A tracking release that drops control events makes every treatment comparison untrustworthy.",
+        "A worse latency guardrail needs an explicit trade-off rule before the team ships.",
+        "Fix the logging bug and rerun, or plan sequential checks before monitoring another test.",
+      ],
+      modelAnswer: `**Summary.** The 11% arm imbalance signals a data problem, not a winning checkout. Fix the tracking loss before you read the revenue result. Decide the latency trade-off with a pre-registered rule.
+
+- Sample ratio mismatch (SRM) means the arm counts differ from the planned allocation.
+- The Microsoft Research during-experiment guide says an SRM typically invalidates the test.
+- That guide recommends checking SRMs early and investigating before the team trusts metrics.
+- The post-experiment guide calls SRMs the earliest validity check on scorecards.
+- A tracking release that drops control events on one browser explains the imbalance.
+- Slice session counts by browser and arm to confirm where events disappear.
+- Do not reweight arms or delete affected users to rescue a favorable result.
+- The imbalance also changes the denominator of a per-session rate metric.
+- The post-experiment guide warns that a metric movement can reflect a changed observation count.
+- The post-experiment team also checks for SRMs at the individual metric level.
+- A latency guardrail regression is a real cost even when revenue rises.
+- The during-experiment guide lists page load time and crash rate as guardrails.
+- Write down the acceptable latency loss and the decision rule before more analysis.
+- If the team needs daily checks, use sequential methods such as always valid inference.
+- The always valid inference paper defines p-values and intervals valid at any stopping time.
+- Fixed-horizon p-values become unreliable when teams monitor repeatedly and stop early.
+- The experiment platform paper describes automated SRM detection with sequential analysis.
+- Automated checks also validate randomization with a population stability index.
+- Treat this run as invalid, repair the tracking bug, and rerun with the guardrail rule.
+- Report the broken run and its cause so the decision record stays honest.
+
+\`\`\`mermaid
+flowchart TD
+    Split["Planned 50/50 user split"] --> Counts{"Arm sizes match?"}
+    Counts -->|"No"| Bug["Find tracking loss and fix pipeline"]
+    Counts -->|"Yes"| Analyze["Run pre-registered analysis"]
+    Bug --> Rerun["Restart experiment with clean data"]
+    Rerun --> Analyze
+    Analyze --> Guard{"Latency guardrail regressed?"}
+    Guard -->|"Yes"| Tradeoff["Apply agreed trade-off rule"]
+    Guard -->|"No"| Ship["Ship if primary metric holds"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int control = 10000;
+int treatment = 11100;
+int total = control + treatment;
+int expected = total / 2;
+int gapTenths = (Math.Abs(treatment - expected) * 1000 + expected / 2) / expected;
+Console.WriteLine($"Control: {control}");
+Console.WriteLine($"Treatment: {treatment}");
+Console.WriteLine($"Expected per arm: {expected}");
+Console.WriteLine($"Gap: {gapTenths / 10}.{gapTenths % 10}%");
+Console.WriteLine(gapTenths > 10 ? "Flag sample ratio mismatch" : "Arm sizes look balanced");
+\`\`\`
+
+\`\`\`python
+control = 10000
+treatment = 11100
+total = control + treatment
+expected = total // 2
+gap_tenths = (abs(treatment - expected) * 1000 + expected // 2) // expected
+print(f"Control: {control}")
+print(f"Treatment: {treatment}")
+print(f"Expected per arm: {expected}")
+print(f"Gap: {gap_tenths // 10}.{gap_tenths % 10}%")
+print("Flag sample ratio mismatch" if gap_tenths > 10 else "Arm sizes look balanced")
+\`\`\``,
+      followUp:
+        "The team fixes tracking and reruns the test. What must they pre-register before the new run starts?",
+    },
+    {
+      id: "ds-feature-leakage-retention-offer",
+      title: "Leakage from a retention offer recorded after cancellation",
+      competencyKey: "data.feature-leakage",
+      competencyName: "Feature design and leakage",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "12. Common pitfalls and recommended practices — scikit-learn 1.10.0 documentation",
+          publisher: "scikit-learn",
+          url: "https://scikit-learn.org/stable/common_pitfalls.html",
+        },
+        {
+          title: "8.1. Pipelines and composite estimators — scikit-learn 1.10.0 documentation",
+          publisher: "scikit-learn",
+          url: "https://scikit-learn.org/stable/modules/compose.html",
+        },
+        {
+          title: "3.1. Cross-validation: evaluating estimator performance — scikit-learn 1.10.0 documentation",
+          publisher: "scikit-learn",
+          url: "https://scikit-learn.org/stable/modules/cross_validation.html",
+        },
+      ],
+      prompt:
+        "A telecom team trains a model to flag customers likely to cancel next month. The model reaches 0.94 accuracy. Its strongest input is 'retention offer accepted', a field agents fill only after a customer asks to cancel. The team plans to deploy it next week. Explain why this feature breaks the model, what the score measures, and how to rebuild the training data.",
+      keyPoints: [
+        "A leakage feature carries information that does not exist when the model scores a new customer.",
+        "Retention offer acceptance happens after a customer asks to cancel, so it encodes the outcome.",
+        "The 0.94 accuracy reflects hindsight, not skill at predicting future cancellations.",
+        "Remove post-cancellation fields and keep only data available before the prediction moment.",
+        "Fit preprocessing on the training split only, then transform the test split.",
+      ],
+      modelAnswer: `**Summary.** The retention offer field exists only after a customer signals a wish to cancel. The model then predicts an outcome it already knows. Remove post-outcome fields and rebuild the evaluation on honest inputs.
+
+- Data leakage happens when training uses information unavailable at prediction time.
+- The scikit-learn pitfalls guide says leakage gives overly optimistic scores and poor production results.
+- An agent records the offer only after the customer asks to cancel, so the field reveals the label.
+- The 0.94 accuracy shows the model recalls that recorded field, not future churn.
+- At scoring time, the offer field stays empty for customers who have not called yet.
+- The model then loses its strongest input and behaves very differently in production.
+- List every feature and ask whether it exists at the moment of prediction.
+- Drop post-cancellation fields such as offer acceptance, save actions, and cancellation reason.
+- Build features from account history, usage, billing, and support contacts before that moment.
+- Split off the test set before any preprocessing or feature selection.
+- Never call \`fit\` on test data, because that leaks test information into the model.
+- Fit imputers, scalers, and encoders on the training subset only, then transform test data.
+- The cross-validation guide says preprocessing should learn from a training set.
+- Use a pipeline so cross-validation refits each preprocessing step inside every training fold.
+- The scikit-learn docs note that pipelines help avoid leaking test statistics into the trained model.
+- Recheck the new validation score against a simple baseline before the team deploys.
+- Check every field timestamp against the prediction cutoff during feature review.
+
+\`\`\`mermaid
+flowchart TD
+    Data["Raw customer table"] --> Field{"Field exists before prediction time?"}
+    Field -->|"No"| Leak["Drop it as leakage"]
+    Field -->|"Yes"| Keep["Keep as a candidate feature"]
+    Leak --> Split["Split train and test first"]
+    Keep --> Split
+    Split --> Pipeline["Fit preprocessing inside training folds"]
+    Pipeline --> Score["Report honest test score"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int[] cancelled = { 1, 1, 0, 0 };
+int[] offerAfterCancel = { 1, 1, 0, 0 };
+int correct = 0;
+for (int i = 0; i < cancelled.Length; i++)
+{
+    if (offerAfterCancel[i] == cancelled[i]) correct++;
+}
+int percent = correct * 100 / cancelled.Length;
+Console.WriteLine($"Leaky feature accuracy: {percent}%");
+Console.WriteLine("Offers accepted after a cancel request match the label");
+\`\`\`
+
+\`\`\`python
+cancelled = [1, 1, 0, 0]
+offer_after_cancel = [1, 1, 0, 0]
+correct = 0
+for expected, feature in zip(cancelled, offer_after_cancel):
+    if feature == expected:
+        correct += 1
+percent = correct * 100 // len(cancelled)
+print(f"Leaky feature accuracy: {percent}%")
+print("Offers accepted after a cancel request match the label")
+\`\`\``,
+      followUp:
+        "A teammate says agents can ask about the offer before scoring. Why does that still fail?",
+    },
+    {
+      id: "ds-time-series-shuffled-split",
+      title: "A shuffled split hides a morning forecast error",
+      competencyKey: "data.time-series-forecasting",
+      competencyName: "Time series and forecasting",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Forecast evaluation for data scientists: common pitfalls and best practices",
+          publisher: "Springer",
+          url: "https://researchmgt.monash.edu/ws/portalfiles/portal/518081226/422049139_oa.pdf",
+        },
+        {
+          title: "Lecture 8: The machine learning workflow I, time series — Systems and Toolchains for AI Engineers",
+          publisher: "Carnegie Mellon University",
+          url: "https://kitchingroup.cheme.cmu.edu/f26-06763/lectures/l08/notes.html",
+        },
+        {
+          title: "6.4.4.3. Seasonality",
+          publisher: "NIST/SEMATECH e-Handbook of Statistical Methods",
+          url: "https://www.itl.nist.gov/div898/handbook/pmc/section4/pmc443.htm",
+        },
+      ],
+      prompt:
+        "A bike-share team forecasts hourly rentals for the next day. They shuffle all rows into random train and test sets and report a 12% error drop over last month. When the model runs each morning, errors are much higher at 8:00 and 17:00 commutes. The lead asks what went wrong and how to evaluate the model properly.",
+      keyPoints: [
+        "Random row splits mix hours from the same day into training and test sets.",
+        "The model memorizes near-copies of each test hour instead of learning future demand.",
+        "Rolling-origin backtests train on past hours and test on later blocks.",
+        "A gap of at least 24 hours keeps training targets out of the test window.",
+        "Compare every model with a seasonal naive baseline at the horizon the business needs.",
+      ],
+      modelAnswer: `**Summary.** Shuffling hourly rows puts near-copies of each test hour into training. The model then reports a flattering score that hides poor future performance. A time-ordered backtest against seasonal baselines gives an honest error.
+
+- A time series has ordered rows where adjacent hours are near-copies.
+- A random split puts hours from the same day in both training and test data.
+- The Monash review says random time-series splits put future observations in training and past data in test.
+- That ordering lets the model recall neighbours instead of learning the next day.
+- The Carnegie Mellon lecture calls this train-test contamination and warns about inflated scores.
+- Real morning deployment predicts future hours from past data only, so validation must match it.
+- Use a time-ordered split where each test block follows its training block.
+- Rolling-origin evaluation trains up to a cutoff, tests the next block, then moves forward.
+- The Monash review calls rolling-origin evaluation time series cross-validation.
+- Leave a gap of at least 24 hours between the training cutoff and the test block.
+- The Carnegie Mellon lecture says without that gap, the last training target overlaps the test window.
+- Compare every model with cheap baselines at the same forecast horizon.
+- Persistence repeats the last value, and seasonal naive repeats the value from one season back.
+- For hourly bike rentals, the seasonal baseline copies yesterday at the same hour.
+- The seasonality handbook describes periodic fluctuations and recommends plots to detect them.
+- Report error by horizon and by hour of day, not one pooled average.
+- Report error for each horizon from one hour out to 24 hours.
+- Check whether the model beats the seasonal baseline at 8:00 and 17:00 specifically.
+- If the model only beats the shuffled split, it has not shown real forecasting skill.
+
+\`\`\`mermaid
+flowchart TD
+    Raw["Hourly bike demand"] --> Shuffle["Random row split"]
+    Shuffle --> Inflate["Nearby hours in train and test"]
+    Inflate --> Leak["Score looks great but leaks future"]
+    Raw --> Ordered["Time-ordered split with gap"]
+    Ordered --> Backtest["Rolling-origin backtest"]
+    Backtest --> Base["Compare with seasonal naive by hour"]
+    Base --> Honest["Report error by horizon and hour"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int[] shuffledTrain = { 1, 2, 4, 5 };
+int[] shuffledTest = { 0, 3 };
+int leaked = 0;
+foreach (int index in shuffledTest)
+{
+    if ((index > 0 && Array.IndexOf(shuffledTrain, index - 1) >= 0) ||
+        (index + 1 < 6 && Array.IndexOf(shuffledTrain, index + 1) >= 0)) leaked++;
+}
+Console.WriteLine($"Shuffled test rows touching training neighbours: {leaked} of {shuffledTest.Length}");
+int[] orderedTrain = { 0, 1, 2 };
+int[] orderedTest = { 4, 5 };
+int orderedLeaked = 0;
+foreach (int index in orderedTest)
+{
+    if ((index > 0 && Array.IndexOf(orderedTrain, index - 1) >= 0) ||
+        (index + 1 < 6 && Array.IndexOf(orderedTrain, index + 1) >= 0)) orderedLeaked++;
+}
+Console.WriteLine($"Ordered test rows with gap touching training neighbours: {orderedLeaked} of {orderedTest.Length}");
+\`\`\`
+
+\`\`\`python
+shuffled_train = {1, 2, 4, 5}
+shuffled_test = [0, 3]
+leaked = sum(1 for i in shuffled_test if (i - 1 in shuffled_train) or (i + 1 in shuffled_train))
+print(f"Shuffled test rows touching training neighbours: {leaked} of {len(shuffled_test)}")
+ordered_train = {0, 1, 2}
+ordered_test = [4, 5]
+ordered_leaked = sum(1 for i in ordered_test if (i - 1 in ordered_train) or (i + 1 in ordered_train))
+print(f"Ordered test rows with gap touching training neighbours: {ordered_leaked} of {len(ordered_test)}")
+\`\`\``,
+      followUp:
+        "The team adds a 24-hour gap. Why does the first test block start two days after training ends?",
+    },
+    {
+      id: "ds-exploratory-tracking-gap",
+      title: "A session metric drop after a tracking release",
+      competencyKey: "data.exploratory-analysis",
+      competencyName: "Exploration, missing data and outliers",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "1.1.1. What is EDA?",
+          publisher: "NIST/SEMATECH e-Handbook of Statistical Methods",
+          url: "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+        },
+        {
+          title: "Missing Data and Multiple Imputation | Columbia University Mailman School of Public Health",
+          publisher: "Columbia University Mailman School of Public Health",
+          url: "https://www.publichealth.columbia.edu/research/population-health-methods/missing-data-and-multiple-imputation",
+        },
+        {
+          title: "Selection bias | Catalog of Bias",
+          publisher: "Catalog of Bias",
+          url: "https://catalogofbias.org/biases/selection-bias/",
+        },
+      ],
+      prompt:
+        "A shopping app releases a tracking change on Tuesday that stops logging the final checkout page. Average session time falls 20% overnight. The growth team wants to roll back the checkout redesign. You have daily page-event counts and session durations for the past month. Explain how you would explore the data and what you would report before anyone changes the product.",
+      keyPoints: [
+        "Plot session duration distributions and daily event counts around the release date.",
+        "Summarize the share of sessions missing a final-page event each day.",
+        "Missing final-page events mean the timer does not see the session end.",
+        "Informative missingness can bias the average when the missing sessions behave differently.",
+        "Report the coverage drop and restore logging before you judge the redesign.",
+      ],
+      modelAnswer: `**Summary.** The tracking release stops final-page events, so many sessions lose their recorded end. Average session time falls because measurement breaks, not because shoppers leave sooner. Explore coverage and distributions before you blame the redesign.
+
+- Start by plotting the session duration distribution for each day around Tuesday.
+- The statistical methods handbook describes graphical exploration to uncover structure and anomalies.
+- Compare histograms and box plots for the days before and after the release.
+- Plot daily event counts for each page and mark the release date.
+- Summarize the share of sessions with no final-page event each day.
+- The coverage drop should line up with Tuesday and with checkout sessions.
+- Missing final-page events mean the duration timer does not see the session end.
+- The Columbia University guide separates random missingness from informative missingness.
+- Missing completely at random means missing values do not differ systematically from observed values.
+- Missing at random means measured covariates fully explain the systematic differences.
+- Informative missingness means the missing value itself affects whether it appears in the data.
+- Here the missing value depends on whether the shopper reached the checkout page.
+- Check whether missingness clusters in one app version, device, or checkout step.
+- Compare durations for sessions that reach checkout before and after the release.
+- The Catalog of Bias says selection bias arises when the analysed group differs systematically from the population.
+- Dropping sessions without a logged end can bias the estimate of session length.
+- Report the metric definition change, lost coverage, and the affected funnel step.
+- Do not present the 20% fall as a change in shopper behavior.
+- Recommend restoring final-page logging or rebuilding session time from an unaffected event.
+- Hold the redesign decision until the metric measures the same behavior on both days.
+
+\`\`\`mermaid
+flowchart TD
+    Drop["Session time falls 20% after release"] --> Plot["Plot daily duration distributions"]
+    Plot --> Coverage["Count sessions missing final-page events"]
+    Coverage --> Cause{"Does missingness start on release day?"}
+    Cause -->|"Yes"| Artifact["Treat the drop as a measurement artifact"]
+    Cause -->|"No"| Check["Check device and funnel segments"]
+    Artifact --> Fix["Restore logging or redefine session time"]
+    Check --> Fix
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int[] before = { 30, 40, 50, 60 };
+int[] afterLogged = { 30, 30 };
+int beforeMean = (before[0] + before[1] + before[2] + before[3]) / before.Length;
+int afterMean = (afterLogged[0] + afterLogged[1]) / afterLogged.Length;
+Console.WriteLine($"Before average: {beforeMean} seconds");
+Console.WriteLine($"After logged-only average: {afterMean} seconds");
+Console.WriteLine("Logged sessions after release: 2 of 4");
+\`\`\`
+
+\`\`\`python
+before = [30, 40, 50, 60]
+after_logged = [30, 30]
+before_mean = sum(before) // len(before)
+after_mean = sum(after_logged) // len(after_logged)
+print(f"Before average: {before_mean} seconds")
+print(f"After logged-only average: {after_mean} seconds")
+print("Logged sessions after release: 2 of 4")
+\`\`\``,
+      followUp:
+        "The product team asks whether the redesign reduced checkout completion. Which metric would you trust instead?",
+    },
+    {
+      id: "ds-decision-communication-forecast-range",
+      title: "Presenting a wide forecast range to a finance executive",
+      competencyKey: "data.decision-communication",
+      competencyName: "Communicating results and uncertainty",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "Communicating quality, uncertainty and change – Government Analysis Function",
+          publisher: "Government Analysis Function",
+          url: "https://analysisfunction.civilservice.gov.uk/policy-store/communicating-quality-uncertainty-and-change/",
+        },
+        {
+          title: "Presenting and communicating uncertainty",
+          publisher: "Uncertainty Toolkit for Analysts in Government",
+          url: "https://analystsuncertaintytoolkit.github.io/UncertaintyWeb/chapter_6.html",
+        },
+      ],
+      prompt:
+        "A retention model flags subscribers who may cancel and offers them a discount. A pilot estimates a 1.8-point churn reduction, with a 95% interval from 0.4 to 3.2 points. The model costs $200,000 to launch and performs poorly for new subscribers. The chief operating officer wants a go or no-go decision on Monday. Explain how you would present the result and defend your recommendation.",
+      keyPoints: [
+        "Lead with the churn effect and its range, not the model details.",
+        "Convert the interval into retained subscribers and revenue so the cost has context.",
+        "Name the weak performance for new subscribers next to the headline.",
+        "Explain why the evidence supports only a staged launch for existing subscribers.",
+        "Give a stop rule tied to churn, discount cost, and complaints.",
+      ],
+      modelAnswer: `**Summary.** Lead with the 1.8-point churn reduction and its wide interval. State clearly that new subscribers remain a weak spot. Recommend a staged launch for existing subscribers with a clear stop rule.
+
+- Put the decision headline first and keep model detail in an appendix.
+- State the effect as 1.8 points with a 95% interval from 0.4 to 3.2 points.
+- A lower bound near zero leaves room for a tiny benefit.
+- The upper bound means the launch cost could pay back much faster than expected.
+- Translate the interval into saved subscribers or revenue for each scenario.
+- For example, show how many retained subscribers each bound implies.
+- Name the weak new-subscriber segment next to the headline, not on slide thirty.
+- Explain that the evidence is weakest for new subscribers and may not carry over.
+- The Government Analysis Function says to explain how limitations feed into decisions.
+- That guidance warns that excessive certainty raises the risk of inappropriate decisions.
+- State the assumptions behind the churn reduction and the discount cost.
+- Front-load two or three caveats that matter most to this decision.
+- The uncertainty toolkit says a long caveat list is unhelpful.
+- It also says openness about uncertainty does not undermine trust in analysis.
+- Avoid presenting the range as complete when large unmeasured risks remain.
+- Recommend a staged launch for existing subscribers with a clear target share.
+- Set a stop rule on churn reduction, discount cost, and complaint rate.
+- Give the chief operating officer a clear conditional go, not a vague hedge.
+- Close with the evidence that would change your recommendation.
+
+\`\`\`mermaid
+flowchart TD
+    Result["Pilot effect 1.8 points"] --> Bounds["Interval 0.4 to 3.2 points"]
+    Bounds --> Limits["Limited evidence and weak new-subscriber segment"]
+    Limits --> Options{"Decision options"}
+    Options -->|"All customers"| Risk["No, evidence does not support full launch"]
+    Options -->|"Existing subscribers only"| Stage["Conditional go with staged rollout"]
+    Stage --> Rule["Measure churn, cost and complaints weekly"]
+    Rule --> Review["Expand or stop on the agreed rule"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int subscribers = 100000;
+int[] tenthsOfPercent = { 4, 18, 32 };
+string[] labels = { "Lower bound", "Point estimate", "Upper bound" };
+for (int i = 0; i < labels.Length; i++)
+{
+    int saved = subscribers * tenthsOfPercent[i] / 1000;
+    Console.WriteLine($"{labels[i]} saved subscribers: {saved}");
+}
+\`\`\`
+
+\`\`\`python
+subscribers = 100000
+tenths_of_percent = [4, 18, 32]
+labels = ["Lower bound", "Point estimate", "Upper bound"]
+for label, tenths in zip(labels, tenths_of_percent):
+    saved = subscribers * tenths // 1000
+    print(f"{label} saved subscribers: {saved}")
+\`\`\``,
+      followUp:
+        "The chief operating officer asks for one number instead of a range. What do you say and offer?",
+    },
+  ],
 };
 
 export function drillsForProfile(profileKey: string | null | undefined): InterviewDrill[] {
