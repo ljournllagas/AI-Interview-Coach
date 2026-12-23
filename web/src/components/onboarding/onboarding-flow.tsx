@@ -51,6 +51,27 @@ const stageExpectations = [
 ];
 
 function consentHighlights(version: string, paragraphs: string[]) {
+  if (version === "2026-12-23-report-explainer") {
+    return [
+      {
+        lead: "What is sent",
+        text: "Your Developer Profile, documents, interview plan, answers, transcripts, submitted code and Guided Study content, including any requested lesson focus or style, and the lesson section, reference document or Prep Bank content, or the interview report item, you choose to explain with its explanation type, go to Google Gemini using your own API key (the workspace owner may use the app-managed key).",
+      },
+      {
+        lead: "How Google uses it",
+        text: "Free-tier Gemini content may be used by Google to improve its products; paid-tier content is not. We tell you in the app if your key's tier cannot be confirmed.",
+      },
+      {
+        lead: "Your controls",
+        text: "Each account is isolated, and your key is stored encrypted at rest and never shown back.",
+      },
+      {
+        lead: "Withdrawing or deleting",
+        text: "Withdrawing consent keeps your saved history available and stops AI features. Deleting your data or account removes your stored key.",
+      },
+    ];
+  }
+
   if (version === "2026-12-22-grounded-explainer") {
     return [
       {

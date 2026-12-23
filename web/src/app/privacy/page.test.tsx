@@ -15,12 +15,12 @@ describe("PrivacyPage", () => {
     expect(container.querySelector(".eyebrow")).toBeNull();
     expect(screen.getByRole("heading", { name: "AI Consent" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Voice sessions" })).toBeTruthy();
-    expect(screen.getByText("Updated December 22, 2026")).toBeTruthy();
+    expect(screen.getByText("Updated December 23, 2026")).toBeTruthy();
     expect(screen.getByText("Updated December 19, 2026")).toBeTruthy();
     expect(screen.getByText(/any requested lesson focus or style/)).toBeTruthy();
     expect(
       screen.getByText(
-        /the lesson section, reference document or Prep Bank question, model answer and rubric signal you choose to explain together with the explanation type you select/,
+        /the lesson section, reference document, Prep Bank question, model answer and rubric signal, or interview report evidence, improvement point or stronger answer with its question that you choose to explain, together with the explanation type you select/,
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/Notice version/)).toBeNull();

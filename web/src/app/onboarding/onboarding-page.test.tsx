@@ -34,7 +34,7 @@ function onboarding(currentStep: string | null, completedAt: string | null = nul
         primaryProfileKey: currentStep === "career-profiles" || currentStep === "profile" ? null : "dotnet-backend-engineer",
       },
       geminiKey: { complete: currentStep === "consent" || currentStep === null, state: "missing", source: "none", limitedModeAcknowledged: false },
-      consent: { complete: currentStep === null, state: currentStep === null ? "current" : "never", currentVersion: "2026-12-22-grounded-explainer" },
+      consent: { complete: currentStep === null, state: currentStep === null ? "current" : "never", currentVersion: "2026-12-23-report-explainer" },
     },
   };
 }

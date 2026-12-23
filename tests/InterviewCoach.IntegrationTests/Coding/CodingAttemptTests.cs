@@ -233,7 +233,7 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
             Assert.Equal(0, await db.SkillAssessments.CountAsync(Ct));
             Assert.Equal(0, await db.LearningRecommendations.CountAsync(Ct));
             var settings = await db.AppSettings.AsNoTracking().SingleAsync(Ct);
-            Assert.Equal("2026-12-22-grounded-explainer", settings.AiConsentVersion);
+            Assert.Equal("2026-12-23-report-explainer", settings.AiConsentVersion);
         }
 
         var deleted = await ApiClient.SendAsync(client, HttpMethod.Delete, "/api/v1/data", token, new { confirm = "DELETE" });
@@ -560,7 +560,7 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
         await using (var db = Factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlAsync(
-                $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-22-grounded-explainer', ai_consent_withdrawn_at = NULL",
+                $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-23-report-explainer', ai_consent_withdrawn_at = NULL",
                 Ct);
         }
 
@@ -790,7 +790,7 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
             {
                 await using var db = Factory.CreateDbContext();
                 await db.Database.ExecuteSqlAsync(
-                    $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-22-grounded-explainer', ai_consent_withdrawn_at = NULL",
+                    $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-23-report-explainer', ai_consent_withdrawn_at = NULL",
                     Ct);
             }
             if (seeded is not null) await CleanupJobBriefAsync(seeded);

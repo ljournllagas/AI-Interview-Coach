@@ -29,7 +29,7 @@ public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
     private const string BasePath = "/api/v1/explainer";
     private const string Dotnet = "dotnet-backend-engineer";
     private const string PrepItem = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1";
-    private const string CurrentConsent = "2026-12-22-grounded-explainer";
+    private const string CurrentConsent = "2026-12-23-report-explainer";
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
     private const string EndData = "----- END UNTRUSTED DATA -----";
 
