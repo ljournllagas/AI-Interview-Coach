@@ -50,6 +50,8 @@ export function UnsavedChangesGuard() {
       const anchor = (event.target as Element | null)?.closest?.("a[href]");
       if (!(anchor instanceof HTMLAnchorElement)) return;
       if (anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      // A disabled link goes nowhere, so there is nothing to confirm.
+      if (anchor.getAttribute("aria-disabled") === "true") return;
 
       const next = new URL(anchor.href, window.location.href);
       if (next.origin !== window.location.origin) return;

@@ -174,6 +174,29 @@ test("the light follows a scroll and a resize", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
   await expect.poll(async () => (await box(section)).width).not.toBe(before.width);
   await expectLit(page, section);
+  const bubble = await box(page.locator("[data-tour-bubble]"));
+  const bar = await box(page.locator("[data-tour-bar]"));
+  expect(bubble.y + bubble.height).toBeLessThanOrEqual(bar.y);
+});
+
+test("the cursor stays clear of a bubble that lies over the card", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await signInNewUser(page);
+  await page.goto("/");
+  await expectStop(page, 1);
+  const card = await box(page.locator('[data-tour="next-step"]'));
+  const bar = await box(page.locator("[data-tour-bar]"));
+  // The card now ends 40px above the bar, so the bubble has no free place and covers its end.
+  const height = Math.ceil(card.y + card.height + bar.height + 40);
+  await page.setViewportSize({ width: 320, height });
+
+  await expect(async () => {
+    const bubble = await box(page.locator("[data-tour-bubble]"));
+    const cursor = await box(page.locator("[data-tour-cursor]"));
+    expect((await box(page.locator("[data-tour-bar]"))).y).toBeGreaterThan(card.y + card.height);
+    expect(bubble.y).toBeLessThan(card.y + card.height);
+    expect(cursor.y + cursor.height).toBeLessThanOrEqual(bubble.y + 1);
+  }).toPass({ timeout: 10_000 });
 });
 
 test("a card behind the header scrolls into view", async ({ page }) => {
@@ -181,6 +204,7 @@ test("a card behind the header scrolls into view", async ({ page }) => {
   await signIn(page);
   const section = page.locator('[data-tour="next-step"]');
   await section.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - 30));
+  await expect.poll(async () => (await box(section)).y).toBeLessThan(64);
   await page.getByRole("button", { name: /^Account menu/ }).click();
   await page.getByRole("button", { name: "Take the tour" }).click();
   await expectStop(page, 1);

@@ -194,6 +194,13 @@ describe("AccountMenu", () => {
       await within(await menu()).findByRole("button", { name: "Signing out…" }),
     ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // The edits still count as unsaved here, but a disabled link must not offer to discard them.
+    for (const name of ["What's new", "Settings"]) {
+      expect(fireEvent.click(within(await menu()).getByRole("link", { name }))).toBe(false);
+    }
+    expect(screen.queryByText("Leave without saving?")).toBeNull();
+    expect(screen.getByRole("button", { name: "Signing out…" })).toBeTruthy();
   });
 
   it("hides_take_the_tour_on_an_interview_page_only", async () => {
