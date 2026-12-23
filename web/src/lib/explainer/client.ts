@@ -1,6 +1,11 @@
 import { apiFetch } from "@/lib/api/client";
 
-import type { ExplainerCitation, ExplainerMode, ExplainerResult } from "./types";
+import type {
+  ExplainerCitation,
+  ExplainerMode,
+  ExplainerResult,
+  ReportExplainerItem,
+} from "./types";
 
 const maxCitations = 4;
 
@@ -106,5 +111,17 @@ export function requestPrepBankExplainer(
     `/api/v1/explainer/prep-bank/${encodeURIComponent(profileKey)}/${encodeURIComponent(questionId)}`,
     mode,
     { mode },
+  );
+}
+
+export function requestReportItemExplainer(
+  interviewId: string,
+  mode: ExplainerMode,
+  item: ReportExplainerItem,
+): Promise<ExplainerResult> {
+  return requestExplainer(
+    `/api/v1/explainer/interviews/${encodeURIComponent(interviewId)}/report-items`,
+    mode,
+    { mode, ...item },
   );
 }
