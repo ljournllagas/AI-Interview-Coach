@@ -674,7 +674,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal("Queue guide", explainBackCitation.GetProperty("label").GetString());
         Assert.False(explainBackPrompt.TryGetProperty("correctOptionIndex", out _));
         Assert.False(explainBackPrompt.TryGetProperty("explanation", out _));
-        Assert.Equal("study-lesson-4", lessonBody.GetProperty("promptVersion").GetString());
+        Assert.Equal("study-lesson-5", lessonBody.GetProperty("promptVersion").GetString());
         Assert.Equal("test-reasoning", lessonBody.GetProperty("modelId").GetString());
 
         var firstCall = ai.Calls[0];
@@ -1435,7 +1435,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         var baseline = await client.SendAsync(NewRequest(HttpMethod.Post, path, token), Ct);
         Assert.Equal(HttpStatusCode.Created, baseline.StatusCode);
         var baselineBody = await ApiClient.ReadJson(baseline);
-        Assert.Equal("study-lesson-4", baselineBody.GetProperty("promptVersion").GetString());
+        Assert.Equal("study-lesson-5", baselineBody.GetProperty("promptVersion").GetString());
         var baselineCall = ai.Calls[0];
         Assert.DoesNotContain("Requested lesson style", baselineCall.UserContent);
         var baselineLessonId = baselineBody.GetProperty("id").GetGuid();
@@ -1464,7 +1464,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             var lesson = await ApiClient.ReadJson(response);
             var lessonId = lesson.GetProperty("id").GetGuid();
-            Assert.Equal("study-lesson-4", lesson.GetProperty("promptVersion").GetString());
+            Assert.Equal("study-lesson-5", lesson.GetProperty("promptVersion").GetString());
             Assert.Equal(resourceId, lesson.GetProperty("primaryResourceId").GetGuid());
             Assert.Equal("Queue guide", lesson.GetProperty("primaryResourceTitle").GetString());
             var citation = Assert.Single(lesson.GetProperty("citations").EnumerateArray());
@@ -1503,7 +1503,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
 
             await using var db = factory.CreateDbContext();
             var stored = await db.StudyLessons.AsNoTracking().SingleAsync(row => row.Id == lessonId, Ct);
-            Assert.Equal("study-lesson-4", stored.PromptVersion);
+            Assert.Equal("study-lesson-5", stored.PromptVersion);
             Assert.Equal(Sha256Hex(call.UserContent), stored.InputHash);
             Assert.NotEqual(baselineHash, stored.InputHash);
         }
@@ -1549,7 +1549,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
             var response = responses[index];
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             var lesson = await ApiClient.ReadJson(response);
-            Assert.Equal("study-lesson-4", lesson.GetProperty("promptVersion").GetString());
+            Assert.Equal("study-lesson-5", lesson.GetProperty("promptVersion").GetString());
             Assert.Equal(index + 1, lesson.GetProperty("lessonNumber").GetInt32());
         }
 

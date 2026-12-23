@@ -37,7 +37,7 @@ public sealed class StudyPromptsAndValidationTests
     [Fact]
     public void Prompts_are_versioned_with_embedded_schemas_and_unique_operation_ids()
     {
-        Assert.Equal("study-lesson-4", StudyPrompts.LessonPromptVersion);
+        Assert.Equal("study-lesson-5", StudyPrompts.LessonPromptVersion);
         Assert.Equal("study-reference-2", StudyPrompts.ReferencePromptVersion);
         Assert.Contains("\"title\"", StudyPrompts.LessonSchemaJson);
         Assert.Contains("\"quiz\"", StudyPrompts.LessonSchemaJson);
@@ -241,6 +241,35 @@ public sealed class StudyPromptsAndValidationTests
                 Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("explanation").GetString()));
             });
         }
+    }
+
+    [Fact]
+    public void Lesson_prompt_asks_for_option_explanations()
+    {
+        var content = StudyPrompts.LessonUserContent(PromptInput());
+
+        Assert.Contains("optionExplanations", StudyPrompts.LessonSystemInstruction);
+        Assert.Contains("optionExplanations", content);
+        Assert.Contains("in the same order as options", content);
+    }
+
+    [Fact]
+    public void Lesson_prompt_example_has_aligned_option_explanations()
+    {
+        var content = StudyPrompts.LessonUserContent(PromptInput());
+        var line = content.ReplaceLineEndings("\n")
+            .Split('\n')
+            .Single(candidate => candidate.StartsWith("{\"title\":\"Short title\"", StringComparison.Ordinal));
+        using var document = JsonDocument.Parse(line);
+        var quiz = document.RootElement.GetProperty("quiz").EnumerateArray().ToList();
+
+        Assert.InRange(quiz.Count, 2, 4);
+        Assert.All(quiz, item =>
+        {
+            var options = item.GetProperty("options").EnumerateArray().ToList();
+            var explanations = item.GetProperty("optionExplanations").EnumerateArray().ToList();
+            Assert.Equal(options.Count, explanations.Count);
+        });
     }
 
     [Fact]
