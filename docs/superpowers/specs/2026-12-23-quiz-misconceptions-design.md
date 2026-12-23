@@ -1,6 +1,6 @@
 # Misconception Feedback for Retrieval Quizzes (R3-3)
 
-**Tier:** Full · **Status:** draft · **Branch:** feat/r3-quiz-misconceptions (from feat/learning-round-3)
+**Tier:** Full · **Status:** reviewed · **Branch:** feat/r3-quiz-misconceptions (from feat/learning-round-3)
 
 **Goal:** When a learner picks a wrong option in a Study lesson quiz, the app tells them why that option is wrong and why the correct option is right. Today the learner sees only the correct option and one generic explanation. The feedback must appear in `StudyQuiz`, in quiz attempt history and in the Today's Review recall card. Lessons generated before this change must keep working with the generic explanation only.
 
@@ -41,6 +41,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-3
 - If the answer is wrong and the stored question has rationales, `POST /api/v1/study-lessons/{id}/quiz-checks` and `POST /api/v1/study-lessons/{id}/quiz-attempts` must set `SelectedOptionExplanation` to the rationale of the selected option and `CorrectOptionExplanation` to the rationale of the correct option.
 - If the answer is correct, or the stored question has no rationales, both fields must be `null`.
 - If a stored question's `OptionExplanations` count differs from its `Options` count when the service reads it (for example corrupt JSON), the service must treat the question as having no rationales. It must not throw.
+- If a single stored rationale is blank or whitespace, the service must return `null` for that field.
 - `Explanation` must stay unchanged in every case.
 - The lesson view (`StudyQuizQuestionView`), the workspace view and the review queue GET (`ReviewQuizQuestionView`) must never contain option rationales.
 - The attempt-history GETs (`GET /api/v1/study-lessons/{id}/quiz-attempts` and the single-attempt GET) must return the frozen rationales from R5. These reads come after a submit, so they are allowed.
@@ -104,7 +105,7 @@ Tasks in order (each a commit with its tests):
 
 1. **Contracts and validation (R2, R3).** `StudyContracts.cs`, `StudyLesson.schema.json`, `StudyValidation.cs`. Unit tests in `tests/InterviewCoach.UnitTests/Study/StudyPromptsAndValidationTests.cs`: aligned rationales stored; rotation keeps alignment for each correct position; count mismatch, `null` and blank entries give `null` and keep the question; truncation at 300 characters; the schema (evaluated as `GeminiProvider` evaluates it) rejects a quiz item without the field.
 2. **Prompt (R1).** `StudyPrompts.cs`. Unit tests assert the version string, the prompt text and that the example JSON parses with matching counts. Update tests and fixtures that assert `study-lesson-4` as the current version; leave fixtures that model a legacy lesson.
-3. **Service responses and history (R4, R5).** `StudyService.cs`. Integration tests in `tests/InterviewCoach.IntegrationTests/Study/StudyTests.cs`: wrong check returns both rationales; correct check returns `null`; legacy lesson returns `null`; a stored count mismatch returns `null` without error; submit stores and history returns the fields; a pre-change attempt JSON reads back; lesson GET and review GET contain no `optionExplanations` or rationale text.
+3. **Service responses and history (R4, R5).** `StudyService.cs`. Integration tests in `tests/InterviewCoach.IntegrationTests/Study/StudyTests.cs`: wrong check returns both rationales; correct check returns `null`; legacy lesson returns `null`; a stored count mismatch returns `null` without error; submit stores and history returns the fields; a pre-change attempt JSON reads back; lesson GET, workspace GET and review GET contain no `optionExplanations` or rationale text.
 4. **Web types and StudyQuiz (R6, R7).** Vitest in `study-quiz.test.tsx` for check and submit paths, the omission rule and the line order.
 5. **History and recall card (R8, R9).** Vitest in `study-quiz-history.test.tsx` and the review recall card test file.
 6. **Docs (R11)** and the full gates.
