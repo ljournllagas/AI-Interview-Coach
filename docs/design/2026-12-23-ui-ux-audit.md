@@ -1,0 +1,58 @@
+# UI/UX and learning audit, 2026-12-23
+
+Independent audit of `origin/main` at `95d0dc1`. The auditor did not implement the fixes.
+This audit replaces the 10.0/10.0 claim in `2026-12-20-ui-ux-10-10-audit.md`, which the screens do not support.
+
+## Method
+
+- Three test accounts: a .NET engineer with interview history and AI enabled, a new .NET engineer without a Gemini key, and a new Engineering Manager without a Gemini key.
+- Full-page captures of 17 or more routes per account at 1440, 820 and 390 px, plus dark mode at 1440 px.
+- axe-core (WCAG 2.0 to 2.2 A and AA) on 13 routes for the first account and 11 for the second, in light and dark themes.
+- Keyboard walk of the main drill loop, glossary practice, and the Impeccable detector.
+- Reference: Apple Human Interface Guidelines pages for onboarding, sidebars, layout, typography and buttons. No Dribbble MCP was available.
+
+This is an expert review of a seeded local build. It includes no testing with real learners and no measured learning outcomes.
+
+## Baseline scores (round 0)
+
+| Criterion | Score | Main evidence |
+|---|---|---|
+| Learning effectiveness | 7.0 | Strong retrieval, rating and review features. Glossary practice shows the answer below the prompt. An AI upsell sits between a drill answer and its key points. The report labels good learner content "Removed". |
+| Career-specific UX | 7.0 | Eight tracks with real content. The Glossary opens with all 221 terms for every track. |
+| Readability | 6.5 | Instructions in 12 px text on many screens. Raw backticks in Prep Bank questions. Very wide lines in the hub. |
+| Visual hierarchy | 6.0 | Coding Lab puts Run tests about 2,050 px down. The newcomer dashboard leads with "Add Gemini API key". Progress puts activity counts above the learning plan. |
+| Consistency | 8.0 | One token system and one component set. The profile picker differs between Coding Lab and Drills on phones. |
+| Alignment | 8.0 | Sound grid. Some helper lines are detached from their buttons. |
+| Responsiveness | 8.0 | No horizontal overflow at 1440 or 390 px. Phone pages are very long: Glossary 166 screens, report 10 to 12. |
+| Accessibility | 8.0 | axe reports one contrast failure (Settings). Revealing key points drops keyboard focus to `body`. |
+| Usability | 6.5 | Two tools share the Drills page. Today's Review has no navigation entry. First-week steps look like actions but are not links. |
+| **Overall** | **7.2** | Mean of the nine criteria, rounded |
+
+## Findings by priority
+
+### P1: harms learning or blocks the main loop
+
+1. Glossary practice lists the definition of the term under recall directly below the prompt.
+2. The AI coach panel and a full limited-mode notice sit between the drill answer and "Reveal key points".
+3. Revealing key points removes the focused button, so focus moves to `body`.
+4. Coding Lab stacks all examples above the editor. The problem and the editor are never visible together.
+5. The report shows "Removed" on correct learner content when the stronger answer is only a short addition.
+6. The report's primary action is "Start another interview", not work on the weakest area.
+7. The newcomer dashboard sells the API key first, although key-free practice is ready.
+
+### P2: slows the learner
+
+8. The Glossary is not scoped to the learner's track: 22,503 words and 999 controls.
+9. Interview Drills and the Prep Bank share one long page.
+10. Navigation is 11 flat items plus Settings. Today's Review is missing.
+11. Progress shows activity counts, mostly zero, above the learning plan.
+12. The limited-mode notice repeats in full on most pages.
+13. The Study empty state offers no starting topic. Completed lessons stay fully open.
+14. The competency hub shows cards that only say that nothing is linked.
+
+### P3: polish
+
+15. Instructions in 12 px text.
+16. Raw backticks in Prep Bank questions.
+17. Contrast failure on the key link in Settings.
+18. The score change reads +1.4 on the report and +1.5 on Progress.
