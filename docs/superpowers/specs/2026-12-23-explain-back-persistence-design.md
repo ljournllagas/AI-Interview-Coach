@@ -2,7 +2,7 @@
 
 **Tier:** Full · **Status:** draft · **Branch:** feat/r3-explain-back-persistence (from feat/learning-round-3)
 
-**Goal:** A learner who answers an Explain it back prompt today loses the explanation and the checked key points on reload. Only a manual "Save as learning record" keeps a note. The learner cannot see whether explanations improve, and weak explanations never come back for review. After this change, the learner saves a self-checked attempt per prompt, sees past attempts under the prompt on any device, and a prompt whose latest attempt missed key points becomes due in Today's Review. Success: attempts persist per user, appear newest first under the prompt, weak prompts appear in Today's Review on the fixed 2-day weak interval, and nothing changes mastery, Proficiency or AI use.
+**Goal:** A learner who answers an Explain it back prompt today loses the explanation and the checked key points on reload. Only a manual "Save as learning record" keeps a note. The learner cannot see whether explanations improve, and weak explanations never come back for review. After this change, the learner saves a self-checked attempt per prompt, sees past attempts under the prompt on any device, and a prompt whose latest attempt missed key points becomes due in Today's Review. Success: attempts persist per user, appear newest first under the prompt, a weak prompt is due in Today's Review as soon as the weak attempt is saved and, after `Mark reviewed`, again 2 days later (the `quiz_miss` rule), and nothing changes mastery, Proficiency or AI use.
 
 Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-5 and §4; `GLOSSARY.md` (`Guided Study Lesson`, `Explain It Back`, `Today's Review`, `Review Completion`); `docs/DECISION_LOG.md` D-101 (review queue), D-112 (Explain it back); `docs/API_SPEC.md` Study and Review sections.
 
@@ -24,6 +24,8 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-5
 - Check constraint `ck_study_explain_back_attempts_explanation`: `char_length(explanation) BETWEEN 1 AND 2000`.
 - Index `ix_study_explain_back_attempts_lesson_prompt_created_at` on `(study_lesson_id, prompt_id, created_at DESC, id DESC)`.
 - Register the entity in the `AppDbContext` owned-parent list as `(typeof(StudyExplainBackAttempt), nameof(StudyExplainBackAttempt.StudyLessonId), "study_lessons")`, next to `StudyQuizAttempt`.
+- Add `DbSet<StudyExplainBackAttempt> StudyExplainBackAttempts` to `AppDbContext` and `StudyExplainBackAttemptConfiguration` in `Persistence/Configurations/`.
+- Change the source check constraint in `ReviewCompletionConfiguration.cs` so the EF tool generates the constraint change.
 - Migration `AddStudyExplainBackAttempts` (generated with the EF tool, snapshot updated) also drops and re-adds `ck_review_completions_source` as `source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary','explain_back')`.
 - `Down` runs `DELETE FROM review_completions WHERE source = 'explain_back';`, restores the five-value constraint, and drops the table.
 
@@ -31,11 +33,12 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-5
 - `POST /api/v1/study-lessons/{id:guid}/explain-back-attempts`, authenticated, with the antiforgery filter like the other Study lesson POSTs.
 - Request `StudyExplainBackAttemptInput(string? PromptId, string? Explanation, IReadOnlyList<int>? CheckedKeyPointIndexes)`.
 - Order of checks: lesson not visible to the user → `404 STUDY_LESSON_NOT_FOUND`. Then one `400` ValidationProblem that collects every field error:
-  - `promptId`: trimmed value must equal the `Id` of one prompt returned by `StudyService.ReadExplainBack(lesson.ExplainBack)`; else "Choose an Explain it back prompt."
+  - `promptId`: trimmed value must equal the `Id` of one prompt returned by `StudyService.ReadExplainBack(lesson.ExplainBack)`, that `Id` must pass `ReviewQueueRules.IsCanonicalExplainBackPromptId` (R4), and that prompt must have 2 to 5 key points; else "Choose an Explain it back prompt." This keeps malformed stored prompts a 400, never a 500.
   - `explanation`: trimmed; empty or missing → "Write your explanation first."; longer than 2,000 characters → "Keep your explanation to 2,000 characters or fewer."
   - `checkedKeyPointIndexes`: missing means `[]`; each index must be `>= 0` and `<` the matched prompt's key-point count, with no duplicates; else "Choose key points from the list." Skip this check when `promptId` is invalid.
 - On success, insert one row: trimmed explanation, indexes sorted ascending as a JSON array, `CheckedCount` = index count, `KeyPointCount` = matched prompt's key-point count, `CreatedAt` = `TimeProvider` now. Return `201 Created` with `StudyExplainBackAttemptView` and `Location: /api/v1/study-lessons/{id}/explain-back-attempts`.
-- Retention: in the same `SaveChangesAsync`, delete this user's attempts for the same lesson and prompt beyond the newest 10 (order `CreatedAt DESC, Id DESC`).
+- Retention: in one database transaction, insert the row with `SaveChangesAsync`, then run one set-based `ExecuteDeleteAsync` that deletes this user's attempts for the same lesson and prompt that are not among the newest 10 (order `CreatedAt DESC, Id DESC`), then commit. No tracked `Remove` calls. Two concurrent saves both insert; each set-based delete is safe to run twice; a moment with 11 rows is acceptable.
+- The explanation text is never written to logs.
 - Each save creates a new row. A save never edits or deletes an earlier attempt except by the retention rule.
 - No AI call, no ledger row, no change to `study_lessons`, the workspace `updatedAt`, learning records, mastery, Proficiency, learning plan or review completions.
 
@@ -43,7 +46,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-5
 - `GET /api/v1/study-lessons/{id:guid}/explain-back-attempts`, authenticated. Lesson not visible → `404 STUDY_LESSON_NOT_FOUND`.
 - Returns `StudyExplainBackAttemptView[]` for all prompts of the lesson, newest first (`CreatedAt DESC, Id DESC`); `[]` when none.
 - `StudyExplainBackAttemptView(Guid Id, string PromptId, string Explanation, IReadOnlyList<int> CheckedKeyPointIndexes, int CheckedCount, int KeyPointCount, DateTimeOffset CreatedAt)`.
-- Malformed stored `checked_key_points` JSON reads as `[]` (no exception); counts come from the columns.
+- A `checked_key_points` value that is not an array of integers reads as `[]` (no exception); counts come from the columns.
 
 **R4 — Review source `explain_back`.**
 - `ReviewQueueRules`: add `SourceExplainBack = "explain_back"`; `CanonicalizeSource` accepts it; `ExplainBackKey(Guid lessonId, string promptId)` returns `{lessonId lowercase D}:{promptId}`; `IsCanonicalExplainBackPromptId` accepts `e` followed by a digit `1`–`9` and then only digits (same shape rule as `IsCanonicalQuestionId` with `e`); `TryCanonicalizeItemKey` handles the new source like `quiz_miss` with that prompt-id rule.
@@ -52,8 +55,8 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-5
 - `ReviewItemView` gains trailing optional `string? ExplainBackPromptId = null` and `ReviewExplainBackContentView? ExplainBackContent = null`, with `ReviewExplainBackContentView(string Prompt, IReadOnlyList<string> KeyPoints, string ModelAnswer)`.
 
 **R5 — Due rule and queue items.**
-- For each (lesson, prompt) with at least one attempt, take the latest attempt (`CreatedAt DESC, Id DESC`). It is due when `CheckedCount < KeyPointCount`.
-- Skip it when the lesson is gone, the prompt id is not canonical, or the prompt id is not among `ReadExplainBack(lesson.ExplainBack)`.
+- For each (lesson, prompt) with at least one attempt, take the latest attempt (`CreatedAt DESC, Id DESC`). It is due immediately when `CheckedCount < KeyPointCount`. After `Mark reviewed` it is suppressed until `NextReviewAt` (2 days later), then due again while the latest attempt is still weak.
+- Skip it when the lesson is gone, the prompt id is not canonical, or the prompt id is not among `ReadExplainBack(lesson.ExplainBack)` prompts with 2 to 5 key points.
 - Suppress it with `ReviewQueueRules.IsFixedIntervalSuppressed(completion.CompletedAt, latestAttempt.CreatedAt, completion.NextReviewAt, now)`, using the `explain_back` completion for its key.
 - Item fields: `Source` `explain_back`, `ItemKey` from `ExplainBackKey`, profile and competency link resolved from the workspace like `quiz_miss`, `Title` = lesson title, `Description` = "Key points missed in your latest explanation.", `DueAt` = latest attempt `CreatedAt`, `StudyWorkspaceId`, `StudyLessonId`, `ExplainBackPromptId`, and `ExplainBackContent` from the stored prompt (`null` when the prompt text or model answer is blank or it has fewer than 2 key points).
 - Order: `DueAt` ascending, then lesson id string ordinal, then prompt id ordinal.
@@ -64,34 +67,37 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-5
 - Completion changes timing only. It never edits attempts, mastery, Proficiency or the learning plan.
 
 **R7 — Lifecycle.**
-- `AccountExportService` exports `studyExplainBackAttempts` (all columns, ordered by `CreatedAt`) next to `studyQuizAttempts`.
-- Workspace delete, `DELETE /data` and account deletion remove attempts through the `study_lessons` and `users` cascades; `TestResetEndpoints` `TRUNCATE … study_workspaces … CASCADE` and `scripts/replay-tombstones.mjs` (`DELETE FROM study_workspaces`) cover them through the same cascades. Tests must prove each path leaves zero attempt rows.
-- `scripts/replay-tombstones.test.mjs` asserts that the replay SQL still deletes `study_workspaces` and `review_completions` for the user (no new statement is needed).
+- `AccountExportService` exports `studyExplainBackAttempts` (all columns, ordered by `CreatedAt`) immediately after `studyQuizAttempts`.
+- Workspace delete, `DELETE /data` and account deletion remove attempts through the `study_lessons` and `users` cascades; `TestResetEndpoints` `TRUNCATE … study_workspaces … CASCADE` and `scripts/replay-tombstones.mjs` (`DELETE FROM study_workspaces`) cover them through the same cascades. Integration tests must prove workspace delete, `DELETE /data`, account deletion and test reset each leave zero attempt rows. Deleting a workspace leaves orphan `explain_back` rows in `review_completions`, as other sources do (D-101); they match no item and are harmless.
+- `scripts/replay-tombstones.test.mjs` asserts the replay SQL text still deletes `study_workspaces` and `review_completions` for the user (no new statement is needed; the script test checks SQL text only, not rows).
 
 **R8 — Web: save and history in `StudyExplainBack`.**
 - Types in `web/src/lib/study/types.ts`: `StudyExplainBackAttemptView` matching R3 in camelCase.
 - `StudyExplainBack` gains a required `lessonId: string` prop; `study-workspace.tsx` passes `lesson.id`.
-- On mount and when `lessonId` changes, fetch the list once per lesson with `apiFetch`; group by `promptId`; ignore attempts whose prompt id is not shown. Ignore a late response for a previous `lessonId`.
-- Under each prompt, after the key points are revealed, show a `Save attempt` button (`min-h-11`, accessible name `Save attempt for Lesson {n}, prompt {i}`). It is disabled when the trimmed explanation is empty or a save is in progress, and shows `Saving…` while pending.
-- Save posts `{ promptId, explanation, checkedKeyPointIndexes }` with the checked indexes. On success: prepend the returned attempt to that prompt's history, show `role="status"` "Attempt saved.", keep the explanation and checks as they are. On failure: `role="alert"` with `userMessage(error, "Couldn't save your attempt. Try again.")`; the button stays enabled for retry.
-- History per prompt: a toggle button `Past attempts ({count})` with `aria-expanded`, shown only when count > 0. Expanded list, newest first: Manila date via the existing date helper, `{checked} of {total} key points checked`, and the explanation as plain text. Under the list: "Self-checked practice. This is not a mastery score."
-- List load failure shows `role="alert"` "Couldn't load past attempts." with a `Retry` button; saving still works.
+- On mount and when `lessonId` changes, fetch the list once per lesson with `apiFetch` (one GET per lesson that has valid prompts; lessons without prompts render `null` and send nothing). A non-array response counts as `[]`. Group by `promptId`; ignore attempts whose prompt id is not shown. Ignore a late response for a previous `lessonId`.
+- While the list loads, show `role="status"` "Loading past attempts…" under the prompts. When a list response arrives, merge it with attempts saved in this session by `id` (no saved attempt disappears), sort newest first, and keep at most 10 per prompt. `Retry` uses the same merge.
+- Under each prompt, after the key points are revealed, show a `Save attempt` button (`min-h-11`, accessible name `Save attempt for Lesson {n}, prompt {i}`). It is disabled when the trimmed explanation is empty, a save is in progress, or the trimmed explanation and sorted checked indexes equal the last successfully saved pair for that prompt. It shows `Saving…` while pending.
+- Save posts `{ promptId, explanation, checkedKeyPointIndexes }` with the checked indexes. On success: prepend the returned attempt to that prompt's history (trim to 10), show `role="status"` "Attempt saved.", keep the explanation and checks as they are. "Attempt saved." clears when the explanation or a check changes. On failure: `role="alert"` with `userMessage(error, "Couldn't save your attempt. Try again.")`; the button stays enabled for retry.
+- History per prompt: a toggle button `Past attempts ({count})` with `aria-expanded` and accessible name `Past attempts for Lesson {n}, prompt {i}`, shown only when count > 0. Expanded list, newest first: Manila date via the existing date helper, `{checked} of {total} key points checked`, and the explanation as plain text. Under the list: "Self-checked practice. This is not a mastery score."
+- List load failure shows `role="alert"` "Couldn't load past attempts." with a `Retry` button (accessible name `Retry loading past attempts for Lesson {n}`); saving still works.
 - "Save as learning record" keeps its current behaviour and copy.
 
 **R9 — Web: Today's Review.**
-- `web/src/lib/review/types.ts`: `ReviewSourceCounts.explainBack?: number`, normalized with `toCount`, included in the total; summary text adds "1 explanation" / "{n} explanations"; source label `Explain it back`; `ReviewItemView` gains optional `explainBackPromptId` and `explainBackContent`.
-- `review-queue-board.tsx`: for `explain_back` items with workspace and lesson ids, show an `Open lesson` link to `/study/{workspaceId}#study-lesson-{lessonId}` like `quiz_miss`.
-- `review-recall-card.tsx`: for `explain_back` items with valid content, show the prompt, a `Reveal key points` toggle (`aria-expanded`), and when revealed the key points as a list and the model answer through `MarkdownView`. Invalid or missing content renders nothing. No writes from the card.
+- `web/src/lib/review/types.ts`: `ReviewSourceCounts.explainBack?: number`, normalized with `toCount`, included in the total; summary text adds "1 explanation" / "{n} explanations"; source label `Explain it back`; `ReviewItemView` gains optional `explainBackPromptId` and `explainBackContent`; `formatReviewDueLabel` returns `Explained {date}` for `explain_back`.
+- `review-queue-board.tsx`: `itemAriaSuffix` appends `explainBackPromptId` when present (like `quizQuestionId`), so two prompts from one lesson get distinct names. For `explain_back` items with workspace and lesson ids, show an `Open lesson` link to `/study/{workspaceId}#study-lesson-{lessonId}` like `quiz_miss`.
+- `review-recall-card.tsx`: for `explain_back` items, keep the existing outer `Practice question`/`Hide practice` toggle (D-110). Inside it show the prompt, then a `Reveal key points` toggle (`aria-expanded`), and when revealed the key points as a list and the model answer through `MarkdownView`. Valid content means a trimmed non-empty prompt and model answer and 2 to 5 trimmed non-empty key points (blank points dropped first, extras beyond 5 dropped); lesson id and prompt id must be non-empty. Invalid or missing content renders nothing. No writes from the card.
 - `Mark reviewed` uses the existing completion flow unchanged.
 
 **R10 — Tests.**
 - Unit: `ReviewQueueRulesTests` for source, key canonicalization, prompt-id rule and six-list round-robin.
-- Integration: save validation (each error, error collection, unknown lesson 404, other user's lesson 404), success shape, retention at 10, list order, malformed JSON read, two-user isolation, no AI/ledger/lesson/workspace writes; review due/not-due/suppression/re-due after a newer weak attempt/strong latest attempt not due/stale prompt skipped/counts/cap; completion 404 cases and upsert; lifecycle zero-row checks (workspace delete, `DELETE /data`, test reset); export contains the rows; migration test asserting table, constraints, index, FKs, widened source constraint, and an isolated `Down` that removes `explain_back` completions and restores the five-value constraint.
-- Web: `study-explain-back.test.tsx` for load, grouping, late-response guard, save success/failure/retry, disabled states, history toggle and copy, load-failure retry, learning-record save unchanged; review types, board and recall-card tests for the new source.
+- Integration: save validation (each error, error collection, unknown lesson 404, other user's lesson 404), success shape, retention at 10, list order, malformed JSON read, two-user isolation, no AI/ledger/lesson/workspace writes; review due/not-due/suppression/re-due after a newer weak attempt/strong latest attempt not due/stale prompt skipped/counts/cap; completion 404 cases and upsert; lifecycle zero-row checks (workspace delete, `DELETE /data`, account deletion, test reset); persistence across requests (save, then list with a new client); export contains the rows; migration test asserting table, constraints, index, FKs, widened source constraint, and an isolated `Down` that removes `explain_back` completions and restores the five-value constraint. Update the existing source-constraint asserts in `GlossaryTermProgressMigrationTests.cs` and `ReviewCompletionMigrationTests.cs` to the six-value list, and the `new ReviewSourceCounts(...)` call in `ReviewQueueRulesTests.cs`.
+- Web: `study-explain-back.test.tsx` for loading state, grouping, late-response guard, merge of a late list with a saved attempt, remount shows history (reload), save success/failure/retry, disabled states including the saved-pair guard, status clearing, history toggle and copy, load-failure retry, learning-record save unchanged; `study-workspace.test.tsx` still passes with its `apiFetch` mock (non-array response); review types, board and recall-card tests for the new source.
 
 **R11 — Docs.**
-- `docs/API_SPEC.md` (two Study routes, review source, counts, item fields), `docs/DATABASE_SCHEMA.md` and `docs/database/schema.sql` (table, constraints, index, widened source constraint), `docs/PRODUCT_SPEC.md` (Study Explain it back and Today's Review), `docs/SECURITY_PRIVACY.md` (stored learner explanations, export and deletion).
-- The integrator updates `DECISION_LOG.md`, `GLOSSARY.md` and the handoff table; the implementer lists the exact text needed.
+- `docs/API_SPEC.md` (two Study routes, review source, counts, item fields), `docs/DATABASE_SCHEMA.md` (schema version 2.9 → 2.10, table, constraints, index, widened source constraint) and `docs/database/schema.sql`, `docs/PRODUCT_SPEC.md` (Study Explain it back and Today's Review), `docs/SECURITY_PRIVACY.md` (stored learner explanations, never logged, export and deletion).
+- The integrator updates `DECISION_LOG.md`, `GLOSSARY.md` and the handoff table; the implementer lists the exact text needed. `GLOSSARY.md` `Explain It Back` currently says attempts are client-side only and never review evidence; that text must change.
+
+**R12 — Deploy order.** Migration, then API, then web, in one release. Rollback runs `Down`. A web build without this change shows the raw source label for `explain_back` items and no recall card; it does not crash.
 
 ## Decisions
 
@@ -111,11 +117,12 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-5
 - Restoring an unsaved draft after reload.
 - Any AI grading of explanations.
 - Mastery, Proficiency or learning-plan effects.
+- Playwright e2e for this flow. (default) E2E has no way to create a Study lesson without a live AI provider; integration tests cover save-then-list across requests and component tests cover remount.
 
 ## States
 
-- Legacy lessons with `[]` or malformed `explain_back`: no prompts, no history fetch effect on rendering (component returns `null` as today), save returns 400 `promptId`.
+- Legacy lessons with `[]` or malformed `explain_back`: no prompts, the component returns `null` as today and sends no GET; a save returns 400 `promptId`.
 - Lesson deleted while the page is open: save and list return 404; the UI shows the error message.
-- Concurrent saves from two tabs: both rows are kept; retention trims to 10.
+- Concurrent saves from two tabs: both rows are inserted; the set-based retention delete trims to 10.
 - Review: a strong newer attempt removes the item; a weak newer attempt after a completion makes it due again (`completedAt < latest attempt`).
 - Dates use Asia/Manila only for display and `today`, as the existing queue does.
