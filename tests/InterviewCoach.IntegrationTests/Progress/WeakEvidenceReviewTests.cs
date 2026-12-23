@@ -591,6 +591,55 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Practice_same_evaluated_at_orders_by_drill_id_ordinal()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("weak-practice-order");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var seededIds = new[]
+        {
+            Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"),
+            Guid.Parse("00000000-0000-0000-0000-000000000004"),
+            Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+            Guid.Parse("11111111-1111-1111-1111-111111111111"),
+        };
+        foreach (var drillId in seededIds)
+        {
+            var source = await SeedEndedInterviewAsync(userId, "dotnet-backend-engineer");
+            var seededId = await SeedPracticeDrillAsync(
+                userId,
+                source.InterviewId,
+                source.TurnId,
+                null,
+                null,
+                source.CareerProfileId,
+                source.CareerProfileVersionId,
+                "Question?",
+                "dotnet.async-concurrency",
+                PracticeDrillStatuses.Evaluated,
+                EvaluationJson((6, true), (7, true)),
+                Base,
+                drillId: drillId);
+            Assert.Equal(drillId, seededId);
+        }
+
+        var queue = await GetReviewAsync(client);
+        Assert.Equal(4, queue.GetProperty("totalCount").GetInt32());
+        var items = queue.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(
+            [
+                "00000000-0000-0000-0000-000000000004",
+                "11111111-1111-1111-1111-111111111111",
+                "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                "ffffffff-ffff-ffff-ffff-ffffffffffff",
+            ],
+            items.Select(item => item.GetProperty("itemKey").GetString()!).ToList());
+        Assert.All(items, item => Assert.Equal(Base, item.GetProperty("dueAt").GetDateTimeOffset()));
+    }
+
+    [Fact]
     public async Task Practice_prep_brief_drills_group_by_question_and_link_job_description()
     {
         var clock = new MutableTimeProvider(Base);
@@ -599,7 +648,7 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
         var (client, _) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
         var brief = await SeedPrepBriefAsync(userId);
-        await SeedPracticeDrillAsync(
+        var olderQuestionZeroId = await SeedPracticeDrillAsync(
             userId,
             null,
             null,
@@ -638,26 +687,68 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
             PracticeDrillStatuses.Evaluated,
             EvaluationJson((5, true), (7, true)),
             Base);
+        var secondBrief = await SeedPrepBriefAsync(userId);
+        var olderSecondBriefId = await SeedPracticeDrillAsync(
+            userId,
+            null,
+            null,
+            secondBrief.PrepBriefId,
+            0,
+            secondBrief.CareerProfileId,
+            secondBrief.CareerProfileVersionId,
+            "  Second brief question?  ",
+            "prep-brief",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((6, true), (6, true)),
+            Base);
+        var newestSecondBriefId = await SeedPracticeDrillAsync(
+            userId,
+            null,
+            null,
+            secondBrief.PrepBriefId,
+            0,
+            secondBrief.CareerProfileId,
+            secondBrief.CareerProfileVersionId,
+            "  Second brief question?  ",
+            "prep-brief",
+            PracticeDrillStatuses.Evaluated,
+            EvaluationJson((5, true), (6, true)),
+            Base.AddHours(2));
 
         var queue = await GetReviewAsync(client);
-        Assert.Equal(2, queue.GetProperty("totalCount").GetInt32());
+        Assert.Equal(3, queue.GetProperty("totalCount").GetInt32());
         var counts = queue.GetProperty("counts");
-        Assert.Equal(2, counts.GetProperty("practiceDrill").GetInt32());
-        Assert.Equal(2, counts.GetProperty("total").GetInt32());
+        Assert.Equal(3, counts.GetProperty("practiceDrill").GetInt32());
+        Assert.Equal(3, counts.GetProperty("total").GetInt32());
         var items = queue.GetProperty("items").EnumerateArray().ToList();
+        var itemKeys = items.Select(item => item.GetProperty("itemKey").GetString()!).ToList();
         Assert.Equal(
             [
                 questionOneId.ToString("D").ToLowerInvariant(),
                 newestQuestionZeroId.ToString("D").ToLowerInvariant(),
+                newestSecondBriefId.ToString("D").ToLowerInvariant(),
             ],
-            items.Select(item => item.GetProperty("itemKey").GetString()!).ToList());
+            itemKeys);
+        Assert.DoesNotContain(olderQuestionZeroId.ToString("D").ToLowerInvariant(), itemKeys);
+        Assert.DoesNotContain(olderSecondBriefId.ToString("D").ToLowerInvariant(), itemKeys);
         Assert.Equal(
-            ["Question one?", "Question zero?"],
+            ["Question one?", "Question zero?", "Second brief question?"],
             items.Select(item => item.GetProperty("title").GetString()!).ToList());
-        Assert.Equal([Base, Base.AddHours(1)], items.Select(item => item.GetProperty("dueAt").GetDateTimeOffset()).ToList());
-        foreach (var item in items)
+        Assert.Equal(
+            [Base, Base.AddHours(1), Base.AddHours(2)],
+            items.Select(item => item.GetProperty("dueAt").GetDateTimeOffset()).ToList());
+        var expectedJobDescriptionIds = new[]
         {
-            Assert.Equal(brief.JobDescriptionId, item.GetProperty("practiceDrillSourceJobDescriptionId").GetGuid());
+            brief.JobDescriptionId,
+            brief.JobDescriptionId,
+            secondBrief.JobDescriptionId,
+        };
+        for (var index = 0; index < items.Count; index++)
+        {
+            var item = items[index];
+            Assert.Equal(
+                expectedJobDescriptionIds[index],
+                item.GetProperty("practiceDrillSourceJobDescriptionId").GetGuid());
             Assert.Equal(JsonValueKind.Null, item.GetProperty("practiceDrillSourceInterviewId").ValueKind);
             Assert.Equal(JsonValueKind.Null, item.GetProperty("competencyKey").ValueKind);
             Assert.Equal("Prep brief question", item.GetProperty("competencyDisplayName").GetString());
@@ -1173,15 +1264,16 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
         string status,
         string? evaluationJson,
         DateTimeOffset? evaluatedAt,
-        DateTimeOffset? updatedAt = null)
+        DateTimeOffset? updatedAt = null,
+        Guid? drillId = null)
     {
-        var drillId = Guid.NewGuid();
+        var seededDrillId = drillId ?? Guid.NewGuid();
         var isPrepBrief = sourcePrepBriefId is not null;
         await ExecuteUserDbAsync(userId, async db =>
         {
             db.PracticeDrills.Add(new PracticeDrill
             {
-                Id = drillId,
+                Id = seededDrillId,
                 SourceInterviewId = sourceInterviewId,
                 SourceTurnId = sourceTurnId,
                 SourcePrepBriefId = sourcePrepBriefId,
@@ -1201,7 +1293,7 @@ public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
             });
             await db.SaveChangesAsync(Ct);
         });
-        return drillId;
+        return seededDrillId;
     }
 
     private async Task<InterviewSource> SeedEndedInterviewAsync(Guid userId, string profileKey)
