@@ -12,7 +12,16 @@ public sealed class ExplainerRulesTests
         Assert.Equal("lesson", ExplainerSources.Lesson);
         Assert.Equal("reference", ExplainerSources.Reference);
         Assert.Equal("prep_bank", ExplainerSources.PrepBank);
-        Assert.Equal(["lesson", "reference", "prep_bank"], ExplainerSources.All);
+        Assert.Equal("report", ExplainerSources.Report);
+        Assert.Equal(["lesson", "reference", "prep_bank", "report"], ExplainerSources.All);
+
+        Assert.Equal("report_dimension", ReportExplainerItemKinds.ReportDimension);
+        Assert.Equal("priority_improvement", ReportExplainerItemKinds.PriorityImprovement);
+        Assert.Equal("turn_improvement", ReportExplainerItemKinds.TurnImprovement);
+        Assert.Equal("stronger_answer", ReportExplainerItemKinds.StrongerAnswer);
+        Assert.Equal(
+            ["report_dimension", "priority_improvement", "turn_improvement", "stronger_answer"],
+            ReportExplainerItemKinds.All);
 
         Assert.Equal("simpler", ExplainerModes.Simpler);
         Assert.Equal("example", ExplainerModes.Example);
