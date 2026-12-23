@@ -69,7 +69,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-5
 **R7 — Lifecycle.**
 - `AccountExportService` exports `studyExplainBackAttempts` (all columns, ordered by `CreatedAt`) immediately after `studyQuizAttempts`.
 - Workspace delete, `DELETE /data` and account deletion remove attempts through the `study_lessons` and `users` cascades; `TestResetEndpoints` `TRUNCATE … study_workspaces … CASCADE` and `scripts/replay-tombstones.mjs` (`DELETE FROM study_workspaces`) cover them through the same cascades. Integration tests must prove workspace delete, `DELETE /data`, account deletion and test reset each leave zero attempt rows. Deleting a workspace leaves orphan `explain_back` rows in `review_completions`, as other sources do (D-101); they match no item and are harmless.
-- `scripts/replay-tombstones.test.mjs` inserts `` `DELETE FROM study_workspaces WHERE user_id = '${legacy}';` `` into its `deleteOrder` array between the `learning_recommendations` and `interview_drill_progress` entries (the order the script uses) (no new statement is needed; the script test checks SQL text only, not rows).
+- `scripts/replay-tombstones.test.mjs` inserts `` `DELETE FROM study_workspaces WHERE user_id = '${legacy}';` `` into its `deleteOrder` array between the `learning_recommendations` and `interview_drill_progress` entries. This matches the script, where `study_workspaces` follows `learning_plan_items`, which the array does not list. No new script statement is needed; the script test checks SQL text only, not rows.
 
 **R8 — Web: save and history in `StudyExplainBack`.**
 - Types in `web/src/lib/study/types.ts`: `StudyExplainBackAttemptView` matching R3 in camelCase.
@@ -122,7 +122,7 @@ Product and domain context: `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` §3 R3-5
 ## States
 
 - Legacy lessons with `[]` or malformed `explain_back`: no prompts, the component returns `null` as today and sends no GET; a save returns 400 `promptId`.
-- Lesson deleted while the page is open: save and list return 404; the UI shows the error message.
+- Lesson deleted while the page is open: save and list return 404; a save shows `userMessage(error, "Couldn't save your attempt. Try again.")`; the list shows "Couldn't load past attempts." with `Retry`.
 - Concurrent saves from two tabs: both rows are inserted; 11 rows can remain until the next save for that prompt; the list shows at most 10.
 - Review: a strong newer attempt removes the item; a weak newer attempt after a completion makes it due again (`completedAt < latest attempt`).
 - Dates use Asia/Manila only for display and `today`, as the existing queue does.
