@@ -50,6 +50,12 @@ export function AccountMenu({ email }: { email: string }) {
     cancelTour();
   };
 
+  const openLink = (event: React.MouseEvent) => {
+    // The menu must stay open until the sign-out ends, so its result is never hidden.
+    if (signingOut) event.preventDefault();
+    else close();
+  };
+
   const takeTour = async () => {
     const load = new AbortController();
     tourLoad.current = load;
@@ -115,7 +121,12 @@ export function AccountMenu({ email }: { email: string }) {
               {email}
             </p>
             <div className="border-t border-border pt-2">
-              <Link href="/whats-new" className={itemClass} onClick={close}>
+              <Link
+                href="/whats-new"
+                className={itemClass}
+                aria-disabled={signingOut}
+                onClick={openLink}
+              >
                 <Sparkles aria-hidden />
                 What&apos;s new
                 {unread && (
@@ -148,7 +159,12 @@ export function AccountMenu({ email }: { email: string }) {
                   {tourError}
                 </p>
               )}
-              <Link href="/settings" className={itemClass} onClick={close}>
+              <Link
+                href="/settings"
+                className={itemClass}
+                aria-disabled={signingOut}
+                onClick={openLink}
+              >
                 <Settings aria-hidden />
                 Settings
               </Link>

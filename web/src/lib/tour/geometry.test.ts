@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { cursorMoveMs, cursorPoint, keepCursorVisible, placeBubble, typedLength, type Box } from "./geometry";
+import {
+  cursorMoveMs,
+  cursorPoint,
+  keepCursorVisible,
+  placeBubble,
+  typedLength,
+  type Box,
+} from "./geometry";
 import { tourStops } from "./stops";
 
 const barHeight = 88;
@@ -71,14 +78,26 @@ it("types_each_message_within_two_seconds", () => {
 });
 
 describe("keepCursorVisible", () => {
-  const cover = { targetTop: 144, bubbleTop: 343, floor: 483 };
+  const viewport = { width: 390, height: 844 };
+  const bubble = { width: 320, height: 122 };
 
-  it("moves_a_cursor_under_the_bar_to_just_above_the_bubble", () => {
-    expect(keepCursorVisible({ x: 168, y: 568 }, cover)).toEqual({ x: 168, y: 315 });
-  });
+  it.each([
+    ["ends beside the bubble", { left: 16, top: 96, width: 358, height: 600 }],
+    ["continues below the bar", { left: 16, top: 144, width: 358, height: 900 }],
+    ["fits above the bubble", { left: 16, top: 96, width: 358, height: 200 }],
+    ["leaves room only above", { left: 16, top: 300, width: 358, height: 700 }],
+  ])("shows_the_cursor_on_a_target_that_%s", (_, target) => {
+    const place = placeBubble({ target, bubble, viewport, barHeight });
+    const { y } = keepCursorVisible(cursorPoint(target, viewport), {
+      targetTop: target.top,
+      bubble: { ...place, ...bubble },
+      floor: viewport.height - barHeight,
+    });
 
-  it("keeps_a_visible_cursor_and_never_leaves_the_target", () => {
-    expect(keepCursorVisible({ x: 168, y: 300 }, cover)).toEqual({ x: 168, y: 300 });
-    expect(keepCursorVisible({ x: 168, y: 568 }, { ...cover, targetTop: 400 }).y).toBe(412);
+    // The icon is 28px high and starts 5px above its point.
+    expect(y - 5 >= place.top + bubble.height || y + 23 <= place.top).toBe(true);
+    expect(y).toBeGreaterThanOrEqual(target.top);
+    expect(y).toBeLessThanOrEqual(target.top + target.height);
+    expect(y + 23).toBeLessThanOrEqual(viewport.height - barHeight);
   });
 });

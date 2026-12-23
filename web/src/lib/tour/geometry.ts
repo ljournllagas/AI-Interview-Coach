@@ -3,6 +3,7 @@ type Size = { width: number; height: number };
 
 const edge = 12;
 const gap = 16;
+/** The size of the icon; its tip is 5px inside the corner. */
 const cursorSize = 28;
 
 /** Matches `--duration-tour`. */
@@ -20,14 +21,19 @@ export function cursorPoint(target: Box | null, viewport: Size): { x: number; y:
   };
 }
 
-/** Moves a cursor that the control bar would hide up to just above the bubble, on the target. */
+/** Moves a cursor that would cover the bubble or go under the control bar to just above the bubble. */
 export function keepCursorVisible(
   cursor: { x: number; y: number },
-  { targetTop, bubbleTop, floor }: { targetTop: number; bubbleTop: number; floor: number },
+  { targetTop, bubble, floor }: { targetTop: number; bubble: Box; floor: number },
 ): { x: number; y: number } {
-  if (cursor.y <= floor - cursorSize) return cursor;
+  const coversBubble =
+    cursor.x + cursorSize > bubble.left &&
+    cursor.x < bubble.left + bubble.width &&
+    cursor.y + cursorSize > bubble.top &&
+    cursor.y < bubble.top + bubble.height;
+  if (!coversBubble && cursor.y <= floor - cursorSize) return cursor;
 
-  return { x: cursor.x, y: Math.max(targetTop + edge, bubbleTop - cursorSize) };
+  return { x: cursor.x, y: Math.max(targetTop + edge, bubble.top - cursorSize) };
 }
 
 /** Puts the bubble right of, below, above or left of the target, always above the control bar. */

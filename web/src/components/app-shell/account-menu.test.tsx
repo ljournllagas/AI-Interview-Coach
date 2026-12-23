@@ -142,6 +142,10 @@ describe("AccountMenu", () => {
     fireEvent.keyDown(pending, { key: "Escape" });
     pressOutside();
     fireEvent.click(avatar());
+    for (const name of ["What's new", "Settings"]) {
+      // False means that the link did not open its page.
+      expect(fireEvent.click(items.getByRole("link", { name }))).toBe(false);
+    }
 
     expect(screen.getByRole("button", { name: "Signing out…" })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);

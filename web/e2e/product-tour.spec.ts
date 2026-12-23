@@ -94,6 +94,7 @@ test("Skip stays on the page and ends the tour for good", async ({ page }) => {
 
   await expect(tour(page)).toHaveCount(0);
   await expect(page).toHaveURL("http://localhost:3000/study");
+  await expect(page.getByRole("button", { name: /^Account menu/ })).toBeFocused();
   await expect.poll(() => tourSeen(page)).toBe(true);
   await page.goto("/");
   await expectNoTour(page);
@@ -156,6 +157,53 @@ test("every stop fits a 320px screen", async ({ page }) => {
     expect(cursor.y + cursor.height).toBeLessThanOrEqual(bar.y + 6);
     if (number === 2) await expectLit(page, page.locator("#main-content h1"));
   }
+});
+
+test("the light follows a scroll and a resize", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signInNewUser(page);
+  await page.goto("/");
+  await expectStop(page, 1);
+  const section = page.locator('[data-tour="next-step"]');
+  const before = await box(section);
+
+  await page.evaluate(() => window.scrollBy(0, 120));
+  await expect.poll(async () => (await box(section)).y).toBeLessThan(before.y);
+  await expectLit(page, section);
+
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect.poll(async () => (await box(section)).width).not.toBe(before.width);
+  await expectLit(page, section);
+});
+
+test("a card behind the header scrolls into view", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page);
+  const section = page.locator('[data-tour="next-step"]');
+  await section.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - 30));
+  await page.getByRole("button", { name: /^Account menu/ }).click();
+  await page.getByRole("button", { name: "Take the tour" }).click();
+  await expectStop(page, 1);
+
+  expect((await box(section)).y).toBeGreaterThanOrEqual(64);
+});
+
+test("stop 4 stays on the page without a cursor when the interview list fails", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await signInNewUser(page);
+  await page.goto("/");
+  await expectStop(page, 1);
+  // The tour asks for the list again when it starts from the menu.
+  await tour(page).getByRole("button", { name: "Skip" }).click();
+  await page.route("**/api/v1/interviews", (route) => route.abort());
+  await page.getByRole("button", { name: /^Account menu/ }).click();
+  await page.getByRole("button", { name: "Take the tour" }).click();
+  await goToStop(page, 3);
+  await goOn(page).click();
+
+  await expect(page.locator("[data-typed]")).toHaveText(tourStops[3].message);
+  await expect(page).toHaveURL("http://localhost:3000/study");
+  await expect(page.locator("[data-tour-cursor]")).toHaveCSS("opacity", "0");
 });
 
 test("reduced motion shows the full message at once", async ({ page }) => {

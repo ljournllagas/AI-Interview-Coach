@@ -148,7 +148,9 @@ export default function TourPlayer({
       if (readyAt.current === null) {
         readyAt.current = now;
         const rect = target?.getBoundingClientRect();
-        if (rect && (rect.top < 0 || rect.bottom > viewport.height - barHeight)) {
+        // The scroll margin of a card is the space that the sticky header takes.
+        const minTop = target ? parseFloat(getComputedStyle(target).scrollMarginTop) || 0 : 0;
+        if (rect && (rect.top < minTop || rect.bottom > viewport.height - barHeight)) {
           target?.scrollIntoView({ block: "start", behavior: "instant" });
         }
       }
@@ -158,15 +160,11 @@ export default function TourPlayer({
         ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
         : null;
       const elapsed = now - readyAt.current;
-      const bubble = placeBubble({
-        target: box,
-        bubble: {
-          width: bubbleRef.current?.offsetWidth ?? 0,
-          height: bubbleRef.current?.offsetHeight ?? 0,
-        },
-        viewport,
-        barHeight,
-      });
+      const bubbleSize = {
+        width: bubbleRef.current?.offsetWidth ?? 0,
+        height: bubbleRef.current?.offsetHeight ?? 0,
+      };
+      const bubble = placeBubble({ target: box, bubble: bubbleSize, viewport, barHeight });
       const cursor = cursorPoint(box, viewport);
       const next: View = {
         ready: true,
@@ -179,7 +177,7 @@ export default function TourPlayer({
         cursor: box
           ? keepCursorVisible(cursor, {
               targetTop: box.top,
-              bubbleTop: bubble.top,
+              bubble: { ...bubble, ...bubbleSize },
               floor: viewport.height - barHeight,
             })
           : cursor,
@@ -291,6 +289,8 @@ export default function TourPlayer({
             data-tour-cursor
             className={cn(
               "pointer-events-none fixed top-0 left-0 size-7 fill-[var(--palette-mint-400)] stroke-[var(--palette-neutral-950)] drop-shadow-md",
+              // Without a lit element there is nothing to point at.
+              view.ready && !view.box && "opacity-0",
               view.moving &&
                 "transition-transform duration-[var(--duration-tour)] ease-[var(--ease-standard)]",
             )}
