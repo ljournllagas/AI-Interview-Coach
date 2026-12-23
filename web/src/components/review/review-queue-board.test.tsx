@@ -1080,4 +1080,275 @@ describe("ReviewQueueBoard", () => {
     expect(screen.getByRole("button", { name: "Mark reviewed Lesson A e1" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mark reviewed Lesson A e2" })).toBeTruthy();
   });
+
+  it("renders coding_attempt and interview practice_drill items with labels and deep links", () => {
+    const coding = item({
+      source: "coding_attempt",
+      itemKey: "dotnet-backend-engineer:distinct-in-order",
+      profileKey: "dotnet-backend-engineer",
+      profileDisplayName: ".NET Backend Engineer",
+      competencyKey: null,
+      competencyDisplayName: null,
+      title: "Distinct values in order",
+      description: "Latest attempt passed 2 of 5 tests.",
+      dueAt: "2026-12-20T06:00:00Z",
+      codingChallengeKey: "distinct-in-order",
+      practiceDrillId: null,
+      practiceDrillSourceInterviewId: null,
+      practiceDrillSourceJobDescriptionId: null,
+    });
+    const interviewId = "11111111-1111-1111-1111-111111111111";
+    const practice = item({
+      source: "practice_drill",
+      itemKey: "22222222-2222-2222-2222-222222222222",
+      profileKey: "dotnet-backend-engineer",
+      profileDisplayName: ".NET Backend Engineer",
+      competencyKey: "dotnet.async-concurrency",
+      competencyDisplayName: "Async and concurrency",
+      title: "How do you prevent deadlocks?",
+      description: "Scored below target in your latest practice drill.",
+      dueAt: "2026-12-21T01:00:00Z",
+      codingChallengeKey: null,
+      practiceDrillId: "22222222-2222-2222-2222-222222222222",
+      practiceDrillSourceInterviewId: interviewId,
+      practiceDrillSourceJobDescriptionId: null,
+    });
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: {
+          learningPlan: 0,
+          quizMiss: 0,
+          drill: 0,
+          prepBank: 0,
+          codingAttempt: 1,
+          practiceDrill: 1,
+          total: 2,
+        },
+        items: [coding, practice],
+      }),
+    );
+
+    expect(screen.getByText("Coding Lab")).toBeTruthy();
+    expect(screen.getByText("Practice drill")).toBeTruthy();
+    const challengeLink = screen.getByRole("link", {
+      name: "Open challenge Distinct values in order",
+    });
+    expect(challengeLink.getAttribute("href")).toBe("/coding?challenge=distinct-in-order");
+    expect(challengeLink.className).toContain("min-h-11");
+    expect(screen.getByRole("button", { name: "Mark reviewed Distinct values in order" })).toBeTruthy();
+
+    const dueLabel = `Evaluated ${formatManilaDate(practice.dueAt)}`;
+    const practiceSuffix = `${practice.title} ${dueLabel}`;
+    const drillLink = screen.getByRole("link", { name: `Open practice drill ${practiceSuffix}` });
+    expect(drillLink.getAttribute("href")).toBe(`/practice/${practice.practiceDrillId}`);
+    expect(drillLink.className).toContain("min-h-11");
+    const reportLink = screen.getByRole("link", { name: `Open report ${practiceSuffix}` });
+    expect(reportLink.getAttribute("href")).toBe(
+      `/interviews/${interviewId}#report-questions`,
+    );
+    expect(reportLink.className).toContain("min-h-11");
+    expect(screen.getByRole("button", { name: `Mark reviewed ${practiceSuffix}` })).toBeTruthy();
+  });
+
+  it("renders Prep Brief practice_drill items with Open prep brief and no Open report", () => {
+    const jobId = "33333333-3333-3333-3333-333333333333";
+    const practice = item({
+      source: "practice_drill",
+      itemKey: "44444444-4444-4444-4444-444444444444",
+      title: "Explain caching.",
+      description: "Scored below target in your latest practice drill.",
+      dueAt: "2026-12-21T01:00:00Z",
+      codingChallengeKey: null,
+      practiceDrillId: "44444444-4444-4444-4444-444444444444",
+      practiceDrillSourceInterviewId: null,
+      practiceDrillSourceJobDescriptionId: jobId,
+    });
+    renderBoard(
+      queue({
+        totalCount: 1,
+        counts: {
+          learningPlan: 0,
+          quizMiss: 0,
+          drill: 0,
+          prepBank: 0,
+          codingAttempt: 0,
+          practiceDrill: 1,
+          total: 1,
+        },
+        items: [practice],
+      }),
+    );
+
+    const suffix = `Explain caching. Evaluated ${formatManilaDate(practice.dueAt)}`;
+    expect(
+      screen.getByRole("link", { name: `Open practice drill ${suffix}` }).getAttribute("href"),
+    ).toBe("/practice/44444444-4444-4444-4444-444444444444");
+    expect(
+      screen.getByRole("link", { name: `Open prep brief ${suffix}` }).getAttribute("href"),
+    ).toBe(`/job-descriptions/${jobId}#prep-brief`);
+    expect(screen.queryByRole("link", { name: /^Open report/ })).toBeNull();
+  });
+
+  it("shows no weak-evidence deep links when link fields are null and still offers Mark reviewed", () => {
+    const coding = item({
+      source: "coding_attempt",
+      itemKey: "dotnet-backend-engineer:distinct-in-order",
+      title: "Distinct values in order",
+      description: "Latest attempt passed 2 of 5 tests.",
+      dueAt: "2026-12-20T06:00:00Z",
+      codingChallengeKey: null,
+      practiceDrillId: null,
+      practiceDrillSourceInterviewId: null,
+      practiceDrillSourceJobDescriptionId: null,
+    });
+    const practice = item({
+      source: "practice_drill",
+      itemKey: "55555555-5555-5555-5555-555555555555",
+      title: "Question?",
+      description: "Scored below target in your latest practice drill.",
+      dueAt: "2026-12-21T01:00:00Z",
+      codingChallengeKey: null,
+      practiceDrillId: null,
+      practiceDrillSourceInterviewId: null,
+      practiceDrillSourceJobDescriptionId: null,
+    });
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: {
+          learningPlan: 0,
+          quizMiss: 0,
+          drill: 0,
+          prepBank: 0,
+          codingAttempt: 1,
+          practiceDrill: 1,
+          total: 2,
+        },
+        items: [coding, practice],
+      }),
+    );
+
+    expect(screen.queryByRole("link", { name: /^Open challenge/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Open practice drill/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Open report/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Open prep brief/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Mark reviewed Distinct values in order" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: `Mark reviewed Question? Evaluated ${formatManilaDate(practice.dueAt)}`,
+      }),
+    ).toBeTruthy();
+  });
+
+  it("gives same-question practice drills distinct Mark reviewed names by evaluated date", () => {
+    const first = item({
+      source: "practice_drill",
+      itemKey: "66666666-6666-6666-6666-666666666666",
+      title: "Same question?",
+      description: "Scored below target in your latest practice drill.",
+      dueAt: "2026-12-20T01:00:00Z",
+      codingChallengeKey: null,
+      practiceDrillId: "66666666-6666-6666-6666-666666666666",
+      practiceDrillSourceInterviewId: null,
+      practiceDrillSourceJobDescriptionId: null,
+    });
+    const second = item({
+      source: "practice_drill",
+      itemKey: "77777777-7777-7777-7777-777777777777",
+      title: "Same question?",
+      description: "Scored below target in your latest practice drill.",
+      dueAt: "2026-12-21T01:00:00Z",
+      codingChallengeKey: null,
+      practiceDrillId: "77777777-7777-7777-7777-777777777777",
+      practiceDrillSourceInterviewId: null,
+      practiceDrillSourceJobDescriptionId: null,
+    });
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: {
+          learningPlan: 0,
+          quizMiss: 0,
+          drill: 0,
+          prepBank: 0,
+          codingAttempt: 0,
+          practiceDrill: 2,
+          total: 2,
+        },
+        items: [first, second],
+      }),
+    );
+
+    const firstSuffix = `Same question? Evaluated ${formatManilaDate(first.dueAt)}`;
+    const secondSuffix = `Same question? Evaluated ${formatManilaDate(second.dueAt)}`;
+    expect(firstSuffix).not.toBe(secondSuffix);
+    expect(screen.getByRole("button", { name: `Mark reviewed ${firstSuffix}` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: `Mark reviewed ${secondSuffix}` })).toBeTruthy();
+  });
+
+  it("marks a coding_attempt item reviewed with its source and itemKey", async () => {
+    const coding = item({
+      source: "coding_attempt",
+      itemKey: "dotnet-backend-engineer:distinct-in-order",
+      title: "Distinct values in order",
+      description: "Latest attempt passed 2 of 5 tests.",
+      dueAt: "2026-12-20T06:00:00Z",
+      codingChallengeKey: "distinct-in-order",
+      practiceDrillId: null,
+      practiceDrillSourceInterviewId: null,
+      practiceDrillSourceJobDescriptionId: null,
+    });
+    const completion: ReviewCompletionView = {
+      source: "coding_attempt",
+      itemKey: coding.itemKey,
+      completedAt: "2026-12-21T09:00:00Z",
+      nextReviewAt: "2026-12-23T09:00:00Z",
+    };
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") return completion;
+      if (path === "/api/v1/review") {
+        return queue({
+          totalCount: 0,
+          counts: {
+            learningPlan: 0,
+            quizMiss: 0,
+            drill: 0,
+            prepBank: 0,
+            codingAttempt: 0,
+            practiceDrill: 0,
+            total: 0,
+          },
+          items: [],
+        });
+      }
+      throw new Error(`unexpected request: ${path}`);
+    });
+    renderBoard(
+      queue({
+        totalCount: 1,
+        counts: {
+          learningPlan: 0,
+          quizMiss: 0,
+          drill: 0,
+          prepBank: 0,
+          codingAttempt: 1,
+          practiceDrill: 0,
+          total: 1,
+        },
+        items: [coding],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark reviewed Distinct values in order" }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/review/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "coding_attempt", itemKey: coding.itemKey }),
+      }),
+    );
+    expect(await screen.findByText("Nothing due today.")).toBeTruthy();
+  });
 });

@@ -240,6 +240,50 @@ describe("ReviewQueueCard", () => {
     expect(screen.getAllByText("Glossary")).toHaveLength(2);
   });
 
+  it("renders weak-evidence review breakdown counts", () => {
+    render(
+      <ReviewQueueCard
+        initialQueue={queue({
+          totalCount: 3,
+          counts: {
+            learningPlan: 0,
+            quizMiss: 0,
+            drill: 0,
+            prepBank: 0,
+            codingAttempt: 1,
+            practiceDrill: 2,
+            total: 3,
+          },
+          items: [
+            item({
+              source: "coding_attempt",
+              itemKey: "dotnet-backend-engineer:distinct-in-order",
+              title: "Distinct values in order",
+              description: "Latest attempt passed 2 of 5 tests.",
+            }),
+            item({
+              source: "practice_drill",
+              itemKey: "drill-1",
+              title: "Question one",
+              description: "Scored below target in your latest practice drill.",
+            }),
+            item({
+              source: "practice_drill",
+              itemKey: "drill-2",
+              title: "Question two",
+              description: "Scored below target in your latest practice drill.",
+            }),
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText("3 due today")).toBeTruthy();
+    expect(screen.getByText("1 coding challenge · 2 practice drills")).toBeTruthy();
+    expect(screen.getByText("Coding Lab")).toBeTruthy();
+    expect(screen.getAllByText("Practice drill")).toHaveLength(2);
+  });
+
   it("ignores a retry response that resolves after unmount", async () => {
     const { unmount } = render(<ReviewQueueCard initialQueue={null} />);
     let resolveQueue: (value: ReviewQueueView) => void = () => undefined;
