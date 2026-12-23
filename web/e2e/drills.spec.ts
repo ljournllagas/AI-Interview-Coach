@@ -204,10 +204,15 @@ test("prep bank active practice works without an AI key and persists across relo
   const assertPersistedPractice = async () => {
     await awaitDefaultPrepBankReady();
     await expect(draftBox).toHaveValue(draftText);
-    await expect(page.locator("#prep-bank").getByText("Needs review", { exact: true }).first()).toBeVisible();
+    await expect(
+      questionList.getByRole("button").first().getByText("Needs review", { exact: true }),
+    ).toBeVisible();
     await statusSelect.selectOption("needs-review");
     await page.getByRole("button", { name: "Saved only" }).click();
     await expect(questionList.getByRole("button")).toHaveCount(1);
+    await expect(
+      questionList.getByRole("button").first().getByText("Needs review", { exact: true }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Reveal model answer" }).click();
     await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
       "aria-pressed",
@@ -242,13 +247,21 @@ test("prep bank active practice works without an AI key and persists across relo
   await expect(draftBox).toHaveValue(draftText);
   expect(answerCoachPosts).toEqual([]);
 
+  // An unrated list row shows no practice status pill.
+  const unratedRow = questionList.getByRole("button").first();
+  await expect(unratedRow).not.toContainText("Not practiced");
+  await expect(unratedRow).not.toContainText("Needs review");
+  await expect(unratedRow).not.toContainText("Strong");
+
   await page.getByRole("button", { name: "Needs practice" }).click();
   await expect(practiceAnnouncement).toHaveText("Saved rating: Needs practice. Status: Needs review.");
   await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.locator("#prep-bank").getByText("Needs review", { exact: true }).first()).toBeVisible();
+  await expect(
+    questionList.getByRole("button").first().getByText("Needs review", { exact: true }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Save question" }).click();
   await expect(practiceAnnouncement).toHaveText("Question saved.");
@@ -283,7 +296,9 @@ test("prep bank active practice works without an AI key and persists across relo
   await expect(page.getByRole("region", { name: "Model answer" })).toBeVisible();
   await page.getByRole("button", { name: "Clear rating" }).click();
   await expect(practiceAnnouncement).toHaveText("Rating cleared. Status: Not practiced.");
-  await expect(page.locator("#prep-bank").getByText("Not practiced", { exact: true }).first()).toBeVisible();
+  // After clearing, the list row drops the status pill; only the detail header shows Not practiced.
+  await expect(questionList.getByRole("button").first()).not.toContainText("Not practiced");
+  await expect(page.locator("#prep-bank").getByText("Not practiced", { exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
     "aria-pressed",
     "false",
@@ -302,7 +317,7 @@ test("prep bank active practice works without an AI key and persists across relo
   expect(errors).toEqual([]);
 });
 
-test("limited-mode accounts see compact answer coach notices with disabled feedback controls", async ({
+test("limited-mode accounts see compact answer coach notices without feedback controls", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -347,10 +362,10 @@ test("limited-mode accounts see compact answer coach notices with disabled feedb
     "href",
     "/settings#gemini-key",
   );
-  await expect(drillCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
+  await expect(drillCoach.getByRole("button", { name: "Get AI feedback" })).toHaveCount(0);
   const drillDraft = page.getByLabel("Write your answer (optional)");
   await drillDraft.fill("Limited-mode drill draft.");
-  await expect(drillCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
+  await expect(drillCoach.getByRole("button", { name: "Get AI feedback" })).toHaveCount(0);
   await expect(drillDraft).toHaveValue("Limited-mode drill draft.");
 
   await page.goto("/drills?view=prep-bank");
@@ -366,7 +381,7 @@ test("limited-mode accounts see compact answer coach notices with disabled feedb
     "href",
     "/settings#gemini-key",
   );
-  await expect(prepBankCoach.getByRole("button", { name: "Get AI feedback" })).toBeDisabled();
+  await expect(prepBankCoach.getByRole("button", { name: "Get AI feedback" })).toHaveCount(0);
 
   expect(answerCoachPosts).toEqual([]);
   expect(errors).toEqual([]);

@@ -13,6 +13,24 @@ async function signInNewUser(page: Page): Promise<void> {
   await completeOnboardingViaApi(page, undefined, { tourSeen: false });
 }
 
+/** Adds one study workspace so the dashboard has content below the tour target. */
+async function addStudyWorkspace(page: Page): Promise<void> {
+  const bootstrap = await page.request
+    .get("/api/v1/bootstrap")
+    .then((response) => response.json() as Promise<{ csrfToken: string }>);
+  const created = await page.request.post("/api/v1/study-workspaces", {
+    headers: { "X-CSRF-TOKEN": bootstrap.csrfToken },
+    data: {
+      topic: "Tour scroll check",
+      missionMarkdown: "",
+      notesMarkdown: "",
+      careerProfileKey: "dotnet-backend-engineer",
+      competencyKey: null,
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+}
+
 /** Waits until the stop shows its full message. */
 async function expectStop(page: Page, number: number): Promise<void> {
   const stop = tourStops[number - 1];
@@ -162,6 +180,7 @@ test("every stop fits a 320px screen", async ({ page }) => {
 test("the light follows a scroll and a resize", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await signInNewUser(page);
+  await addStudyWorkspace(page);
   await page.goto("/");
   await expectStop(page, 1);
   const section = page.locator('[data-tour="next-step"]');
@@ -202,6 +221,9 @@ test("the cursor stays clear of a bubble that lies over the card", async ({ page
 test("a card behind the header scrolls into view", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await signIn(page);
+  await addStudyWorkspace(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible();
   const section = page.locator('[data-tour="next-step"]');
   await section.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - 30));
   await expect.poll(async () => (await box(section)).y).toBeLessThan(64);

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { signIn } from "./helpers";
 import { resetAppState } from "./reset";
@@ -18,6 +18,13 @@ function collectErrors(page: Page): string[] {
 
 function glossaryStatus(page: Page) {
   return page.locator('#main-content [role="status"]');
+}
+
+async function openRelatedLearning(article: Locator) {
+  const details = article.locator("details").first();
+  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await details.locator("summary").click();
+  }
 }
 
 test("glossary page is key-free with search, filters, anchors and related deep links", async ({
@@ -78,6 +85,7 @@ test("glossary page is key-free with search, filters, anchors and related deep l
   await search.fill("ANN index");
   const sourceArticle = page.locator("article#ai-retrieval-search");
   await expect(sourceArticle).toBeVisible();
+  await openRelatedLearning(sourceArticle);
   await sourceArticle.locator('a[href="/glossary#ai-rag-ingestion-chunking"]').click();
   await expect(search).toHaveValue("");
   await expect(glossaryStatus(page)).toHaveText("Showing 221 of 221 terms.");
@@ -93,6 +101,7 @@ test("glossary page is key-free with search, filters, anchors and related deep l
   await expect(search).toHaveValue("chunk");
   const visibleSource = page.locator("article#ai-retrieval-search");
   await expect(visibleSource).toBeVisible();
+  await openRelatedLearning(visibleSource);
   await visibleSource.locator('a[href="/glossary#ai-rag-ingestion-chunking"]').click();
   await expect(search).toHaveValue("chunk");
   await expect(page.locator("article#ai-rag-ingestion-chunking")).toBeFocused();

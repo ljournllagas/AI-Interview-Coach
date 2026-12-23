@@ -368,6 +368,19 @@ test("Coding Lab and drills keep their key-free layout at 1280 and 1440", async 
   await expect(problemHeading).toBeVisible();
   await expect(editor).toBeVisible();
   await expect(runButton).toBeVisible();
+  const limitedCodingNotice = page.locator('[data-feature="coding"]');
+  await expect(limitedCodingNotice).toBeVisible();
+  expect(
+    await page.evaluate(() => {
+      const challenge = document.querySelector('[id^="challenge-"]');
+      const notice = document.querySelector('[data-feature="coding"]');
+      return Boolean(
+        challenge &&
+          notice &&
+          challenge.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }),
+  ).toBe(true);
   const problemAt1280 = await box(problemHeading);
   const editorAt1280 = await box(editor);
   expect(problemAt1280.x).toBeLessThan(editorAt1280.x);
@@ -457,7 +470,7 @@ test("drills and Prep Bank start with the question on a phone", async ({ page })
   // R41: the selected Prep Bank question starts inside the first screen, filters and list are closed.
   await page.goto("/drills?view=prep-bank");
   await expect(
-    page.getByRole("heading", { level: 2, name: "Interview Prep Bank for .NET Backend Engineer" }),
+    page.getByRole("heading", { level: 2, name: "Interview Prep Bank" }),
   ).toBeVisible();
   await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
   const prepQuestion = page.locator("#prep-bank h3").first();
