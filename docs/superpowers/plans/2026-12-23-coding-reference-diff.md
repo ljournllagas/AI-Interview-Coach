@@ -1,6 +1,6 @@
 # Coding Lab Reference-Solution Diff and Guided Debugging Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 
 **Spec:** `docs/superpowers/specs/2026-12-23-coding-reference-diff-design.md`
 
