@@ -338,6 +338,14 @@ _Avoid_: Default Career Profile, profile list, tracks
 The one Selected Career Profile that drives quick-start defaults such as New Interview and the Career Profiles explorer default.
 _Avoid_: Default profile, main profile
 
+**Product Tour**:
+The nine-stop guided walk through the real pages, shown to each user one time and replayable from the Account menu; it is not Onboarding and uses no AI.
+_Avoid_: Onboarding, guided setup, walkthrough
+
+**Update**:
+One entry on the What's New page, stored in the web app and published by a deploy.
+_Avoid_: Announcement, changelog entry, release note
+
 **Onboarding**:
 The mandatory, resumable first-run sequence of four ordered steps for a User: profile basics, Career Profiles selection, Gemini API Key setup or Limited Mode acknowledgement, and Privacy/AI Consent. Derived server-side and gating all main routes until complete.
 _Avoid_: Setup wizard, registration form, signup
