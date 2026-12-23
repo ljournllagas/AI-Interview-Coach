@@ -100,6 +100,7 @@ Learners who prepare for technical interviews meet avoidable friction between a 
 - **R64:** When the report shows "Work on your weakest answer", it must not also show "See evidence". Both actions go to the same section.
 - **R65:** From `sm`, the recall actions must be in one row at their natural width. The study danger zone must be as wide as the page content.
 - **R66:** On Career Profiles, a linked skill with no evidence must not show "Evidence details". The coding capability pill must be as wide as its text.
+- **R67:** A message that explains why an AI feature is off must name the missing item. When only the AI consent is missing, it must not ask for a Gemini API key.
 
 ## Decisions
 
@@ -115,6 +116,9 @@ Learners who prepare for technical interviews meet avoidable friction between a 
 - Add R38 to R51 after measurement and reassessment of the first round. The orchestrator approved them under the autonomous run. (default)
 - Add R52 to R61 after the second reassessment. The orchestrator approved them under the autonomous run. (default)
 - Add R62 to R66 after the third reassessment. The orchestrator approved them under the autonomous run. (default)
+- When a review is due, R57 applies before R18 for a new learner too, and the "Due for review" card shows. R21 hides only an empty card. (default)
+- Navigation inside the app to `/drills` must follow R5 like a first load. Unsaved drafts must survive it, as R4 says. (default)
+- Add R67 after the final code review. The orchestrator approved it under the autonomous run. (default)
 - Lead the dashboard with the due review for every learner, because recall at the due time has more learning value than a new interview. (default)
 - Put feedback before the rubric on the report, because the learner acts on feedback. The rubric explains the score. (default)
 - Find topic areas by name, because the glossary data has no type field and stored content is out of scope. (default)
