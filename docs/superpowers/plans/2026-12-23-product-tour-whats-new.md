@@ -608,7 +608,7 @@ it("reopens_after_discard_and_then_starts_the_tour")
   - **Full tour, 1280×800:** a new user goes through nine stops. Assert the URL and the message of each stop. After the last stop, the avatar has focus. After a reload, no tour appears.
   - **Skip at stop 3:** the URL stays `/study`. After a reload of `/`, no tour appears.
   - **Reload at stop 2:** on the next visit to `/`, the tour starts again.
-  - **Back at stop 2:** load `/`, then click the Study menu item. Do not use `page.goto("/study")`, because Back would then load a document and R31 would apply. Start with "Take the tour" and press Back at stop 2. The tour closes and does not restart. `/api/v1/bootstrap` returns `tourSeen: true`.
+  - **Back at stop 2:** set up a user with `tourSeen: false`. Run `page.goto("/study")`, then click the Dashboard menu item. The tour starts by itself. Press Back at stop 2. The tour closes, and the URL is `/study` without a new document load. `/api/v1/bootstrap` returns `tourSeen: true`. Click the Dashboard menu item again. No tour appears.
   - **320×568:** at each stop, the bubble and the control bar are inside the viewport, and stop 2 lights the `h1`.
   - **Reduced motion:** with `page.emulateMedia({ reducedMotion: "reduce" })`, the full message is visible at once.
   - **Keyboard only:** Enter goes to stop 2, Tab moves to "Skip" and back, and Escape skips.
