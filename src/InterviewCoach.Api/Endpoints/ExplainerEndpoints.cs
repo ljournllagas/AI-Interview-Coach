@@ -15,6 +15,8 @@ public static class ExplainerEndpoints
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/prep-bank/{profileKey}/{questionId}", ExplainPrepBank)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
+        group.MapPost("/interviews/{interviewId:guid}/report-items", ExplainReportItem)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 
     private static async Task<IResult> ExplainLesson(
@@ -54,6 +56,19 @@ public static class ExplainerEndpoints
         context.Response.Headers.CacheControl = "no-store";
         return DocumentResults.ToHttp(
             await service.ExplainPrepBankAsync(profileKey, questionId, input, cancellationToken),
+            view => Results.Ok(view));
+    }
+
+    private static async Task<IResult> ExplainReportItem(
+        Guid interviewId,
+        ReportExplainerRequestInput? input,
+        HttpContext context,
+        ExplainerService service,
+        CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return DocumentResults.ToHttp(
+            await service.ExplainReportItemAsync(interviewId, input, cancellationToken),
             view => Results.Ok(view));
     }
 }

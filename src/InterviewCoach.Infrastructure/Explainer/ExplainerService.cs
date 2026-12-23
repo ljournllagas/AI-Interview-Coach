@@ -4,6 +4,7 @@ using InterviewCoach.Application.Explainer;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.Study;
 using InterviewCoach.Domain.Settings;
+using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.PrepBank;
 using InterviewCoach.Infrastructure.Settings;
@@ -15,7 +16,8 @@ public sealed class ExplainerService(
     AppDbContext db,
     IGenerativeAIProvider ai,
     SettingsService settings,
-    PrepBankQueries prepBanks)
+    PrepBankQueries prepBanks,
+    ReportService reports)
 {
     public async Task<DocumentOutcome<ExplainerView>> ExplainLessonAsync(
         Guid lessonId,
@@ -215,6 +217,201 @@ public sealed class ExplainerService(
             citation,
             ct);
     }
+
+    public async Task<DocumentOutcome<ExplainerView>> ExplainReportItemAsync(
+        Guid interviewId,
+        ReportExplainerRequestInput? input,
+        CancellationToken ct)
+    {
+        var outcome = await reports.ReadSnapshotAsync(interviewId, ct);
+        if (outcome is DocumentOutcome<ReportSnapshot>.Failed snapshotFailure)
+        {
+            return Failed<ExplainerView>((snapshotFailure.Status, snapshotFailure.Code, snapshotFailure.Detail));
+        }
+
+        if (outcome is not DocumentOutcome<ReportSnapshot>.Ok snapshotOk)
+        {
+            return Failed<ExplainerView>(InterviewErrors.ReportNotFound);
+        }
+
+        var snapshot = snapshotOk.Value;
+        const string itemMessage = "Choose a report item.";
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        if (!ExplainerRules.TryNormalizeMode(input?.Mode, out var mode))
+        {
+            errors["mode"] = ["Choose an explanation type."];
+        }
+
+        var kind = input?.ItemKind?.Trim();
+        var kindValid = kind is not null && ReportExplainerItemKinds.All.Contains(kind, StringComparer.Ordinal);
+        if (!kindValid)
+        {
+            errors["itemKind"] = [itemMessage];
+        }
+
+        ReportDimensionView? dimension = null;
+        ReportEvaluationView? evaluation = null;
+        if (kindValid)
+        {
+            var dimensionKey = input?.DimensionKey?.Trim();
+            switch (kind)
+            {
+                case ReportExplainerItemKinds.ReportDimension:
+                    dimension = dimensionKey is null
+                        ? null
+                        : snapshot.Document.Dimensions.FirstOrDefault(candidate =>
+                            string.Equals(candidate.Key, dimensionKey, StringComparison.Ordinal)
+                            && candidate.Assessed
+                            && !string.IsNullOrWhiteSpace(candidate.Evidence));
+                    if (dimension is null)
+                    {
+                        errors["dimensionKey"] = [itemMessage];
+                    }
+
+                    if (input?.TurnId is not null)
+                    {
+                        errors["turnId"] = [itemMessage];
+                    }
+
+                    if (input?.ItemIndex is not null)
+                    {
+                        errors["itemIndex"] = [itemMessage];
+                    }
+
+                    break;
+                case ReportExplainerItemKinds.PriorityImprovement:
+                    if (!IsValidNonBlankIndex(input?.ItemIndex, snapshot.Document.Weaknesses))
+                    {
+                        errors["itemIndex"] = [itemMessage];
+                    }
+
+                    if (input?.DimensionKey is not null)
+                    {
+                        errors["dimensionKey"] = [itemMessage];
+                    }
+
+                    if (input?.TurnId is not null)
+                    {
+                        errors["turnId"] = [itemMessage];
+                    }
+
+                    break;
+                case ReportExplainerItemKinds.TurnImprovement:
+                    evaluation = input?.TurnId is Guid turnId
+                        ? snapshot.Evaluations.FirstOrDefault(candidate => candidate.TurnId == turnId)
+                        : null;
+                    if (evaluation is null)
+                    {
+                        errors["turnId"] = [itemMessage];
+                    }
+                    else if (!IsValidNonBlankIndex(input?.ItemIndex, evaluation.Weaknesses))
+                    {
+                        errors["itemIndex"] = [itemMessage];
+                    }
+
+                    if (input?.DimensionKey is not null)
+                    {
+                        errors["dimensionKey"] = [itemMessage];
+                    }
+
+                    break;
+                default:
+                    evaluation = input?.TurnId is Guid strongerTurnId
+                        ? snapshot.Evaluations.FirstOrDefault(candidate =>
+                            candidate.TurnId == strongerTurnId
+                            && !string.IsNullOrWhiteSpace(candidate.ImprovedAnswer))
+                        : null;
+                    if (evaluation is null)
+                    {
+                        errors["turnId"] = [itemMessage];
+                    }
+
+                    if (input?.DimensionKey is not null)
+                    {
+                        errors["dimensionKey"] = [itemMessage];
+                    }
+
+                    if (input?.ItemIndex is not null)
+                    {
+                        errors["itemIndex"] = [itemMessage];
+                    }
+
+                    break;
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            return new DocumentOutcome<ExplainerView>.Invalid(errors);
+        }
+
+        if (await settings.GetStateAsync(ct) != AiConsentState.Current)
+        {
+            return Failed<ExplainerView>(InterviewErrors.ConsentRequired);
+        }
+
+        string sourceId;
+        string label;
+        string body;
+        string? question = null;
+        switch (kind)
+        {
+            case ReportExplainerItemKinds.ReportDimension:
+                sourceId = $"report:dimension:{dimension!.Key}";
+                label = $"{dimension.DisplayName} evidence";
+                body = dimension.Evidence;
+                break;
+            case ReportExplainerItemKinds.PriorityImprovement:
+                var priorityIndex = input!.ItemIndex!.Value;
+                sourceId = $"report:priority:{priorityIndex + 1}";
+                label = $"priority improvement {priorityIndex + 1}";
+                body = snapshot.Document.Weaknesses[priorityIndex];
+                break;
+            case ReportExplainerItemKinds.TurnImprovement:
+                var turnIndex = input!.ItemIndex!.Value;
+                sourceId = $"report:turn:{evaluation!.Sequence}:improvement:{turnIndex + 1}";
+                label = $"question {evaluation.Sequence}, improvement {turnIndex + 1}";
+                body = evaluation.Weaknesses[turnIndex];
+                question = evaluation.Question;
+                break;
+            default:
+                sourceId = $"report:turn:{evaluation!.Sequence}:stronger";
+                label = $"question {evaluation.Sequence}, stronger answer";
+                body = evaluation.ImprovedAnswer;
+                question = evaluation.Question;
+                break;
+        }
+
+        var citation = ExplainerRules.CreateCitation(
+            ExplainerSources.Report,
+            sourceId,
+            $"Report: {label}");
+        var promptInput = new ExplainerPromptInput(
+            ExplainerSources.Report,
+            mode,
+            label,
+            null,
+            null,
+            null,
+            body,
+            question,
+            null,
+            null,
+            [citation]);
+
+        return await GenerateAsync(
+            ExplainerPrompts.ReportOperationId(interviewId, mode),
+            promptInput,
+            citation,
+            ct);
+    }
+
+    private static bool IsValidNonBlankIndex(int? index, IReadOnlyList<string>? entries) =>
+        index is int value
+        && entries is not null
+        && value >= 0
+        && value < entries.Count
+        && !string.IsNullOrWhiteSpace(entries[value]);
 
     private async Task<DocumentOutcome<ExplainerView>> GenerateAsync(
         string operationId,
