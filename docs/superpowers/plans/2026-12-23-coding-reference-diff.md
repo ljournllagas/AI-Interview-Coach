@@ -1,6 +1,6 @@
 # Coding Lab Reference-Solution Diff and Guided Debugging Implementation Plan
 
-**Status:** draft
+**Status:** reviewed
 
 **Spec:** `docs/superpowers/specs/2026-12-23-coding-reference-diff-design.md`
 
@@ -79,6 +79,9 @@ expect(diffCode("if x:\n  y", "if x:\n    y")!.lines).toEqual([
   { kind: "removed", text: "  y" },
   { kind: "added", text: "    y" },
 ]);
+// leftover tail
+expect(diffCode("a", "a\nb")!.counts).toEqual({ added: 1, removed: 0, same: 1 });
+expect(diffCode("a\nb", "a")!.counts).toEqual({ added: 0, removed: 1, same: 1 });
 // blank
 expect(diffCode("", "a")).toBeNull();
 expect(diffCode("a", "  \n\t")).toBeNull();
@@ -94,7 +97,7 @@ expect(diffCode(`\n\n${lines(400)}\n\n`, "a")).not.toBeNull();
 - [ ] **Step 3: Implement** `diffCode` in `web/src/lib/coding/code-diff.ts`:
   - normalize `\r\n` then `\r` to `\n`; split on `\n`; strip trailing spaces and tabs from each line (`/[ \t]+$/`); drop leading and trailing lines that are empty after `trim()`;
   - return `null` if either list is empty or longer than 400;
-  - build a suffix LCS table: `dp[i][j]` is the LCS length of `attempt[i..]` and `reference[j..]` (one `Int32Array` per row, size `(n+1) x (m+1)`); walk forward from `i = 0, j = 0`: equal lines emit `same`; otherwise, if `dp[i+1][j] >= dp[i][j+1]`, emit `removed` (advance `i`), else emit `added` (advance `j`); so that when the attempt line and reference line differ and both directions tie, emit `removed` (advance the attempt index) before `added`;
+  - build a suffix LCS table: `dp[i][j]` is the LCS length of `attempt[i..]` and `reference[j..]` (one `Int32Array` per row, size `(n+1) x (m+1)`); walk forward from `i = 0, j = 0`: equal lines emit `same`; otherwise, if `dp[i+1][j] >= dp[i][j+1]`, emit `removed` (advance `i`), else emit `added` (advance `j`); when one list runs out, emit the remaining attempt lines as `removed` and the remaining reference lines as `added`; so that when the attempt line and reference line differ and both directions tie, emit `removed` (advance the attempt index) before `added`;
   - `same` and `removed` take the attempt text; `added` takes the reference text;
   - count each kind.
 - [ ] **Step 4: See it pass.** Same command. Expected: PASS.
