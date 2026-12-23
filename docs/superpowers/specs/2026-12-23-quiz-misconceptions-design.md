@@ -1,6 +1,6 @@
 # Misconception Feedback for Retrieval Quizzes (R3-3)
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/r3-quiz-misconceptions (from feat/learning-round-3)
+**Tier:** Full · **Status:** approved · **Branch:** feat/r3-quiz-misconceptions (from feat/learning-round-3)
 
 **Goal:** When a learner picks a wrong option in a Study lesson quiz, the app tells them why that option is wrong and why the correct option is right. Today the learner sees only the correct option and one generic explanation. The feedback must appear in `StudyQuiz`, in quiz attempt history and in the Today's Review recall card. Lessons generated before this change must keep working with the generic explanation only.
 
