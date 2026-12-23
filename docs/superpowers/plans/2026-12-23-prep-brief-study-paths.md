@@ -28,9 +28,9 @@
 - The competency-key message is a new constant `ProgressErrors.LearningPlanCompetencyInvalid = "Choose a competency from this career profile."` next to `ProgressErrors.CareerProfileRequired`. Reason: the existing messages live there.
 - `AddItemAsync` checks `careerProfileKey` first (existing `LoadProfileAsync`), then `competencyKey`. Reason: same order as the other plan routes; an unknown profile cannot validate a competency.
 - The client parser lives in a new file `web/src/lib/prep-briefs/study-links.ts` (`normalizeStudyLinks`), unit-tested on its own. Reason: R5's tolerance rules are pure logic and easier to test outside the panel.
-- The add state is `useState<{ briefId: string | null; byKey: Record<string, AddState> }>`; the panel reads `byKey` only when `briefId === brief.id`, else treats it as empty. Reason: resets per brief (R7) without a state-setting effect.
+- The add state is `useState<{ briefId: string | null; byKey: Record<string, AddState> }>`. The load effect clears it (`{ briefId: null, byKey: {} }`) next to its `setBrief(null)`. A click stores the clicked brief's id; each later update is functional and does nothing when the stored `briefId` differs from that id. Reason: resets per brief (R7), and a late response for an old brief cannot overwrite the new brief's state.
 - Each button is disabled only while its own competency's request runs. Reason: R7 keys state by competency; other competencies stay usable.
-- The study-actions list changes from `map((action) => …)` with `key={action}` to `map((action, index) => …)` with `key={`${action}-${index}`}`, and each `<li>` becomes a column so the group can sit under the text. Reason: the index is the R2 address, and duplicate action text must not collide.
+- The study-actions list changes from `map((action) => …)` with `key={action}` to `map((action, index) => …)` with `key={`${action}-${index}`}`, each `<li>` keeps `flex gap-2` and its bullet dot, and only a linked action wraps its text span and `StudyLinkGroup` in `<div className="flex min-w-0 flex-col gap-2">`. Reason: the index is the R2 address, and duplicate action text must not collide.
 
 ## Review Focus
 
@@ -70,13 +70,14 @@ Match_is_unchanged_for_single_overlap:
   Assert.Equal("b", Match("Queues only", [a, b])?.Key);
 ```
 
-- [ ] **Step 2: See it fail.** Run `dotnet test tests/InterviewCoach.UnitTests -v:q --filter PrepBriefCompetencyMatcherTests`. Expected: FAIL (build error: `MatchConfident` does not exist).
+- [ ] **Step 2: See it fail.** Run `dotnet test tests/InterviewCoach.UnitTests -v:q --filter "FullyQualifiedName~PrepBriefCompetencyMatcherTests"`. Expected: FAIL (build error: `MatchConfident` does not exist).
 - [ ] **Step 3: Implement** `MatchConfident` with the same `Tokens` rule and option text `$"{option.DisplayName} {option.Description}"` as `Match`. Return the top-scoring option only when its score is at least 2 and strictly greater than every other option's score. Return null for blank `text` or empty `options`. Do not change `Match`.
 - [ ] **Step 4: See it pass.** Same command. Expected: PASS. Commit `task 1: add confident competency matcher`.
 
 ### Task 2: Study links on the Prep Brief view
 
 **Covers:** R2, R3, R8
+**Risk:** high — changes the Prep Brief response contract and applies the confident-match rule.
 
 **Files:**
 - Modify: `src/InterviewCoach.Application/PrepBriefs/PrepBriefContracts.cs`
@@ -116,7 +117,9 @@ Assert.Equal(
 
 `View_returns_empty_study_links_when_nothing_matches`: the default `BriefModel()` gives 201 with `studyLinks: []`.
 
-- [ ] **Step 2: See it fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests -v:q --filter PrepBriefTests`. Expected: FAIL (`studyLinks` property not found).
+In the existing `Recommended_coding_challenge_follows_profile_and_is_null_without_track` (its profile has `CurrentVersionNumber = null`), also assert that `studyLinks` is an empty array (no published version gives `[]`).
+
+- [ ] **Step 2: See it fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests -v:q --filter "FullyQualifiedName~PrepBriefTests"`. Expected: FAIL (`studyLinks` property not found).
 - [ ] **Step 3: Implement.** Add the record and the trailing `StudyLinks` parameter. In `ViewAsync`, after `content` is deserialized: `var context = await ProgressProfileContext.LoadAsync(db, careerProfileKey, ct)`; when null, `StudyLinks = []`. Else load options (see Choices), and when there are none, `[]`. Else run `MatchConfident` on each gap `Title` (section `gap`), each requirement `Requirement` whose `Status` equals `gap` or `partial` with `StringComparison.OrdinalIgnoreCase` (section `requirement`), and each study action string (section `study_action`), adding `new PrepBriefStudyLinkView(section, index, option.Key, option.DisplayName)` for each non-null match. Pass the list as the last `new PrepBriefView(...)` argument. Do not touch `PrepBriefCodingPlan`, the input hash or stored content.
 - [ ] **Step 4: See it pass.** Same command, then the full `dotnet test tests/InterviewCoach.IntegrationTests -v:q --filter "FullyQualifiedName~PrepBrief"`. Expected: PASS, existing Prep Brief tests green. Commit `task 2: add study links to prep brief view`.
 
@@ -163,10 +166,10 @@ Add_item_validates_profile_and_competency:
   no learning_plan_items rows were written for this user
 
 Add_item_does_not_touch_another_user:
-  user A adds dotnet.secure-coding; user B GET /api/v1/learning-plan?careerProfileKey={Dotnet} has no items
+  user A adds dotnet.secure-coding; user B (`ApiClient.SignedInAsync(host, email: "learning-plan-add-b@example.test")`) GET /api/v1/learning-plan?careerProfileKey={Dotnet} has no items
 ```
 
-- [ ] **Step 2: See it fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests -v:q --filter LearningPlanTests`. Expected: FAIL (404 or 405 on the new route).
+- [ ] **Step 2: See it fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests -v:q --filter "FullyQualifiedName~LearningPlanTests"`. Expected: FAIL (404 or 405 on the new route).
 - [ ] **Step 3: Implement.** `AddItemAsync`: `LoadProfileAsync` (return its failure); trim `competencyKey`; load the version's competency keys with the existing `LoadCompetenciesAsync(profile, cancellationToken)` (its rows have `CompetencyKey`) and require an ordinal match, else return `DocumentOutcome<LearningPlanView>.Invalid` on `competencyKey` with `ProgressErrors.LearningPlanCompetencyInvalid`. Run the same `INSERT … ON CONFLICT (user_id, career_profile_id, competency_key) DO NOTHING` SQL as `SyncAsync` with status `'active'` and the trimmed key. Return `Ok(await BuildViewAsync(profile, cancellationToken))`. Endpoint: `plan.MapPost("/items", AddLearningPlanItem).AddEndpointFilter<AntiforgerySetup.Filter>();` with handler `AddLearningPlanItem(string? careerProfileKey, string? competencyKey, LearningPlanService service, CancellationToken cancellationToken)` shaped like `SyncLearningPlan`. Map it before `/items/{id:guid}/complete`.
 - [ ] **Step 4: See it pass.** Same command. Expected: PASS. Commit `task 3: add learning plan item endpoint`.
 
@@ -200,7 +203,7 @@ first_valid_duplicate_wins_after_dropping_invalid:
 index_range_uses_matching_list: requirement index 0 with 1 requirement kept; study_action index 1 with 1 action dropped
 ```
 
-`prep-brief-panel.test.tsx` (extend the `brief()` builder's content so it has one gap, one requirement and one study action; set `studyLinks` per test):
+`prep-brief-panel.test.tsx` (leave the `brief()` content as it is; set `studyLinks` per test):
 
 ```
 renders_study_this_gap_links_for_linked_items:
@@ -247,14 +250,16 @@ adds_on_click_with_busy_state_and_added_message:
 shows_completed_message_when_plan_has_no_item:
   resolve { items: [] } -> "This competency is already completed in your learning plan." in role="status" and the Open learning plan link
 shows_error_and_re_enables:
-  reject new ApiError(...) with a userMessage -> role="alert" with that message; button enabled again named "Add to learning plan (EF Core data access)"
+  reject new ApiError(400, "Choose a competency from this career profile.", "VALIDATION_ERROR") -> role="alert" with that message; button enabled again named "Add to learning plan (EF Core data access)"
   reject new Error("x") -> role="alert" "Couldn't add to the learning plan. Try again."
 resets_add_state_for_new_brief:
   after "Added…", load a brief with a different id (change the selected job or profile the same way the existing load tests do) -> no "Added to your learning plan." text
+late_response_for_old_brief_is_ignored:
+  click add on brief A with a deferred promise; load brief B (different id); resolve A's request -> brief B shows no "Added to your learning plan." text and its button is enabled
 ```
 
 - [ ] **Step 2: See it fail.** `npx vitest run src/components/prep-briefs/prep-brief-panel.test.tsx`. Expected: FAIL (button not found).
-- [ ] **Step 3: Implement.** In `StudyLinkGroup`, add `<Button type="button" variant="outline" size="sm" className="min-h-11 w-fit">` with visible `Add to learning plan` (or `Adding…` while busy) followed by `<span className="sr-only"> ({name})</span>`, `disabled` while that competency is busy. On click: set busy, `await apiFetch<LearningPlanView>(`/api/v1/learning-plan/items?careerProfileKey=${encodeURIComponent(brief.careerProfileKey)}&competencyKey=${encodeURIComponent(competencyKey)}`, { method: "POST" })`, then `added` if `items.some((item) => item.competencyKey === competencyKey)` else `completed`; on error `{ status: "error", error: userMessage(caught, "Couldn't add to the learning plan. Try again.") }`. Render the status `<p role="status">` with the message and a `Link` `Open learning plan` to `` `/progress?profile=${encodeURIComponent(brief.careerProfileKey)}` `` for `added`/`completed`, and `<p role="alert">` for `error`. Store state per Choices.
+- [ ] **Step 3: Implement.** In `StudyLinkGroup`, add `<Button type="button" variant="outline" size="sm" className="min-h-11 w-fit">` with visible `Add to learning plan` (or `Adding…` while busy) followed by `<span className="sr-only"> ({name})</span>`, `disabled` while that competency is busy (Step 1 checks both buttons of the same competency). On click: set busy, `await apiFetch<LearningPlanView>(`/api/v1/learning-plan/items?careerProfileKey=${encodeURIComponent(brief.careerProfileKey)}&competencyKey=${encodeURIComponent(competencyKey)}`, { method: "POST" })`, then `added` if `items.some((item) => item.competencyKey === competencyKey)` else `completed`; on error `{ status: "error", error: userMessage(caught, "Couldn't add to the learning plan. Try again.") }`. Render the status `<p role="status">` with the message and a `Link` `Open learning plan` to `` `/progress?profile=${encodeURIComponent(brief.careerProfileKey)}` `` for `added`/`completed`, and `<p role="alert">` for `error`. Store state per Choices.
 - [ ] **Step 4: See it pass.** Same command. Expected: PASS. Commit `task 5: add learning plan action to prep brief`.
 
 ### Task 6: Docs and gates
