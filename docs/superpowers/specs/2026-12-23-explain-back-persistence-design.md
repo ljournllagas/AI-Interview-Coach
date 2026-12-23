@@ -1,6 +1,6 @@
 # Persisted Explain It Back Attempts and Recall Review (R3-5)
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/r3-explain-back-persistence (from feat/learning-round-3)
+**Tier:** Full · **Status:** approved · **Branch:** feat/r3-explain-back-persistence (from feat/learning-round-3)
 
 **Goal:** A learner who answers an Explain it back prompt today loses the explanation and the checked key points on reload. Only a manual "Save as learning record" keeps a note. The learner cannot see whether explanations improve, and weak explanations never come back for review. After this change, the learner saves a self-checked attempt per prompt, sees past attempts under the prompt on any device, and a prompt whose latest attempt missed key points becomes due in Today's Review. Success: attempts persist per user, appear newest first under the prompt, a weak prompt is due in Today's Review as soon as the weak attempt is saved and, after `Mark reviewed`, again 2 days later (the `quiz_miss` rule), and nothing changes mastery, Proficiency or AI use.
 
