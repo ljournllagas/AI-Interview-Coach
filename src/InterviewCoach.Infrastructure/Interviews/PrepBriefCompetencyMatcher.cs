@@ -41,6 +41,35 @@ public static partial class PrepBriefCompetencyMatcher
         return best.Score == 0 ? null : best.Option;
     }
 
+    public static PrepBriefCompetencyOption? MatchConfident(
+        string text,
+        IReadOnlyList<PrepBriefCompetencyOption> options)
+    {
+        if (string.IsNullOrWhiteSpace(text) || options.Count == 0)
+        {
+            return null;
+        }
+
+        var textTokens = Tokens(text);
+        var ranked = options
+            .Select(option => new
+            {
+                Option = option,
+                Score = Tokens($"{option.DisplayName} {option.Description}").Count(textTokens.Contains),
+            })
+            .OrderByDescending(item => item.Score)
+            .ThenBy(item => item.Option.SortOrder)
+            .ToList();
+        var best = ranked[0];
+        if (best.Score < 2)
+        {
+            return null;
+        }
+
+        var runnerUp = ranked.Count > 1 ? ranked[1].Score : 0;
+        return best.Score > runnerUp ? best.Option : null;
+    }
+
     private static HashSet<string> Tokens(string text) =>
         TokenPattern()
             .Matches(text.ToLowerInvariant())
