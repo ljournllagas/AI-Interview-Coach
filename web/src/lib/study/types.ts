@@ -32,6 +32,16 @@ export type StudyExplainBackPromptView = {
   citations: StudyCitation[];
 };
 
+export type StudyExplainBackAttemptView = {
+  id: string;
+  promptId: string;
+  explanation: string;
+  checkedKeyPointIndexes: number[];
+  checkedCount: number;
+  keyPointCount: number;
+  createdAt: string;
+};
+
 export type StudyAttemptSummaryView = {
   id: string;
   correctCount: number;

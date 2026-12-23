@@ -2539,7 +2539,7 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.ToTable("review_completions", null, t =>
                         {
-                            t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary')");
+                            t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary','explain_back')");
                         });
                 });
 
@@ -2721,6 +2721,70 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_app_settings_monthly_budget_php", "monthly_budget_php BETWEEN 500 AND 1000");
 
                             t.HasCheckConstraint("ck_app_settings_theme", "theme_preference IN ('light','dark','system')");
+                        });
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyExplainBackAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<int>("CheckedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("checked_count");
+
+                    b.Property<string>("CheckedKeyPoints")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("checked_key_points")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Explanation")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("explanation");
+
+                    b.Property<int>("KeyPointCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("key_point_count");
+
+                    b.Property<string>("PromptId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("prompt_id");
+
+                    b.Property<Guid>("StudyLessonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_lesson_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_explain_back_attempts");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_study_explain_back_attempts_user_id");
+
+                    b.HasIndex("StudyLessonId", "PromptId", "CreatedAt", "Id")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("ix_study_explain_back_attempts_lesson_prompt_created_at");
+
+                    b.ToTable("study_explain_back_attempts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_study_explain_back_attempts_counts", "key_point_count BETWEEN 2 AND 5 AND checked_count >= 0 AND checked_count <= key_point_count");
+
+                            t.HasCheckConstraint("ck_study_explain_back_attempts_explanation", "char_length(explanation) BETWEEN 1 AND 2000");
                         });
                 });
 
@@ -3868,6 +3932,23 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_app_settings_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Study.StudyExplainBackAttempt", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Study.StudyLesson", null)
+                        .WithMany()
+                        .HasForeignKey("StudyLessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_explain_back_attempts_study_lessons_study_lesson_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_explain_back_attempts_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Study.StudyLearningRecord", b =>

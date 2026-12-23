@@ -687,7 +687,8 @@ describe("StudyWorkspace", () => {
     await waitFor(() => expect(recordsSection.queryByText("New insight.")).toBeNull());
   });
 
-  it("renders explain-back prompts before the retrieval quiz for new lessons", () => {
+  it("renders explain-back prompts before the retrieval quiz for new lessons", async () => {
+    apiFetchMock.mockResolvedValueOnce([]);
     const lesson = {
       ...workspace().lessons[0],
       attemptCount: 1,
@@ -715,6 +716,9 @@ describe("StudyWorkspace", () => {
         budgetExhausted={false}
       />,
     );
+    await waitFor(() =>
+      expect(screen.queryByText("Loading past attempts…")).toBeNull(),
+    );
 
     const explainBack = screen.getByRole("region", { name: "Explain it back" });
     const quizLabel = screen.getByText("Retrieval quiz");
@@ -736,7 +740,10 @@ describe("StudyWorkspace", () => {
     expect(
       quizLabel.compareDocumentPosition(historyToggle) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/study-lessons/lesson-1/explain-back-attempts",
+    );
   });
 
   it("keeps legacy lessons without explain-back prompts unchanged", () => {
@@ -776,9 +783,15 @@ describe("StudyWorkspace", () => {
       lessons: [lesson],
       learningRecords: [...base.learningRecords, savedRecord],
     });
-    apiFetchMock.mockResolvedValueOnce(savedRecord).mockResolvedValueOnce(reloaded);
+    apiFetchMock
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(savedRecord)
+      .mockResolvedValueOnce(reloaded);
 
     render(<StudyWorkspace initial={base} aiConsentState="current" budgetExhausted={false} />);
+    await waitFor(() =>
+      expect(screen.queryByText("Loading past attempts…")).toBeNull(),
+    );
     fireEvent.change(screen.getByRole("textbox", { name: "Your explanation for Lesson 1, prompt 1" }), {
       target: { value: "  My answer.  " },
     });
@@ -786,7 +799,7 @@ describe("StudyWorkspace", () => {
 
     await waitFor(() =>
       expect(apiFetchMock).toHaveBeenNthCalledWith(
-        1,
+        2,
         "/api/v1/study-workspaces/ws-1/learning-records",
         {
           method: "POST",
@@ -799,10 +812,13 @@ describe("StudyWorkspace", () => {
       ),
     );
     await waitFor(() =>
-      expect(apiFetchMock).toHaveBeenNthCalledWith(2, "/api/v1/study-workspaces/ws-1"),
+      expect(apiFetchMock).toHaveBeenNthCalledWith(3, "/api/v1/study-workspaces/ws-1"),
     );
-    expect(await screen.findByRole("status")).toBeTruthy();
+    expect(await screen.findByText("Saved as learning record.")).toBeTruthy();
     expect(screen.getByText("Show learning records (2)")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/study-lessons/lesson-1/explain-back-attempts",
+    );
   });
 
   it("renders attempt history for a lesson with attempts and loads it only when opened", async () => {

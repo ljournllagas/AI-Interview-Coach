@@ -943,3 +943,147 @@ describe("ReviewRecallCard Interview Drill recall", () => {
     }
   });
 });
+
+function explainBackItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
+  return baseItem({
+    source: "explain_back",
+    itemKey: "lesson-1:e1",
+    title: "Lesson A",
+    description: "Key points missed in your latest explanation.",
+    dueAt: "2026-12-20T09:00:00Z",
+    studyWorkspaceId: "ws-1",
+    studyLessonId: "lesson-1",
+    quizQuestionId: null,
+    explainBackPromptId: "e1",
+    explainBackContent: {
+      prompt: "Explain caching",
+      keyPoints: ["Stores results", "Cuts latency", "Needs invalidation"],
+      modelAnswer: "Caching keeps results.",
+    },
+    ...overrides,
+  });
+}
+
+describe("ReviewRecallCard explain-back recall", () => {
+  it("opens from Practice question and reveals key points and model answer without writes", () => {
+    render(<ReviewRecallCard item={explainBackItem()} ariaSuffix="Lesson A e1" />);
+
+    const practice = screen.getByRole("button", { name: "Practice question Lesson A e1" });
+    expect(practice.textContent).toBe("Practice question");
+    expect(practice.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Explain caching")).toBeNull();
+
+    fireEvent.click(practice);
+
+    expect(screen.getByRole("button", { name: "Hide practice Lesson A e1" }).textContent).toBe(
+      "Hide practice",
+    );
+    expect(screen.getByText("Explain caching")).toBeTruthy();
+    const reveal = screen.getByRole("button", { name: "Reveal key points Lesson A e1" });
+    expect(reveal.textContent).toBe("Reveal key points");
+    expect(reveal.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Stores results")).toBeNull();
+    expect(screen.queryByText("Caching keeps results.")).toBeNull();
+
+    fireEvent.click(reveal);
+
+    const hide = screen.getByRole("button", { name: "Hide key points Lesson A e1" });
+    expect(hide.textContent).toBe("Hide key points");
+    expect(hide.getAttribute("aria-expanded")).toBe("true");
+    const keyPoints = screen.getByRole("region", { name: "Key points" });
+    expect(keyPoints.textContent).toContain("Stores results");
+    expect(keyPoints.textContent).toContain("Cuts latency");
+    expect(keyPoints.textContent).toContain("Needs invalidation");
+    const modelAnswer = screen.getByRole("region", { name: "Model answer" });
+    expect(modelAnswer.textContent).toContain("Caching keeps results.");
+
+    fireEvent.click(hide);
+
+    expect(screen.queryByRole("region", { name: "Key points" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Model answer" })).toBeNull();
+    expect(screen.queryByText("Caching keeps results.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Reveal key points Lesson A e1" })).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("drops blank key points and shows only the first five", () => {
+    render(
+      <ReviewRecallCard
+        item={explainBackItem({
+          explainBackContent: {
+            prompt: "Explain caching",
+            keyPoints: [
+              "",
+              " ",
+              "Point 1",
+              "Point 2",
+              "Point 3",
+              "Point 4",
+              "Point 5",
+              "Point 6",
+            ],
+            modelAnswer: "Caching keeps results.",
+          },
+        })}
+        ariaSuffix="Lesson A e1"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Practice question Lesson A e1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points Lesson A e1" }));
+
+    const keyPoints = screen.getByRole("region", { name: "Key points" });
+    expect(keyPoints.textContent).toContain("Point 1");
+    expect(keyPoints.textContent).toContain("Point 5");
+    expect(keyPoints.textContent).not.toContain("Point 6");
+    expect(screen.queryByText("Point 6")).toBeNull();
+  });
+
+  it("renders nothing for invalid or missing content and ids", () => {
+    const cases: ReviewItemView[] = [
+      explainBackItem({
+        explainBackContent: {
+          prompt: "Explain caching",
+          keyPoints: ["Only one", " "],
+          modelAnswer: "Caching keeps results.",
+        },
+      }),
+      explainBackItem({
+        explainBackContent: {
+          prompt: " ",
+          keyPoints: ["A", "B"],
+          modelAnswer: "Caching keeps results.",
+        },
+      }),
+      explainBackItem({
+        explainBackContent: {
+          prompt: "Explain caching",
+          keyPoints: ["A", "B"],
+          modelAnswer: "   ",
+        },
+      }),
+      explainBackItem({
+        explainBackContent: {
+          prompt: "Explain caching",
+          keyPoints: "nope" as unknown as string[],
+          modelAnswer: "Caching keeps results.",
+        },
+      }),
+      explainBackItem({ explainBackContent: null }),
+      explainBackItem({ studyLessonId: null }),
+      explainBackItem({ studyLessonId: "  " }),
+      explainBackItem({ explainBackPromptId: "   " }),
+      explainBackItem({ explainBackPromptId: undefined }),
+    ];
+
+    for (const item of cases) {
+      const { container, unmount } = render(
+        <ReviewRecallCard item={item} ariaSuffix="Lesson A e1" />,
+      );
+      expect(container.textContent).toBe("");
+      expect(screen.queryByRole("button")).toBeNull();
+      unmount();
+    }
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+});

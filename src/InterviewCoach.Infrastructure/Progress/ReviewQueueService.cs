@@ -32,6 +32,8 @@ public sealed class ReviewQueueService(
 
     private const string GlossaryDescription = "Rated Needs practice.";
 
+    private const string ExplainBackDescription = "Key points missed in your latest explanation.";
+
     public async Task<DocumentOutcome<ReviewQueueView>> GetAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
@@ -41,19 +43,27 @@ public sealed class ReviewQueueService(
         var drillItems = await BuildDrillItemsAsync(now, completions, ct);
         var prepBankItems = await BuildPrepBankItemsAsync(now, completions, ct);
         var glossaryItems = await BuildGlossaryItemsAsync(now, completions, ct);
+        var explainBackItems = await BuildExplainBackItemsAsync(now, completions, ct);
         var items = ReviewQueueRules.SelectSession(
             learningPlanItems,
             quizItems,
             drillItems,
             prepBankItems,
-            glossaryItems);
+            glossaryItems,
+            explainBackItems);
         var counts = new ReviewSourceCounts(
             learningPlanItems.Count,
             quizItems.Count,
             drillItems.Count,
             prepBankItems.Count,
             glossaryItems.Count,
-            learningPlanItems.Count + quizItems.Count + drillItems.Count + prepBankItems.Count + glossaryItems.Count);
+            explainBackItems.Count,
+            learningPlanItems.Count
+                + quizItems.Count
+                + drillItems.Count
+                + prepBankItems.Count
+                + glossaryItems.Count
+                + explainBackItems.Count);
         return new DocumentOutcome<ReviewQueueView>.Ok(
             new ReviewQueueView(ReviewQueueRules.ManilaToday(now), counts.Total, items, counts, nextReviewAt));
     }
@@ -99,6 +109,7 @@ public sealed class ReviewQueueService(
             ReviewQueueRules.SourceQuizMiss => await CompleteQuizMissAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceDrill => await CompleteDrillAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceGlossary => await CompleteGlossaryAsync(canonicalKey, now, ct),
+            ReviewQueueRules.SourceExplainBack => await CompleteExplainBackAsync(canonicalKey, now, ct),
             _ => await CompletePrepBankAsync(canonicalKey, now, ct),
         };
     }
@@ -626,6 +637,220 @@ public sealed class ReviewQueueService(
             .ToList();
     }
 
+    private async Task<IReadOnlyList<ReviewItemView>> BuildExplainBackItemsAsync(
+        DateTimeOffset now,
+        IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        CancellationToken ct)
+    {
+        var latestAttempts = await db.StudyExplainBackAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.Id == db.StudyExplainBackAttempts
+                .Where(inner => inner.StudyLessonId == attempt.StudyLessonId
+                    && inner.PromptId == attempt.PromptId)
+                .OrderByDescending(inner => inner.CreatedAt)
+                .ThenByDescending(inner => inner.Id)
+                .Select(inner => inner.Id)
+                .First())
+            .Where(attempt => attempt.CheckedCount < attempt.KeyPointCount)
+            .Select(attempt => new
+            {
+                attempt.StudyLessonId,
+                attempt.PromptId,
+                attempt.CreatedAt,
+            })
+            .ToListAsync(ct);
+        if (latestAttempts.Count == 0)
+        {
+            return [];
+        }
+
+        var lessonIds = latestAttempts.Select(row => row.StudyLessonId).Distinct().ToList();
+        var lessons = await db.StudyLessons
+            .AsNoTracking()
+            .Where(lesson => lessonIds.Contains(lesson.Id))
+            .Select(lesson => new { lesson.Id, lesson.StudyWorkspaceId, lesson.Title, lesson.ExplainBack })
+            .ToListAsync(ct);
+        var lessonsById = lessons.ToDictionary(lesson => lesson.Id);
+        var explainBacks = new List<ExplainBackCandidate>();
+        foreach (var attempt in latestAttempts)
+        {
+            if (!lessonsById.TryGetValue(attempt.StudyLessonId, out var lesson)
+                || !ReviewQueueRules.IsCanonicalExplainBackPromptId(attempt.PromptId))
+            {
+                continue;
+            }
+
+            var storedPrompt = StudyService.ReadExplainBack(lesson.ExplainBack)
+                .FirstOrDefault(prompt => string.Equals(prompt.Id, attempt.PromptId, StringComparison.Ordinal));
+            if (storedPrompt is null || storedPrompt.KeyPoints.Count is < 2 or > 5)
+            {
+                continue;
+            }
+
+            var key = ReviewQueueRules.ExplainBackKey(attempt.StudyLessonId, attempt.PromptId);
+            completions.TryGetValue((ReviewQueueRules.SourceExplainBack, key), out var completion);
+            if (completion is not null
+                && ReviewQueueRules.IsFixedIntervalSuppressed(
+                    completion.CompletedAt,
+                    attempt.CreatedAt,
+                    completion.NextReviewAt,
+                    now))
+            {
+                continue;
+            }
+
+            explainBacks.Add(new ExplainBackCandidate(
+                attempt.StudyLessonId,
+                lesson.StudyWorkspaceId,
+                lesson.Title,
+                attempt.PromptId,
+                attempt.CreatedAt,
+                storedPrompt));
+        }
+
+        if (explainBacks.Count == 0)
+        {
+            return [];
+        }
+
+        var workspaceIds = explainBacks.Select(row => row.WorkspaceId).Distinct().ToList();
+        var workspaces = await db.StudyWorkspaces
+            .AsNoTracking()
+            .Where(workspace => workspaceIds.Contains(workspace.Id))
+            .ToListAsync(ct);
+        var workspacesById = workspaces.ToDictionary(workspace => workspace.Id);
+        var linksByWorkspace = new Dictionary<
+            Guid,
+            (string? Key, string? DisplayName, string? CompetencyDisplayName)>();
+        foreach (var workspaceId in workspaceIds)
+        {
+            if (!workspacesById.TryGetValue(workspaceId, out var workspace))
+            {
+                continue;
+            }
+
+            linksByWorkspace[workspaceId] = await StudyService.ResolveLinkAsync(
+                db,
+                workspace.CareerProfileId,
+                workspace.CompetencyKey,
+                ct);
+        }
+
+        var candidates = new List<ExplainBackItemCandidate>();
+        foreach (var explainBack in explainBacks)
+        {
+            if (!workspacesById.TryGetValue(explainBack.WorkspaceId, out var workspace)
+                || !linksByWorkspace.TryGetValue(explainBack.WorkspaceId, out var link))
+            {
+                continue;
+            }
+
+            var profileResolved = link.Key is not null;
+            var competencyKey = profileResolved && !string.IsNullOrEmpty(workspace.CompetencyKey)
+                ? workspace.CompetencyKey
+                : null;
+            var key = ReviewQueueRules.ExplainBackKey(explainBack.LessonId, explainBack.PromptId);
+            candidates.Add(new ExplainBackItemCandidate(
+                explainBack.AttemptAt,
+                explainBack.LessonId.ToString("D"),
+                explainBack.PromptId,
+                new ReviewItemView(
+                    ReviewQueueRules.SourceExplainBack,
+                    key,
+                    profileResolved ? link.Key : null,
+                    profileResolved ? link.DisplayName : null,
+                    competencyKey,
+                    profileResolved ? link.CompetencyDisplayName : null,
+                    explainBack.Title,
+                    ExplainBackDescription,
+                    explainBack.AttemptAt,
+                    null,
+                    workspace.Id,
+                    explainBack.LessonId,
+                    null,
+                    null,
+                    null,
+                    explainBack.PromptId,
+                    new ReviewExplainBackContentView(
+                        explainBack.Prompt.Prompt,
+                        explainBack.Prompt.KeyPoints,
+                        explainBack.Prompt.ModelAnswer))));
+        }
+
+        return candidates
+            .OrderBy(candidate => candidate.DueAt)
+            .ThenBy(candidate => candidate.LessonSortKey, StringComparer.Ordinal)
+            .ThenBy(candidate => candidate.PromptId, StringComparer.Ordinal)
+            .Select(candidate => candidate.Item)
+            .ToList();
+    }
+
+    private async Task<DocumentOutcome<ReviewCompletionView>> CompleteExplainBackAsync(
+        string canonicalKey,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var colon = canonicalKey.IndexOf(':');
+        if (colon <= 0 || !Guid.TryParse(canonicalKey[..colon], out var lessonId))
+        {
+            return NotFound();
+        }
+
+        var promptId = canonicalKey[(colon + 1)..];
+        if (!ReviewQueueRules.IsCanonicalExplainBackPromptId(promptId))
+        {
+            return NotFound();
+        }
+
+        var lesson = await db.StudyLessons
+            .AsNoTracking()
+            .Where(row => row.Id == lessonId)
+            .Select(row => new { row.Id, row.ExplainBack })
+            .FirstOrDefaultAsync(ct);
+        if (lesson is null)
+        {
+            return NotFound();
+        }
+
+        var storedPrompt = StudyService.ReadExplainBack(lesson.ExplainBack)
+            .FirstOrDefault(prompt => string.Equals(prompt.Id, promptId, StringComparison.Ordinal));
+        if (storedPrompt is null || storedPrompt.KeyPoints.Count is < 2 or > 5)
+        {
+            return NotFound();
+        }
+
+        var attempt = await db.StudyExplainBackAttempts
+            .AsNoTracking()
+            .Where(row => row.StudyLessonId == lessonId && row.PromptId == promptId)
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .Select(row => new { row.CheckedCount, row.KeyPointCount, row.CreatedAt })
+            .FirstOrDefaultAsync(ct);
+        if (attempt is null || attempt.CheckedCount >= attempt.KeyPointCount)
+        {
+            return NotFound();
+        }
+
+        var completion = await FindCompletionAsync(ReviewQueueRules.SourceExplainBack, canonicalKey, ct);
+        if (completion is not null
+            && ReviewQueueRules.IsFixedIntervalSuppressed(
+                completion.CompletedAt,
+                attempt.CreatedAt,
+                completion.NextReviewAt,
+                now))
+        {
+            return Ok(completion);
+        }
+
+        return await UpsertAsync(
+            completion,
+            ReviewQueueRules.SourceExplainBack,
+            canonicalKey,
+            now,
+            now + ReviewQueueRules.WeakReviewInterval,
+            ct);
+    }
+
     private async Task<DocumentOutcome<ReviewCompletionView>> CompleteLearningPlanAsync(
         string canonicalKey,
         DateTimeOffset now,
@@ -1011,5 +1236,19 @@ public sealed class ReviewQueueService(
     private sealed record GlossaryCandidate(
         DateTimeOffset DueAt,
         string ItemKey,
+        ReviewItemView Item);
+
+    private sealed record ExplainBackCandidate(
+        Guid LessonId,
+        Guid WorkspaceId,
+        string Title,
+        string PromptId,
+        DateTimeOffset AttemptAt,
+        StudyExplainBackPromptView Prompt);
+
+    private sealed record ExplainBackItemCandidate(
+        DateTimeOffset DueAt,
+        string LessonSortKey,
+        string PromptId,
         ReviewItemView Item);
 }

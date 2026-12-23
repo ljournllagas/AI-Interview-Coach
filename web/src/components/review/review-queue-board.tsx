@@ -27,7 +27,8 @@ function itemId(item: ReviewItemView): string {
 }
 
 function itemAriaSuffix(item: ReviewItemView): string {
-  return item.quizQuestionId ? `${item.title} ${item.quizQuestionId}` : item.title;
+  const identifier = item.quizQuestionId ?? item.explainBackPromptId;
+  return identifier ? `${item.title} ${identifier}` : item.title;
 }
 
 function itemMeta(item: ReviewItemView): string {
@@ -328,7 +329,7 @@ export function ReviewQueueBoard({
                         </LinkButton>
                       </>
                     )}
-                    {item.source === "quiz_miss" &&
+                    {(item.source === "quiz_miss" || item.source === "explain_back") &&
                       item.studyWorkspaceId &&
                       item.studyLessonId && (
                         <LinkButton

@@ -75,6 +75,26 @@ function prepBankItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
   });
 }
 
+function explainBackItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
+  return item({
+    source: "explain_back",
+    itemKey: "lesson-1:e1",
+    title: "Lesson A",
+    description: "Key points missed in your latest explanation.",
+    dueAt: "2026-12-20T09:00:00Z",
+    studyWorkspaceId: "ws-1",
+    studyLessonId: "lesson-1",
+    quizQuestionId: null,
+    explainBackPromptId: "e1",
+    explainBackContent: {
+      prompt: "Explain caching",
+      keyPoints: ["Stores results", "Cuts latency"],
+      modelAnswer: "Caching keeps results.",
+    },
+    ...overrides,
+  });
+}
+
 function drillItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
   return item({
     source: "drill",
@@ -1023,5 +1043,41 @@ describe("ReviewQueueBoard", () => {
     );
     expect(screen.getByRole("button", { name: "Mark reviewed Async and await" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Practice question Async and await" })).toBeNull();
+  });
+
+  it("renders explain_back items with distinct prompt names and Open lesson links", () => {
+    const first = explainBackItem({ itemKey: "lesson-1:e1", explainBackPromptId: "e1" });
+    const second = explainBackItem({
+      itemKey: "lesson-1:e2",
+      explainBackPromptId: "e2",
+      explainBackContent: {
+        prompt: "Explain queues",
+        keyPoints: ["Buffers work", "Decouples services"],
+        modelAnswer: "Queues buffer work.",
+      },
+    });
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: {
+          learningPlan: 0,
+          quizMiss: 0,
+          drill: 0,
+          prepBank: 0,
+          glossary: 0,
+          explainBack: 2,
+          total: 2,
+        },
+        items: [first, second],
+      }),
+    );
+
+    expect(screen.getAllByText("Explain it back")).toHaveLength(2);
+    const firstOpen = screen.getByRole("link", { name: "Open lesson Lesson A e1" });
+    expect(firstOpen.getAttribute("href")).toBe("/study/ws-1#study-lesson-lesson-1");
+    const secondOpen = screen.getByRole("link", { name: "Open lesson Lesson A e2" });
+    expect(secondOpen.getAttribute("href")).toBe("/study/ws-1#study-lesson-lesson-1");
+    expect(screen.getByRole("button", { name: "Mark reviewed Lesson A e1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mark reviewed Lesson A e2" })).toBeTruthy();
   });
 });

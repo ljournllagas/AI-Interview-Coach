@@ -663,6 +663,24 @@ CREATE TABLE study_quiz_attempts (
 );
 
 
+CREATE TABLE study_explain_back_attempts (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    study_lesson_id uuid NOT NULL,
+    prompt_id character varying(20) NOT NULL,
+    explanation text NOT NULL,
+    checked_key_points jsonb NOT NULL DEFAULT ('[]'::jsonb),
+    checked_count integer NOT NULL,
+    key_point_count integer NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_study_explain_back_attempts PRIMARY KEY (id),
+    CONSTRAINT ck_study_explain_back_attempts_counts CHECK (key_point_count BETWEEN 2 AND 5 AND checked_count >= 0 AND checked_count <= key_point_count),
+    CONSTRAINT ck_study_explain_back_attempts_explanation CHECK (char_length(explanation) BETWEEN 1 AND 2000),
+    CONSTRAINT fk_study_explain_back_attempts_study_lessons_study_lesson_id FOREIGN KEY (study_lesson_id) REFERENCES study_lessons (id) ON DELETE CASCADE,
+    CONSTRAINT fk_study_explain_back_attempts_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE answer_evaluations (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -807,7 +825,7 @@ CREATE TABLE review_completions (
     completed_at timestamp with time zone NOT NULL,
     next_review_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_review_completions PRIMARY KEY (id),
-    CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary')),
+    CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary','explain_back')),
     CONSTRAINT fk_review_completions_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
@@ -1129,6 +1147,12 @@ CREATE INDEX ix_study_quiz_attempts_lesson_created_at ON study_quiz_attempts (st
 
 
 CREATE INDEX ix_study_quiz_attempts_user_id ON study_quiz_attempts (user_id);
+
+
+CREATE INDEX ix_study_explain_back_attempts_lesson_prompt_created_at ON study_explain_back_attempts (study_lesson_id, prompt_id, created_at DESC, id DESC);
+
+
+CREATE INDEX ix_study_explain_back_attempts_user_id ON study_explain_back_attempts (user_id);
 
 
 CREATE INDEX ix_study_reference_docs_user_id ON study_reference_docs (user_id);

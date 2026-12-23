@@ -56,6 +56,7 @@ public sealed class ReviewCompletionMigrationTests(ApiFactory factory) : IAsyncL
         Assert.Contains("'drill'", check);
         Assert.Contains("'prep_bank'", check);
         Assert.Contains("'glossary'", check);
+        Assert.Contains("'explain_back'", check);
 
         var indexes = await db.Database.SqlQuery<string>($"""
             SELECT indexname || ':' || indexdef FROM pg_indexes

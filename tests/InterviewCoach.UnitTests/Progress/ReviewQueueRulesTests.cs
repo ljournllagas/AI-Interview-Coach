@@ -389,8 +389,82 @@ public sealed class ReviewQueueRulesTests
             ["pb1", "pb2"]);
         Assert.Equal(["lp1", "qm1", "dr1", "pb1", "lp2"], fourSources);
 
-        var counts = new ReviewSourceCounts(1, 2, 3, 4, 5, 15);
+        var counts = new ReviewSourceCounts(1, 2, 3, 4, 5, 0, 15);
         Assert.Equal(5, counts.Glossary);
         Assert.Equal(15, counts.Total);
+    }
+
+    [Fact]
+    public void Explain_back_source_canonicalizes()
+    {
+        Assert.Equal("explain_back", ReviewQueueRules.SourceExplainBack);
+        Assert.Equal("explain_back", ReviewQueueRules.CanonicalizeSource(" explain_back "));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource("Explain_Back"));
+    }
+
+    [Fact]
+    public void Explain_back_prompt_id_rule()
+    {
+        Assert.True(ReviewQueueRules.IsCanonicalExplainBackPromptId("e1"));
+        Assert.True(ReviewQueueRules.IsCanonicalExplainBackPromptId("e2"));
+        Assert.True(ReviewQueueRules.IsCanonicalExplainBackPromptId("e10"));
+
+        foreach (var invalid in new[]
+                 {
+                     null,
+                     "",
+                     "e",
+                     "e0",
+                     "e01",
+                     "q1",
+                     "E1",
+                     "e1a",
+                     "e" + new string('1', 20),
+                 })
+        {
+            Assert.False(ReviewQueueRules.IsCanonicalExplainBackPromptId(invalid), invalid ?? "<null>");
+        }
+    }
+
+    [Fact]
+    public void Explain_back_key_canonicalizes()
+    {
+        var lessonId = LessonId.ToString("D").ToLowerInvariant();
+        Assert.True(ReviewQueueRules.TryCanonicalizeItemKey(
+            "explain_back",
+            $"{LessonId.ToString("D").ToUpperInvariant()}:e1",
+            out var key));
+        Assert.Equal($"{lessonId}:e1", key);
+
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("explain_back", $"{lessonId}:q1", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("explain_back", "not-a-guid:e1", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("explain_back", lessonId, out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("explain_back", $"{lessonId}:e1:extra", out _));
+    }
+
+    [Fact]
+    public void Session_round_robin_includes_explain_back_last()
+    {
+        var sixSources = ReviewQueueRules.SelectSession(
+            ["lp1"],
+            ["qm1"],
+            ["dr1"],
+            ["pb1"],
+            ["gl1"],
+            ["x1"]);
+        Assert.Equal(["lp1", "qm1", "dr1", "pb1", "gl1"], sixSources);
+
+        var capped = ReviewQueueRules.SelectSession(
+            [],
+            [],
+            [],
+            [],
+            ["g1"],
+            ["x1", "x2", "x3"]);
+        Assert.Equal(["g1", "x1", "x2", "x3"], capped);
+
+        var explainBackOnly = ReviewQueueRules.SelectSession<string>(
+            [], [], [], [], [], ["x1", "x2", "x3", "x4", "x5", "x6", "x7"]);
+        Assert.Equal(["x1", "x2", "x3", "x4", "x5"], explainBackOnly);
     }
 }

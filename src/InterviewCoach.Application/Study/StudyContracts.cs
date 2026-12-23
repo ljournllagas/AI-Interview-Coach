@@ -36,6 +36,20 @@ public sealed record StudyQuizAnswerInput(string? QuestionId, int? SelectedOptio
 
 public sealed record StudyQuizAttemptInput(IReadOnlyList<StudyQuizAnswerInput>? Answers);
 
+public sealed record StudyExplainBackAttemptInput(
+    string? PromptId,
+    string? Explanation,
+    IReadOnlyList<int>? CheckedKeyPointIndexes);
+
+public sealed record StudyExplainBackAttemptView(
+    Guid Id,
+    string PromptId,
+    string Explanation,
+    IReadOnlyList<int> CheckedKeyPointIndexes,
+    int CheckedCount,
+    int KeyPointCount,
+    DateTimeOffset CreatedAt);
+
 public sealed record StudyCitation(string Kind, string SourceId, string Label);
 
 public sealed record StoredStudyQuizQuestion(

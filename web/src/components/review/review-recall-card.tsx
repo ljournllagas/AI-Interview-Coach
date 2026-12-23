@@ -27,6 +27,7 @@ import {
   type PrepBankRating,
 } from "@/lib/prep-bank/types";
 import type {
+  ReviewExplainBackContent,
   ReviewItemView,
   ReviewPrepBankContent,
   ReviewQuizQuestion,
@@ -57,6 +58,25 @@ function validPrepBankContent(
   if (!source || typeof source !== "object") return null;
   if (!nonEmpty(source.title) || !nonEmpty(source.publisher) || !nonEmpty(source.url)) return null;
   return value;
+}
+
+function validExplainBackContent(
+  value: ReviewExplainBackContent | null | undefined,
+): ReviewExplainBackContent | null {
+  if (!value || typeof value !== "object") return null;
+  const prompt = nonEmpty(value.prompt);
+  const modelAnswer = nonEmpty(value.modelAnswer);
+  if (!prompt || !modelAnswer) return null;
+  if (!Array.isArray(value.keyPoints)) return null;
+  const keyPoints: string[] = [];
+  for (const rawPoint of value.keyPoints) {
+    const point = nonEmpty(rawPoint);
+    if (!point) continue;
+    keyPoints.push(point);
+    if (keyPoints.length === 5) break;
+  }
+  if (keyPoints.length < 2) return null;
+  return { prompt, keyPoints, modelAnswer };
 }
 
 export function ReviewRecallCard({
@@ -123,7 +143,96 @@ export function ReviewRecallCard({
     );
   }
 
+  if (item.source === "explain_back") {
+    const lessonId = nonEmpty(item.studyLessonId);
+    const promptId = nonEmpty(item.explainBackPromptId);
+    const content = validExplainBackContent(item.explainBackContent);
+    if (!lessonId || !promptId || !content) return null;
+    return <ExplainBackRecall content={content} title={item.title} ariaSuffix={ariaSuffix} />;
+  }
+
   return null;
+}
+
+function ExplainBackRecall({
+  content,
+  title,
+  ariaSuffix,
+}: {
+  content: ReviewExplainBackContent;
+  title: string;
+  ariaSuffix: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const panelId = useId();
+  const pointsId = useId();
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="min-h-11 w-full justify-center sm:w-auto"
+        aria-label={`${open ? "Hide practice" : "Practice question"} ${ariaSuffix}`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {open ? "Hide practice" : "Practice question"}
+      </Button>
+      <div id={panelId} hidden={!open}>
+        {open && (
+          <section
+            aria-label={`Recall practice for ${title}`}
+            className="flex flex-col gap-3 border-t border-border pt-3"
+          >
+            <p className="text-sm leading-relaxed text-text-primary">{content.prompt}</p>
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                aria-expanded={revealed}
+                aria-controls={pointsId}
+                aria-label={`${revealed ? "Hide" : "Reveal"} key points ${ariaSuffix}`}
+                onClick={() => setRevealed((current) => !current)}
+              >
+                {revealed ? "Hide key points" : "Reveal key points"}
+              </Button>
+            </div>
+            <div id={pointsId} hidden={!revealed} className="flex flex-col gap-3">
+              {revealed && (
+                <>
+                  <section aria-label="Key points" className="flex flex-col gap-2">
+                    <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                      Key points
+                    </h3>
+                    <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
+                      {content.keyPoints.map((point, index) => (
+                        <li key={`${index}-${point}`}>{point}</li>
+                      ))}
+                    </ul>
+                  </section>
+                  <section
+                    aria-label="Model answer"
+                    className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
+                  >
+                    <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                      Model answer
+                    </h3>
+                    <MarkdownView markdown={content.modelAnswer} />
+                  </section>
+                </>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function QuizRecall({

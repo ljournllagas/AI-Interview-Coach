@@ -7,7 +7,14 @@ public sealed record ReviewQueueView(
     ReviewSourceCounts Counts,
     DateTimeOffset? NextReviewAt);
 
-public sealed record ReviewSourceCounts(int LearningPlan, int QuizMiss, int Drill, int PrepBank, int Glossary, int Total);
+public sealed record ReviewSourceCounts(
+    int LearningPlan,
+    int QuizMiss,
+    int Drill,
+    int PrepBank,
+    int Glossary,
+    int ExplainBack,
+    int Total);
 
 public sealed record ReviewItemView(
     string Source,
@@ -24,9 +31,13 @@ public sealed record ReviewItemView(
     Guid? StudyLessonId,
     string? QuizQuestionId,
     ReviewQuizQuestionView? QuizQuestion = null,
-    ReviewPrepBankContentView? PrepBankContent = null);
+    ReviewPrepBankContentView? PrepBankContent = null,
+    string? ExplainBackPromptId = null,
+    ReviewExplainBackContentView? ExplainBackContent = null);
 
 public sealed record ReviewQuizQuestionView(string Prompt, IReadOnlyList<string> Options);
+
+public sealed record ReviewExplainBackContentView(string Prompt, IReadOnlyList<string> KeyPoints, string ModelAnswer);
 
 public sealed record ReviewPrepBankSourceView(string Title, string Publisher, string Url);
 

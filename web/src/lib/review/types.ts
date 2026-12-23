@@ -16,6 +16,7 @@ export type ReviewSourceCounts = {
   drill: number;
   prepBank: number;
   glossary?: number;
+  explainBack?: number;
   total: number;
 };
 
@@ -35,11 +36,19 @@ export type ReviewItemView = {
   quizQuestionId: string | null;
   quizQuestion?: ReviewQuizQuestion | null;
   prepBankContent?: ReviewPrepBankContent | null;
+  explainBackPromptId?: string | null;
+  explainBackContent?: ReviewExplainBackContent | null;
 };
 
 export type ReviewQuizQuestion = {
   prompt: string;
   options: string[];
+};
+
+export type ReviewExplainBackContent = {
+  prompt: string;
+  keyPoints: string[];
+  modelAnswer: string;
 };
 
 export type ReviewPrepBankSource = {
@@ -69,7 +78,7 @@ function emptyQueue(today = "", nextReviewAt: string | null = null): ReviewQueue
   return {
     today,
     totalCount: 0,
-    counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, total: 0 },
+    counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, total: 0 },
     nextReviewAt,
     items: [],
   };
@@ -157,11 +166,15 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
   const drill = toCount(rawCounts.drill);
   const prepBank = toCount(rawCounts.prepBank);
   const glossary = toCount(rawCounts.glossary);
-  const totalCount = Math.max(learningPlan + quizMiss + drill + prepBank + glossary, items.length);
+  const explainBack = toCount(rawCounts.explainBack);
+  const totalCount = Math.max(
+    learningPlan + quizMiss + drill + prepBank + glossary + explainBack,
+    items.length,
+  );
   return {
     today,
     totalCount,
-    counts: { learningPlan, quizMiss, drill, prepBank, glossary, total: totalCount },
+    counts: { learningPlan, quizMiss, drill, prepBank, glossary, explainBack, total: totalCount },
     nextReviewAt,
     items,
   };
@@ -173,6 +186,7 @@ const sourceLabels: Record<string, string> = {
   drill: "Interview drill",
   prep_bank: "Prep Bank",
   glossary: "Glossary",
+  explain_back: "Explain it back",
 };
 
 export function reviewSourceLabel(source: string): string {
@@ -201,6 +215,10 @@ export function formatReviewBreakdown(counts: ReviewSourceCounts): string {
   if (glossary > 0) {
     parts.push(glossary === 1 ? "1 glossary term" : `${glossary} glossary terms`);
   }
+  const explainBack = counts.explainBack ?? 0;
+  if (explainBack > 0) {
+    parts.push(explainBack === 1 ? "1 explanation" : `${explainBack} explanations`);
+  }
   return parts.join(" · ");
 }
 
@@ -213,6 +231,7 @@ export function formatReviewEmptyCopy(nextReviewAt: string | null): string {
 export function formatReviewDueLabel(item: Pick<ReviewItemView, "source" | "dueAt">): string {
   const date = formatManilaDate(item.dueAt);
   if (item.source === "quiz_miss") return `Missed ${date}`;
+  if (item.source === "explain_back") return `Explained ${date}`;
   if (item.source === "drill" || item.source === "prep_bank" || item.source === "glossary") {
     return `Rated ${date}`;
   }
