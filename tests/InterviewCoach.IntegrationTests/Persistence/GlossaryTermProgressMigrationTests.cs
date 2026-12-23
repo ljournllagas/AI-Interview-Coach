@@ -280,6 +280,7 @@ public sealed class GlossaryTermProgressMigrationTests(ApiFactory factory) : IAs
         var check = entity!.GetCheckConstraints()
             .Single(constraint => constraint.Name == "ck_review_completions_source");
         Assert.Contains("'glossary'", check.Sql);
+        Assert.Contains("'explain_back'", check.Sql);
     }
 
     [Fact]

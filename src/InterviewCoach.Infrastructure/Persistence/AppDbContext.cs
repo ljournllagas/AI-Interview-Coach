@@ -58,6 +58,7 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
         (typeof(StudyReferenceDoc), nameof(StudyReferenceDoc.StudyWorkspaceId), "study_workspaces"),
         (typeof(StudyLearningRecord), nameof(StudyLearningRecord.StudyWorkspaceId), "study_workspaces"),
         (typeof(StudyQuizAttempt), nameof(StudyQuizAttempt.StudyLessonId), "study_lessons"),
+        (typeof(StudyExplainBackAttempt), nameof(StudyExplainBackAttempt.StudyLessonId), "study_lessons"),
     ];
 
     private readonly ICurrentUser currentUser;
@@ -170,6 +171,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<StudyLearningRecord> StudyLearningRecords => Set<StudyLearningRecord>();
 
     public DbSet<StudyQuizAttempt> StudyQuizAttempts => Set<StudyQuizAttempt>();
+
+    public DbSet<StudyExplainBackAttempt> StudyExplainBackAttempts => Set<StudyExplainBackAttempt>();
 
     public override int SaveChanges()
     {

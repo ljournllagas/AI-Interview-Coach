@@ -52,6 +52,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "review_completions",
                 "skill_assessments",
                 "skill_catalog",
+                "study_explain_back_attempts",
                 "study_learning_records",
                 "study_lessons",
                 "study_quiz_attempts",
