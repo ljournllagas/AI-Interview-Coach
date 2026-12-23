@@ -35,6 +35,7 @@ export function TabletRail({ openInterviewId }: { openInterviewId?: string | nul
             <Link
               key={item.href}
               href={item.href}
+              data-tour={item.tourId}
               aria-label={item.label}
               aria-current={current ? "page" : undefined}
               data-tooltip={item.label}

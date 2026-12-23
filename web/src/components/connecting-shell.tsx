@@ -49,7 +49,7 @@ export function ConnectingShell() {
 
   if (gaveUp) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+      <main data-app-state="connecting" className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
         <span
           aria-hidden
           className="grid size-10 place-items-center rounded-field bg-primary text-sm font-bold text-primary-foreground"
@@ -75,6 +75,7 @@ export function ConnectingShell() {
   return (
     <main
       role="status"
+      data-app-state="connecting"
       className="flex min-h-screen flex-col items-center justify-center gap-2 p-6 text-center"
     >
       <span

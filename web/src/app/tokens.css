@@ -153,6 +153,7 @@
   --duration-fast: 100ms;
   --duration-normal: 180ms;
   --duration-slow: 240ms;
+  --duration-tour: 600ms;
   --duration-pulse: 2600ms;
   /* motion.easing */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);

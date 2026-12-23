@@ -88,6 +88,7 @@ export function Sidebar({
             <Link
               key={item.href}
               href={item.href}
+              data-tour={item.tourId}
               aria-current={current ? "page" : undefined}
               aria-label={collapsed ? item.label : undefined}
               data-tooltip={collapsed ? item.label : undefined}

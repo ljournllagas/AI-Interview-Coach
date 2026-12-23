@@ -20,6 +20,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** Also mark this item current for nested paths, e.g. /interviews/<id>. */
   match?: (pathname: string) => boolean;
+  /** Names the item for the Product Tour. */
+  tourId?: string;
 };
 
 export const navItems: readonly NavItem[] = [
@@ -31,12 +33,14 @@ export const navItems: readonly NavItem[] = [
   },
   {
     href: "/career-profiles",
+    tourId: "career-profiles",
     label: "Career Profiles",
     icon: Layers,
     match: (pathname) => pathname.startsWith("/career-profiles"),
   },
   {
     href: "/study",
+    tourId: "study",
     label: "Study",
     icon: BookOpen,
     match: (pathname) => pathname.startsWith("/study"),
@@ -49,6 +53,7 @@ export const navItems: readonly NavItem[] = [
   },
   {
     href: "/interviews/new",
+    tourId: "new-interview",
     label: "New Interview",
     icon: MessagesSquare,
     match: (pathname) => pathname === "/interviews/new",
@@ -73,18 +78,21 @@ export const navItems: readonly NavItem[] = [
   },
   {
     href: "/coding",
+    tourId: "coding",
     label: "Coding Lab",
     icon: Code2,
     match: (pathname) => pathname.startsWith("/coding"),
   },
   {
     href: "/drills",
+    tourId: "drills",
     label: "Interview Drills",
     icon: Dumbbell,
     match: (pathname) => pathname.startsWith("/drills"),
   },
   {
     href: "/progress",
+    tourId: "progress",
     label: "Progress & Insights",
     icon: ChartNoAxesCombined,
     match: (pathname) => pathname.startsWith("/progress"),

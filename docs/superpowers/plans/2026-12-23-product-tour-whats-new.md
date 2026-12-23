@@ -442,7 +442,7 @@ export const cursorMoveMs = 600;
 export function typedLength(message: string, elapsedMs: number): number;
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 `stops.test.ts`: the nine `page` and `message` values equal the R33 table. For index 3:
 
@@ -468,8 +468,8 @@ For `findTarget`, stub `getClientRects`, because jsdom returns no boxes. A hidde
 
 `geometry.test.ts`: for viewports 320×568, 768×650 and 1280×800, with `barHeight` 88, test a target in each corner, a full-width target, a target taller than the viewport and `null`. The bubble must stay at least 12px from each edge and above the bar. With `null`, the bubble is centred. `typedLength(message, 2000)` equals `message.length` for each stop, and `typedLength(message, 0)` is 0.
 
-- [ ] **Step 2: See them fail.** Run `rtk npx vitest run src/lib/tour`. Expected: FAIL, the modules do not exist.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: See them fail.** Run `rtk npx vitest run src/lib/tour`. Expected: FAIL, the modules do not exist.
+- [x] **Step 3: Implement.**
   - Targets are CSS selectors: `[data-tour="next-step"]`, `[data-tour="career-profiles"]`, `[data-tour="study"]`, `[data-tour="new-interview"]`, `[data-tour="coding"]`, `[data-tour="drills"]`, `[data-tour="progress"]`, `#gemini-key` and `[data-tour="account-menu"]`.
   - Add `tourId?: string` to `NavItem` and set it on the six items. `navFor` copies it, so "Resume interview" keeps `new-interview`. Both rails render `data-tour={item.tourId}`.
   - Add `data-app-state="error"` to the root element of `error.tsx`. Add `data-app-state="connecting"` to both `main` elements of `ConnectingShell`.
@@ -478,8 +478,10 @@ For `findTarget`, stub `getClientRects`, because jsdom returns no boxes. A hidde
   - `cursorPoint` returns the point `min(width - 12, 160)` from the left edge and `min(12, height / 2)` above the bottom edge of the target. It clamps the point to the viewport. With `null`, it returns the centre.
   - `typedLength` shows one character each `min(30, 1800 / length)` milliseconds.
   - Add `"tour": 600` to `motion.durationsMs`.
-- [ ] **Step 4: See them pass.** Run `rtk npx vitest run src/lib/tour src/components/app-shell scripts/build-tokens.test.ts`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(tour): add tour stops, page state and geometry (R33-R36, R38, R39, R51, R54-R56)`.
+- [x] **Step 4: See them pass.** Run `rtk npx vitest run src/lib/tour src/components/app-shell scripts/build-tokens.test.ts`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(tour): add tour stops, page state and geometry (R33-R36, R38, R39, R51, R54-R56)`.
+
+**Ruling:** `readPageState` looks for the error and "Connecting" screens only after the browser path is the page of the stop. Otherwise a tour that starts on an error screen would end at once, before it could leave that screen.
 
 ### Task 9: Tour player
 

@@ -204,6 +204,22 @@ describe("AppShell", () => {
     expect(navItems).toHaveLength(12);
   });
 
+  it("both_rails_name_the_tour_items_also_while_an_interview_is_open", () => {
+    const { container } = render(
+      <>
+        <TabletRail openInterviewId="abc" />
+        <Sidebar openInterviewId="abc" />
+      </>,
+    );
+
+    for (const id of ["career-profiles", "study", "new-interview", "coding", "drills", "progress"]) {
+      expect(container.querySelectorAll(`[data-tour="${id}"]`)).toHaveLength(2);
+    }
+    expect(container.querySelector('[data-tour="new-interview"]')?.getAttribute("href")).toBe(
+      "/interviews/abc",
+    );
+  });
+
   it("career_profiles_nav_item_matches_route_and_nested_paths", () => {
     const item = navItems.find((entry) => entry.href === "/career-profiles");
 

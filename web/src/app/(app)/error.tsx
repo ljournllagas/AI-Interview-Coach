@@ -19,7 +19,7 @@ export default function AppError({
   }, [error]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-app-state="error" className="flex flex-col gap-6">
       <PageHeader
         title="Something went wrong"
         description="This screen couldn't load. Your saved interviews, documents and settings are unaffected."

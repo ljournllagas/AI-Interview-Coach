@@ -271,6 +271,7 @@
       "fast": 100,
       "normal": 180,
       "slow": 240,
+      "tour": 600,
       "pulse": 2600
     },
     "easing": {
