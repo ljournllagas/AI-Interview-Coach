@@ -50,7 +50,9 @@ public sealed class ReviewQueueService(
             drillItems,
             prepBankItems,
             glossaryItems,
-            explainBackItems);
+            explainBackItems,
+            [],
+            []);
         var counts = new ReviewSourceCounts(
             learningPlanItems.Count,
             quizItems.Count,
@@ -58,6 +60,8 @@ public sealed class ReviewQueueService(
             prepBankItems.Count,
             glossaryItems.Count,
             explainBackItems.Count,
+            0,
+            0,
             learningPlanItems.Count
                 + quizItems.Count
                 + drillItems.Count

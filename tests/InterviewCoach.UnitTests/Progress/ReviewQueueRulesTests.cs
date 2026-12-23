@@ -389,8 +389,10 @@ public sealed class ReviewQueueRulesTests
             ["pb1", "pb2"]);
         Assert.Equal(["lp1", "qm1", "dr1", "pb1", "lp2"], fourSources);
 
-        var counts = new ReviewSourceCounts(1, 2, 3, 4, 5, 0, 15);
+        var counts = new ReviewSourceCounts(1, 2, 3, 4, 5, 0, 0, 0, 15);
         Assert.Equal(5, counts.Glossary);
+        Assert.Equal(0, counts.CodingAttempt);
+        Assert.Equal(0, counts.PracticeDrill);
         Assert.Equal(15, counts.Total);
     }
 
@@ -466,5 +468,146 @@ public sealed class ReviewQueueRulesTests
         var explainBackOnly = ReviewQueueRules.SelectSession<string>(
             [], [], [], [], [], ["x1", "x2", "x3", "x4", "x5", "x6", "x7"]);
         Assert.Equal(["x1", "x2", "x3", "x4", "x5"], explainBackOnly);
+    }
+
+    [Fact]
+    public void Weak_evidence_sources_canonicalize()
+    {
+        Assert.Equal("coding_attempt", ReviewQueueRules.SourceCodingAttempt);
+        Assert.Equal("coding_attempt", ReviewQueueRules.CanonicalizeSource(" coding_attempt "));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource("Coding_Attempt"));
+        Assert.Equal("practice_drill", ReviewQueueRules.SourcePracticeDrill);
+        Assert.Equal("practice_drill", ReviewQueueRules.CanonicalizeSource(" practice_drill "));
+        Assert.Null(ReviewQueueRules.CanonicalizeSource("Practice_Drill"));
+    }
+
+    [Fact]
+    public void Coding_attempt_key_requires_two_non_whitespace_segments_and_preserves_case()
+    {
+        Assert.Equal("dotnet:distinct-in-order", ReviewQueueRules.CodingAttemptKey("dotnet", "distinct-in-order"));
+        Assert.True(ReviewQueueRules.TryCanonicalizeItemKey(
+            "coding_attempt",
+            " dotnet:distinct-in-order ",
+            out var key));
+        Assert.Equal("dotnet:distinct-in-order", key);
+
+        foreach (var invalid in new[] { "dotnet", "a:b:c", "dotnet: x", ":x" })
+        {
+            Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("coding_attempt", invalid, out _), invalid);
+        }
+    }
+
+    [Fact]
+    public void Practice_drill_key_canonicalizes_a_guid_to_lowercase_d()
+    {
+        var uppercase = LessonId.ToString("D").ToUpperInvariant();
+        Assert.True(ReviewQueueRules.TryCanonicalizeItemKey("practice_drill", uppercase, out var key));
+        Assert.Equal(LessonId.ToString("D").ToLowerInvariant(), key);
+        Assert.Equal(key, ReviewQueueRules.PracticeDrillKey(LessonId));
+
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("practice_drill", "not-a-guid", out _));
+        Assert.False(ReviewQueueRules.TryCanonicalizeItemKey("practice_drill", $"{{{uppercase}}}:x", out _));
+    }
+
+    [Fact]
+    public void SelectSession_eight_sources_round_robins_in_order_and_caps_at_five()
+    {
+        var allEight = ReviewQueueRules.SelectSession(
+            ["lp"],
+            ["qm"],
+            ["dr"],
+            ["pb"],
+            ["gl"],
+            ["x"],
+            ["ca"],
+            ["pd"],
+            maxItems: 8);
+        Assert.Equal(["lp", "qm", "dr", "pb", "gl", "x", "ca", "pd"], allEight);
+
+        var capped = ReviewQueueRules.SelectSession(
+            ["lp"],
+            ["qm"],
+            ["dr"],
+            ["pb"],
+            ["gl"],
+            ["x"],
+            ["ca"],
+            ["pd"]);
+        Assert.Equal(["lp", "qm", "dr", "pb", "gl"], capped);
+
+        var weakOnly = ReviewQueueRules.SelectSession<string>(
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            ["ca1", "ca2", "ca3"],
+            ["pd1", "pd2", "pd3"]);
+        Assert.Equal(["ca1", "pd1", "ca2", "pd2", "ca3"], weakOnly);
+    }
+
+    [Fact]
+    public void Older_select_session_overloads_still_match_their_source_order()
+    {
+        Assert.Equal(
+            ["lp", "qm", "dr", "pb"],
+            ReviewQueueRules.SelectSession(["lp"], ["qm"], ["dr"], ["pb"]));
+        Assert.Equal(
+            ["lp", "qm", "dr", "pb", "gl"],
+            ReviewQueueRules.SelectSession(["lp"], ["qm"], ["dr"], ["pb"], ["gl"]));
+        Assert.Equal(
+            ["lp", "qm", "dr", "pb", "gl"],
+            ReviewQueueRules.SelectSession(["lp"], ["qm"], ["dr"], ["pb"], ["gl"], ["x"]));
+    }
+
+    [Fact]
+    public void IsWeakPracticeDrillEvaluation_uses_assessed_scores_only_below_mean_seven()
+    {
+        Assert.True(ReviewQueueRules.IsWeakPracticeDrillEvaluation(DimensionsJson((6, true), (7, true))));
+        Assert.False(ReviewQueueRules.IsWeakPracticeDrillEvaluation(DimensionsJson((7, true), (7, true))));
+        Assert.True(ReviewQueueRules.IsWeakPracticeDrillEvaluation(DimensionsJson((10, true), (3, true))));
+        Assert.True(ReviewQueueRules.IsWeakPracticeDrillEvaluation(DimensionsJson((6, true), (null, false))));
+        Assert.False(ReviewQueueRules.IsWeakPracticeDrillEvaluation(DimensionsJson((2, false), (8, true))));
+        Assert.False(ReviewQueueRules.IsWeakPracticeDrillEvaluation(DimensionsJson((0, true), (8, true))));
+        Assert.True(ReviewQueueRules.IsWeakPracticeDrillEvaluation(DimensionsJson((11, true), (6, true))));
+        Assert.False(ReviewQueueRules.IsWeakPracticeDrillEvaluation(DimensionsJson((0, true), (11, true))));
+    }
+
+    [Fact]
+    public void IsWeakPracticeDrillEvaluation_rejects_null_malformed_and_wrong_shape_json()
+    {
+        foreach (var invalid in new[]
+                 {
+                     null,
+                     "",
+                     "   ",
+                     "null",
+                     "{}",
+                     "[]",
+                     "\"text\"",
+                     """{"dimensions":null}""",
+                     """{"dimensions":"x"}""",
+                     """{"dimensions":[{"assessed":null}]}""",
+                 })
+        {
+            Assert.False(ReviewQueueRules.IsWeakPracticeDrillEvaluation(invalid), invalid ?? "<null>");
+        }
+
+        Assert.True(ReviewQueueRules.IsWeakPracticeDrillEvaluation(
+            """{"dimensions":[null,{"key":"k","displayName":"K","score":3,"assessed":true,"evidence":""}]}"""));
+    }
+
+    private static string DimensionsJson(params (int? Score, bool Assessed)[] dimensions)
+    {
+        var entries = dimensions.Select(dimension =>
+        {
+            var score = dimension.Score is { } value
+                ? value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : "null";
+            var assessed = dimension.Assessed ? "true" : "false";
+            return $$"""{"key":"k","displayName":"K","score":{{score}},"assessed":{{assessed}},"evidence":""}""";
+        });
+        return $$"""{"dimensions":[{{string.Join(",", entries)}}]}""";
     }
 }

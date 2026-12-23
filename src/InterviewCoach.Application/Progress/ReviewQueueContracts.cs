@@ -14,6 +14,8 @@ public sealed record ReviewSourceCounts(
     int PrepBank,
     int Glossary,
     int ExplainBack,
+    int CodingAttempt,
+    int PracticeDrill,
     int Total);
 
 public sealed record ReviewItemView(
@@ -33,7 +35,11 @@ public sealed record ReviewItemView(
     ReviewQuizQuestionView? QuizQuestion = null,
     ReviewPrepBankContentView? PrepBankContent = null,
     string? ExplainBackPromptId = null,
-    ReviewExplainBackContentView? ExplainBackContent = null);
+    ReviewExplainBackContentView? ExplainBackContent = null,
+    string? CodingChallengeKey = null,
+    Guid? PracticeDrillId = null,
+    Guid? PracticeDrillSourceInterviewId = null,
+    Guid? PracticeDrillSourceJobDescriptionId = null);
 
 public sealed record ReviewQuizQuestionView(string Prompt, IReadOnlyList<string> Options);
 
