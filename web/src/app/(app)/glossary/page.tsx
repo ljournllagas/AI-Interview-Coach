@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { GlossaryBrowser } from "@/components/glossary/glossary-browser";
 import { PageHeader } from "@/components/ui/page-header";
+import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson, serverApiJsonOrNull } from "@/lib/api/server-fetch";
 import {
@@ -47,11 +48,16 @@ export default async function GlossaryPage({
     typeof practiceValue === "string" ? practiceValue.trim().slice(0, 200) : "";
 
   let entries: GlossaryEntryView[] = [];
+  let primaryProfileKey: string | null = null;
   let loadFailed = false;
   let initialProgress: GlossaryProgress | null = null;
   try {
-    const payload = await serverApiJson<unknown>("/api/v1/glossary");
+    const [payload, bootstrap] = await Promise.all([
+      serverApiJson<unknown>("/api/v1/glossary"),
+      serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
+    ]);
     entries = normalizeGlossaryEntries(payload);
+    primaryProfileKey = bootstrap?.primaryCareerProfileKey ?? null;
     try {
       const progressPayload = await serverApiJsonOrNull<unknown>("/api/v1/glossary-progress");
       initialProgress = Array.isArray(progressPayload)
@@ -74,7 +80,17 @@ export default async function GlossaryPage({
   const profileOptions = glossaryProfileOptions(entries);
   const validProfile =
     rawProfile.length > 0 && profileOptions.some((option) => option.profileKey === rawProfile);
-  const initialProfileKey = validProfile ? rawProfile : glossaryAllOption;
+  const primaryDefaultProfile =
+    rawProfile.length === 0 &&
+    initialQuery.length === 0 &&
+    initialPracticeTermId.length === 0 &&
+    primaryProfileKey !== null &&
+    profileOptions.some((option) => option.profileKey === primaryProfileKey)
+      ? primaryProfileKey
+      : null;
+  const initialProfileKey = validProfile
+    ? rawProfile
+    : (primaryDefaultProfile ?? glossaryAllOption);
   const competencyOptions = validProfile ? glossaryCompetencyOptions(entries, rawProfile) : [];
   const matchedCompetency =
     validProfile && rawCompetency.length > 0

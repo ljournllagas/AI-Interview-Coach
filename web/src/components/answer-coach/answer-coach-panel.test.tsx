@@ -231,9 +231,9 @@ describe("AnswerCoachPanel", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Loading saved AI feedback.");
-    expect(document.getElementById("answer-coach-helper-1")?.textContent).toBe(
-      "Save your draft, then get AI feedback.",
-    );
+    const helper = document.getElementById("answer-coach-helper-1");
+    expect(helper?.textContent).toBe("Save your draft, then get AI feedback.");
+    expect(helper?.className).toContain("text-sm");
 
     const button = screen.getByRole("button", { name: "Get AI feedback" });
     expect(button.getAttribute("aria-describedby")).toBe("answer-coach-helper-1");
@@ -327,43 +327,93 @@ describe("AnswerCoachPanel", () => {
     expect(onRequest).not.toHaveBeenCalled();
   });
 
-  it("shows the limited-mode notice with settings links and a disabled request button", () => {
+  it("shows only the title, compact limited-mode notice and saved feedback without a request button", () => {
     render(
       <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
-        <AnswerCoachPanel {...defaultPanelProps} />
+        <AnswerCoachPanel {...defaultPanelProps} evaluation={evaluation()} />
       </AiAccessProvider>,
     );
 
+    const panel = screen.getByLabelText("AI answer coach");
+    expect(within(panel).getByRole("heading", { level: 4, name: "AI answer coach" })).toBeTruthy();
     const notice = screen.getByRole("status");
     expect(notice.getAttribute("data-feature")).toBe("answer-coach");
-    expect(notice.textContent).toContain("AI features need your own Gemini API key");
-    expect(screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
+    expect(notice.textContent).toContain("AI features need your own Gemini API key.");
+    expect(within(notice).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
       "/settings#gemini-key",
     );
-    const button = screen.getByRole("button", { name: "Get AI feedback" });
-    expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole("region", { name: "AI answer feedback" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Get AI feedback" })).toBeNull();
+    expect(
+      screen.queryByText(
+        "Uses your Gemini API key and monthly AI budget. Your question, answer and rubric guidance are sent to Gemini only when you request feedback.",
+      ),
+    ).toBeNull();
+    expect(document.getElementById("answer-coach-helper-1")).toBeNull();
+    expect(screen.getByLabelText("AI answer feedback")).toBeTruthy();
   });
 
-  it("points consent-blocked limited mode at the privacy settings section", () => {
+  it("points a consent-only compact limited-mode notice at the privacy settings section", () => {
+    const activeKeyWithoutConsent: AiAccess = {
+      ...missingKey,
+      keyState: "active",
+      keySource: "personal",
+      maskedKey: "••••••••1234",
+      tier: "paid",
+      limitedMode: false,
+    };
     render(
-      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="outdated">
+      <AiAccessProvider
+        initialAiAccess={activeKeyWithoutConsent}
+        initialAiConsentState="outdated"
+      >
         <AnswerCoachPanel {...defaultPanelProps} evaluation={evaluation()} />
       </AiAccessProvider>,
     );
 
     const notice = screen.getByRole("status");
     expect(notice.textContent).toContain("The AI privacy notice was updated.");
-    expect(screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
-      "/settings#gemini-key",
+    const consentLink = within(notice).getByRole("link", { name: "Review AI consent" });
+    expect(consentLink.getAttribute("href")).toBe("/settings#privacy");
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Accept AI consent" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Get AI feedback" })).toBeNull();
+    expect(screen.getByLabelText("AI answer feedback")).toBeTruthy();
+  });
+
+  it("shows the saved feedback load error and retry button when AI is blocked and hides the loading text", () => {
+    const onRetryLoad = vi.fn();
+    const { unmount } = render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        <AnswerCoachPanel
+          {...defaultPanelProps}
+          loadState="error"
+          onRetryLoad={onRetryLoad}
+        />
+      </AiAccessProvider>,
     );
-    const consentLink = screen
-      .getAllByRole("link")
-      .find((link) => link.getAttribute("href") === "/settings#privacy");
-    expect(consentLink?.textContent).toBe("Review AI consent");
-    expect(
-      (screen.getByRole("button", { name: "Get new feedback" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+
+    const panel = screen.getByLabelText("AI answer coach");
+    expect(within(panel).getByRole("alert").textContent).toBe(
+      "Couldn't load saved AI feedback. Try again.",
+    );
+    const retry = within(panel).getByRole("button", { name: "Retry saved AI feedback" });
+    expect(retry.className).toContain("min-h-11");
+    fireEvent.click(retry);
+    expect(onRetryLoad).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Get AI feedback" })).toBeNull();
+    expect(within(panel).getByRole("status").textContent).toContain(
+      "AI features need your own Gemini API key.",
+    );
+
+    unmount();
+    render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        <AnswerCoachPanel {...defaultPanelProps} loadState="loading" />
+      </AiAccessProvider>,
+    );
+    expect(screen.queryByText("Loading saved AI feedback.")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Get AI feedback" })).toBeNull();
   });
 
   it("makes no API calls on render", () => {

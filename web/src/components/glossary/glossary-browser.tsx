@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -102,6 +103,11 @@ export function GlossaryBrowser({
     };
   });
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
+  const practiceDefinitionRef = useRef<HTMLParagraphElement>(null);
+  const practiceFocusTargetRef = useRef<"term" | "practice-button" | null>(null);
+  const practiceTermHeadingRef = useRef<HTMLHeadingElement>(null);
+  const practicePanelHeadingRef = useRef<HTMLHeadingElement>(null);
+  const practiceTermsButtonRef = useRef<HTMLButtonElement>(null);
   const mountedRef = useRef(true);
   const requestIdRef = useRef(0);
   const progressRequestRef = useRef(0);
@@ -122,6 +128,26 @@ export function GlossaryBrowser({
       practiceActionRef.current += 1;
     };
   }, []);
+
+  useEffect(() => {
+    if (practice?.revealed) practiceDefinitionRef.current?.focus();
+  }, [practice?.revealed, practice?.index]);
+
+  useEffect(() => {
+    const target = practiceFocusTargetRef.current;
+    if (!target) return;
+    if (target === "term") {
+      const heading = practiceTermHeadingRef.current ?? practicePanelHeadingRef.current;
+      if (!heading) return;
+      practiceFocusTargetRef.current = null;
+      heading.focus();
+    } else {
+      const button = practiceTermsButtonRef.current;
+      if (!button) return;
+      practiceFocusTargetRef.current = null;
+      button.focus();
+    }
+  }, [practice]);
 
   const byId = useMemo(() => new Map(entries.map((entry) => [entry.id, entry])), [entries]);
   const profileOptions = useMemo(() => glossaryProfileOptions(entries), [entries]);
@@ -173,6 +199,7 @@ export function GlossaryBrowser({
     focusId: string | null,
     progressMap: GlossaryProgress,
     candidates: GlossaryEntryView[],
+    focusTerm = false,
   ) => {
     const focusEntry = focusId ? entries.find((entry) => entry.id === focusId) : undefined;
     if (focusId && !focusEntry) return false;
@@ -181,6 +208,7 @@ export function GlossaryBrowser({
       : candidates;
     const session = buildGlossaryPracticeSession(pool, progressMap, focusEntry?.id ?? null);
     practiceActionRef.current += 1;
+    if (focusTerm) practiceFocusTargetRef.current = "term";
     setPractice({ session, index: 0, revealed: false, pending: false, error: null });
     return true;
   };
@@ -311,11 +339,19 @@ export function GlossaryBrowser({
   };
 
   const advancePractice = () => {
+    if (!practice) return;
+    const finishing = practice.index >= practice.session.length - 1;
+    practiceFocusTargetRef.current = finishing ? "practice-button" : "term";
     setPractice((current) => {
       if (!current) return current;
       if (current.index >= current.session.length - 1) return null;
       return { ...current, index: current.index + 1, revealed: false, error: null };
     });
+  };
+
+  const exitPractice = () => {
+    practiceFocusTargetRef.current = "practice-button";
+    setPractice(null);
   };
 
   const activateTarget = useCallback(
@@ -404,126 +440,131 @@ export function GlossaryBrowser({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-3 rounded-panel border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
-          <label htmlFor="glossary-search" className="text-sm font-medium text-text-primary">
-            Search glossary
-          </label>
-          <input
-            id="glossary-search"
-            type="search"
-            maxLength={100}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search terms or definitions"
-            className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor="glossary-profile" className="text-sm font-medium text-text-primary">
-            Career Profile
-          </label>
-          <select
-            id="glossary-profile"
-            value={profileKey}
-            onChange={(event) => {
-              const nextProfile = event.target.value;
-              setProfileKey(nextProfile);
-              const stillOffered = glossaryCompetencyOptions(entries, nextProfile).some(
-                (option) => option.value === competencyKey,
-              );
-              if (!stillOffered) {
-                setCompetencyKey(glossaryAllOption);
-              }
-            }}
-            className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <option value={glossaryAllOption}>All profiles</option>
-            {profileOptions.map((option) => (
-              <option key={option.profileKey} value={option.profileKey}>
-                {option.profileDisplayName}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor="glossary-competency" className="text-sm font-medium text-text-primary">
-            Competency
-          </label>
-          <select
-            id="glossary-competency"
-            value={competencyKey}
-            onChange={(event) => setCompetencyKey(event.target.value)}
-            className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <option value={glossaryAllOption}>All competencies</option>
-            {competencyOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        {filtersActive && (
-          <div className="flex min-w-0 items-end">
+      {practice === null && (
+        <>
+          <div className="grid gap-3 rounded-panel border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+              <label htmlFor="glossary-search" className="text-sm font-medium text-text-primary">
+                Search glossary
+              </label>
+              <input
+                id="glossary-search"
+                type="search"
+                maxLength={100}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search terms or definitions"
+                className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="glossary-profile" className="text-sm font-medium text-text-primary">
+                Career Profile
+              </label>
+              <select
+                id="glossary-profile"
+                value={profileKey}
+                onChange={(event) => {
+                  const nextProfile = event.target.value;
+                  setProfileKey(nextProfile);
+                  const stillOffered = glossaryCompetencyOptions(entries, nextProfile).some(
+                    (option) => option.value === competencyKey,
+                  );
+                  if (!stillOffered) {
+                    setCompetencyKey(glossaryAllOption);
+                  }
+                }}
+                className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <option value={glossaryAllOption}>All profiles</option>
+                {profileOptions.map((option) => (
+                  <option key={option.profileKey} value={option.profileKey}>
+                    {option.profileDisplayName}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="glossary-competency" className="text-sm font-medium text-text-primary">
+                Competency
+              </label>
+              <select
+                id="glossary-competency"
+                value={competencyKey}
+                onChange={(event) => setCompetencyKey(event.target.value)}
+                className="min-h-11 w-full min-w-0 rounded-field border border-border-control bg-background px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <option value={glossaryAllOption}>All competencies</option>
+                {competencyOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {filtersActive && (
+              <div className="flex min-w-0 items-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={clearFilters}
+                >
+                  Clear filters
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
               className="min-h-11"
-              onClick={clearFilters}
+              aria-pressed={savedOnly}
+              disabled={progressState !== "ready"}
+              onClick={() => setSavedOnly((current) => !current)}
             >
-              Clear filters
+              Saved only
+            </Button>
+            <Button
+              ref={practiceTermsButtonRef}
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              aria-label="Practice terms"
+              disabled={progressState !== "ready" || practiceBusy || articleBusy}
+              onClick={() => startPracticeWith(null, progress ?? {}, visibleEntries, true)}
+            >
+              Practice terms
             </Button>
           </div>
-        )}
-      </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11"
-          aria-pressed={savedOnly}
-          disabled={progressState !== "ready"}
-          onClick={() => setSavedOnly((current) => !current)}
-        >
-          Saved only
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11"
-          aria-label="Practice terms"
-          disabled={progressState !== "ready" || practiceBusy || articleBusy}
-          onClick={() => startPracticeWith(null, progress ?? {}, visibleEntries)}
-        >
-          Practice terms
-        </Button>
-      </div>
-
-      {progressState === "loading" && (
-        <p role="status" className="text-sm text-text-secondary">
-          Loading glossary progress.
-        </p>
-      )}
-      {progressState === "error" && (
-        <div
-          role="alert"
-          className="flex flex-col items-start gap-3 rounded-panel border border-danger/30 bg-surface p-4 text-sm text-text-primary"
-        >
-          <p>Couldn&apos;t load glossary progress. Try again.</p>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            aria-label="Retry glossary progress"
-            onClick={() => {
-              void retryProgress();
-            }}
-          >
-            Retry
-          </Button>
-        </div>
+          {progressState === "loading" && (
+            <p role="status" className="text-sm text-text-secondary">
+              Loading glossary progress.
+            </p>
+          )}
+          {progressState === "error" && (
+            <div
+              role="alert"
+              className="flex flex-col items-start gap-3 rounded-panel border border-danger/30 bg-surface p-4 text-sm text-text-primary"
+            >
+              <p>Couldn&apos;t load glossary progress. Try again.</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                aria-label="Retry glossary progress"
+                onClick={() => {
+                  void retryProgress();
+                }}
+              >
+                Retry
+              </Button>
+            </div>
+          )}
+        </>
       )}
 
       {practice !== null && (
@@ -532,7 +573,11 @@ export function GlossaryBrowser({
           className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary">
+            <h2
+              ref={practicePanelHeadingRef}
+              tabIndex={-1}
+              className="font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            >
               Practice terms
             </h2>
             <Button
@@ -541,7 +586,7 @@ export function GlossaryBrowser({
               size="sm"
               className="min-h-11"
               disabled={practiceBusy}
-              onClick={() => setPractice(null)}
+              onClick={exitPractice}
             >
               Exit practice
             </Button>
@@ -556,7 +601,11 @@ export function GlossaryBrowser({
                 {`Term ${practice.index + 1} of ${practice.session.length}`}
               </p>
               <div className="flex flex-col gap-2">
-                <h3 className="font-heading text-lg font-semibold text-text-primary">
+                <h3
+                  ref={practiceTermHeadingRef}
+                  tabIndex={-1}
+                  className="scroll-mt-24 font-heading text-lg font-semibold text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                >
                   {practiceTerm.term}
                 </h3>
                 {practiceTerm.aliases.length > 0 && (
@@ -568,7 +617,7 @@ export function GlossaryBrowser({
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant={practice.revealed ? "outline" : "default"}
                   size="sm"
                   className="min-h-11"
                   aria-expanded={practice.revealed}
@@ -585,7 +634,11 @@ export function GlossaryBrowser({
               </div>
               {practice.revealed && (
                 <>
-                  <p className="text-sm leading-relaxed text-text-secondary">
+                  <p
+                    ref={practiceDefinitionRef}
+                    tabIndex={-1}
+                    className="text-sm leading-relaxed text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                  >
                     {practiceTerm.definition}
                   </p>
                   {practiceTerm.example && (
@@ -601,34 +654,38 @@ export function GlossaryBrowser({
                 </>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-11"
-                  aria-pressed={practiceEntryProgress?.rating === "needs-practice"}
-                  aria-label={`Needs practice for ${practiceTerm.term}`}
-                  disabled={!practice.revealed || progressState !== "ready" || practiceBusy}
-                  onClick={() => {
-                    void ratePractice("needs-practice");
-                  }}
-                >
-                  Needs practice
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-11"
-                  aria-pressed={practiceEntryProgress?.rating === "got-it"}
-                  aria-label={`Got it for ${practiceTerm.term}`}
-                  disabled={!practice.revealed || progressState !== "ready" || practiceBusy}
-                  onClick={() => {
-                    void ratePractice("got-it");
-                  }}
-                >
-                  Got it
-                </Button>
+                {practice.revealed && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      aria-pressed={practiceEntryProgress?.rating === "needs-practice"}
+                      aria-label={`Needs practice for ${practiceTerm.term}`}
+                      disabled={!practice.revealed || progressState !== "ready" || practiceBusy}
+                      onClick={() => {
+                        void ratePractice("needs-practice");
+                      }}
+                    >
+                      Needs practice
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      aria-pressed={practiceEntryProgress?.rating === "got-it"}
+                      aria-label={`Got it for ${practiceTerm.term}`}
+                      disabled={!practice.revealed || progressState !== "ready" || practiceBusy}
+                      onClick={() => {
+                        void ratePractice("got-it");
+                      }}
+                    >
+                      Got it
+                    </Button>
+                  </>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -666,159 +723,185 @@ export function GlossaryBrowser({
         </section>
       )}
 
-      <p role="status" className="text-sm text-text-secondary">
-        Showing {visibleEntries.length} of {entries.length} terms.
-      </p>
+      {practice === null && (
+        <>
+          <p role="status" className="text-sm text-text-secondary">
+            Showing {visibleEntries.length} of {entries.length} terms.
+          </p>
 
-      {entries.length === 0 ? (
-        <p className="rounded-panel border border-border bg-surface p-4 text-sm text-text-secondary">
-          No glossary terms are available yet.
-        </p>
-      ) : visibleEntries.length === 0 ? (
-        <p className="rounded-panel border border-border bg-surface p-4 text-sm text-text-secondary">
-          No terms match your search and filters. Try another term or clear the filters.
-        </p>
-      ) : (
-        groups.map((group) => (
-          <section
-            key={group.letter}
-            aria-labelledby={`glossary-letter-${group.letter}`}
-            className="flex flex-col gap-3"
-          >
-            <h2
-              id={`glossary-letter-${group.letter}`}
-              className="font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary"
-            >
-              {group.letter}
-            </h2>
-            {group.entries.map((entry) => {
-              const relatedTerms = entry.relatedTermIds
-                .map((id) => byId.get(id))
-                .filter((item): item is GlossaryEntryView => Boolean(item));
-              const entryProgress = progress?.[entry.id];
-              return (
-                <article
-                  key={entry.id}
-                  id={entry.id}
-                  aria-labelledby={`glossary-term-${entry.id}`}
-                  tabIndex={-1}
-                  className="scroll-mt-36 max-w-[68ch] rounded-panel border border-border bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
+          {entries.length === 0 ? (
+            <p className="rounded-panel border border-border bg-surface p-4 text-sm text-text-secondary">
+              No glossary terms are available yet.
+            </p>
+          ) : visibleEntries.length === 0 ? (
+            <p className="rounded-panel border border-border bg-surface p-4 text-sm text-text-secondary">
+              No terms match your search and filters. Try another term or clear the filters.
+            </p>
+          ) : (
+            groups.map((group) => (
+              <section
+                key={group.letter}
+                aria-labelledby={`glossary-letter-${group.letter}`}
+                className="flex flex-col gap-3"
+              >
+                <h2
+                  id={`glossary-letter-${group.letter}`}
+                  className="font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary"
                 >
-                  <div className="flex flex-col gap-2.5">
-                    <h3
-                      id={`glossary-term-${entry.id}`}
-                      className="font-heading text-lg font-semibold text-text-primary"
+                  {group.letter}
+                </h2>
+                {group.entries.map((entry) => {
+                  const relatedTerms = entry.relatedTermIds
+                    .map((id) => byId.get(id))
+                    .filter((item): item is GlossaryEntryView => Boolean(item));
+                  const entryProgress = progress?.[entry.id];
+                  return (
+                    <article
+                      key={entry.id}
+                      id={entry.id}
+                      aria-labelledby={`glossary-term-${entry.id}`}
+                      tabIndex={-1}
+                      className="scroll-mt-36 max-w-[68ch] rounded-panel border border-border bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
                     >
-                      {entry.term}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-text-secondary">{entry.definition}</p>
-                    {progressState === "ready" && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-xs text-text-muted">
-                          {`Progress: ${glossaryProgressLabel(entryProgress?.rating ?? null)}${
-                            entryProgress?.saved ? " · Saved" : ""
-                          }`}
-                        </p>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="min-h-11"
-                          aria-pressed={entryProgress?.saved === true}
-                          aria-label={`${entryProgress?.saved ? "Saved" : "Save term"} ${entry.term}`}
-                          disabled={articleBusy}
-                          onClick={() => {
-                            void toggleArticleSaved(entry);
-                          }}
+                      <div className="flex flex-col gap-2.5">
+                        <h3
+                          id={`glossary-term-${entry.id}`}
+                          className="font-heading text-lg font-semibold text-text-primary"
                         >
-                          {entryProgress?.saved ? "Saved" : "Save term"}
-                        </Button>
-                      </div>
-                    )}
-                    {articleErrors[entry.id] && (
-                      <p role="alert" className="text-sm text-danger">
-                        {articleErrors[entry.id]}
-                      </p>
-                    )}
-                    {entry.aliases.length > 0 && (
-                      <p className="text-xs text-text-muted">
-                        Also called: {entry.aliases.join(", ")}
-                      </p>
-                    )}
-                    {entry.example && (
-                      <div className="flex flex-col gap-1 rounded-field border border-border bg-background p-3">
-                        <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
-                          Example
-                        </p>
-                        <p className="text-sm leading-relaxed text-text-secondary">{entry.example}</p>
-                      </div>
-                    )}
-                    {relatedTerms.length > 0 && (
-                      <div className="flex flex-col gap-1">
-                        <h4 className="text-sm font-semibold text-text-primary">Related terms</h4>
-                        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-                          {relatedTerms.map((related) => (
-                            <li key={related.id}>
-                              <Link
-                                href={`/glossary#${related.id}`}
-                                onClick={(event) => handleRelatedTermClick(event, related.id)}
-                                className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
-                              >
-                                {related.term}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {entry.relatedCompetencies.length > 0 && (
-                      <div className="flex flex-col gap-1">
-                        <h4 className="text-sm font-semibold text-text-primary">Related competencies</h4>
-                        <ul className="flex flex-col gap-1">
-                          {entry.relatedCompetencies.map((related) => (
-                            <li key={`${related.profileKey}:${related.competencyKey}`}>
-                              <Link
-                                href={related.deepLink}
-                                className="inline-flex min-h-11 min-w-11 flex-wrap items-center gap-x-1.5 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
-                              >
-                                {related.competencyDisplayName} — {related.profileDisplayName}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {entry.relatedQuestions.length > 0 && (
-                      <div className="flex flex-col gap-1">
-                        <h4 className="text-sm font-semibold text-text-primary">
-                          Related prep questions
-                        </h4>
-                        <ul className="flex flex-col gap-1.5">
-                          {entry.relatedQuestions.map((related) => (
-                            <li
-                              key={related.id}
-                              className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
+                          {entry.term}
+                        </h3>
+                        <p className="text-sm leading-relaxed text-text-secondary">{entry.definition}</p>
+                        {progressState === "ready" && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-xs text-text-muted">
+                              {`Progress: ${glossaryProgressLabel(entryProgress?.rating ?? null)}${
+                                entryProgress?.saved ? " · Saved" : ""
+                              }`}
+                            </p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="min-h-11"
+                              aria-pressed={entryProgress?.saved === true}
+                              aria-label={`${entryProgress?.saved ? "Saved" : "Save term"} ${entry.term}`}
+                              disabled={articleBusy}
+                              onClick={() => {
+                                void toggleArticleSaved(entry);
+                              }}
                             >
-                              <span className="rounded-field border border-border bg-background px-2 py-0.5 text-xs font-semibold text-text-secondary">
-                                {glossaryLevelLabel(related.level)}
-                              </span>
-                              <Link
-                                href={related.deepLink}
-                                className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
-                              >
-                                {stripInlineCodeDelimiters(related.question)}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
+                              {entryProgress?.saved ? "Saved" : "Save term"}
+                            </Button>
+                          </div>
+                        )}
+                        {articleErrors[entry.id] && (
+                          <p role="alert" className="text-sm text-danger">
+                            {articleErrors[entry.id]}
+                          </p>
+                        )}
+                        {entry.aliases.length > 0 && (
+                          <p className="text-xs text-text-muted">
+                            Also called: {entry.aliases.join(", ")}
+                          </p>
+                        )}
+                        {entry.example && (
+                          <div className="flex flex-col gap-1 rounded-field border border-border bg-background p-3">
+                            <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
+                              Example
+                            </p>
+                            <p className="text-sm leading-relaxed text-text-secondary">{entry.example}</p>
+                          </div>
+                        )}
+                        {(relatedTerms.length > 0 ||
+                          entry.relatedCompetencies.length > 0 ||
+                          entry.relatedQuestions.length > 0) && (
+                          <details className="group rounded-field border border-border bg-background/50 px-3 py-0.5 text-sm text-text-secondary">
+                            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                              <ChevronRight
+                                aria-hidden
+                                className="size-4 transition-transform group-open:rotate-90"
+                              />
+                              Related learning
+                            </summary>
+                            <div className="flex flex-col gap-2.5 pb-2">
+                              {relatedTerms.length > 0 && (
+                                <div className="flex flex-col gap-1">
+                                  <h4 className="text-sm font-semibold text-text-primary">
+                                    Related terms
+                                  </h4>
+                                  <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                                    {relatedTerms.map((related) => (
+                                      <li key={related.id}>
+                                        <Link
+                                          href={`/glossary#${related.id}`}
+                                          onClick={(event) =>
+                                            handleRelatedTermClick(event, related.id)
+                                          }
+                                          className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
+                                        >
+                                          {related.term}
+                                        </Link>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              {entry.relatedCompetencies.length > 0 && (
+                                <div className="flex flex-col gap-1">
+                                  <h4 className="text-sm font-semibold text-text-primary">
+                                    Related competencies
+                                  </h4>
+                                  <ul className="flex flex-col gap-1">
+                                    {entry.relatedCompetencies.map((related) => (
+                                      <li key={`${related.profileKey}:${related.competencyKey}`}>
+                                        <Link
+                                          href={related.deepLink}
+                                          className="inline-flex min-h-11 min-w-11 flex-wrap items-center gap-x-1.5 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
+                                        >
+                                          {related.competencyDisplayName} —{" "}
+                                          {related.profileDisplayName}
+                                        </Link>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              {entry.relatedQuestions.length > 0 && (
+                                <div className="flex flex-col gap-1">
+                                  <h4 className="text-sm font-semibold text-text-primary">
+                                    Related prep questions
+                                  </h4>
+                                  <ul className="flex flex-col gap-1.5">
+                                    {entry.relatedQuestions.map((related) => (
+                                      <li
+                                        key={related.id}
+                                        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
+                                      >
+                                        <span className="rounded-field border border-border bg-background px-2 py-0.5 text-xs font-semibold text-text-secondary">
+                                          {glossaryLevelLabel(related.level)}
+                                        </span>
+                                        <Link
+                                          href={related.deepLink}
+                                          className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
+                                        >
+                                          {stripInlineCodeDelimiters(related.question)}
+                                        </Link>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          </details>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-        ))
+                    </article>
+                  );
+                })}
+              </section>
+            ))
+          )}
+        </>
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { AiAccess } from "@/lib/api/client";
@@ -187,6 +187,65 @@ describe("AiUnavailableNotice", () => {
     );
     expect(screen.queryByRole("link", { name: "Accept AI consent" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Get a Gemini API key" })).toBeNull();
+  });
+
+  it("renders a compact one-row notice with one internal link, even when actions are hidden", () => {
+    const { container } = render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="current">
+        <AiUnavailableNotice feature="answer-coach" compact showAction={false} />
+      </AiAccessProvider>,
+    );
+
+    const status = screen.getByRole("status");
+    expect(status.getAttribute("data-feature")).toBe("answer-coach");
+    expect(status.textContent).toContain("AI features need your own Gemini API key.");
+    expect(status.className).toContain("flex-wrap");
+    expect(status.querySelector("p")?.className).toContain("text-sm");
+    const links = within(status).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe("Add Gemini API key");
+    expect(links[0].getAttribute("href")).toBe("/settings#gemini-key");
+    expect(container.querySelector('a[href="https://aistudio.google.com/apikey"]')).toBeNull();
+  });
+
+  it("links a compact notice to the key settings when both key and consent are missing", () => {
+    render(
+      <AiAccessProvider initialAiAccess={missingKey} initialAiConsentState="withdrawn">
+        <AiUnavailableNotice feature="answer-coach" compact />
+      </AiAccessProvider>,
+    );
+
+    const links = within(screen.getByRole("status")).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe("Add Gemini API key");
+    expect(links[0].getAttribute("href")).toBe("/settings#gemini-key");
+    expect(screen.queryByRole("link", { name: "Accept AI consent" })).toBeNull();
+  });
+
+  it("links a consent-only compact notice to privacy settings", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "active",
+          keySource: "personal",
+          maskedKey: "••••••••1234",
+          tier: "paid",
+          limitedMode: false,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="outdated"
+      >
+        <AiUnavailableNotice feature="answer-coach" compact />
+      </AiAccessProvider>,
+    );
+
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("The AI privacy notice was updated.");
+    const links = within(status).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe("Review AI consent");
+    expect(links[0].getAttribute("href")).toBe("/settings#privacy");
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
   });
 
   it("renders nothing when AI is available and makes the tier notice a compact disclosure", () => {

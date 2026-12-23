@@ -807,6 +807,9 @@ describe("PrepBankPanel", () => {
     expect(screen.queryByRole("button", { name: "Needs practice" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    const modelHeading = screen.getByRole("heading", { level: 4, name: "Model answer" });
+    expect(modelHeading.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(modelHeading);
     const needsPractice = screen.getByRole("button", { name: "Needs practice" });
     const gotIt = screen.getByRole("button", { name: "Got it" });
     expect(needsPractice.getAttribute("aria-pressed")).toBe("false");
@@ -1166,12 +1169,90 @@ describe("PrepBankPanel", () => {
     const saveDraftButton = screen.getByRole("button", { name: "Save draft" });
     const revealButton = screen.getByRole("button", { name: "Reveal model answer" });
     expect(
-      saveDraftButton.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
+      saveDraftButton.compareDocumentPosition(revealButton) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      panel.compareDocumentPosition(revealButton) & Node.DOCUMENT_POSITION_FOLLOWING,
+      revealButton.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(coachPostCalls()).toHaveLength(0);
+  });
+
+  it("orders the draft save actions, reveal, revealed content and rating before the answer coach", async () => {
+    renderPanel();
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+
+    const textarea = screen.getByLabelText("Write your answer first (optional)");
+    const saveDraft = screen.getByRole("button", { name: "Save draft" });
+    const saveQuestion = screen.getByRole("button", { name: "Save question" });
+    const reveal = screen.getByRole("button", { name: "Reveal model answer" });
+    expect(reveal.className.split(/\s+/)).toContain("bg-primary");
+    const panel = screen.getByRole("region", { name: "AI answer coach" });
+    expect(
+      textarea.compareDocumentPosition(saveDraft) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      saveDraft.compareDocumentPosition(saveQuestion) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      saveQuestion.compareDocumentPosition(reveal) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      reveal.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(reveal);
+    const modelAnswer = screen.getByRole("region", { name: "Model answer" });
+    const rating = screen.getByRole("region", { name: "Rate this answer" });
+    expect(
+      reveal.compareDocumentPosition(modelAnswer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      modelAnswer.compareDocumentPosition(rating) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      rating.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("never shows raw backticks in question text and renders the full question with inline code", async () => {
+    const backtickBank: PrepBank = {
+      ...bank,
+      items: [
+        {
+          ...bank.items[0],
+          question: "How does `async/await` handle a `Task<T>` result?",
+        },
+        ...bank.items.slice(1),
+      ],
+    };
+    const { container } = renderPanel({}, backtickBank);
+    await waitReady();
+
+    const row = screen.getByRole("button", {
+      name: /1\. How does async\/await handle a Task<T> result\?/,
+    });
+    expect(row.textContent).not.toContain("`");
+
+    const questionHeading = screen.getByRole("heading", {
+      level: 3,
+      name: "How does async/await handle a Task<T> result?",
+    });
+    expect(questionHeading.textContent).not.toContain("`");
+    const code = [...questionHeading.querySelectorAll("code")].map((node) => node.textContent);
+    expect(code).toEqual(["async/await", "Task<T>"]);
+    const codeNodes = [...questionHeading.querySelectorAll("code")];
+    for (const node of codeNodes) {
+      expect(node.className).toContain("font-mono");
+      expect(node.className).toContain("text-xs");
+    }
+    expect(questionHeading.tagName).toBe("H3");
+    expect(questionHeading.querySelector("button")).toBeNull();
+    expect(container.querySelector("script")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "All levels (3)" }));
+    const list = screen.getByRole("complementary", { name: "Prep question list" });
+    expect(list.textContent).not.toContain("`");
   });
 
   it("requires a saved unchanged draft before requesting feedback", async () => {
@@ -1507,7 +1588,7 @@ describe("PrepBankPanel", () => {
     expect(coachPostCalls()).toHaveLength(1);
   });
 
-  it("shows the limited-mode notice in the answer coach panel and keeps feedback disabled", async () => {
+  it("shows the compact limited-mode notice in the answer coach panel without a request button", async () => {
     const stored = progressRow({ answerDraft: "Stored draft", rating: null, saved: false });
     apiFetchMock.mockImplementation(async (path: string) => {
       if (path === progressPath) return [stored];
@@ -1529,15 +1610,12 @@ describe("PrepBankPanel", () => {
     const panel = screen.getByRole("region", { name: "AI answer coach" });
     const notice = within(panel).getByRole("status");
     expect(notice.getAttribute("data-feature")).toBe("answer-coach");
-    expect(notice.textContent).toContain("AI features need your own Gemini API key");
+    expect(notice.textContent).toContain("AI features need your own Gemini API key.");
     expect(
       within(panel).getByRole("link", { name: "Add Gemini API key" }).getAttribute("href"),
     ).toBe("/settings#gemini-key");
-    const button = within(panel).getByRole("button", {
-      name: "Get AI feedback",
-    }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    fireEvent.click(button);
+    expect(within(panel).queryByRole("button", { name: "Get AI feedback" })).toBeNull();
+    expect(within(panel).queryByText(/Uses your Gemini API key and monthly AI budget/)).toBeNull();
     expect(coachPostCalls()).toHaveLength(0);
   });
 

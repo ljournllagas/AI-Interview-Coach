@@ -37,6 +37,36 @@ export function AnswerCoachPanel({
       ? "Get new feedback"
       : "Get AI feedback";
 
+  if (!aiAccess.aiAvailable) {
+    return (
+      <section
+        aria-label="AI answer coach"
+        className="flex min-w-0 flex-col gap-3 rounded-tile border border-border bg-surface p-4"
+      >
+        <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+          AI answer coach
+        </h4>
+        <AiUnavailableNotice feature="answer-coach" compact />
+        {loadState === "error" && (
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-sm text-danger">
+              Couldn&apos;t load saved AI feedback. Try again.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={onRetryLoad}
+            >
+              Retry saved AI feedback
+            </Button>
+          </div>
+        )}
+        {loadState === "ready" && evaluation && <AnswerCoachFeedback evaluation={evaluation} />}
+      </section>
+    );
+  }
+
   return (
     <section
       aria-label="AI answer coach"
@@ -51,10 +81,6 @@ export function AnswerCoachPanel({
           guidance are sent to Gemini only when you request feedback.
         </p>
       </div>
-
-      {!aiAccess.aiAvailable && (
-        <AiUnavailableNotice feature="answer-coach" actionVariant="outline" />
-      )}
 
       {loadState === "loading" && (
         <p role="status" className="text-sm text-text-secondary">
@@ -78,7 +104,7 @@ export function AnswerCoachPanel({
         </div>
       )}
 
-      <p id={helperId} className="text-xs leading-relaxed text-text-muted">
+      <p id={helperId} className="text-sm leading-relaxed text-text-muted">
         {helperText}
       </p>
 

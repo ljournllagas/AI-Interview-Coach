@@ -17,6 +17,7 @@ export default async function DrillsPage(props?: {
   searchParams?: Promise<{
     profile?: string | string[];
     drill?: string | string[];
+    view?: string | string[];
     competency?: string | string[];
     question?: string | string[];
   }>;
@@ -25,6 +26,11 @@ export default async function DrillsPage(props?: {
   const searchParams = await props?.searchParams;
   const requested = searchParams?.profile;
   const requestedKey = typeof requested === "string" ? requested : null;
+  const requestedView = searchParams?.view;
+  const requestedViewValue = Array.isArray(requestedView) ? requestedView[0] : requestedView;
+  const trimmedView = requestedViewValue?.trim();
+  const explicitView =
+    trimmedView === "drills" || trimmedView === "prep-bank" ? trimmedView : null;
   const requestedDrillValue = searchParams?.drill;
   const requestedDrill =
     typeof requestedDrillValue === "string"
@@ -47,6 +53,9 @@ export default async function DrillsPage(props?: {
   const initialQuestionId = requestedQuestionValue?.trim()
     ? requestedQuestionValue.trim()
     : null;
+  const initialView =
+    explicitView ??
+    (initialCompetencyKey || initialQuestionId ? "prep-bank" : "drills");
 
   let profiles: CareerProfileSummary[] = [];
   let bootstrap: Bootstrap | null = null;
@@ -109,6 +118,7 @@ export default async function DrillsPage(props?: {
           }))}
           initialProfileKey={selected.key}
           initialPrepBank={initialPrepBank}
+          initialView={initialView}
           initialDrillId={initialDrillId}
           initialCompetencyKey={initialCompetencyKey}
           initialQuestionId={initialQuestionId}

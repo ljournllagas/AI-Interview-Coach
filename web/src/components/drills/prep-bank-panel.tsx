@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, Lightbulb } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
@@ -16,6 +16,7 @@ import { requestAnswerCoachFeedback } from "@/lib/answer-coach/client";
 import { answerCoachEvaluationKey } from "@/lib/answer-coach/types";
 import { useAnswerCoachEvaluations } from "@/lib/answer-coach/use-evaluations";
 import { requestPrepBankExplainer } from "@/lib/explainer/client";
+import { stripInlineCodeDelimiters } from "@/lib/glossary/filter";
 import { loadPrepBankProgress, savePrepBankProgress } from "@/lib/prep-bank/progress";
 import {
   EMPTY_PREP_BANK_PROGRESS_ENTRY,
@@ -71,6 +72,22 @@ function levelLabel(level: string): string {
     return normalized[0].toUpperCase() + normalized.slice(1);
   }
   return level;
+}
+
+/** Renders single-backtick spans as inline code without running glossary linking. */
+function renderQuestion(question: string): ReactNode {
+  return question.split("`").map((part, index) =>
+    index % 2 === 1 && part.length > 0 ? (
+      <code
+        key={index}
+        className="rounded bg-surface px-1 py-0.5 font-mono text-xs text-text-primary"
+      >
+        {part}
+      </code>
+    ) : (
+      part
+    ),
+  );
 }
 
 function resolveInitialPrefill(
@@ -139,6 +156,9 @@ export function PrepBankPanel({
   const [coachError, setCoachError] = useState<{ questionId: string; message: string } | null>(null);
   const coachAttemptsRef = useRef<Record<string, { answerText: string; answerId: string }>>({});
   const selectedIdRef = useRef<string | null>(null);
+  const revealedHeadingRef = useRef<HTMLHeadingElement>(null);
+  const revealButtonRef = useRef<HTMLButtonElement>(null);
+  const pendingRevealFocusRef = useRef<"revealed-heading" | "reveal-button" | null>(null);
   const mountedRef = useRef(true);
 
   const items = bank?.items ?? [];
@@ -265,6 +285,18 @@ export function PrepBankPanel({
   useEffect(() => {
     selectedIdRef.current = selected?.id ?? null;
   }, [selected?.id]);
+
+  useEffect(() => {
+    const target = pendingRevealFocusRef.current;
+    if (!target) return;
+    if (target === "revealed-heading" && revealed) {
+      pendingRevealFocusRef.current = null;
+      revealedHeadingRef.current?.focus();
+    } else if (target === "reveal-button" && !revealed) {
+      pendingRevealFocusRef.current = null;
+      revealButtonRef.current?.focus();
+    }
+  }, [revealed, selected?.id]);
 
   const clearActionFeedback = () => {
     setActionError(null);
@@ -637,6 +669,7 @@ export function PrepBankPanel({
                           type="button"
                           aria-pressed={current}
                           onClick={() => {
+                            pendingRevealFocusRef.current = null;
                             setSelectedId(item.id);
                             setRevealedId(null);
                             clearActionFeedback();
@@ -650,7 +683,7 @@ export function PrepBankPanel({
                         >
                           <span className="flex items-start justify-between gap-2">
                             <span className="line-clamp-2 text-sm leading-snug font-medium text-text-primary">
-                              {index + 1}. {item.question}
+                              {index + 1}. {stripInlineCodeDelimiters(item.question)}
                             </span>
                           </span>
                           <span className="flex flex-wrap items-center gap-2">
@@ -701,7 +734,7 @@ export function PrepBankPanel({
                       Interview question
                     </p>
                     <h3 className="mt-1.5 font-heading text-lg leading-relaxed font-semibold tracking-[-0.02em] text-text-primary sm:text-xl">
-                      {selected.question}
+                      {renderQuestion(selected.question)}
                     </h3>
                     {!revealed && (
                       <p className="mt-3 text-sm leading-relaxed text-text-secondary">
@@ -732,7 +765,7 @@ export function PrepBankPanel({
                       rows={4}
                       className="field-input min-h-11 text-sm"
                     />
-                    <p className="text-xs leading-relaxed text-text-muted">
+                    <p className="text-sm leading-relaxed text-text-muted">
                       Saved to your account so you can compare it with the model answer.
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
@@ -768,24 +801,15 @@ export function PrepBankPanel({
                     )}
                   </div>
 
-                  <AnswerCoachPanel
-                    evaluation={selectedEvaluation}
-                    loadState={coach.state}
-                    onRetryLoad={coach.retry}
-                    pending={coachPending}
-                    requestError={coachRequestError}
-                    requestDisabled={coachRequestDisabled}
-                    helperId={`prep-bank-answer-coach-helper-${selected.id}`}
-                    helperText={coachHelperText}
-                    onRequest={() => void handleRequestCoachFeedback()}
-                  />
-
                   {!revealed ? (
                     <div>
                       <Button
+                        ref={revealButtonRef}
                         type="button"
-                        variant="outline"
-                        onClick={() => setRevealedId(selected.id)}
+                        onClick={() => {
+                          pendingRevealFocusRef.current = "revealed-heading";
+                          setRevealedId(selected.id);
+                        }}
                       >
                         <Lightbulb aria-hidden />
                         Reveal model answer
@@ -797,7 +821,11 @@ export function PrepBankPanel({
                         aria-label="Model answer"
                         className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
                       >
-                        <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
+                        <h4
+                          ref={revealedHeadingRef}
+                          tabIndex={-1}
+                          className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                        >
                           Model answer
                         </h4>
                         <MarkdownView markdown={selected.modelAnswer} />
@@ -818,7 +846,7 @@ export function PrepBankPanel({
                       {bankProfileKey !== null ? (
                         <GroundedExplainer
                           key={selected.id}
-                          sourceLabel={`Prep Bank: ${selected.question}`}
+                          sourceLabel={`Prep Bank: ${stripInlineCodeDelimiters(selected.question)}`}
                           request={({ mode }) => requestPrepBankExplainer(bankProfileKey, selected.id, mode)}
                         />
                       ) : null}
@@ -895,6 +923,7 @@ export function PrepBankPanel({
                           type="button"
                           variant="outline"
                           onClick={() => {
+                            pendingRevealFocusRef.current = "reveal-button";
                             setRevealedId(null);
                             setActionError(null);
                           }}
@@ -904,6 +933,18 @@ export function PrepBankPanel({
                       </div>
                     </div>
                   )}
+
+                  <AnswerCoachPanel
+                    evaluation={selectedEvaluation}
+                    loadState={coach.state}
+                    onRetryLoad={coach.retry}
+                    pending={coachPending}
+                    requestError={coachRequestError}
+                    requestDisabled={coachRequestDisabled}
+                    helperId={`prep-bank-answer-coach-helper-${selected.id}`}
+                    helperText={coachHelperText}
+                    onRequest={() => void handleRequestCoachFeedback()}
+                  />
                 </CardContent>
               </Card>
             </div>
