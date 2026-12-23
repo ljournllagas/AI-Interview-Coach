@@ -439,6 +439,305 @@ flowchart TD
       followUp:
         "Why does scope validation fail during development when the same registration works in production?",
     },
+    {
+      id: "dotnet-struct-copy-semantics",
+      title: "Why a struct change disappears in a method",
+      competencyKey: "dotnet.csharp-type-system",
+      competencyName: "C# type system and language features",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Value types - C# reference | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types",
+        },
+        {
+          title: "Structure types - C# reference | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/struct",
+        },
+        {
+          title: "Method parameters and modifiers - C# reference | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/method-parameters",
+        },
+      ],
+      prompt:
+        "A teammate adds a `Shift` method to a `struct` geometry helper. The method increments `p.X`, but the caller's `Point` still has `X = 2` after the call. Explain why the change is lost. Also state whether changing `Point` to a class fixes it, and how you would fix the method.",
+      keyPoints: [
+        "A `struct` variable holds its data directly, and a method receives a copy by default.",
+        "Changing the copy's `X` field does not touch the caller's `Point`.",
+        "A class uses reference semantics, so a method can mutate the same object instance.",
+        "Prefer a `readonly` struct or `record struct` and return a new value from `Shift`.",
+        "Use `ref` only when callers expect in-place mutation and you document that contract.",
+      ],
+      modelAnswer: `**Summary.** A struct variable holds its data directly, and a method receives a copy. \`Shift\` changes only that copy, so the caller's \`Point\` stays at \`X = 2\`. Return a new value or pass the struct by reference.
+
+- **Value versus reference:** A value-type variable contains an instance of the type. A reference-type variable contains a reference to an instance.
+- Assignment, argument passing and return copy a struct instance by default. The method works on its own copy and cannot change the caller's variable.
+- A class fixes the mutation problem: both variables refer to the same object, so the method changes shared state. A class fits a type with behavior, while a point suits a value type.
+- **Keep a point as a value:** The C# guide recommends small data-centric structs with little behavior. It also recommends immutable struct instances.
+- **Fix the method:** Make \`Point\` a \`readonly record struct\` and return a new value with a \`with\` expression. The caller assigns the result back.
+- The \`ref\` modifier passes a struct by reference, so changes reach the caller. Use it only when callers expect in-place mutation and document that contract.
+- **Verify:** Check that the original point keeps \`X = 2\` and the returned point has \`X = 3\`. Add a test for a point with negative coordinates.
+
+\`\`\`mermaid
+flowchart LR
+    Original["Caller Point with X = 2"] --> Copy["Method gets a copy"]
+    Copy --> Changed["Copy changes to X = 3"]
+    Changed --> Returned["Returned Point with X = 3"]
+    Original --> Stayed["Caller Point keeps X = 2"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+var original = new Point(2, 5);
+var shifted = Shift(original);
+Console.WriteLine($"Original: ({original.X}, {original.Y})");
+Console.WriteLine($"Shifted: ({shifted.X}, {shifted.Y})");
+
+static Point Shift(Point p) => p with { X = p.X + 1 };
+
+readonly record struct Point(int X, int Y);
+\`\`\`
+
+\`\`\`python
+from dataclasses import dataclass, replace
+
+@dataclass(frozen=True)
+class Point:
+    x: int
+    y: int
+
+def shift(p: Point) -> Point:
+    return replace(p, x=p.x + 1)
+
+original = Point(2, 5)
+shifted = shift(original)
+print(f"Original: ({original.x}, {original.y})")
+print(f"Shifted: ({shifted.x}, {shifted.y})")
+\`\`\`
+`,
+      followUp:
+        "Which other value types in your codebase cause surprise copies, and when would you choose a class instead?",
+    },
+    {
+      id: "dotnet-paginate-public-api",
+      title: "Adding pagination without breaking partners",
+      competencyKey: "dotnet.api-design-validation",
+      competencyName: "HTTP API design and validation",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Web API Design Best Practices - Azure Architecture Center | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design",
+        },
+        {
+          title: "Parallel Change",
+          publisher: "martinfowler.com",
+          url: "https://martinfowler.com/bliki/ParallelChange.html",
+        },
+        {
+          title: "RFC 9745: The Deprecation HTTP Response Header Field | RFC Editor",
+          publisher: "RFC Editor",
+          url: "https://www.rfc-editor.org/rfc/rfc9745",
+        },
+        {
+          title: "RFC 8594: The Sunset HTTP Header Field | RFC Editor",
+          publisher: "RFC Editor",
+          url: "https://www.rfc-editor.org/rfc/rfc8594",
+        },
+        {
+          title: "Pagination - EF Core | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/ef/core/querying/pagination",
+        },
+      ],
+      prompt:
+        "Our public `GET /invoices` endpoint returns every invoice for an account in one response. Accounts with 50,000 invoices now time out, so we must add pagination and filtering. Partner integrations already call the endpoint and cannot update on our release schedule. Design the new contract and the migration and retirement plan for the old endpoint.",
+      keyPoints: [
+        "Keep the old endpoint unchanged and add a versioned `/v2/invoices` route for the paginated contract.",
+        "Accept `limit` and `offset` query parameters with defaults of 25 and 0.",
+        "Cap `limit` at a documented maximum and return 400 for invalid or excessive values.",
+        "During migration, support both versions and migrate partners before removing the old contract.",
+        "Send Deprecation and Sunset headers with a migration link and a future retirement date.",
+      ],
+      modelAnswer: `**Summary.** Add a versioned paginated endpoint to the public application programming interface (API). Keep the old endpoint unchanged while partners migrate. Return 400 for bad paging values and announce a future sunset.
+
+- **Contract:** Keep \`GET /invoices\` as it is and add \`GET /v2/invoices\`. This versioned path is simple to route, although many versions become unwieldy over time.
+- Let v2 accept \`limit\` and \`offset\` query parameters. Use defaults of \`limit=25\` and \`offset=0\`, following the API guidance.
+- Set a documented maximum for \`limit\`, such as 100. The guidance allows a 400 Bad Request response when a client asks for more items.
+- Validate both parameters at the boundary. Reject negative, non-integer or over-maximum values instead of silently clamping them.
+- **Offset trade-off:** The database must still process the rows that an offset skips, so deep pages stay slow. New rows can also shift the pages. Consider a keyset cursor when clients only move forwards and backwards.
+- **Response shape:** Return an object with \`items\`, \`limit\`, \`offset\` and \`total\`. Keep field names and sort order fixed for v2.
+- **Filtering:** Add named filter parameters such as \`status\` and \`createdAfter\` on v2. Validate requested filter fields against an allowlist and reject unknown or unauthorized fields with 400.
+- **Migration:** Use parallel change. Expand the service so v1 and v2 operate together, migrate partner clients, then contract by removing v1.
+- During the migrate phase, add deprecation notes and documentation so partners know which version is current.
+- An unchanged v1 still times out for the largest accounts. Move those partners first, and tune the v1 query behind the same contract.
+- **Deprecation:** Request for Comments (RFC) 9745 defines the \`Deprecation\` response header and the \`deprecation\` link relation. Send both and link to the migration guide.
+- RFC 8594 defines the \`Sunset\` response header for the decommission stage. Send it with a future date when v1 becomes unresponsive.
+- A Deprecation header informs clients and does not change resource behavior. Keep v1 operational while partners migrate.
+- **Retirement:** Track v1 traffic by partner and keep supporting v1 until the migration window closes. Finish the contract phase once traffic reaches zero, or agree on a dated exception.
+
+\`\`\`mermaid
+flowchart LR
+    Old["Keep /invoices unchanged"] --> Coexist["Run old and new versions together"]
+    AddV2["Add /v2/invoices with limit and offset"] --> Coexist
+    Coexist --> Migrate["Migrate partners and monitor usage"]
+    Migrate --> Contract["Remove old endpoint after migration"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Linq;
+
+int[] invoices = Enumerable.Range(1, 50000).ToArray();
+int limit = 25;
+int offset = 50;
+int maxLimit = 100;
+if (limit < 1 || offset < 0 || limit > maxLimit)
+{
+    Console.WriteLine("Status: 400 Bad Request");
+}
+else
+{
+    int start = Math.Min(offset, invoices.Length);
+    int end = Math.Min(start + limit, invoices.Length);
+    int[] page = invoices[start..end];
+    Console.WriteLine("Status: 200 OK");
+    Console.WriteLine($"Items: {page.Length}, first: {page[0]}, next offset: {start + page.Length}");
+}
+\`\`\`
+
+\`\`\`python
+invoices = list(range(1, 50001))
+limit = 25
+offset = 50
+max_limit = 100
+if limit < 1 or offset < 0 or limit > max_limit:
+    print("Status: 400 Bad Request")
+else:
+    start = min(offset, len(invoices))
+    end = min(start + limit, len(invoices))
+    page = invoices[start:end]
+    print("Status: 200 OK")
+    print(f"Items: {len(page)}, first: {page[0]}, next offset: {start + len(page)}")
+\`\`\`
+`,
+      followUp:
+        "What would make you choose header or media type versioning over a versioned path?",
+    },
+    {
+      id: "dotnet-invoice-ownership-policy",
+      title: "Ownership check on an invoice endpoint",
+      competencyKey: "dotnet.authn-authz",
+      competencyName: "Authentication and authorization",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Policy-based authorization in ASP.NET Core | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/security/authorization/policies",
+        },
+        {
+          title: "Resource-based authorization in ASP.NET Core | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/security/authorization/resource-based",
+        },
+        {
+          title: "Authorization - OWASP Cheat Sheet Series",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+        },
+      ],
+      prompt:
+        "A customer changes the invoice number in the request path and reads another customer's invoice. Every invoice endpoint calls `RequireAuthorization()`, so callers must sign in first. The application programming interface (API) uses ASP.NET Core with claims-based identity. Explain why the check fails and how you would enforce ownership with policy-based authorization.",
+      keyPoints: [
+        "Signing in proves who the caller is, but authorization must decide which invoice the caller may read.",
+        "An `[Authorize]` attribute runs before the code loads an invoice, so it cannot check ownership.",
+        "Load the invoice, then call the authorization service with the invoice and the current user.",
+        "A resource-based requirement and handler succeed only when the invoice belongs to the caller.",
+        "Return 403 or 404 when the check fails, and test cross-customer access with another account.",
+      ],
+      modelAnswer: `**Summary.** \`RequireAuthorization\` proves the caller signed in, but it does not check which invoice the caller owns. Load the invoice and run a resource-based policy against the current user. Fail closed when ownership does not match.
+
+- **Why it fails:** Authentication identifies the caller. Authorization decides what that caller may do.
+- Authorization attributes run before model binding and before the endpoint loads the invoice. A plain \`[Authorize]\` attribute or \`RequireAuthorization()\` call cannot compare the invoice owner with the caller.
+- Treat the invoice number in the request as untrusted input. An authenticated customer can change it to guess another customer's invoice, which is horizontal privilege escalation.
+- **Load then authorize:** Inject \`IAuthorizationService\`. Call \`AuthorizeAsync\` with the current user, the loaded invoice and a policy name.
+- Define a resource-based requirement and handler, such as \`SameCustomerRequirement\` and \`InvoiceAuthorizationHandler\`. The handler succeeds only when the invoice customer matches the caller's claim.
+- Register the policy with \`AddAuthorizationBuilder().AddPolicy(...)\` and register the handler in dependency injection.
+- Use \`AuthorizeAsync\` after you load the invoice. Return 403 Forbidden when the result fails, and do not return invoice data before the check succeeds.
+- **Deny by default:** The authorization guidance advises deny-by-default and an access check on every request for the specific object. Do not rely on a hidden or hard-to-guess invoice number.
+- **Test:** Sign in as customer A and request customer B's invoice. Expect 403, and also test a missing invoice and an anonymous request. The authorization middleware challenges an anonymous request with 401 before the endpoint runs.
+
+\`\`\`mermaid
+flowchart TD
+    Request["Request with invoice id"] --> Authn["Authentication proves caller"]
+    Authn --> Load["Load invoice from store"]
+    Load --> Check{"Does invoice owner match caller?"}
+    Check -->|"Yes"| Allow["Return invoice"]
+    Check -->|"No"| Deny["Return 403 or 404"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var invoiceOwners = new Dictionary<string, string>
+{
+    ["INV-100"] = "customer-a",
+    ["INV-200"] = "customer-b"
+};
+var attempts = new (string user, string invoiceId)[]
+{
+    ("customer-a", "INV-100"),
+    ("customer-a", "INV-200"),
+    ("customer-a", "INV-999"),
+    ("", "INV-100")
+};
+foreach (var attempt in attempts)
+{
+    string status;
+    if (attempt.user == "")
+        status = "401 Unauthorized";
+    else if (!invoiceOwners.TryGetValue(attempt.invoiceId, out var owner))
+        status = "404 Not Found";
+    else if (owner != attempt.user)
+        status = "403 Forbidden";
+    else
+        status = "200 OK";
+    var name = attempt.user == "" ? "anonymous" : attempt.user;
+    Console.WriteLine($"{attempt.invoiceId} for {name}: {status}");
+}
+\`\`\`
+
+\`\`\`python
+invoice_owners = {"INV-100": "customer-a", "INV-200": "customer-b"}
+attempts = [
+    ("customer-a", "INV-100"),
+    ("customer-a", "INV-200"),
+    ("customer-a", "INV-999"),
+    ("", "INV-100"),
+]
+for user, invoice_id in attempts:
+    if user == "":
+        status = "401 Unauthorized"
+    elif invoice_id not in invoice_owners:
+        status = "404 Not Found"
+    elif invoice_owners[invoice_id] != user:
+        status = "403 Forbidden"
+    else:
+        status = "200 OK"
+    name = "anonymous" if user == "" else user
+    print(f"{invoice_id} for {name}: {status}")
+\`\`\`
+`,
+      followUp:
+        "Would you return 403 or 404 to another customer, and what trade-off does that choice make?",
+    },
   ],
   "ai-engineer": [
     {
@@ -777,6 +1076,172 @@ flowchart LR
       followUp:
         "The model cites passage 2 for a claim that appears only in passage 5. What does your checker do?",
     },
+    {
+      id: "ai-context-window-budget",
+      title: "A support bot forgets earlier turns",
+      competencyKey: "ai.llm-mechanics",
+      competencyName: "How LLMs work",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Context windows",
+          publisher: "Claude Platform Docs (Anthropic)",
+          url: "https://platform.claude.com/docs/en/build-with-claude/context-windows",
+        },
+        {
+          title: "Advanced usage",
+          publisher: "OpenAI API documentation",
+          url: "https://platform.openai.com/docs/guides/advanced-usage",
+        },
+        {
+          title: "Conversation state",
+          publisher: "OpenAI API documentation",
+          url: "https://platform.openai.com/docs/guides/conversation-state",
+        },
+      ],
+      prompt:
+        "A support chatbot works well for ten turns, then ignores its system instructions and repeats resolved questions. Each request resends the system prompt, full conversation history, and tool definitions. Around turn twelve, the input reaches 122,000 tokens on a 128,000-token model, and the application drops the oldest messages. Explain why the bot forgets earlier details and how you fix the conversation budget.",
+      keyPoints: [
+        "Each new message and reply adds tokens to the history. The model sees only the context in the request.",
+        "The system prompt, messages, tool results, tool definitions, and reply all share one fixed context window.",
+        "At 122,000 input tokens on a 128,000-token model, only 6,000 tokens remain for the reply.",
+        "Dropping oldest messages removes their content from the model context, so keep key facts and summarize old turns.",
+        "Count tokens before sending, reserve output room, and set an explicit compaction or truncation rule.",
+      ],
+      modelAnswer: `**Summary.** The bot forgets because each turn adds tokens to one fixed context window. The system prompt, history, tool definitions, and reply all share that window. Dropping old messages removes the details the model needs.
+
+- **Token growth:** Every new user message and assistant reply stays in the history and becomes input for the next turn. At 122,000 input tokens on a 128,000-token model, only 6,000 tokens remain for the reply. For the first ten turns the history fits, and by turn twelve the application drops oldest messages.
+- **What counts:** The system prompt, every message, tool results, and tool definitions all consume tokens. Reply tokens also count toward the window.
+- **Why it forgets:** When the application drops the oldest messages, the model loses all knowledge of them. If trimming drops the system prompt or early facts, the bot stops following rules and repeats resolved questions. The model works only from the context included in the request. As token count grows, accuracy and recall also degrade, so a larger window alone does not guarantee better recall.
+- **Budget fix:** Keep the system prompt and key customer facts in every request. Summarize or compact older turns instead of dropping them silently.
+- **Measure and reserve:** Count input tokens before sending, reserve room for the reply, and set a clear truncation rule. Check usage fields to verify consumption.
+
+\`\`\`mermaid
+flowchart TD
+    Grow["Conversation adds input and output tokens"] --> Budget{"Room for reply and history?"}
+    Budget -- No --> Compact["Summarize old turns and keep key facts"]
+    Budget -- Yes --> Send["Send request within context window"]
+    Compact --> Send
+\`\`\`
+`,
+      followUp:
+        "A caller asks why raising the context window alone does not guarantee better recall. How do you answer?",
+    },
+    {
+      id: "ai-batch-model-plan",
+      title: "Designing a batch model plan for a weekly report",
+      competencyKey: "ai.model-selection-cost",
+      competencyName: "Model selection and adaptation",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Batch API",
+          publisher: "OpenAI API documentation",
+          url: "https://platform.openai.com/docs/guides/batch",
+        },
+        {
+          title: "Batch processing",
+          publisher: "Claude Platform Docs (Anthropic)",
+          url: "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+        },
+        {
+          title: "Model selection",
+          publisher: "OpenAI API documentation",
+          url: "https://developers.openai.com/api/docs/guides/model-selection",
+        },
+        {
+          title: "Deprecations",
+          publisher: "OpenAI API documentation",
+          url: "https://developers.openai.com/api/docs/deprecations",
+        },
+      ],
+      prompt:
+        "A weekly compliance report processes 400,000 contract pages over a weekend. The current service sends one synchronous request per page to a frontier model. It misses its Monday deadline and costs more than the team budget. You own the model plan. Explain how you split synchronous and batch work, choose models, control quality and cost, and plan for provider changes.",
+      keyPoints: [
+        "Send bulk contract extraction to asynchronous batches at half price, and reserve synchronous calls for urgent exceptions.",
+        "Split 400,000 pages into at least eight batches under OpenAI's 50,000 request limit, and respect the 200 megabyte file limit.",
+        "Match batch results by a stable custom id because output order may not match input order.",
+        "Evaluate a smaller model on labelled pages and keep the lightest model that meets the quality bar.",
+        "Track model shutdown dates and compare replacements on saved pages before switching production traffic.",
+      ],
+      modelAnswer: `**Summary.** Move the bulk report to asynchronous batches that cost half the price. Keep synchronous calls for urgent exceptions and reviewer questions. Evaluate models and deprecations before each contract season.
+
+- **Batch the bulk:** An application programming interface (API) for batch jobs cuts prices by 50 percent on both platforms. OpenAI and Anthropic both offer this discount. Both providers process batches asynchronously and expire batches that do not finish within 24 hours. Most Anthropic batches finish in under one hour, but plan for the full 24 hours. Submit the weekend batches on Saturday so results return well before Monday.
+- **Split the work:** Send bulk extraction to batches and keep synchronous calls for urgent questions. OpenAI caps a batch at 50,000 requests, so 400,000 pages need at least eight batches. On OpenAI, split further whenever an input file approaches 200 megabytes, and keep one model per file. Anthropic caps each batch at 100,000 requests or 256 megabytes, whichever comes first. Batch count therefore depends on provider limits.
+- **Use ids, not order:** Batch output order may not match input order. Attach a stable \`custom_id\` to every request and join results by that id. Retry only the requests in the error file that expired or failed.
+- **Choose models and quality gates:** Test candidate models on a labelled sample of contract pages with one rubric. Keep the lightest model that meets your quality bar for bulk extraction. Send low-confidence or flagged contracts to a synchronous frontier model for review.
+- **Control capacity and cost:** Batch jobs use separate rate limits, so bulk work does not consume standard per-model limits. On OpenAI, batch jobs share a queued-token limit with background requests. Track cost per successful extraction, including retries, rather than only the posted token price.
+- **Plan for provider changes:** Check model lifecycle and shutdown dates in automated checks. Unless safety or compliance concerns require faster action, OpenAI gives at least six months notice for generally available models. Specialized variants and image models get at least three months. Preview models can retire with two weeks notice, so avoid them unless you can migrate quickly. Compare a replacement on saved contract pages for quality, latency, and cost per successful task before switching. Keep saved outputs, timings, and usage as the baseline.
+
+\`\`\`mermaid
+flowchart LR
+    Pages["400,000 contract pages"] --> Batch["Submit 8 or more batches"]
+    Batch --> Gate{"Quality gate passes?"}
+    Gate -- Yes --> Report["Merge results by custom id"]
+    Gate -- No --> Escalate["Escalate flagged pages to synchronous model"]
+    Escalate --> Report
+\`\`\`
+`,
+      followUp:
+        "A provider offers a new preview model at lower cost for this pipeline. What do you check before adopting it?",
+    },
+    {
+      id: "ai-leakage-imbalanced-metrics",
+      title: "A default model with inflated offline scores",
+      competencyKey: "ai.ml-foundations",
+      competencyName: "Machine learning foundations",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Classification: Accuracy, recall, precision, and related metrics",
+          publisher: "Google Machine Learning Crash Course",
+          url: "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall",
+        },
+        {
+          title: "Classification: ROC and AUC",
+          publisher: "Google Machine Learning Crash Course",
+          url: "https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc",
+        },
+        {
+          title: "Production ML systems: Monitoring pipelines",
+          publisher: "Google Machine Learning Crash Course",
+          url: "https://developers.google.com/machine-learning/crash-course/production-ml-systems/monitoring",
+        },
+        {
+          title: "12. Common pitfalls and recommended practices",
+          publisher: "scikit-learn documentation",
+          url: "https://scikit-learn.org/stable/common_pitfalls.html",
+        },
+      ],
+      prompt:
+        "A loan default model reports 0.94 area under the curve (AUC) offline. It also reports 96% accuracy on a test set where 4% of loans default. After launch, defaults are much higher than the model predicted. A review finds two inputs recorded after the outcome: a collections flag and a settlement amount. Explain what is wrong with the metrics, how to diagnose the leakage, and how to rebuild a trustworthy evaluation.",
+      keyPoints: [
+        "The 96% accuracy only matches the 4% default rate baseline, so it hides missed defaults.",
+        "Check label leakage: post-outcome fields carry answer information that is unavailable at prediction time.",
+        "Choose recall when missed defaults cost more than false alarms, and track precision with it.",
+        "Split data before preprocessing, fit transforms on training data only, and evaluate on an out-of-time holdout.",
+        "Compare models with precision-recall curves on imbalanced data and monitor live defaults after launch.",
+      ],
+      modelAnswer: `**Summary.** The 96% accuracy matches the 4% default rate because a model that predicts no default scores 96%. The two post-outcome inputs leak the label and inflate offline area under the curve (AUC) scores. Remove them, fix the evaluation split, and choose metrics from the cost of missed defaults.
+
+- **Why accuracy fools us:** With a 4% default rate, always predicting no default yields 96% accuracy and catches zero defaults. Accuracy works as a rough check on balanced data, but it hides failures on rare classes.
+- **Why AUC misleads:** The reported 0.94 AUC reflects leaked features and does not estimate live performance. AUC measures how well the model ranks a random positive above a random negative. The area under the curve works well for roughly balanced data. Precision-recall curves may offer better comparison on imbalanced data.
+- **Diagnose the leakage:** The collections flag and settlement amount happen after the outcome and encode answer information. Label leakage means ground truth labels enter training features, and it can be hard to detect. At prediction time those fields are unavailable, which also creates training-serving skew. The live model sees them empty, reads that as no trouble, and predicts too few defaults.
+- **Rebuild the evaluation:** Remove post-outcome fields and confirm every feature exists before a decision. Split train and test before any preprocessing, and fit transforms on training data only. Use an out-of-time holdout and check metrics on important data slices.
+- **Fix the metrics:** Recall measures the share of actual defaults that the model catches. Precision measures the share of predicted defaults that are real. If false negatives cost more than false positives, prioritize recall and watch precision. Raising the threshold usually raises precision and lowers recall. Tune the threshold on a time-separated validation set and report both metrics there.
+- **Watch live results:** Compare live defaults against predictions after launch and track both sudden and slow degradation.
+
+\`\`\`mermaid
+flowchart TD
+    Leak["Post-outcome fields enter training data"] --> Score["Offline AUC and accuracy look strong"]
+    Score --> Live["Live defaults exceed predictions"]
+    Live --> Fix["Remove leaked fields and split by time"]
+    Fix --> Metrics["Track recall and precision at a chosen threshold"]
+\`\`\`
+`,
+      followUp:
+        "Your team wants to keep the collections flag because it raises offline scores. How do you respond?",
+    },
   ],
   "cloud-solutions-architect": [
     {
@@ -1069,6 +1534,161 @@ flowchart LR
 \`\`\``,
       followUp:
         "An on-call engineer gets ten pages for one outage. What change to alert design prevents that next time?",
+    },
+    {
+      id: "cloud-bff-client-backends",
+      title: "Backends for Frontends for web and mobile",
+      competencyKey: "cloud.reference-architecture",
+      competencyName: "Solution architecture and design trade-offs",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Backends for Frontends Pattern - Azure Architecture Center | Microsoft Learn",
+          publisher: "Microsoft Learn (Azure Architecture Center)",
+          url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends",
+        },
+        {
+          title: "API gateways - Azure Architecture Center | Microsoft Learn",
+          publisher: "Microsoft Learn (Azure Architecture Center)",
+          url: "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway",
+        },
+      ],
+      prompt:
+        "A product has a web app and a mobile app. Both call the same backend service through one shared gateway. The mobile screens need five calls and receive large payloads. A teammate proposes a Backends for Frontends (BFF) approach. Explain how the BFF service changes the flow, what stays in the shared gateway, and two trade-offs to weigh.",
+      keyPoints: [
+        "A Backends for Frontends (BFF) service sits between one frontend interface and the shared backend service.",
+        "Use one separate backend per client interface when interfaces need different payloads or call patterns.",
+        "Keep cross-cutting concerns such as authentication, rate limiting, monitoring and routing in a shared gateway or shared layer.",
+        "Weigh the cost of extra services and an extra network hop, plus likely code duplication.",
+        "Skip a separate backend when interfaces make similar requests or only one client exists.",
+      ],
+      modelAnswer: `**Summary.** Backends for Frontends (BFF) adds a dedicated backend service for each client interface. Each BFF shapes data for its client, while a shared gateway keeps common controls.
+
+- The BFF sits between a frontend client and the backend service.
+- The mobile BFF can call several services and return one lighter response for mobile screens. In the Azure example, the desktop BFF combines several service calls into one response.
+- Frontend teams independently manage their own BFF service. The team can choose language, release cadence and workload priorities.
+- Keep cross-cutting features out of the BFF. Use a shared gateway for routing, authentication, rate limiting and monitoring.
+- **Trade-offs:** Each extra service adds cost, deployment, monitoring and security work. The extra network hop can add latency, and code duplication between BFFs can happen. Isolation helps contain malfunctions between client interfaces.
+- Avoid the pattern when interfaces make similar requests or only one interface exists.
+
+\`\`\`mermaid
+flowchart TD
+    Web["Web client"] --> Gateway["Shared gateway: routing and authentication"]
+    Mobile["Mobile client"] --> Gateway
+    Gateway --> WebBff["Web BFF: richer page responses"]
+    Gateway --> MobileBff["Mobile BFF: smaller payloads"]
+    WebBff --> Backend["Backend service"]
+    MobileBff --> Backend
+\`\`\``,
+      followUp:
+        "Which two client requirements would convince you that one shared backend is no longer enough?",
+    },
+    {
+      id: "cloud-functions-hosting-standard",
+      title: "Functions hosting standard for a platform team",
+      competencyKey: "cloud.azure-platform-services",
+      competencyName: "Azure platform services and integration",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Azure Functions Scale and Hosting | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale",
+        },
+        {
+          title: "Azure Functions networking options | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/azure-functions/functions-networking-options",
+        },
+      ],
+      prompt:
+        "You set the Azure Functions hosting standard for a platform team. Teams run short event-driven jobs, interactive endpoints and long-running workflows. Some workloads need private networking and predictable latency. Choose the default hosting plan and the exceptions you allow. Explain the guardrails you would publish.",
+      keyPoints: [
+        "Standardize new serverless function apps on Flex Consumption for event-driven scale, virtual network integration and pay-as-you-go billing.",
+        "Approve Premium for continuous apps that need prewarmed workers to avoid idle delays, and limit exceptions.",
+        "Use Dedicated for existing App Service capacity or manual scaling, and Container Apps for container image control.",
+        "Require private endpoints for private inbound access and virtual network integration for outbound access to private resources.",
+        "Publish subnet minimums and timeout limits, and keep the legacy Consumption plan out of new builds.",
+      ],
+      modelAnswer: `**Summary.** Standardize new serverless function apps on the Flex Consumption plan. Allow Premium, Dedicated or Container Apps only for clear latency, capacity, container or network needs.
+
+- The Consumption plan is a legacy option, so new serverless apps should start on Flex Consumption.
+- **Default:** Use Flex Consumption for variable event-driven workloads with pay-as-you-go billing. It supports virtual network integration and scales on-demand instances up to 1,000 per function group. Always-ready instances can reduce cold-start delays.
+- **Premium:** Approve Premium when apps run continuously or need prewarmed workers that avoid idle delays. Premium also lets multiple function apps share one plan and keeps at least one instance warm.
+- **Dedicated:** Approve Dedicated when underutilized App Service capacity exists or teams need manual scaling. Dedicated uses regular App Service plan rates.
+- **Container Apps:** Choose Container Apps when teams need control of the container image and want functions beside other microservices.
+- **Networking:** Flex Consumption, Premium and Dedicated support private endpoints and outbound virtual network integration. The legacy Consumption plan supports neither. Virtual network integration affects outbound traffic only, so inbound private access needs a private endpoint.
+- Reserve a dedicated delegated subnet for integration. Flex Consumption needs at least a /27, and Premium or Dedicated needs at least a /28. Subnet size cannot change after assignment.
+- **Timeouts:** The default execution timeout is 30 minutes on Flex Consumption, Premium, Dedicated and Container Apps. Functions triggered over Hypertext Transfer Protocol (HTTP) have a 230-second response limit. Offload longer work to Durable Functions or return an immediate response.
+- **Cost:** Flex Consumption bills executions, active instance memory and always-ready instances. Premium bills core seconds and memory for needed and prewarmed instances.
+
+\`\`\`mermaid
+flowchart TD
+    Start["New Azure Functions app"] --> Container{"Need container control or co-hosted services?"}
+    Container -- Yes --> CA["Container Apps hosting"]
+    Container -- No --> Variable{"Variable event-driven workload?"}
+    Variable -- Yes --> Flex["Flex Consumption: default choice"]
+    Variable -- No --> Warm{"Continuous or latency-sensitive?"}
+    Warm -- Yes --> Premium["Premium: prewarmed workers"]
+    Warm -- No --> Dedicated["Dedicated App Service plan"]
+\`\`\``,
+      followUp:
+        "Which workload facts would justify Premium instead of Flex Consumption, and which would justify Dedicated?",
+    },
+    {
+      id: "cloud-partner-invoice-sas-access",
+      title: "Partner invoice access without long-lived SAS links",
+      competencyKey: "cloud.zero-trust-security",
+      competencyName: "Zero trust and data protection",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Grant limited access to data with shared access signatures (SAS) - Azure Storage | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/storage/common/storage-sas-overview",
+        },
+        {
+          title: "Authorize operations for data access - Azure Storage | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/storage/common/authorize-data-access",
+        },
+        {
+          title: "Security Recommendations for Blob Storage - Azure Storage | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/storage/blobs/security-recommendations",
+        },
+      ],
+      prompt:
+        "An application gives external partners invoice downloads from an Azure Storage account. Developers create long-lived shared access signature (SAS) links signed with the storage account key and email them to partners. A partner forwards one link by mistake. Explain the risks and redesign partner access with stronger identity, least privilege and network controls.",
+      keyPoints: [
+        "Anyone who holds a shared access signature (SAS) link can use the permissions embedded in that link.",
+        "Use `Microsoft Entra ID` with managed identities for application access instead of storage account keys.",
+        "For direct partner links, issue short-lived user delegation shared access signatures (SAS) with read-only access to one blob.",
+        "Rotate the account key to stop the forwarded link. A stored access policy lets you revoke later links without rotating the key.",
+        "Require Hypertext Transfer Protocol Secure (HTTPS), disable Shared Key and anonymous access, and restrict the network.",
+      ],
+      modelAnswer: `**Summary.** A leaked shared access signature (SAS) link lets anyone who holds it use its permissions. Prefer \`Microsoft Entra ID\` with managed identities, short-lived user delegation SAS and stricter network controls.
+
+- **Key risk:** Anyone with the storage account key can authorize access to all data in the account. An application signs account SAS and service SAS tokens with the account key, and Azure Storage checks the signature. A leaked link stays usable until expiry, or until revocation where supported.
+- **Contain first:** Rotate the account key that signed the forwarded link. This stops every link signed with that key, so warn partners and send new links.
+- **Identity first:** Use \`Microsoft Entra ID\` with managed identities for application access to blob data. Disallow Shared Key authorization so clients use identity or a user delegation SAS. Grant each identity only the permissions its task needs. Where legacy Shared Key use remains, keep account keys in Azure Key Vault and rotate them periodically.
+- **Partner flow:** Put a broker service in front of invoice downloads. The service authenticates the partner, checks business rules and then streams the file or issues a short-lived link. For direct links, use a user delegation SAS signed with \`Microsoft Entra ID\` credentials rather than the account key.
+- **Least privilege and lifetime:** Grant read-only access to one blob or container, not the whole account. Use near-term expiry. Without a stored access policy, only a key rotation stops a service SAS early. Cap its expiry at one hour or less. Attach a stored access policy to a service SAS when you need revocation without rotating keys. Revoke a user delegation SAS by revoking the user delegation key. Set a SAS expiration policy on the storage account.
+- **Data and network:** Use Hypertext Transfer Protocol Secure (HTTPS) for every SAS link. Turn on secure transfer for the storage account. Azure Storage encrypts data at rest by default. Use customer-managed keys in Azure Key Vault for stronger control where needed. Use private endpoints where partners have private connectivity, or restrict the storage firewall. Disable anonymous read access.
+- **Verify:** Storage logs show whether a request used an identity token, Shared Key or SAS. Configure Azure Monitor log alerts for authorization failures. Restrict who can generate SAS tokens because Storage does not audit their creation. Keep a revocation plan and track links with unique expiry times.
+
+\`\`\`mermaid
+flowchart TD
+    Partner["Partner user"] --> Broker["Broker service: authenticate and check business rules"]
+    Broker --> Blob["Invoice blob: read-only access"]
+    Broker -.-> Link["Short-lived SAS link"]
+    Link -.-> Blob
+    Admin["Storage admin"] --> Key["Revoke user delegation key"]
+    Key -.-> Link
+    Blob --> Logs["Storage logs and Azure Monitor alerts"]
+\`\`\``,
+      followUp:
+        "A partner shares the signed link with a competitor. Which control lets you stop that access today?",
     },
   ],
   "data-engineer": [
@@ -1460,6 +2080,230 @@ flowchart TD
       followUp:
         "An analyst needs urgent access to restricted customer data for a board meeting. Which control still applies?",
     },
+    {
+      id: "data-lakehouse-parquet-schema-paths",
+      title: "Parquet schema merge and partition paths",
+      competencyKey: "data.lakehouse-storage",
+      competencyName: "Lakehouse and storage architecture",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Parquet Files - Spark 4.3.0 Documentation",
+          publisher: "Apache Spark",
+          url: "https://spark.apache.org/docs/latest/sql-data-sources-parquet.html",
+        },
+        {
+          title: "Performance Tuning - Spark 4.3.0 Documentation",
+          publisher: "Apache Spark",
+          url: "https://spark.apache.org/docs/latest/sql-performance-tuning.html",
+        },
+        {
+          title: "File Format | Parquet",
+          publisher: "Apache Parquet",
+          url: "https://parquet.apache.org/docs/file-format/",
+        },
+      ],
+      prompt:
+        "A junior engineer reads a 900 gigabyte sales Parquet dataset with Spark. The table has 90 daily folders partitioned by event_date. An upstream release adds a nullable channel column and stops writing legacy_code in new folders. An analyst reads the whole table with default settings and reports missing columns. Explain how Parquet stores schema and columns. Explain how the daily folders help a one-day filter and why schema merging matters here.",
+      keyPoints: [
+        "Parquet stores data in column chunks and keeps each file's schema in its footer metadata.",
+        "The table stores one directory per event_date, so Spark discovers the partition column from the path.",
+        "A filter on event_date prunes other day folders and reads the needed column chunks only.",
+        "Schema merging is off by default, so new channel and old legacy_code files confuse a default read.",
+        "Enable mergeSchema for the read, set basePath when reading one day folder, and expect nullable columns.",
+      ],
+      modelAnswer: `**Summary.** Parquet is columnar and stores its schema inside each file. The 900 gigabyte table sits in 90 daily folders, so an event_date filter can skip 89 folders. The analyst misses channel because Spark merges Parquet schemas only when you enable mergeSchema.
+
+- Parquet writes data in row groups of column chunks, and footer metadata records each chunk location.
+- A reader reads the metadata first and fetches only the column chunks it needs.
+- Spark treats Parquet as a columnar format and preserves each file's self-describing schema.
+- Partitioned tables store partition values in directory names, so Spark discovers event_date as a partition column.
+- A filter such as \`event_date = '2026-01-15'\` lets Spark prune non-matching partitions and Parquet row groups.
+- Data source statistics include counts, min values, and max values from Parquet metadata.
+- Across 900 gigabytes and 90 daily folders, one day averages 10 gigabytes, so the filter avoids about 890 gigabytes.
+- Schema merging handles the upstream change: new folders add channel and drop legacy_code.
+- Spark merges schemas from all files only when \`mergeSchema\` is true.
+- Since Spark 1.5.0, schema merging is off by default because it is expensive.
+- With merging off, Spark picks the schema from a summary file or a random data file.
+- The analyst can therefore miss channel or see a layout mismatch from old folders.
+- Enable \`mergeSchema\` for the read. Spark converts Parquet columns to nullable for compatibility.
+- If you point Spark at one day's folder, set \`basePath\` to the table root to keep event_date.
+- Fix the producer contract and test new columns before they reach production.
+
+\`\`\`mermaid
+flowchart LR
+    Query["Query: one date, two columns"] --> Prune["Prune 89 of 90 event_date folders"]
+    Prune --> Files["Parquet files for one day: about 10 gigabytes"]
+    Files --> Footer["Read file metadata and schema"]
+    Footer --> Merge{"mergeSchema enabled?"}
+    Merge -->|"Yes"| Union["Union channel and legacy_code columns"]
+    Merge -->|"No"| One["Use schema from summary or one file"]
+    Union --> Read["Read only needed column chunks"]
+    One --> Read
+\`\`\``,
+      followUp:
+        "If an analyst points Spark at one day folder instead of the table root, why can event_date disappear? How do you fix it?",
+    },
+    {
+      id: "data-streaming-kafka-lag-duplicates",
+      title: "Kafka hot key lag and sink duplicates",
+      competencyKey: "data.streaming-ingestion",
+      competencyName: "Batch and streaming ingestion",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Design | Apache Kafka",
+          publisher: "Apache Kafka",
+          url: "https://kafka.apache.org/41/design/design/",
+        },
+        {
+          title: "Producer Configs | Apache Kafka",
+          publisher: "Apache Kafka",
+          url: "https://kafka.apache.org/41/configuration/producer-configs/",
+        },
+        {
+          title: "Consumer Configs | Apache Kafka",
+          publisher: "Apache Kafka",
+          url: "https://kafka.apache.org/41/configuration/consumer-configs/",
+        },
+        {
+          title: "Monitoring | Apache Kafka",
+          publisher: "Apache Kafka",
+          url: "https://kafka.apache.org/41/operations/monitoring/",
+        },
+      ],
+      prompt:
+        "An Apache Kafka 4.1 topic for checkout events has 3 partitions and uses product_id as the message key. During a flash sale, one product produces 70% of events. One partition shows growing consumer lag while two stay mostly idle. After a consumer restart, the lakehouse sink writes duplicate event_id rows. Design at-least-once ingestion without double counting. Explain how you fix the lag and how you commit offsets and monitor progress.",
+      keyPoints: [
+        "Hash partitioning sends all events for one product key to the same partition.",
+        "A 70% key share overloads one partition while two partitions stay mostly idle.",
+        "Rekey to a higher-cardinality identifier and add partitions only if consumers still lag.",
+        "Keep the producer idempotent and make the sink upsert on event_id for safe replays.",
+        "Commit offsets after the sink write and alert on maximum per-partition lag, not average.",
+      ],
+      modelAnswer: `**Summary.** Product_id sends one hot product's 70% of events to one of 3 partitions. Rekey by a higher-cardinality identifier, keep an idempotent producer, and make the sink upsert by event_id. Commit offsets after the sink write and alert on maximum per-partition lag.
+
+- Kafka hashes a key to one partition, so every event for that product lands together.
+- The 70% product share hits one partition, and the other two share at most 30%.
+- If the remaining 30% spreads evenly, the hot partition carries about 80%.
+- Each partition has one consumer in a group, so 3 partitions cap active consumers at 3.
+- Extra consumers idle, and that hot partition runs on one consumer.
+- That hot partition builds lag while the other two finish early.
+- Rekey by order_id or another high-cardinality key when per-product order is not needed.
+- Add partitions only after rekeying if 3 consumers still cannot keep up.
+- Use idempotent delivery in the producer so retries do not duplicate Kafka records.
+- Kafka 4.1 turns idempotence on by default unless conflicting settings disable it.
+- It requires acks=all, retries above 0, and \`max.in.flight.requests.per.connection\` at most 5.
+- Producer idempotence protects the log, not the lakehouse sink.
+- Make the sink upsert on event_id so a replayed message overwrites the same row.
+- Disable auto-commit and commit offsets after the sink acknowledges each batch.
+- On restart, the consumer resumes from the last committed offset and replays that batch.
+- The idempotent sink upsert then overwrites the repeated event_id instead of adding a row.
+- For Kafka-to-Kafka output, transactions with read_committed give exactly-once semantics.
+- An external sink needs cooperation, such as a transaction or storing offsets with output.
+- Monitor maximum per-partition lag and minimum fetch rate, not only the average.
+- Alert when any partition passes its lag threshold or fetch rate reaches zero.
+- The \`records-lag-max\` metric uses the current offset, not the committed offset, so track committed lag for the sink.
+
+\`\`\`mermaid
+flowchart TD
+    Events["Checkout events keyed by product_id"] --> Part{"Hash key to 1 of 3 partitions"}
+    Part --> Hot["Hot partition: 70% product plus share of rest"]
+    Part --> Cool["Two other partitions: mostly idle"]
+    Hot --> Lag["Consumer lag grows on hot partition"]
+    Lag --> Fix["Rekey by order_id and add partitions if needed"]
+    Fix --> Producer["Idempotent producer with retries"]
+    Producer --> Sink["Lakehouse sink upserts on event_id"]
+    Sink --> Commit["Commit offsets after sink write"]
+    Commit --> Monitor["Alert on maximum per-partition lag"]
+\`\`\``,
+      followUp:
+        "Your team needs per-product arrival order for pricing. How does that constraint change the key choice, and what trade-off do you accept for lag?",
+    },
+    {
+      id: "data-orchestration-asset-scheduling",
+      title: "Asset dependencies, retries, and pool limits in Airflow",
+      competencyKey: "data.pipeline-orchestration",
+      competencyName: "Pipeline orchestration and scheduling",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Dags — Airflow 3.4.1 Documentation",
+          publisher: "Apache Airflow",
+          url: "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html",
+        },
+        {
+          title: "Asset-Aware Scheduling — Airflow 3.4.1 Documentation",
+          publisher: "Apache Airflow",
+          url: "https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/asset-scheduling.html",
+        },
+        {
+          title: "Pools — Airflow 3.4.1 Documentation",
+          publisher: "Apache Airflow",
+          url: "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/pools.html",
+        },
+        {
+          title: "Tasks — Airflow 3.4.1 Documentation",
+          publisher: "Apache Airflow",
+          url: "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/tasks.html",
+        },
+        {
+          title: "Best Practices — Airflow 3.4.1 Documentation",
+          publisher: "Apache Airflow",
+          url: "https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html",
+        },
+      ],
+      prompt:
+        "Three Airflow 3.4.1 pipelines build a daily sales mart from fixed cron schedules. Raw ingestion starts at 01:00, staging at 02:00, and the finance report at 03:00. At month-end raw sometimes finishes at 03:30, so the report reads stale staging. A transient warehouse error failed a staging task once. That day's staging waited until the next day because the task has no retry. The warehouse accepts at most four concurrent load tasks. Design the orchestration fix, including data dependencies, retries, concurrency, and the 05:00 deadline alert.",
+      keyPoints: [
+        "Replace fixed cron times with asset-aware dependencies so consumers wait for producer success.",
+        "Set retries with backoff so transient warehouse failures recover the same day.",
+        "Use a warehouse pool with 4 slots so month-end concurrency never exceeds the limit.",
+        "Make tasks read and write their own data interval partition and upsert keys on rerun.",
+        "Use Airflow Deadline Alerts for the 05:00 check because Airflow 3.0 removed the old service-level agreement feature.",
+      ],
+      modelAnswer: `**Summary.** Fixed cron schedules start staging and the report before raw data arrives. Switch to asset-aware dependencies, add retries, cap loads with a 4-slot pool, and alert by 05:00. Make each task idempotent per data interval so retries cannot duplicate rows.
+
+- At 01:00 raw starts, and at month-end it can finish at 03:30.
+- Fixed 02:00 staging and 03:00 report times do not wait for upstream success.
+- Airflow assets express data dependencies between pipelines.
+- Raw task declares an asset outlet, and staging schedules on that asset.
+- Airflow marks the asset updated only when the producer task succeeds.
+- Staging declares its asset, and the report schedules on that asset.
+- A failed or skipped producer does not trigger the consumer pipeline.
+- This makes the report wait for fresh staging instead of a cron time.
+- The failed staging task should retry instead of waiting a day.
+- Set retries in \`default_args\`, for example 3 retries with a 2-minute delay.
+- Enable exponential backoff and cap the delay with \`max_retry_delay\`.
+- A task with retries left moves to \`up_for_retry\` and runs again.
+- Retry transient errors and fail fast on permanent errors such as bad credentials.
+- Airflow 3.0 removed the old service-level agreement feature, and Airflow 3.1 added Deadline Alerts.
+- Set a Deadline Alert for the report so a run unfinished at 05:00 calls the on-call channel.
+- Deadline Alerts use a fixed time or a reference such as queue time.
+- The 05:00 deadline leaves 90 minutes after the latest 03:30 raw finish.
+- Create a pool named \`warehouse_loads\` with 4 slots and assign load tasks to it.
+- Each task uses one slot by default, so at most 4 load tasks run at once.
+- When slots fill, runnable tasks stay scheduled until capacity frees up.
+- Assign every load task explicitly because unassigned tasks share the default pool, which starts at 128 slots.
+- Make each task read and write only its data interval partition.
+- Use an upsert on the business key instead of a plain insert on reruns.
+- Then a retry after a partial write replaces rows instead of duplicating them.
+- Monitor retry counts, pool queue wait, and deadline alert callbacks.
+
+\`\`\`mermaid
+flowchart LR
+    Raw["Raw ingestion at 01:00 finishes by 03:30"] --> RawAsset["Asset: raw sales ready"]
+    RawAsset --> Staging["Staging waits for asset, retries 3 with backoff"]
+    Staging --> Pool["Warehouse pool: 4 slots cap concurrent loads"]
+    Staging --> StageAsset["Asset: staging ready"]
+    StageAsset --> Report["Finance report waits for asset"]
+    Report --> Done{"Finished by 05:00?"}
+    Done -->|"Yes"| Finish["Publish daily mart"]
+    Done -->|"No"| Alert["Deadline Alert pages on-call"]
+\`\`\``,
+      followUp:
+        "A backfill clears 10 past report runs while the normal schedule continues. Which control stops the warehouse pool from oversubscribing during that backfill?",
+    },
   ],
   "ml-platform-engineer": [
     {
@@ -1763,6 +2607,193 @@ flowchart LR
       followUp:
         "A production metric drops, and the registry shows that the current model did not change. What else do you check before a rollback?",
     },
+    {
+      id: "ml-supervised-unsupervised",
+      title: "Triage labeled tickets and group raw feedback",
+      competencyKey: "ml.ml-fundamentals",
+      competencyName: "Classical ML and statistics",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "What is Machine Learning? | Google for Developers",
+          publisher: "Google for Developers",
+          url: "https://developers.google.com/machine-learning/intro-to-ml/what-is-ml",
+        },
+        {
+          title: "Datasets: Dividing the original dataset | Machine Learning | Google for Developers",
+          publisher: "Google for Developers",
+          url: "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets",
+        },
+        {
+          title: "Classification: Accuracy, recall, precision, and related metrics | Machine Learning | Google for Developers",
+          publisher: "Google for Developers",
+          url: "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall",
+        },
+        {
+          title: "2.3. Clustering — scikit-learn 1.10.0 documentation",
+          publisher: "scikit-learn",
+          url: "https://scikit-learn.org/stable/modules/clustering.html",
+        },
+        {
+          title: "Overfitting | Machine Learning | Google for Developers",
+          publisher: "Google for Developers",
+          url: "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting",
+        },
+      ],
+      prompt:
+        "A support platform runs two projects. The first routes labeled tickets to six queues using 5,000 historical tickets. Each ticket has an agent-assigned queue label. The second groups 20,000 unlabeled feedback comments into themes. No theme names exist yet. For each project, name the learning type and explain why. Give one basic evaluation check for each project. Explain why the first project needs data that training did not use.",
+      keyPoints: [
+        "Ticket routing uses supervised classification because each training ticket has a queue label.",
+        "Feedback grouping uses unsupervised clustering because the comments have no labels or known themes.",
+        "Hold out a test set for ticket routing. A model can memorize training labels and then fail on unseen tickets.",
+        "Report accuracy with class balance in mind. Precision and recall matter more when queue counts are uneven.",
+        "For feedback groups, inspect sample comments and name each theme yourself. Use the silhouette score to check how well separated the clusters are.",
+      ],
+      modelAnswer: `**Summary.** Ticket routing uses supervised classification because each training ticket has a queue label. Feedback grouping uses unsupervised clustering because the comments have no labels. Hold out test data for routing and check clusters by inspection and silhouette score.
+
+- **Supervised task:** The ticket project trains on labeled ticket data to predict one of six queues. Labeled data includes the correct answer, and classification predicts a category. Six possible queues make this a multiclass task.
+- **Unsupervised task:** The feedback project works with unlabeled comment text. An unsupervised model looks for meaningful patterns in unlabeled data. Clustering groups similar data points, and people name clusters afterward.
+- **Routing evaluation:** Split data into training, validation, and test sets. The validation set checks progress during training, and the test set gives final evaluation. A model can memorize training labels and then fail on unseen tickets. That gap is overfitting. Accuracy measures the proportion of all classifications that are correct. It can mislead on uneven class counts, so report precision and recall when one error costs more.
+- **Cluster evaluation:** Without labels, inspect sample comments from each group and name the groups. The silhouette coefficient measures how close a sample is to its own cluster versus the next nearest. A higher silhouette score means better defined clusters.
+
+\`\`\`mermaid
+flowchart TD
+    Tickets["Labeled ticket examples"] --> Train["Train queue classifier"]
+    Train --> Holdout["Hold out a test set"]
+    Holdout --> Metrics["Measure accuracy, precision, and recall"]
+    Comments["Unlabeled feedback comments"] --> Clusters["Group similar comments into clusters"]
+    Clusters --> Inspect["Inspect samples and name themes"]
+    Inspect --> Silhouette["Compute silhouette score"]
+\`\`\``,
+      followUp:
+        "One queue holds only 2% of tickets, so the six queues have very different sizes. Which metric do you watch first, and why?",
+    },
+    {
+      id: "ml-lora-overfitting",
+      title: "Diagnose an overfitting low-rank fine-tune",
+      competencyKey: "ml.deep-learning",
+      competencyName: "Deep learning and transformer models",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "LoRA · Hugging Face",
+          publisher: "Hugging Face",
+          url: "https://huggingface.co/docs/peft/main/conceptual_guides/lora",
+        },
+        {
+          title: "Overfitting | Machine Learning | Google for Developers",
+          publisher: "Google for Developers",
+          url: "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting",
+        },
+        {
+          title: "Callbacks · Hugging Face",
+          publisher: "Hugging Face",
+          url: "https://huggingface.co/docs/transformers/trainer_callbacks",
+        },
+        {
+          title: "Fine-tuning · Hugging Face",
+          publisher: "Hugging Face",
+          url: "https://huggingface.co/docs/transformers/training",
+        },
+      ],
+      prompt:
+        "A team fine-tunes a 7B decoder-only model with low-rank adapters on 40,000 support conversations. They use rank 64 on all attention modules for six epochs. Training loss keeps falling, and validation loss rises after epoch two. Diagnose what is happening. Then propose concrete changes to the data, adapter settings, and training loop, with how you would detect improvement.",
+      keyPoints: [
+        "Falling training loss with rising validation loss suggests overfitting, so watch both loss curves.",
+        "Check that training and validation data share one distribution and that examples stay independent. Improve data coverage if the splits differ.",
+        "Low-rank adapters freeze the base weights and train small update matrices. Rank sets update-matrix size and trainable parameter count.",
+        "Lower the adapter rank, then retune the lora_alpha scaling and compare validation metrics.",
+        "Evaluate each epoch on validation data and stop when the monitored metric stops improving.",
+      ],
+      modelAnswer: `**Summary.** Training loss falls while validation loss rises after epoch two. That divergence signals overfitting, so the adapter fits training conversations too closely. Reduce adapter capacity, check data distribution, and stop on validation.
+
+- **Diagnosis:** Overfitting means a model memorizes the training set and fails on new data. A validation loss that rises while training loss falls suggests overfitting.
+- **Data:** Overfitting causes include training data that misses real patterns and a model that is too complex. Check that training and validation splits share one distribution and that examples stay independent. Clean or expand data until it represents real traffic.
+- **Adapter:** Low-Rank Adaptation (LoRA) freezes the pretrained weights and trains two small update matrices. The rank sets update-matrix size and trainable parameter count, and lora_alpha scales the update. Lower the rank to cut capacity before the next run. Merge the adapter into base weights for serving, which adds no inference latency.
+- **Loop:** Evaluate on the validation split at the end of each epoch. Stop training when the monitored validation metric stops improving. Keep the checkpoint with the best validation score, which is the one from epoch two here.
+- **Compare:** Track training loss and validation loss after each change. Falling training loss with rising validation loss suggests overfitting. Falling validation loss with similar curve shapes suggests improvement.
+
+\`\`\`mermaid
+flowchart TD
+    Train["Train low-rank adapter"] --> Loss["Training loss falls"]
+    Train --> Val["Validation loss rises after epoch two"]
+    Loss --> Diagnose["Diagnose overfitting"]
+    Val --> Diagnose
+    Diagnose --> Data["Check data distribution and coverage"]
+    Diagnose --> Adapter["Lower rank and adjust scaling"]
+    Diagnose --> Loop["Evaluate each epoch and early stop"]
+    Data --> Check["Compare validation loss and task metric"]
+    Adapter --> Check
+    Loop --> Check
+\`\`\``,
+      followUp:
+        "Lowering the rank hurts task accuracy, but early stopping still helps. How do you weigh adapter capacity against task quality?",
+    },
+    {
+      id: "ml-grouped-splits-judge",
+      title: "Grouped splits and a calibrated judge",
+      competencyKey: "ml.train-evaluate",
+      competencyName: "Training, fine-tuning, and evaluation",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "3.1. Cross-validation: evaluating estimator performance — scikit-learn 1.10.0 documentation",
+          publisher: "scikit-learn",
+          url: "https://scikit-learn.org/stable/modules/cross_validation.html",
+        },
+        {
+          title: "Datasets: Labels | Machine Learning | Google for Developers",
+          publisher: "Google for Developers",
+          url: "https://developers.google.com/machine-learning/crash-course/overfitting/labels",
+        },
+        {
+          title: "Datasets: Dividing the original dataset | Machine Learning | Google for Developers",
+          publisher: "Google for Developers",
+          url: "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets",
+        },
+        {
+          title: "Fine-tuning · Hugging Face",
+          publisher: "Hugging Face",
+          url: "https://huggingface.co/docs/transformers/training",
+        },
+        {
+          title: "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2306.05685",
+        },
+      ],
+      prompt:
+        "A support team has 12,000 resolved tickets to fine-tune a model that labels each ticket and drafts a reply. Many tickets are replies from one conversation, and 8% carry conflicting labels. You can run three training experiments this week on one shared graphics processing unit (GPU). Describe how you would build train, validation, and test sets. How would you compare the runs fairly and combine an automated judge with human spot checks?",
+      keyPoints: [
+        "Group tickets from one conversation into the same split so near-duplicates stay out of other splits.",
+        "Aim to preserve class proportions in each split while keeping every conversation together.",
+        "Resolve conflicting labels with written criteria before training. Spot-check labels with a second human review and refine instructions when disagreements repeat.",
+        "Use the validation split to choose among the three runs. Keep the test split for final evaluation after validation chooses a run.",
+        "Compare judge scores with human ratings on a sample. Strong judges can match human preferences, but check agreement on your data before relying on them.",
+      ],
+      modelAnswer: `**Summary.** Conversation groups and conflicting labels need fixes before any split. Use grouped stratified splits and keep the test set for final evaluation. Compare runs on one validation split and check judge scores against human ratings.
+
+- **Splits:** Group tickets from one conversation into the same split. Keep each group inside training, validation, or test, not across them. Try to keep class proportions similar in each split.
+- **Labels:** Write clear labeling criteria and settle conflicting labels before training. Check a sample of human labels and add instructions when raters disagree.
+- **Experiments:** Keep the data splits and the random seed the same, and change one setting in each run. Score the labels against the corrected human labels. Evaluate each run on the validation split at the end of every epoch. Keep the best validation checkpoint from each run and compare runs on the same validation data. Use the test split for final evaluation after validation chooses a model.
+- **Judge check:** Use the judge only for the drafted replies. Pick a sample of replies and compare judge scores with your own hand scores. Compare agreement before you rely on judge scores for all replies. Strong judges can match human preferences, but local agreement checks still matter.
+
+\`\`\`mermaid
+flowchart TD
+    Raw["12,000 tickets with conversation groups and labels"] --> Group["Keep one conversation in one split"]
+    Group --> Split["Create grouped stratified train, validation, and test sets"]
+    Split --> Review["Resolve label conflicts with written criteria"]
+    Review --> Runs["Run three fine-tune experiments"]
+    Runs --> Val["Compare runs on one validation split"]
+    Val --> Test["Use test set for final evaluation"]
+    Val --> Judge["Sample judge scores and hand scores"]
+    Judge --> Agree{"Agreement high?"}
+    Agree -- No --> Fix["Refine instructions and recheck sample"]
+    Agree -- Yes --> Trust["Use judge for remaining replies"]
+\`\`\``,
+      followUp:
+        "The judge prefers longer answers even when both replies are correct. How do you detect and reduce that bias?",
+    },
   ],
   "platform-sre-engineer": [
     {
@@ -2048,6 +3079,196 @@ flowchart LR
 \`\`\``,
       followUp:
         "A load test passes at two times peak, but one dependency fails during the real sale. What capacity assumption do you revisit?",
+    },
+    {
+      id: "sre-terraform-plan-apply",
+      title: "Reviewing a Terraform plan before apply",
+      competencyKey: "platform.iac-terraform",
+      competencyName: "Infrastructure as code",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "terraform plan command",
+          publisher: "HashiCorp Developer",
+          url: "https://developer.hashicorp.com/terraform/cli/commands/plan",
+        },
+        {
+          title: "terraform apply command",
+          publisher: "HashiCorp Developer",
+          url: "https://developer.hashicorp.com/terraform/cli/commands/apply",
+        },
+        {
+          title: "Create and manage resources overview",
+          publisher: "HashiCorp Developer",
+          url: "https://developer.hashicorp.com/terraform/language/resources",
+        },
+        {
+          title: "Use input variables to add module arguments",
+          publisher: "HashiCorp Developer",
+          url: "https://developer.hashicorp.com/terraform/language/values/variables",
+        },
+      ],
+      prompt:
+        "A teammate changes the default value of a Terraform input variable for a development web tier. The plan shows a load balancer tag updated in place and the web server instance marked `-/+`. The teammate proposes running `terraform apply -auto-approve` on a laptop. Explain how Terraform produced this plan and why the two resources differ. Recommend safe apply steps.",
+      keyPoints: [
+        "Terraform plan refreshes remote state, compares configuration with prior state, and proposes changes without applying them.",
+        "The default value has the lowest precedence, so check whether a variable file or environment variable overrides it.",
+        "The `~` action updates in place, while `-/+` destroys and recreates the web server instance.",
+        "Save the reviewed plan with `terraform plan -out=tfplan`, inspect it, and apply that exact saved file.",
+        "Terraform does not automatically roll back a partial apply, so fix the error and apply again.",
+      ],
+      modelAnswer: `**Summary.** A Terraform plan previews changes after comparing configuration with refreshed state. The symbols \`~\` and \`-/+\` mean in-place update and replacement. Read the plan and apply a saved file instead of approving blindly.
+
+- **How the plan forms:** Terraform reads current remote objects, compares configuration with prior state, and proposes changes. The plan alone changes nothing.
+- **Variables:** Changing the default changes the configuration value only when no higher-precedence source overrides it. Higher-precedence sources such as variable files, command-line flags, and environment variables outrank a default.
+- **Change actions:** The \`~\` symbol means an in-place update, such as the load balancer tag. The \`-/+\` symbol means destroy and recreate. Terraform destroys and recreates resources when remote application programming interface (API) limitations prevent an in-place update.
+- **Before apply:** Running \`apply -auto-approve\` on a laptop skips approval and creates a fresh plan. Save the plan with \`terraform plan -out=tfplan\` and inspect it with \`terraform show tfplan\` before applying. Apply the saved plan file, because passing that file counts as approval. Re-check the non-speculative plan right before apply because remote changes can make an earlier plan stale.
+- **Failure:** Terraform does not automatically roll back a partial apply. Fix the error and apply the configuration again.
+
+\`\`\`mermaid
+flowchart TD
+    Change["Change variable default"] --> Plan["Run terraform plan and save file"]
+    Plan --> Review["Review symbols and forced replacement"]
+    Review --> Apply["Apply saved plan file"]
+    Apply --> Verify{"Apply succeeded?"}
+    Verify -- Yes --> Done["State matches configuration"]
+    Verify -- No --> Fix["Fix error and apply again"]
+\`\`\`
+`,
+      followUp:
+        "A pipeline saves a plan at commit time and applies it two hours later. How do you check that the plan still matches production?",
+    },
+    {
+      id: "sre-overlapping-vpc-private-link",
+      title: "Connecting overlapping VPCs with AWS PrivateLink",
+      competencyKey: "platform.cloud-networking",
+      competencyName: "Cloud networking and load balancing",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "How VPC peering connections work",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html",
+        },
+        {
+          title: "AWS PrivateLink",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/aws-privatelink.html",
+        },
+        {
+          title: "AWS PrivateLink concepts",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/vpc/latest/privatelink/concepts.html",
+        },
+        {
+          title: "What is IPAM?",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/vpc/latest/ipam/what-it-is-ipam.html",
+        },
+        {
+          title: "Configure an endpoint service - Amazon Virtual Private Cloud",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/vpc/latest/privatelink/configure-endpoint-service.html",
+        },
+        {
+          title: "Control access to VPC endpoints using endpoint policies - Amazon Virtual Private Cloud",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html",
+        },
+        {
+          title: "NAT gateway use cases - Amazon Virtual Private Cloud",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-scenarios.html",
+        },
+      ],
+      prompt:
+        "After an acquisition, the parent company network and the acquired company network both use the address range 10.0.0.0/16. The acquired team's orders service must call the parent company inventory service, and leadership wants no broad network merge. You own the network design and the long-term standard. Explain why direct network peering cannot work here. Compare practical ways to connect the two services safely. Describe how you set segmentation and prevent this overlap for future teams.",
+      keyPoints: [
+        "Direct peering fails because both networks use the same address range, so the cloud provider rejects overlapping peering requests.",
+        "PrivateLink exposes only the inventory service through an endpoint service and an interface endpoint, without merging routes between the networks.",
+        "Allow only the acquired account to connect, and limit the endpoint with security groups. Make the inventory service authenticate its callers.",
+        "Use central address planning to allocate non-overlapping ranges from pools before teams create new networks.",
+        "For broad future connectivity, re-address services into non-overlapping ranges instead of forcing a peering mesh.",
+      ],
+      modelAnswer: `**Summary.** Direct peering cannot connect two virtual private clouds (VPCs) with overlapping address ranges. Amazon Web Services (AWS) PrivateLink exposes one service across that boundary without merging the networks. A central address plan prevents new overlaps across teams.
+
+- **Why peering fails:** Two VPCs cannot peer when any address range matches or overlaps. Both networks use \`10.0.0.0/16\`, so the peer request fails. Adding another range does not remove that overlap.
+- **Narrow path:** PrivateLink suits VPCs with overlapping address ranges. The parent publishes the inventory service through an endpoint service with a load balancer. The acquired VPC creates an interface endpoint and resolves the service through private addresses.
+- **Alternative:** Give each VPC an extra non-overlapping range. Then join them with a private network address translation (NAT) gateway, a transit gateway and a load balancer. This routes more traffic types, but it adds address planning, routes and gateways to run.
+- **Trade-offs:** PrivateLink exposes only the chosen service and requires a load balancer and provider permissions. The consumer initiates the connection, and traffic stays inside the AWS network. If teams need broad routing later, plan non-overlapping ranges before connecting everything.
+- **Segmentation:** Publish only the inventory service. Allow only the acquired account to create an endpoint, and accept each connection request. Attach a security group that lets only the orders service reach the inventory port. An endpoint policy does not help here, because it covers AWS services and not your own endpoint service. The inventory service must authenticate the orders service itself. Keep the rest of both networks private and unpeered.
+- **Long-term standard:** Amazon VPC Internet Protocol (IP) address management (IPAM) plans, tracks, and monitors address space for AWS workloads. Require teams to allocate new VPC ranges from an IPAM pool under central rules. Review any acquired estate before it joins the network.
+
+\`\`\`mermaid
+flowchart TD
+    Overlap["Two networks with 10.0.0.0/16"] --> Blocked["Peering request fails"]
+    Overlap --> Narrow["PrivateLink for inventory service"]
+    Overlap --> Standard["Central address plan and new ranges"]
+\`\`\`
+`,
+      followUp:
+        "A second acquired service later needs to call three internal services in both directions. Would you extend PrivateLink or begin a re-addressing program, and why?",
+    },
+    {
+      id: "sre-rds-proxy-connections",
+      title: "Taming database connection spikes with RDS Proxy",
+      competencyKey: "platform.cloud-platform-services",
+      competencyName: "Cloud platform services and compute",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Amazon RDS Proxy",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+        },
+        {
+          title: "Planning where to use RDS Proxy",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-planning.html",
+        },
+        {
+          title: "Connecting to a database through RDS Proxy",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-connecting.html",
+        },
+        {
+          title: "Configuring IAM authentication for RDS Proxy",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-iam-setup.html",
+        },
+        {
+          title: "Monitoring RDS Proxy metrics with Amazon CloudWatch",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.monitoring.html",
+        },
+      ],
+      prompt:
+        "A serverless checkout service opens a new PostgreSQL connection on every request. At peak traffic, the database hits its maximum connection count and requests fail. A teammate proposes raising the database connection limit. You propose a managed connection proxy instead. Explain how the proxy changes connection handling and sheds overload. Describe your authentication plan and the limits you set and monitor.",
+      keyPoints: [
+        "The managed database proxy pools connections, so each request reuses an open database connection instead of opening one.",
+        "The proxy queues or throttles requests when the pool is busy, and rejects excess connections to shed load.",
+        "Enforce identity-based authentication and use Transport Layer Security (TLS) for client connections.",
+        "Set the proxy connection limit below the database maximum and monitor client connections, database connections, borrow latency, and pinned sessions.",
+        "Watch for session pinning from large statements, because pinned sessions consume dedicated database connections.",
+      ],
+      modelAnswer: `**Summary.** Amazon Relational Database Service (RDS) Proxy pools and shares database connections for the serverless checkout service. The proxy queues, throttles, and rejects excess requests before they overwhelm PostgreSQL. Connection limits and authentication settings control the pool without raising the database limit.
+
+- **Pooling:** RDS Proxy keeps a database connection pool and reuses pooled connections. This avoids the memory and central processing unit (CPU) cost of opening a connection for each request.
+- **Why not raise the limit:** A higher database limit still pays connection setup overhead on every invocation. Short-lived connections add performance overhead, and small instance classes can run out of memory.
+- **Overload:** The proxy queues or throttles client requests that the pool cannot serve at once. When requests exceed your configured limits, the proxy rejects connections and sheds load. This keeps the database within its capacity.
+- **Failover:** The proxy reconnects to a standby database instance while preserving application connections.
+- **Authentication:** Enforce Amazon Web Services (AWS) Identity and Access Management (IAM) authentication for clients. The proxy can use Secrets Manager credentials for database logins, or end-to-end IAM authentication without stored database credentials. End-to-end IAM authentication uses an \`rds-db:connect\` grant that references the proxy resource. Use Transport Layer Security (TLS) on client connections. The client connects to the proxy endpoint, not the database endpoint.
+- **Limits and metrics:** Set the proxy connection limit below the database maximum connection count. Watch \`ClientConnections\`, \`DatabaseConnections\`, \`DatabaseConnectionsBorrowLatency\`, and \`DatabaseConnectionsCurrentlySessionPinned\` in CloudWatch. Statements larger than 16 kilobytes pin a session to one connection, so watch that metric too.
+
+\`\`\`mermaid
+flowchart LR
+    Checkout["Serverless checkout service"] --> Proxy["RDS Proxy connection pool"]
+    Proxy --> Database["PostgreSQL database"]
+    Proxy --> Auth["Secrets Manager or IAM authentication"]
+\`\`\`
+`,
+      followUp:
+        "Traffic doubles again, and the database still reports high connection use. What would you check before raising the proxy limit?",
     },
   ],
   "security-engineer": [
@@ -2368,6 +3589,173 @@ flowchart TD
       followUp:
         "The ids are long random values that nobody can guess. Do you still need an ownership check? Why?",
     },
+    {
+      id: "security-file-share-control-evidence",
+      title: "Control evidence for a file-sharing tool",
+      competencyKey: "security.risk-compliance",
+      competencyName: "Risk, compliance, and frameworks",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "The 18 CIS Critical Security Controls",
+          publisher: "Center for Internet Security",
+          url: "https://www.cisecurity.org/controls/cis-controls-list",
+        },
+        {
+          title: "Cyber Essentials",
+          publisher: "CISA",
+          url: "https://www.cisa.gov/cyber-essentials",
+        },
+      ],
+      prompt:
+        "Your team is launching a file-sharing tool for 50 employees. Your manager hands you the Center for Internet Security (CIS) Critical Security Controls v8.1 checklist. The manager asks for relevant controls, evidence to collect before launch, and a quarterly check plan. What do you propose?",
+      keyPoints: [
+        "Start with a scope of assets, data, accounts, and service providers. A file-sharing tool adds users, integrations, and a vendor relationship.",
+        "Use the Center for Internet Security (CIS) Critical Security Controls v8.1 checklist to pick controls. Explain each control in plain terms for the team.",
+        "Name the evidence source for each control, such as admin exports, approval tickets, enrollments, and log reviews. An answer that names only policies is weak.",
+        "Give each evidence item an owner, date, and review period. Show how you check it every quarter and close gaps.",
+        "Cover account revocation on termination and multi-factor authentication for administrators. Connect each control to a concrete record from a real system.",
+      ],
+      modelAnswer: `**Summary.** Start from the tool's assets, accounts, data, and provider. Use a small set of CIS controls to pick safeguards and collect evidence from source systems. Review that evidence each quarter and track gaps to closure.
+
+- **Framework:** The Center for Internet Security (CIS) publishes the CIS Critical Security Controls as prescriptive, prioritized, and simplified best practices. Version 8.1 groups them into 18 controls.
+- **Asset inventory:** Use Control 1 to track the servers, devices, and cloud assets that run the tool. Collect an asset export from the cloud console and a dated inventory.
+- **Accounts and access:** Use Control 5 for account lifecycle and Control 6 for least privilege. The Cybersecurity and Infrastructure Security Agency (CISA) recommends multi-factor authentication for all users. Start with administrators and remote users.
+- **Evidence for accounts:** Collect the user account inventory, access approval tickets, role assignments, and multi-factor enrollment reports. Termination tickets and disabled account records show the revocation process. Each item names the source system, owner, and review date.
+- **Data protection:** CISA tells teams to learn what critical or sensitive information sits on the network. Use Control 3 to classify data, set retention, and protect stored data. Collect a data inventory, classification record, retention settings export, and access list.
+- **Audit logs:** Use Control 8 to collect, alert on, review, and retain audit logs. Collect the logging configuration, a sample alert, and a reviewer sign-off.
+- **Provider risk:** Use Control 15 to evaluate the vendor that stores company files. Collect the security questionnaire, contract security terms, and review date.
+- **Quarterly check:** Re-pull the evidence, compare it with each control, and record gaps with owners and due dates. Remove stale accounts and confirm multi-factor coverage before the next review.
+
+\`\`\`mermaid
+flowchart LR
+    Scope["Scope tool, data, accounts, and vendor"] --> Controls["Pick CIS controls for inventory, access, data, logs, and vendor"]
+    Controls --> Evidence["Collect dated evidence from source systems"]
+    Evidence --> Review["Review gaps with owners every quarter"]
+    Review --> Close["Close gaps and re-check evidence"]
+\`\`\`
+`,
+      followUp:
+        "An auditor asks for proof that a departed employee lost access on the last day. Which control and which record show that?",
+    },
+    {
+      id: "security-zero-trust-legacy-bank",
+      title: "Zero trust for a bank with a legacy mainframe",
+      competencyKey: "security.zero-trust",
+      competencyName: "Zero trust and defense in depth",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "SP 800-207, Zero Trust Architecture | CSRC",
+          publisher: "NIST",
+          url: "https://csrc.nist.gov/pubs/sp/800/207/final",
+        },
+        {
+          title: "SP 800-207A, A Zero Trust Architecture Model for Access Control in Cloud-Native Applications in Multi-Cloud Environments | CSRC",
+          publisher: "NIST",
+          url: "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+        },
+        {
+          title: "SP 800-57 Part 1 Rev. 5, Recommendation for Key Management: Part 1 – General | CSRC",
+          publisher: "NIST",
+          url: "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final",
+        },
+        {
+          title: "Zero Trust Architecture (NIST SP 800-207, full text)",
+          publisher: "National Institute of Standards and Technology",
+          url: "https://nvlpubs.nist.gov/nistpubs/specialpublications/NIST.SP.800-207.pdf",
+        },
+      ],
+      prompt:
+        "A bank runs a flat on-premises network and two Amazon Web Services accounts for a mobile app. A compromised contractor laptop reached an internal database last month. The board approves a zero-trust redesign, but mainframe batch jobs cannot run new agents. As the senior security engineer, design the target identity, segmentation, workload trust, and key-management controls. Explain how you migrate in phases without breaking the batch jobs.",
+      keyPoints: [
+        "State the core rule first: network location grants no implicit trust. Users, devices, and services each need authentication and authorization before access.",
+        "Design identity for people, devices, and services. Base access policy on application and service identities, not only network addresses.",
+        "Use gateways or sidecar proxies to enforce granular service policy on-premises and in both clouds. Keep network segmentation as a supporting layer, not the trust decision.",
+        "Protect mainframe batch jobs behind an enforcing gateway when the host cannot run an agent. Restrict the approved jobs, files, and callers on that path.",
+        "Define key protection by key type, keep a key inventory, and plan recovery and compromise response. Migrate one service flow at a time and test that blocked traffic fails.",
+      ],
+      modelAnswer: `**Summary.** A flat network gives every host implicit trust, and one compromised laptop can abuse it. The target checks user and device identity before each session and authorizes services by identity, not location. Migrate in phases and keep the mainframe batch path working through an enforcing gateway.
+
+- **Zero-trust basis:** The National Institute of Standards and Technology (NIST) publishes zero trust guidance for enterprise infrastructure. Zero trust moves defenses from static network perimeters to users, assets, and resources. NIST assumes no implicit trust based on network location or asset ownership.
+- **Verify before access:** NIST treats authentication and authorization for subject and device as checks before a session starts. Authenticate the user and the device, then authorize the requested resource.
+- **Resource focus:** NIST focuses zero trust on resources such as services, workflows, and network accounts, not network segments. Place policy close to the service, and treat a private subnet as one layer only.
+- **Service identity:** SP 800-207A shifts multi-cloud and hybrid access policy from network addresses and subnets toward service identities. Enforce application-level policy with gateways, sidecar proxies, and an identity framework such as Secure Production Identity Framework for Everyone (SPIFFE). This policy follows a service across on-premises and multiple clouds.
+- **Key management:** SP 800-57 Part 1 covers key-management guidance for protection needs by key type and key-management functions. Maintain a key inventory and a key-management policy, and plan key recovery and compromise response. Protect each key type according to its required protection.
+- **Legacy path:** A mainframe that cannot run an agent still needs an enforcing gateway for batch callers. The gateway authenticates the caller and enforces the same application-level policy.
+- **Phased migration:** Phase 1 maps users, devices, services, data flows, and key owners, then tightens remote and administrative access. Phase 2 moves one application and its service identities onto the new policy. Then test that unrelated services cannot reach it. Phase 3 puts the mainframe behind the gateway in reporting-only mode for a full batch cycle. Compare the logs with the approved job list, then enforce the policy and remove flat network access. Keep a tested way back to the old path until month-end jobs pass.
+
+\`\`\`mermaid
+flowchart LR
+    User["Employee or contractor"] --> Verify["Verify user and device before session"]
+    Verify --> Policy["Policy decision at the service"]
+    Policy --> App["Cloud service with service identity"]
+    Policy --> Gateway["Gateway in front of mainframe batch jobs"]
+    App --> Same["Same application policy across locations"]
+    Gateway --> Same
+    Same --> Phase["Migrate one service flow at a time"]
+\`\`\`
+`,
+      followUp:
+        "The mainframe team says the gateway adds latency and breaks a nightly job. What do you change without bypassing identity checks?",
+    },
+    {
+      id: "security-defender-cloud-triage",
+      title: "Triage Defender for Cloud findings with guardrails",
+      competencyKey: "security.cloud-posture",
+      competencyName: "Cloud security posture and CSPM",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Microsoft Defender for Cloud Overview - Microsoft Defender for Cloud | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-cloud-introduction",
+        },
+        {
+          title: "Cloud Secure Score in Microsoft Defender for Cloud - Microsoft Defender for Cloud | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/defender-for-cloud/secure-score-security-controls",
+        },
+        {
+          title: "Overview of Azure Policy - Azure Policy | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/governance/policy/overview",
+        },
+      ],
+      prompt:
+        "Your team runs 30 Azure subscriptions and deploys with Terraform. Microsoft Defender for Cloud reports a secure score of 62 percent and 1,200 recommendations. High-impact items include storage accounts with public blob access and virtual machines with public Remote Desktop Protocol endpoints. Owner-role assignments for service accounts also appear. Product teams say they cannot fix 1,200 items before launch. How do you prioritize, remediate, and prevent repeat findings with guardrails and infrastructure as code?",
+      keyPoints: [
+        "Group the 1,200 recommendations by security control and real exposure. Start with controls that have high maximum points and findings that expose resources to the internet.",
+        "Fix public exposure first. Remove public storage access, restrict management ports with just-in-time access or network security groups, and cut excess owner permissions.",
+        "Use attack path analysis and governance rules in Defender for Cloud to assign owners and dates to remaining findings.",
+        "Prevent repeat findings with Azure Policy definitions and initiatives. Start in audit mode, then use deny or modify after teams fix the baseline.",
+        "Scan infrastructure as code in code pipelines so new misconfigurations and secrets appear before deployment. Report secure score trend each sprint.",
+      ],
+      modelAnswer: `**Summary.** The 62 percent score and 1,200 recommendations show a backlog, not a priority order. Group findings by control and real exposure, fix internet-facing paths first, and use Azure Policy to stop repeat mistakes. Assign remaining work to owners and track secure score progress by control.
+
+- **Start from the score model:** Microsoft Defender for Cloud applies the Microsoft cloud security benchmark by default. It maps recommendations to security controls. The secure score aggregates findings, and a higher score means lower identified risk.
+- **Group and rank:** Group findings by control, maximum score, and exposure. The secure score page says maximum control points show relative significance. Start with controls that carry high maximum points, such as multi-factor authentication and secure management ports.
+- **Fix exposed findings now:** Use the Fix action where available to correct many resources quickly. For management ports, use just-in-time virtual machine access or network security groups as the secure score page describes. Remove public blob access from storage accounts. For owner-role assignments, apply least privilege and remove excess permissions.
+- **Attack paths:** If your plan includes attack path analysis, use it to find risks before changes. Use governance rules to assign tasks to resource owners and track progress.
+- **Prevent repeat findings:** Azure Policy evaluates resource properties against rules and can deny, audit, or modify changes. Assign policy definitions as initiatives at management group or subscription scope. Start new guardrails in audit mode. Then use an enforcement effect such as deny or modify after teams fix existing resources. Manage policy as code with reviews before changes, and remediate existing non-compliant resources.
+- **Catch issues in code:** Connect GitHub, Azure DevOps, or GitLab pipelines to Defender for Cloud. The overview says DevOps findings such as infrastructure as code misconfigurations and exposed secrets correlate with cloud context. Fix those findings in code before deployment.
+- **Track and close:** Track secure score and potential score increase per control, and report the trend each sprint. Keep a dated backlog for the rest and review owners weekly until closure.
+
+\`\`\`mermaid
+flowchart TD
+    Findings["1,200 Defender for Cloud recommendations"] --> Group["Group by security control and exposure"]
+    Group --> Fix{"Reaches data or public endpoint?"}
+    Fix -- Yes --> Now["Fix public access, management ports, and excess roles now"]
+    Fix -- No --> Backlog["Assign owner and due date in dated backlog"]
+    Now --> Policy["Add Azure Policy audit, deny, or modify guardrail"]
+    Backlog --> Pipeline["Scan infrastructure as code before deployment"]
+    Policy --> Track["Track secure score and control progress"]
+    Pipeline --> Track
+\`\`\`
+`,
+      followUp:
+        "A product team asks for a two-week exception for a public storage endpoint. What do you require before approval, and what do you monitor?",
+    },
   ],
   "engineering-manager": [
     {
@@ -2676,6 +4064,222 @@ flowchart TD
 \`\`\``,
       followUp:
         "An engineer tells you in private that a teammate's behavior is hurting the team. What do you do next?",
+    },
+    {
+      id: "em-finance-report-architecture-decision",
+      title: "Read replica or materialized view for a finance report",
+      competencyKey: "engineering.technical-direction",
+      competencyName: "Technical strategy and architecture judgment",
+      rubricFocus: "Technical & Product Judgment",
+      sources: [
+        {
+          title: "Maintain an architecture decision record (ADR) - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/well-architected/architect-role/architecture-decision-record",
+        },
+        {
+          title: "Operational Excellence Maturity Model - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/maturity-model",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: 26.2. Log-Shipping Standby Servers",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/warm-standby.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: CREATE MATERIALIZED VIEW",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/sql-creatematerializedview.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: 26.4. Hot Standby",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/hot-standby.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: REFRESH MATERIALIZED VIEW",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/sql-refreshmaterializedview.html",
+        },
+      ],
+      prompt:
+        "Your team owns a PostgreSQL ledger database. The month-end finance report takes 3 hours and scans the full ledger table. One engineer proposes a hot standby read replica for reporting. Another proposes a nightly materialized view summary. You must decide by Friday. As the new tech lead, how do you evaluate both options? How do you write the decision record and track any technical debt the choice creates?",
+      keyPoints: [
+        "Evaluate the read replica and materialized view against freshness, report runtime, operations cost, and rollback ease.",
+        "A hot standby serves read-only queries but replication can lag and the scan stays slow.",
+        "A materialized view stores a query result that only updates when someone refreshes it.",
+        "Write a short decision record with context, alternatives, the decision, consequences, confidence, and status.",
+        "Record accepted debt in the backlog and reserve sprint capacity to pay it down.",
+      ],
+      modelAnswer: `**Summary.** A read replica moves the 3-hour scan off the primary but keeps a full scan. A nightly materialized view replaces the scan with a stale summary. Use a short decision record to compare both before Friday and track any accepted debt.
+
+- Set criteria first: acceptable report freshness, query time, operating cost, failure modes, effort, and reversibility.
+- Test both options on one representative month-end extract before you decide.
+- A PostgreSQL hot standby runs read-only queries, but asynchronous streaming replication can lag behind commits.
+- The replica moves the scan off the primary, but the report can still take 3 hours.
+- Long reports on a standby can conflict with incoming changes, and PostgreSQL may cancel them.
+- A materialized view stores query results and only changes on refresh, so nightly data stays stale.
+- Each refresh runs the whole query again, so schedule it at a quiet time.
+- The view needs a refresh job, failure alerts, and a check that refresh finishes before close.
+- **Recommendation:** choose the materialized view, because a month-end report can usually accept nightly data.
+- Choose the replica only if finance needs near-live data and accepts the long run time.
+- Write a short decision record with context, options, decision, tradeoffs, confidence, and status.
+- Keep it with workload documentation, mark it Proposed until accepted, and supersede it on new facts.
+- Record lag or freshness assumptions as debt items with owners and reserve sprint capacity for them.
+- Review the debt after the first month-end close and change the choice if interest grows.
+- Own the Friday decision and tell product which trade-off you accepted.
+
+\`\`\`mermaid
+flowchart TD
+    Problem["Month-end report takes 3 hours"] --> Criteria["Set freshness, runtime, cost, and rollback criteria"]
+    Criteria --> Compare["Compare hot standby read replica with nightly materialized view"]
+    Compare --> Decision{"Decide by Friday"}
+    Decision -->|"Standby"| Replica["Read-only queries with replication lag risk"]
+    Decision -->|"Summary"| Summary["Stored query result with nightly staleness"]
+    Replica --> Record["Write context, alternatives, decision, consequences, and confidence"]
+    Summary --> Record
+    Record --> Debt["Track debt items in backlog with sprint capacity"]
+    Debt --> Review["Review lag or refresh effort after first month-end close"]
+\`\`\``,
+      followUp:
+        "Six months later, finance asks for live ledger balances in the report. Which choice still fits, and what would trigger a new decision record?",
+    },
+    {
+      id: "em-risk-tiered-engineering-standards",
+      title: "Risk-tiered engineering standards across teams",
+      competencyKey: "engineering.engineering-standards",
+      competencyName: "Engineering standards and quality",
+      rubricFocus: "Depth of Reasoning",
+      sources: [
+        {
+          title: "DORA | Capabilities: Test automation",
+          publisher: "DORA",
+          url: "https://dora.dev/capabilities/test-automation/",
+        },
+        {
+          title: "DORA | Capabilities: Streamlining change approval",
+          publisher: "DORA",
+          url: "https://dora.dev/capabilities/streamlining-change-approval/",
+        },
+        {
+          title: "Google SRE - Production Readiness Review: Engagement Insight",
+          publisher: "Google SRE",
+          url: "https://sre.google/sre-book/evolving-sre-engagement-model/",
+        },
+        {
+          title: "Google SRE - Blameless Postmortem for System Resilience",
+          publisher: "Google SRE",
+          url: "https://sre.google/sre-book/postmortem-culture/",
+        },
+      ],
+      prompt:
+        "Your company has 6 product teams with very different quality practices. One team deploys 10 times a day with automated tests, peer review, and strong monitoring. Another team releases quarterly through manual checklists and had 3 severity-2 incidents last quarter. Leadership asks you to set engineering standards across all teams. Do not slow the fast team or force a heavy process on the slow team. How do you build a risk-tiered quality framework, run operational readiness reviews, and coach team leads to raise the bar?",
+      keyPoints: [
+        "Start with one baseline for all changes: peer review, automated tests, and pipeline monitoring.",
+        "Rate changes by risk and add deeper readiness checks only for high-risk work.",
+        "Use a production readiness checklist to review reliability, monitoring, dependencies, capacity, and incidents.",
+        "Keep automated test feedback under 10 minutes and remove flaky tests instead of rerunning them.",
+        "Coach team leads through shared templates, blameless postmortems, and delivery metrics.",
+      ],
+      modelAnswer: `**Summary.** Start with one lightweight baseline: peer review, automated tests, and pipeline monitoring. Add deeper production readiness reviews only for high-risk changes and critical services. Coach team leads with shared checklists, blameless postmortems, and metrics on flow and quality.
+
+- Research from DevOps Research and Assessment (DORA) finds peer review plus automation catches bad changes earlier.
+- Heavyweight external boards slow delivery and do not lower failure rates. Quarterly manual releases create larger, riskier batches.
+- Make peer review and automated tests the default path for every change across all 6 teams.
+- Run unit and acceptance tests on every pipeline trigger with feedback under 10 minutes. Fix or remove flaky tests.
+- For the slow team, add automated tests on new and changed code before retrofitting old tests.
+- Classify changes by risk. Low-risk changes use peer review and automated gates only.
+- High-risk changes get extra scrutiny plus an operational readiness review.
+- A readiness review verifies production setup and operational readiness with checklist questions on dependencies, monitoring, capacity, and incidents.
+- Start readiness reviews during design for critical services, and encode shared standards in reusable templates and pipeline controls.
+- For the 3 severity-2 incidents, publish blameless postmortems reviewed by senior engineers and track actions to closure.
+- Coach team leads to run reviews with the checklist, own follow-up actions, and mentor their peers.
+- Track lead time, change failure rate, review wait time, and test feedback. Review them monthly and adjust risk tiers.
+- Do not answer incidents with more approval layers. Make changes faster and safer instead.
+- Keep the fast team's 10 daily deploys, and show senior leader sponsorship of the standards.
+
+\`\`\`mermaid
+flowchart TD
+    Baseline["Baseline: peer review, automated tests, pipeline monitoring"] --> Change["New change"]
+    Change --> Risk{"High risk?"}
+    Risk -->|"No"| Fast["Peer review and automated gates"]
+    Risk -->|"Yes"| Review["Operational readiness review plus extra scrutiny"]
+    Review --> Checklist["Check dependencies, monitoring, capacity, emergency response, incidents"]
+    Checklist --> Ready{"Ready?"}
+    Ready -->|"No"| Fix["Close gaps with named owners and dates"]
+    Fix --> Checklist
+    Ready -->|"Yes"| Release["Deploy with monitoring"]
+    Fast --> Release
+    Release --> Postmortem["Blameless postmortem after incidents and share actions"]
+    Postmortem --> Baseline
+\`\`\``,
+      followUp:
+        "One team lead says the readiness checklist adds a week to every release. How do you answer with evidence?",
+    },
+    {
+      id: "em-quarter-reforecast-leave-dependency",
+      title: "Reforecast the quarter after leave and a delayed component",
+      competencyKey: "engineering.delivery-planning",
+      competencyName: "Roadmap and delivery planning",
+      rubricFocus: "People & Delivery Outcomes",
+      sources: [
+        {
+          title: "What are capacity and velocity in your plan? | Jira Cloud | Atlassian Support",
+          publisher: "Atlassian",
+          url: "https://support.atlassian.com/jira-software-cloud/docs/what-are-capacity-and-velocity-in-advanced-roadmaps/",
+        },
+        {
+          title: "Assign capacity from your timeline | Atlassian Support | Atlassian Documentation",
+          publisher: "Atlassian",
+          url: "https://confluence.atlassian.com/jirasoftware/assign-capacity-from-your-timeline-1688898860.html",
+        },
+        {
+          title: "Plan your work in Advanced Roadmaps | Atlassian Support | Atlassian Documentation",
+          publisher: "Atlassian",
+          url: "https://confluence.atlassian.com/jirasoftware/plan-your-work-in-advanced-roadmaps-1688898832.html",
+        },
+      ],
+      prompt:
+        "A six-week quarter has three two-week sprints. Two engineers each deliver 3 story points per week. The team normally completes 12 points per sprint and 36 points for the quarter. The roadmap has three 12-point features: A, B, and C. One engineer takes both weeks of sprint 2 as leave. Feature B depends on a platform component due at the end of sprint 1. That component now slips by one week. How do you reforecast the quarter, renegotiate scope with product, and communicate the slip risk early?",
+      keyPoints: [
+        "Capacity equals the points a team can finish in one sprint. Velocity is the team's past average capacity.",
+        "Update sprint 2 capacity to 6 points when one engineer is unavailable for both weeks.",
+        "Total quarter capacity falls from 36 to 30 points, leaving a 6-point gap against 36 points of scope.",
+        "Map block dependencies so feature B starts only after the delayed platform component arrives.",
+        "Present product with cut-scope, one-week extension, or staffing options and a clear recommendation.",
+      ],
+      modelAnswer: `**Summary.** Normal capacity is 12 points per sprint and 36 points for the quarter. Leave removes 6 points in sprint 2, so the team can deliver 30 points of the 36-point roadmap. Update the forecast now, map feature B's dependency, and ask product to cut 6 points or slip one week.
+
+- The quarter has three 2-week sprints, and each engineer delivers 3 points per week.
+- Two engineers produce 6 points per week and 12 points per sprint, for 36 points total.
+- One engineer on leave for sprint 2 halves that sprint's capacity from 12 to 6 points.
+- Quarter capacity becomes 12 plus 6 plus 12, or 30 points, which is 6 short of 36.
+- Update sprint 2 capacity to 6 in the plan so the roadmap shows the over-capacity warning.
+- Feature B depends on a platform component due at the end of sprint 1, now one week late.
+- Sprint 1 ends in week 2. A one-week slip moves delivery to the end of week 3.
+- The delay blocks B until week 4, so B work has less room inside the remaining sprints.
+- Build A in sprint 1 and 6 points of C in sprint 2. Finish C and start B in sprint 3.
+- Deliver A at 12, C at 12, and B at 6 for 30 points. Ask product to split B into two 6-point slices.
+- Either cut 6 points and keep the quarter date, or add one week to finish all 36.
+- If product rejects splitting B, recommend the one-week extension before cutting A or C.
+- Tell product when the leave and slip become known with capacity math, options, and a recommendation.
+- Assign the platform dependency an owner and a checkpoint, and review the forecast weekly.
+- Record the chosen scope change and its tradeoffs so everyone shares the same plan.
+
+\`\`\`mermaid
+flowchart TD
+    Plan["Roadmap: 36 points across three 2-week sprints"] --> Change["Leave cuts sprint 2 to 6 points and component slips one week"]
+    Change --> Forecast["Quarter capacity 30 points with a 6-point gap"]
+    Forecast --> Options{"Product choice"}
+    Options -->|"Cut scope"| Cut["Deliver 30 points: A 12, C 12, and 6 of B"]
+    Options -->|"Add one week"| Extend["Week 7 adds 6 points and finishes all 36"]
+    Cut --> Tell["Share forecast, options, recommendation, and decision date early"]
+    Extend --> Tell
+    Tell --> Track["Track dependency owner and weekly forecast"]
+\`\`\``,
+      followUp:
+        "The platform component slips a second week, to the end of sprint 2. What changes in your forecast, and what do you tell product?",
     },
   ],
   "full-stack-product-engineer": [
@@ -3784,6 +5388,185 @@ for label, tenths in zip(labels, tenths_of_percent):
       followUp:
         "The chief operating officer asks for one number instead of a range. What do you say and offer?",
     },
+    {
+      id: "ds-conditional-probability-cart-adds",
+      title: "Conditional cart-add chance and expected count",
+      competencyKey: "data.probability-foundations",
+      competencyName: "Probability and distributions",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "3.1 Terminology - Introductory Statistics 2e | OpenStax",
+          publisher: "OpenStax",
+          url: "https://openstax.org/books/introductory-statistics-2e/pages/3-1-terminology",
+        },
+        {
+          title: "3.3 Two Basic Rules of Probability - Introductory Statistics 2e | OpenStax",
+          publisher: "OpenStax",
+          url: "https://openstax.org/books/introductory-statistics-2e/pages/3-3-two-basic-rules-of-probability",
+        },
+        {
+          title: "4.2 Mean or Expected Value and Standard Deviation - Introductory Statistics 2e | OpenStax",
+          publisher: "OpenStax",
+          url: "https://openstax.org/books/introductory-statistics-2e/pages/4-2-mean-or-expected-value-and-standard-deviation",
+        },
+        {
+          title: "4.3 Binomial Distribution - Introductory Statistics 2e | OpenStax",
+          publisher: "OpenStax",
+          url: "https://openstax.org/books/introductory-statistics-2e/pages/4-3-binomial-distribution",
+        },
+      ],
+      prompt:
+        "An online store sees 35% of sessions start on mobile. 20% of mobile sessions add an item to the cart, and 10% of desktop sessions do the same. The analytics team needs the overall cart-add chance and the expected cart adds in 4,000 sessions. Explain conditional probability and expectation in plain terms. Choose a distribution for the number of cart adds in 4,000 sessions and list its assumptions.",
+      keyPoints: [
+        "A conditional probability is the chance of an event given another event.",
+        "Overall cart-add chance is 0.35 times 0.20 plus 0.65 times 0.10, which equals 0.135.",
+        "Expected value is the long-term average. Multiply 4,000 sessions by 0.135 to get 540 expected cart adds.",
+        "A binomial count needs fixed independent trials, two outcomes, and a constant success chance.",
+        "The mean is n times p, so 4,000 times 0.135 gives 540. The variance is n times p times one minus p.",
+      ],
+      modelAnswer: `**Summary.** Weight the mobile and desktop cart-add rates by their session shares. The overall cart-add chance is 13.5%, and 4,000 sessions imply 540 expected cart adds. Model the count with a binomial distribution of 4,000 independent sessions at 13.5%.
+
+- **Conditional chance:** A conditional probability is the chance of an event given another event. Mobile sessions add to cart with probability 0.20, and desktop sessions add with probability 0.10.
+- **Overall chance:** The mobile path contributes 0.35 times 0.20, which equals 0.07. The desktop path contributes 0.65 times 0.10, which equals 0.065. Add the two paths to get 0.135, or 13.5%.
+- **Expected value:** Expected value is the long-term average outcome over many repetitions. Multiply each outcome by its probability, then add the products. For 4,000 sessions with chance 0.135, expected cart adds equal 4,000 times 0.135, which is 540.
+- **Count distribution:** Use a binomial distribution with n equals 4,000 and p equals 0.135. Binomial counts need a fixed number of trials and two outcomes per trial. They also need independent trials with the same success probability on each trial. That gives mean n times p, or 540, and variance n times p times one minus p, or 467.1.
+
+\`\`\`mermaid
+flowchart TD
+    Sessions["4,000 store sessions"] --> Mobile["35% mobile sessions"]
+    Sessions --> Desktop["65% desktop sessions"]
+    Mobile --> MobileAdd["20% add to cart: 0.070 path"]
+    Desktop --> DesktopAdd["10% add to cart: 0.065 path"]
+    MobileAdd --> Total["Overall add chance 0.135"]
+    DesktopAdd --> Total
+    Total --> Count["Binomial n = 4,000, p = 0.135"]
+    Count --> Mean["Expected cart adds: 540"]
+\`\`\``,
+      followUp:
+        "A marketing bot creates half of the sessions. Why could that break the binomial assumption, and what would you check?",
+    },
+    {
+      id: "ds-delivery-regression-savings",
+      title: "Challenging a delivery-time stop coefficient",
+      competencyKey: "data.regression-analysis",
+      competencyName: "Regression and interpretation",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "12.6 Outliers - Introductory Statistics 2e | OpenStax",
+          publisher: "OpenStax",
+          url: "https://openstax.org/books/introductory-statistics-2e/pages/12-6-outliers",
+        },
+        {
+          title: "Confounding | Catalog of Bias",
+          publisher: "Catalog of Bias",
+          url: "https://catalogofbias.org/biases/confounding/",
+        },
+        {
+          title: "4.4.4. How can I tell if a model fits my data?",
+          publisher: "NIST/SEMATECH e-Handbook of Statistical Methods",
+          url: "https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd44.htm",
+        },
+        {
+          title: "4.4.4.1. How can I assess the sufficiency of the functional part of the model?",
+          publisher: "NIST/SEMATECH e-Handbook of Statistical Methods",
+          url: "https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd441.htm",
+        },
+        {
+          title: "4.4.4.2. How can I detect non-constant variation across the data?",
+          publisher: "NIST/SEMATECH e-Handbook of Statistical Methods",
+          url: "https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd442.htm",
+        },
+        {
+          title: "4.1.4.3. Weighted Least Squares Regression",
+          publisher: "NIST/SEMATECH e-Handbook of Statistical Methods",
+          url: "https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd143.htm",
+        },
+      ],
+      prompt:
+        "A logistics team models delivery time in minutes from distance, package weight, and route stops. A linear regression on 12,000 routes reports 6.2 extra minutes per stop. Its 95% interval runs from 5.8 to 6.6 minutes. The R-squared is 0.64. Nine long routes from one depot sit at the far upper tail. Delays flatten after 15 stops. A vice president wants to quote 6.2 minutes per stop as savings from cutting stops. Diagnose the threats to this estimate and its causal use. Describe the checks and design you would defend.",
+      keyPoints: [
+        "Nine long routes at the far right can be influential points that pull the slope.",
+        "Delays flatten after 15 stops, so a straight slope misses curvature.",
+        "Plot residuals against stops and other route variables to reveal curves and missing terms.",
+        "Observational route differences can confound stops and delivery time. The 6.2 minutes is an association, not proven savings.",
+        "Check constant residual spread, R-squared limits, and slope sensitivity before quoting a number.",
+      ],
+      modelAnswer: `**Summary.** Nine long routes sit at the far right and can pull the linear slope. Delivery delays that flatten after 15 stops also show a nonlinear pattern. The 6.2 minutes is an observational association, not proven savings from cutting stops.
+
+- **Influential routes:** The nine long routes from one depot sit far from other stop counts. Influential points like these can change the slope sharply. Nine routes are few among 12,000, so their pull may be small. Refit without them to measure sensitivity, and examine their cause before dropping valid routes.
+- **Curvature:** Delivery time flattens after 15 stops, so one straight-line slope averages different local slopes. Residual plots against stops would show a systematic pattern. Systematic structure means the functional form needs change or a missing variable needs adding.
+- **Missing variables:** Trips with more stops may also differ by traffic, depot, or priority. Those factors can distort the stop-time association as confounders. Adjust for measured factors, but unknown confounders can still remain.
+- **Checks:** Plot residuals against stops and against candidate predictors left out of the model. Check that residual spread stays constant across fitted values and stop counts. A horn shape means non-constant variance, so weighted least squares can fit unequal precision.
+- **Fit summary:** The R-squared of 0.64 is a useful numerical fit summary, but not proof of model adequacy. Residual plots are the main tool for judging model adequacy here. Report the coefficient with sensitivity checks, not as guaranteed savings.
+- **Precision:** The 12,000-route sample gives a narrow interval from 5.8 to 6.6 minutes. A precise interval still reflects the model's curved form and confounders. Do not treat that narrow range as proof of a causal savings rate.
+- **Design:** Refit with a spline or curved term for stops and the measured route covariates. Report how the slope changes across models and after removing the nine routes. For a causal savings claim, run a randomized dispatch change instead of trusting this observational fit.
+
+\`\`\`mermaid
+flowchart TD
+    Fit["Linear fit: 6.2 minutes per stop"] --> Out["Check nine long routes at one depot"]
+    Fit --> Curve["Plot residuals against stop count"]
+    Fit --> Conf["Check omitted traffic, depot, and priority"]
+    Out --> Sens["Refit without influential routes"]
+    Curve --> Shape["Add curve or spline term if patterned"]
+    Conf --> Causal["Treat 6.2 minutes as association, not savings"]
+    Shape --> Compare["Compare slope and residual spread"]
+    Sens --> Compare
+    Causal --> Trial["Randomized dispatch change for savings claim"]
+    Compare --> Report["Report sensitivity and weighted fit if variance changes"]
+\`\`\``,
+      followUp:
+        "You adjust for traffic and depot, and the slope drops to 4.1 minutes. What would you tell the vice president?",
+    },
+    {
+      id: "ds-normal-normal-sensor-bias",
+      title: "Updating a sensor bias with a Normal prior",
+      competencyKey: "data.bayesian-analysis",
+      competencyName: "Bayesian reasoning and models",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Chapter 5 Conjugate Families | Bayes Rules! An Introduction to Applied Bayesian Modeling",
+          publisher: "Bayes Rules!",
+          url: "https://www.bayesrulesbook.com/chapter-5",
+        },
+        {
+          title: "Chapter 8 Posterior Inference & Prediction | Bayes Rules! An Introduction to Applied Bayesian Modeling",
+          publisher: "Bayes Rules!",
+          url: "https://www.bayesrulesbook.com/chapter-8",
+        },
+      ],
+      prompt:
+        "A lab measures a sensor bias in milligrams. Historical calibration gives a Normal prior with mean 5.0 mg and standard deviation 1.0 mg. A new unit gives 16 Normal readings with mean 8.0 mg and a known standard deviation of 2.0 mg. Report the posterior distribution, posterior mean, and 95% credible interval. Explain what the interval means and how the prior strength affects the result.",
+      keyPoints: [
+        "The Normal-Normal model combines a Normal prior with Normal data whose known standard deviation is 2.0.",
+        "The denominator is 16 plus 4, or 20. Posterior variance is 1.0 times 4.0 divided by 20, which equals 0.2.",
+        "The prior weight is 4 divided by 20, or 0.2, and the data weight is 0.8.",
+        "The posterior mean is 0.2 times 5.0 plus 0.8 times 8.0, which equals 7.4.",
+        "The 95% credible interval runs from about 6.52 to 8.28 mg.",
+      ],
+      modelAnswer: `**Summary.** The Normal-Normal update gives a posterior Normal distribution with mean 7.4 mg and variance 0.2. Its standard deviation is about 0.45 mg, so the 95% credible interval is about 6.52 to 8.28 mg. That interval means a 95% posterior probability that the bias falls inside it.
+
+- **Prior and likelihood:** The prior is Normal with mean 5.0 and variance 1.0. The likelihood treats the 16 readings as Normal around the true bias, with known standard deviation 2.0. The prior comes from historical calibration, independent of the new unit.
+- **Posterior variance:** The update multiplies prior variance by data variance and divides by n times prior variance plus data variance. Prior variance 1.0 and data variance 4.0 give a posterior variance of 0.2.
+- **Posterior mean:** The prior mean gets weight 0.2 and the sample mean gets weight 0.8. The weighted average is 0.2 times 5.0 plus 0.8 times 8.0, which equals 7.4.
+- **Credible interval:** The middle 95% interval runs from the 2.5th to the 97.5th posterior percentile. With mean 7.4 and standard deviation 0.447, that is about 7.4 plus or minus 0.876. The interval is about 6.52 to 8.28 mg.
+- **Interpretation:** A 95% credible interval is a range with 0.95 posterior probability. Under this model and prior, the true bias lies between 6.52 and 8.28 mg with 95% probability.
+- **Prior strength:** A narrower prior has smaller variance and more weight than this prior. A stronger prior pulls the posterior mean toward 5.0 and narrows the range. As sample size grows, the data mean receives more weight and posterior variance shrinks.
+
+\`\`\`mermaid
+flowchart TD
+    Prior["Prior: Normal mean 5.0, variance 1.0"] --> Posterior["Posterior: Normal mean 7.4, variance 0.2"]
+    Data["16 readings: mean 8.0, known sigma 2.0"] --> Posterior
+    Posterior --> Interval["95% credible interval: 6.52 to 8.28 mg"]
+    Interval --> Meaning["95% posterior probability the true bias falls inside"]
+    Prior --> Weight["Prior weight 0.2, data weight 0.8"]
+    Weight --> Posterior
+\`\`\``,
+      followUp:
+        "The new unit is a different model with its own bias. Why might this historical prior still be too strong, and how would you check?",
+    },
   ],
   "forward-deployed-ai-engineer": [
     {
@@ -4419,6 +6202,237 @@ print(f"Pilot target rate: {target_active * 100 // licences}%")
 \`\`\``,
       followUp:
         "The sponsor asks for two hundred active users in six weeks. How do you respond?",
+    },
+    {
+      id: "forward-parcel-rule-vs-complaint-ai",
+      title: "Choosing between a delay rule and complaint drafts",
+      competencyKey: "forward.use-case-selection",
+      competencyName: "Use case selection and value",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Artificial Intelligence Playbook for the UK Government (HTML) - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html",
+        },
+        {
+          title: "AI impact evaluation framework - AI Technology Enablement - OCTO Architecture resources - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://architecture.cddo.cabinetoffice.gov.uk/psai-tech/ai-impact-evaluation-framework.html",
+        },
+        {
+          title: "How the alpha phase works - Service Manual - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/service-manual/agile-delivery/how-the-alpha-phase-works",
+        },
+      ],
+      prompt:
+        "A regional parcel company proposes two artificial intelligence (AI) ideas for its customer team. The first flags parcels stuck in customs beyond a fixed delay so staff can call the depot. The company has two years of clean scan events with timestamps and handles 400 checks a day. The second drafts replies to free-text delivery complaints from customers. The company has 150 old complaint emails and no quality labels, with 90 complaints a day. The chief operating officer wants a language model for both ideas. Compare them on data readiness, value, and risk, and name where a simple rule is enough.",
+      keyPoints: [
+        "Frame each idea by the user need and daily volume. Count how many decisions or replies a team handles each day before judging value.",
+        "Check data readiness for each task. Structured timestamps and clean history feed rules and models better than 150 unlabelled free-text emails.",
+        "A fixed delay check fits a simple rule. It is predictable, easy to explain, and needs no model training.",
+        "Drafting varied complaint replies can benefit from artificial intelligence (AI). Test its accuracy on real complaints with human review before customers see replies.",
+        "Weigh risk by impact of an error. A late parcel call is easy to undo, while a wrong customer promise can damage trust.",
+      ],
+      modelAnswer: `**Summary.** Use artificial intelligence (AI) only as a means to a business outcome, not as a goal by itself. Compare both ideas on data readiness, user value, and risk before choosing a model. The customs delay check fits a simple rule, while complaint replies suit assisted AI with human review.
+
+- **Start from work:** Government guidance calls AI a means to an end, not an objective. The playbook says use cases start from business and user needs, pain points, and inefficiencies, not what technology can do.
+- **Compare value:** Both ideas save staff time, so estimate volume and cost against expected benefit. The parcel delay check handles 400 cases a day with a fixed rule, so its value is easy to estimate. Complaint replies vary more in wording and arrive 90 times a day, so draft assistance could save handling time.
+- **Check data readiness:** The playbook says AI relies on data quality and quantity. Poor data can lead to inaccurate outcomes. The parcel team has two years of clean timestamped scan events, so it has reliable input. The complaint team has 150 old emails without quality labels, which is weak evidence for model training. The evaluation framework says technical and organisational readiness checks typically happen before a pilot.
+- **Name the simple rule:** The customs delay flag only needs a comparison between scan time and a fixed limit. The playbook says to avoid generative AI where a non-AI solution works just as well. Use a threshold rule, because staff can explain and audit it.
+- **Explain the AI fit:** Free-text complaint replies vary in wording, so a language model can draft options that staff review. The playbook says generative AI can produce plausible but false content, called hallucination. It also warns that AI can process personal data and needs privacy protection. Keep a human reviewer, let staff report bad drafts, and test accuracy before customers see replies.
+- **Compare risk:** The delay alert has limited downside because staff call the depot before any customer action. Complaint replies carry more risk because a wrong promise can reach a customer. The evaluation framework says short-term study findings are usually indicative only and need careful interpretation.
+- **Recommend next step:** Start with the customs rule because the data is clean and the need is clear. Then build a small labelled complaint sample and measure draft accuracy and handling time before more investment. The alpha guidance says identify riskiest assumptions and test them first. Test whether the model can draft a useful reply from the old emails before building more. Measure real-world outcomes such as handling time, not only model accuracy.
+
+\`\`\`mermaid
+flowchart TD
+    Request["Two AI ideas: customs delay flag and complaint replies"] --> Needs["Start from user pain and daily volume"]
+    Needs --> Compare["Compare data readiness, value, and risk"]
+    Compare --> Rule{"Does a simple rule solve it predictably?"}
+    Rule -- Yes --> Simple["Use a threshold on clean scan timestamps"]
+    Rule -- No --> Data["Check labelled examples and error cost"]
+    Data --> Assist["Draft replies with human review and evaluation sample"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Linq;
+
+int[] minutesInCustoms = [45, 130, 200, 75, 150];
+int limit = 120;
+int stuck = minutesInCustoms.Count(minutes => minutes > limit);
+Console.WriteLine($"Checks above limit: {stuck}");
+Console.WriteLine($"Rule-based share: {stuck * 100 / minutesInCustoms.Length}%");
+\`\`\`
+
+\`\`\`python
+minutes_in_customs = [45, 130, 200, 75, 150]
+limit = 120
+stuck = sum(1 for minutes in minutes_in_customs if minutes > limit)
+print(f"Checks above limit: {stuck}")
+print(f"Rule-based share: {stuck * 100 // len(minutes_in_customs)}%")
+\`\`\`
+`,
+      followUp:
+        "The parcel company asks you to promise a 30 percent cost cut from the complaint assistant. What evidence do you need before you agree?",
+    },
+    {
+      id: "forward-university-pilot-scope-change",
+      title: "Holding a university pilot scope and metric",
+      competencyKey: "forward.scope-success-criteria",
+      competencyName: "Scope and success criteria",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "Governance principles for agile service delivery - Service Manual - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/service-manual/agile-delivery/governance-principles-for-agile-service-delivery",
+        },
+        {
+          title: "Artificial Intelligence Playbook for the UK Government (HTML) - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html",
+        },
+        {
+          title: "AI impact evaluation framework - AI Technology Enablement - OCTO Architecture resources - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://architecture.cddo.cabinetoffice.gov.uk/psai-tech/ai-impact-evaluation-framework.html",
+        },
+      ],
+      prompt:
+        "A university signed a six-week paid pilot for an artificial intelligence (AI) assistant that summarises admission files for 25 counsellors. The signed success measure cuts median review time by 20 percent without raising errors above baseline. In week one, the registry team delays data access by two weeks. The admissions director also asks to add interview scheduling to the pilot. The account lead suggests switching the success measure to model accuracy to protect the go-live date. The vice chancellor wants a clear decision by Friday. How do you hold the signed scope and success measure, handle these changes, and keep both leaders confident?",
+      keyPoints: [
+        "Restate the signed scope, metric, baseline, errors, and end date from the contract. Name the decision the pilot must support before any change.",
+        "Treat the data delay as a risk and change, not as a reason to change the metric. Replan dates or narrow the task in writing.",
+        "Assess the scheduling request on value and cost. Trade it against something else or defer it with the director's agreement.",
+        "Explain why model accuracy cannot replace the signed outcome measure. Accuracy is a model metric, not proof of time saved.",
+        "Record the change decision with owner, date, and impact, then tell stakeholders what changed and what held.",
+      ],
+      modelAnswer: `**Summary.** Protect the signed artificial intelligence (AI) outcome measure and treat the delay as a change to assess. Replan the pilot in writing with the sponsor and give the director a clear trade-off for the scheduling request. Keep both leaders informed with one evidence-based decision record.
+
+- **Protect the measure:** Model accuracy shows model performance. It does not show whether the service met the user and business goal. The evaluation framework calls for measuring real-world outcomes, not only system outputs. Do not swap the metric after kickoff. A new metric answers a different evaluation question.
+- **Use governance:** Governance guidance says teams handle change through iterative development, with evidence-based decisions at the right level. Define who can approve a change to scope or date. Name who decides when the request exceeds that boundary. Teams should also know who holds accountability outside those boundaries.
+- **Apply change control:** The playbook says AI updates need quantitative testing and validation as part of change control. It also calls for a managed release process that documents changes and keeps rollback available. Record the data delay and scheduling request as formal changes. Assess each change against the objective, success measure, and user needs.
+- **Delay options:** Six weeks hold 30 working days, so the two-week delay leaves about 20. Offer options: extend the end date, test a smaller sample, or pause until data access is ready. Let the sponsor choose with written trade-offs, not a silent date slip. A short pilot often gives indicative findings only, so protect enough time to measure the baseline and the change.
+- **Handle scheduling:** The scheduling feature sits outside the signed scope. Ask the director what problem it solves and what outcome it should improve. Governance guidance says explore ideas that add value and try something else when they fail. If the value is high, trade it for an equal reduction elsewhere or defer it to a priced follow-on phase.
+- **Keep trust:** Keep the 20 percent time target and the error baseline as written. Keep the 25 counsellors as the user group, and report sample limits next to the result. Send one joint update to the admissions director and registry lead. Give the vice chancellor a decision by Friday with agreed facts and trade-offs.
+- **Follow up:** Governance guidance says set out measures of success and communicate them regularly. Record the change decision, owner, and date in the pilot log. Review lessons at each iteration. Keep the original success measure in the report. Leaders then see what the pilot did and did not prove.
+
+\`\`\`mermaid
+flowchart TD
+    Signed["Signed scope, metric, baseline, and end date"] --> Request["Scheduling request and two-week data delay"]
+    Request --> Assess["Assess impact on time, sample, cost, and outcome"]
+    Assess --> Options["Offer written options to the sponsor"]
+    Options --> Decision{"Sponsor decision"}
+    Decision -- Extend date --> Hold["Keep metric and baseline, replan dates"]
+    Decision -- Keep date --> Narrow["Keep date and narrow sample or task"]
+    Decision -- Defer scheduling --> Defer["Record deferred request in change log"]
+    Hold --> Update["Send joint update with facts and next date"]
+    Narrow --> Update
+    Defer --> Update
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int baselineMinutes = 40;
+int reductionPercent = 20;
+int targetMinutes = baselineMinutes - baselineMinutes * reductionPercent / 100;
+int usableDays = 30 - 10;
+Console.WriteLine($"Target review minutes: {targetMinutes}");
+Console.WriteLine($"Usable pilot days: {usableDays}");
+\`\`\`
+
+\`\`\`python
+baseline_minutes = 40
+reduction_percent = 20
+target_minutes = baseline_minutes - baseline_minutes * reduction_percent // 100
+usable_days = 30 - 10
+print(f"Target review minutes: {target_minutes}")
+print(f"Usable pilot days: {usable_days}")
+\`\`\`
+`,
+      followUp:
+        "The admissions director agrees to defer scheduling but asks you to keep the original success metric while the data arrives. How do you respond?",
+    },
+    {
+      id: "forward-scanned-receipts-pilot",
+      title: "Piloting a receipt prototype on messy scans",
+      competencyKey: "forward.prototype-pilot",
+      competencyName: "Prototypes and pilots",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "AI impact evaluation framework - AI Technology Enablement - OCTO Architecture resources - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://architecture.cddo.cabinetoffice.gov.uk/psai-tech/ai-impact-evaluation-framework.html",
+        },
+        {
+          title: "Artificial Intelligence Playbook for the UK Government (HTML) - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html",
+        },
+        {
+          title: "Measuring the success of your service - Service Manual - GOV.UK",
+          publisher: "GOV.UK",
+          url: "https://www.gov.uk/service-manual/measuring-success/measuring-the-success-of-your-service",
+        },
+      ],
+      prompt:
+        "Your prototype extracts delivery addresses from 20 clean sample receipts and scored 19 correct in the customer demo. The customer now wants a four-week pilot on 6,000 scanned warehouse receipts. The scans include rotated pages, handwritten corrections, and duplicate receipts. Twelve warehouse clerks plan to use the tool, and the customer sets an 80 percent field accuracy bar. How do you design the pilot, its baseline, success criteria, exit criteria, and user group?",
+      keyPoints: [
+        "Do not treat the 19 of 20 demo result as proof for messy scans. Check data quality on a labelled sample of the real receipts first.",
+        "Measure the current baseline before pilot use. Record clerk minutes, duplicate handling, and address error rate on the same workload.",
+        "Write clear evaluation questions and separate model accuracy from real work outcomes such as clerk time and errors.",
+        "Use the 12 clerks as the realistic user group. Split them into similar groups where possible, or compare each clerk with their own baseline.",
+        "Agree pass and stop rules before day one, add usage and drop-off, and keep a manual fallback ready.",
+      ],
+      modelAnswer: `**Summary.** The 95 percent demo result comes from 20 clean receipts, so it does not prove performance on messy scanned receipts. Run the four-week pilot as a measurement study with a frozen baseline and agreed exit criteria. Include a representative clerk group and track real work, not only model scores.
+
+- **Real data:** The playbook says data quality and quantity affect accuracy. Noisy data can mislead the model. Draw a labelled sample from the 6,000 scanned receipts before the pilot starts. Include rotated pages, handwriting corrections, and duplicates in proportion to the full workload. Have a warehouse supervisor check the labels and measure address accuracy against them.
+- **Freeze the baseline:** The playbook says user research establishes a baseline of metrics to measure outcomes against. Measure current clerk time per 100 receipts, duplicate rate, and address error rate before anyone uses the prototype. Record baseline with system timestamps and supervisor checks, not opinions alone.
+- **Write the evaluation questions:** The evaluation framework asks teams to define clear evaluation questions and use a Theory of Change. Measure real work outcomes such as clerk minutes and errors, not only model outputs. Separate model accuracy from service outcome, so a good score does not hide slow work.
+- **Choose the user group:** Use the 12 warehouse clerks as the pilot group. Split them into two similar groups or compare each clerk with their own baseline, and report limits. The framework says representative samples and a comparison group strengthen conclusions. The service manual also says to combine performance data with user research, not rely on one source.
+- **Set exit criteria:** Agree pass and stop rules before day one. Example: 80 percent accuracy on checked receipts and no worse clerk time than baseline. An 80 percent bar still leaves one field in five wrong. Clerks must check every address before use. Add usage and drop-off, so a low-use pilot does not pass on accuracy alone. Define what a stop decision means, with a manual fallback path ready.
+- **Run and measure the pilot:** Start with a checked batch before giving clerks full live use. Measure address accuracy, clerk minutes, duplicate handling, and active use each week against baseline and exit criteria. Combine quantitative logs with short clerk interviews to learn why errors or drop-off happen. A short pilot often gives indicative findings only, so report sample limits and lessons learned.
+- **Guard the data:** Scanned receipts contain delivery addresses. Minimise copies and remove personal data where the test does not need it. Give only the pilot team access to the test set and delete copies after the pilot review.
+
+\`\`\`mermaid
+flowchart TD
+    Demo["Demo: 19 of 20 clean receipts correct"] --> Question["Is accuracy still good on scanned receipts?"]
+    Question --> Baseline["Measure current clerk time, errors, and duplicate rate"]
+    Baseline --> Pilot["Pilot with 12 clerks on scanned receipts"]
+    Pilot --> Sample["Supervisor checks labelled sample and accuracy"]
+    Sample --> Gate{"Accuracy, time, and usage meet agreed exit criteria?"}
+    Gate -- Yes --> Scale["Recommend scale with limits and next measures"]
+    Gate -- No --> Stop["Stop or change workflow before rollout"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+
+int cleanTotal = 20;
+int cleanCorrect = 19;
+int pilotTotal = 20;
+int pilotCorrect = 13;
+Console.WriteLine($"Clean sample accuracy: {cleanCorrect * 100 / cleanTotal}%");
+Console.WriteLine($"Pilot sample accuracy: {pilotCorrect * 100 / pilotTotal}%");
+Console.WriteLine($"Target met: {pilotCorrect * 100 >= 80 * pilotTotal}");
+\`\`\`
+
+\`\`\`python
+clean_total = 20
+clean_correct = 19
+pilot_total = 20
+pilot_correct = 13
+print(f"Clean sample accuracy: {clean_correct * 100 // clean_total}%")
+print(f"Pilot sample accuracy: {pilot_correct * 100 // pilot_total}%")
+print(f"Target met: {pilot_correct * 100 >= 80 * pilot_total}")
+\`\`\`
+`,
+      followUp:
+        "On day ten, accuracy reaches the 80 percent bar. Only 4 of 12 clerks use the tool weekly. What do you do?",
     },
   ],
 };

@@ -202,22 +202,24 @@ This section holds the current totals. It covers `full-stack-product-engineer`, 
 
 | Profile | Version | Competencies | Prep | Resources | Drills | Competencies with a drill | Coding (easy/medium/hard) | Glossary links |
 |---|---:|---:|---:|---:|---:|---:|---|---:|
-| AI Engineer | 2 | 22 | 66 | 66 | 5 | 5 | 8 (2/4/2) | 28 |
-| Cloud & Solutions Architect | 6 | 22 | 66 | 66 | 5 | 5 | 4 (0/3/1) | 23 |
-| Data Engineer | 6 | 22 | 66 | 66 | 5 | 5 | 4 (0/3/1) | 23 |
-| Data Scientist | 1 | 22 | 66 | 88 | 6 | 6 | 8 (2/4/2) | 66 |
-| .NET Backend Engineer | 3 | 19 | 57 | 59 | 5 | 5 | 8 (2/5/1) | 51 |
-| Engineering Manager | 6 | 23 | 69 | 70 | 6 | 6 | 0 (0/0/0) | 23 |
-| Forward-Deployed AI Engineer | 1 | 22 | 66 | 88 | 6 | 6 | 8 (2/4/2) | 52 |
+| AI Engineer | 2 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 28 |
+| Cloud & Solutions Architect | 6 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 23 |
+| Data Engineer | 6 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 23 |
+| Data Scientist | 1 | 22 | 66 | 88 | 9 | 9 | 8 (2/4/2) | 66 |
+| .NET Backend Engineer | 3 | 19 | 57 | 59 | 8 | 8 | 8 (2/5/1) | 51 |
+| Engineering Manager | 6 | 23 | 69 | 70 | 9 | 9 | 0 (0/0/0) | 23 |
+| Forward-Deployed AI Engineer | 1 | 22 | 66 | 88 | 9 | 9 | 8 (2/4/2) | 52 |
 | Full-Stack Product Engineer | 1 | 22 | 66 | 88 | 6 | 6 | 8 (2/4/2) | 68 |
-| ML & AI Platform Engineer | 6 | 22 | 66 | 66 | 5 | 5 | 4 (1/2/1) | 22 |
-| Platform & Site Reliability Engineer | 6 | 22 | 66 | 66 | 5 | 5 | 4 (1/2/1) | 32 |
-| Security Engineer | 6 | 22 | 66 | 66 | 5 | 5 | 4 (1/2/1) | 25 |
-| **Total** | | **240** | **720** | **789** | **59** | **59** | **60** | **407 entries** |
+| ML & AI Platform Engineer | 6 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 22 |
+| Platform & Site Reliability Engineer | 6 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 32 |
+| Security Engineer | 6 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 25 |
+| **Total** | | **240** | **720** | **789** | **89** | **89** | **80** | **407 entries** |
 
 - **Coverage:** each new profile has one Prep Bank question for each competency at junior, mid and senior, and four study resources for each competency. It also has one drill for each category, eight Coding Lab challenges and at least one glossary entry for each competency.
 - **Sources:** authors opened each page that they cite. They used official documentation, standards bodies, papers, universities and recognised primary authors. When no such page supported a claim, the author dropped the claim.
 - **Independent check:** a worker that did not write the item checked each prep item, resource, drill, glossary entry and challenge. For each cited item the checker copied an exact quote from the source. A tool then confirmed that the page holds the quote. The checkers also named the weakest claim in each item and how they verified it.
 - **Reasoning check:** a correct citation does not prove a correct answer. The checkers also tested that each diagnosis explains every fact in its question and that code output agrees with the text. This found faults in 5 data scientist items and 9 full-stack items that had passed the source check. The authors fixed all 14, and the checkers checked them again.
+- **Added depth (D-127):** the cloud, data, ML platform, SRE and security tracks each gained 4 Coding Lab challenges and now have 8. Every profile except Full-Stack Product Engineer gained 3 drills, one each at junior, mid and senior level, on competencies that had none.
+- **Who checked the added depth:** a second worker checked all 20 challenges and the drills for 7 profiles. The coordinator checked the data scientist and engineering manager drills, because the workers reached their usage limit. The coordinator also made the last corrections to the engineering manager and forward-deployed drills, and no second person has read those corrections.
 - **Coding Lab:** each reference solution passes its own tests, and its examples come from real runs.
 - **Limit:** the check is point-in-time against public pages on 24 December 2026. The authors and checkers are AI workers. No human expert has reviewed the content.

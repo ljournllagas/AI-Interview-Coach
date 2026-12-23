@@ -15,61 +15,61 @@ public sealed class CodingChallengeCatalogTests
         CodingChallengeCatalog.ValidateCatalog();
         var challenges = CodingChallengeCatalog.Challenges;
 
-        Assert.Equal(60, challenges.Count);
+        Assert.Equal(80, challenges.Count);
         Assert.Equal(
             [
                 "cosine-similarity", "eval-pass-at-k", "merge-intervals", "reciprocal-rank-fusion", "text-chunk-overlap", "token-f1", "tool-loop-budget", "top-k-tokens",
-                "allocate-cost", "plan-failover-cutover", "select-standby-region", "untagged-resources",
-                "partition-late-events", "schema-drift-fields", "streaming-window-totals", "upsert-latest-rows",
+                "ai-failover-capacity", "allocate-cost", "cidr-overlap-pairs", "inbound-rule-match", "plan-failover-cutover", "select-standby-region", "untagged-resources", "w3c-traceparent-parse",
+                "consumer-lag", "execution-waves", "partition-late-events", "point-in-time-features", "scd2-lookup", "schema-drift-fields", "streaming-window-totals", "upsert-latest-rows",
                 "cohen-kappa-agreement", "guardrail-launch-decision", "item-based-recommendations", "missingness-summary", "past-only-group-mean", "poisson-pmf", "sample-ratio-pvalue", "shapley-attributions",
                 "chunk-by-size", "distinct-in-order", "group-totals", "keyset-page-filter", "outbox-dispatch-plan", "paginate-window", "rate-limit-window", "retry-delays",
                 "agent-allowed-path", "canonical-field-names", "critical-path", "mmr-selection", "oidc-claim-checks", "trace-error-origin", "wilson-lower-bound", "workflow-efficiency",
                 "describe-tagged-event", "evaluate-if-none-match", "funnel-event-counts", "merge-offline-edits", "parse-sse-events", "rate-core-web-vitals", "stale-response-filter", "wcag-contrast-ratio",
-                "normalize-features", "probability-log-loss", "prune-stale-versions", "reliability-calibration-error",
-                "error-budget-minutes", "merged-downtime-minutes", "rollout-canary-decision", "slo-window-burn",
-                "redact-query-secrets", "required-scope-gaps", "rotate-due-keys", "verify-audit-chain",
+                "continuous-batch-plan", "normalize-features", "probability-log-loss", "prune-stale-versions", "reliability-calibration-error", "schedule-gpu-jobs", "temperature-softmax", "trim-chat-history",
+                "circuit-breaker-events", "deployment-rollout-limits", "error-budget-minutes", "merged-downtime-minutes", "network-policy-allows", "rollout-canary-decision", "route-table-lookup", "slo-window-burn",
+                "cvss-base-score", "redact-query-secrets", "required-scope-gaps", "restricted-pod-controls", "rotate-due-keys", "s3-public-exposure", "semver-advisory-range", "verify-audit-chain",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.Key).ToArray());
         Assert.Equal(
             [
                 "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer", "AI Engineer",
-                "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect",
-                "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer",
+                "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect",
+                "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer",
                 "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist",
                 ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer",
                 "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer",
                 "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer",
-                "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer",
-                "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer",
-                "Security Engineer", "Security Engineer", "Security Engineer", "Security Engineer",
+                "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer",
+                "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer", "Platform & Site Reliability Engineer",
+                "Security Engineer", "Security Engineer", "Security Engineer", "Security Engineer", "Security Engineer", "Security Engineer", "Security Engineer", "Security Engineer",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.CareerProfileDisplayName).ToArray());
         Assert.Equal(
             [
                 "python", "python", "python", "python", "python", "python", "python", "python",
-                "python", "python", "python", "python",
-                "python", "python", "python", "python",
+                "python", "python", "python", "python", "python", "python", "python", "python",
+                "python", "python", "python", "python", "python", "python", "python", "python",
                 "python", "python", "python", "python", "python", "python", "python", "python",
                 "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp",
                 "python", "python", "python", "python", "python", "python", "python", "python",
                 "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp",
-                "python", "python", "python", "python",
-                "python", "python", "python", "python",
-                "python", "python", "python", "python",
+                "python", "python", "python", "python", "python", "python", "python", "python",
+                "python", "python", "python", "python", "python", "python", "python", "python",
+                "python", "python", "python", "python", "python", "python", "python", "python",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.Language).ToArray());
         Assert.Equal(
             [
                 "medium", "hard", "easy", "hard", "medium", "medium", "medium", "easy",
-                "medium", "hard", "medium", "medium",
-                "medium", "medium", "hard", "medium",
+                "hard", "medium", "easy", "medium", "hard", "medium", "medium", "easy",
+                "easy", "medium", "medium", "hard", "easy", "medium", "hard", "medium",
                 "medium", "medium", "hard", "easy", "medium", "easy", "medium", "hard",
                 "easy", "easy", "medium", "medium", "hard", "medium", "medium", "medium",
                 "easy", "easy", "hard", "hard", "medium", "medium", "medium", "medium",
                 "medium", "medium", "medium", "hard", "hard", "easy", "medium", "easy",
-                "easy", "medium", "medium", "hard",
-                "easy", "hard", "medium", "medium",
-                "medium", "easy", "medium", "hard",
+                "hard", "easy", "medium", "medium", "hard", "medium", "easy", "medium",
+                "medium", "easy", "easy", "hard", "hard", "medium", "medium", "medium",
+                "hard", "medium", "easy", "medium", "medium", "easy", "medium", "hard",
             ],
             CodingChallengeCatalog.PublicViews.Select(view => view.Difficulty).ToArray());
         Assert.All(CodingChallengeCatalog.PublicViews, view => Assert.NotEmpty(view.CompetencyKeys));
@@ -93,7 +93,7 @@ public sealed class CodingChallengeCatalogTests
             "security-engineer",
         })
         {
-            Assert.Equal(4, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == profileKey));
+            Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == profileKey));
         }
 
         foreach (var view in CodingChallengeCatalog.PublicViews)
@@ -248,7 +248,7 @@ public sealed class CodingChallengeCatalogTests
                 group => group.OrderBy(file => file.Content.Version).Last().Content,
                 StringComparer.Ordinal);
 
-        Assert.Equal(60, CodingChallengeCatalog.Challenges.Count);
+        Assert.Equal(80, CodingChallengeCatalog.Challenges.Count);
         foreach (var challenge in CodingChallengeCatalog.Challenges)
         {
             Assert.NotEmpty(challenge.CompetencyKeys);

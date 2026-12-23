@@ -201,7 +201,7 @@ public static class PrepBriefCodingPlan
         new(
             "describe-tagged-event",
             "full-stack-product-engineer",
-            ["typescript", "types", "json", "validation", "api"],
+            ["typescript", "types", "json", "validation", "api contract"],
             "Practice validating tagged API data at a boundary instead of trusting a type assertion."),
         new(
             "stale-response-filter",
@@ -211,12 +211,12 @@ public static class PrepBriefCodingPlan
         new(
             "evaluate-if-none-match",
             "full-stack-product-engineer",
-            ["http", "etag", "caching", "api", "headers"],
+            ["http", "etag", "caching", "headers"],
             "Practice implementing conditional request header rules for a caching API endpoint."),
         new(
             "funnel-event-counts",
             "full-stack-product-engineer",
-            ["analytics", "funnel", "events", "product metrics", "deduplication"],
+            ["analytics", "funnel", "product events", "product metrics", "deduplication"],
             "Practice deduplicating product events and measuring ordered funnel progress without double counting."),
         new(
             "parse-sse-events",
@@ -236,7 +236,7 @@ public static class PrepBriefCodingPlan
         new(
             "missingness-summary",
             "data-scientist",
-            ["exploratory analysis", "missing data", "data quality", "python"],
+            ["exploratory analysis", "missing data", "data quality"],
             "Practice summarizing missingness per column before cleaning or modeling."),
         new(
             "sample-ratio-pvalue",
@@ -271,43 +271,143 @@ public static class PrepBriefCodingPlan
         new(
             "canonical-field-names",
             "forward-deployed-ai-engineer",
-            ["customer data", "data onboarding", "field mapping", "python"],
+            ["customer data", "data onboarding", "field mapping"],
             "Practice normalizing messy customer spreadsheet headers before onboarding data."),
         new(
             "agent-allowed-path",
             "forward-deployed-ai-engineer",
-            ["agent safety", "path traversal", "least privilege", "python"],
+            ["agent safety", "path traversal", "least privilege"],
             "Practice guarding an agent file tool against path traversal escapes."),
         new(
             "oidc-claim-checks",
             "forward-deployed-ai-engineer",
-            ["single sign-on", "identity provider", "token validation", "python"],
+            ["single sign-on", "identity provider", "token validation"],
             "Practice validating customer identity token claims during single sign-on setup."),
         new(
             "wilson-lower-bound",
             "forward-deployed-ai-engineer",
-            ["evaluation", "expert review", "release gate", "confidence interval", "python"],
+            ["evaluation", "expert review", "release gate", "confidence interval"],
             "Practice computing a small-sample lower bound before a customer release gate."),
         new(
             "workflow-efficiency",
             "forward-deployed-ai-engineer",
-            ["customer discovery", "workflow mapping", "process efficiency", "bottleneck", "python"],
+            ["customer discovery", "workflow mapping", "process efficiency", "bottleneck"],
             "Practice quantifying an observed customer workflow's waste and bottleneck."),
         new(
             "trace-error-origin",
             "forward-deployed-ai-engineer",
-            ["field debugging", "distributed tracing", "incident response", "python"],
+            ["field debugging", "distributed tracing", "incident response"],
             "Practice finding the originating error span from exported customer traces."),
         new(
             "mmr-selection",
             "forward-deployed-ai-engineer",
-            ["knowledge grounding", "retrieval", "passage selection", "diversity", "python"],
+            ["knowledge grounding", "retrieval", "passage selection", "diversity"],
             "Practice reranking customer knowledge passages for relevance and non-redundancy."),
         new(
             "critical-path",
             "forward-deployed-ai-engineer",
-            ["delivery leadership", "critical path", "project planning", "dependency", "python"],
+            ["delivery leadership", "critical path", "project planning", "dependency"],
             "Practice computing the critical path and slack for a slipping customer plan."),
+        new(
+            "cidr-overlap-pairs",
+            "cloud-solutions-architect",
+            ["azure networking", "cidr", "subnet", "ip address plan", "network architecture"],
+            "Practice validating IPv4 subnet plans before deploying hub and spoke networks."),
+        new(
+            "w3c-traceparent-parse",
+            "cloud-solutions-architect",
+            ["distributed tracing", "trace context", "observability", "w3c", "telemetry"],
+            "Practice validating W3C trace context headers before correlating distributed traces."),
+        new(
+            "inbound-rule-match",
+            "cloud-solutions-architect",
+            ["network security", "firewall rules", "zero trust", "segmentation", "azure networking"],
+            "Practice evaluating prioritized inbound allow and deny rules for segmented workloads."),
+        new(
+            "ai-failover-capacity",
+            "cloud-solutions-architect",
+            ["ai failover", "ai capacity", "model capacity", "data residency"],
+            "Practice planning priority-based AI failover traffic with region capacity and residency limits."),
+        new(
+            "scd2-lookup",
+            "data-engineer",
+            ["slowly changing dimension", "dimensional modeling", "data warehouse"],
+            "Practice resolving historical dimension versions for point-in-time reporting."),
+        new(
+            "consumer-lag",
+            "data-engineer",
+            ["kafka", "consumer lag", "streaming ingestion"],
+            "Practice computing consumer group lag across Kafka partitions."),
+        new(
+            "execution-waves",
+            "data-engineer",
+            ["pipeline orchestration", "dag scheduling", "airflow"],
+            "Practice grouping dependency-bound pipeline tasks into deterministic execution waves."),
+        new(
+            "point-in-time-features",
+            "data-engineer",
+            ["point in time join", "feature store", "ml data", "data leakage"],
+            "Practice building leak-free feature snapshots for machine learning events."),
+        new(
+            "temperature-softmax",
+            "ml-platform-engineer",
+            ["softmax", "logits", "temperature", "calibration"],
+            "Practice numerically stable softmax with temperature scaling."),
+        new(
+            "trim-chat-history",
+            "ml-platform-engineer",
+            ["token budget", "chat history", "context window", "llm gateway"],
+            "Practice trimming chat history to a token budget."),
+        new(
+            "schedule-gpu-jobs",
+            "ml-platform-engineer",
+            ["gpu scheduling", "gpu capacity", "gpu cluster"],
+            "Practice prioritizing and placing GPU jobs on nodes."),
+        new(
+            "continuous-batch-plan",
+            "ml-platform-engineer",
+            ["continuous batching", "kv cache", "inference serving", "scheduler"],
+            "Practice planning continuous batching under KV cache and batch limits."),
+        new(
+            "deployment-rollout-limits",
+            "platform-sre-engineer",
+            ["kubernetes", "deployment", "rolling update"],
+            "Practice resolving Kubernetes rolling update limits from integers and percentages."),
+        new(
+            "circuit-breaker-events",
+            "platform-sre-engineer",
+            ["circuit breaker", "reliability", "resilience"],
+            "Practice simulating circuit breaker state transitions over call attempts and cooldowns."),
+        new(
+            "route-table-lookup",
+            "platform-sre-engineer",
+            ["cloud networking", "routing", "cidr"],
+            "Practice choosing the longest prefix match in an IPv4 route table."),
+        new(
+            "network-policy-allows",
+            "platform-sre-engineer",
+            ["network policy", "platform security", "multi-tenancy"],
+            "Practice evaluating Kubernetes NetworkPolicy isolation and additive allow rules."),
+        new(
+            "s3-public-exposure",
+            "security-engineer",
+            ["cloud security", "cspm", "s3", "public access", "cloud posture"],
+            "Practice evaluating S3 public exposure with Block Public Access settings."),
+        new(
+            "semver-advisory-range",
+            "security-engineer",
+            ["third-party risk", "supply chain", "semver", "dependency"],
+            "Practice matching dependency versions against advisory ranges."),
+        new(
+            "restricted-pod-controls",
+            "security-engineer",
+            ["container security", "pod security", "iac", "hardening"],
+            "Practice auditing container security contexts against hardening controls."),
+        new(
+            "cvss-base-score",
+            "security-engineer",
+            ["vulnerability management", "cvss", "risk scoring", "triage"],
+            "Practice computing CVSS v3.1 base scores."),
     ];
 
     public static IReadOnlyList<PrepBriefCodingRecommendationView> Build(

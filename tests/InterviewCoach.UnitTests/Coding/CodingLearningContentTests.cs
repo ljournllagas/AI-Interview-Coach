@@ -601,6 +601,26 @@ public sealed class CodingLearningContentTests
     [InlineData("trace-error-origin")]
     [InlineData("mmr-selection")]
     [InlineData("critical-path")]
+    [InlineData("cidr-overlap-pairs")]
+    [InlineData("w3c-traceparent-parse")]
+    [InlineData("inbound-rule-match")]
+    [InlineData("ai-failover-capacity")]
+    [InlineData("scd2-lookup")]
+    [InlineData("consumer-lag")]
+    [InlineData("execution-waves")]
+    [InlineData("point-in-time-features")]
+    [InlineData("temperature-softmax")]
+    [InlineData("trim-chat-history")]
+    [InlineData("schedule-gpu-jobs")]
+    [InlineData("continuous-batch-plan")]
+    [InlineData("deployment-rollout-limits")]
+    [InlineData("circuit-breaker-events")]
+    [InlineData("route-table-lookup")]
+    [InlineData("network-policy-allows")]
+    [InlineData("s3-public-exposure")]
+    [InlineData("semver-advisory-range")]
+    [InlineData("restricted-pod-controls")]
+    [InlineData("cvss-base-score")]
     public async Task Shipped_entries_for_profile_pass_examples_and_validation(string key)
     {
         var entry = CodingChallengeCatalog.Get(key);
@@ -621,7 +641,7 @@ public sealed class CodingLearningContentTests
     public void Catalog_covers_all_challenges_with_compact_learning_content_and_leak_free_views()
     {
         CodingChallengeCatalog.ValidateCatalog();
-        Assert.Equal(60, CodingLearningCatalog.Entries.Count);
+        Assert.Equal(80, CodingLearningCatalog.Entries.Count);
         Assert.Equal(
             CodingChallengeCatalog.Challenges.Select(challenge => challenge.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray(),
             CodingLearningCatalog.Entries.Select(learning => learning.ChallengeKey).ToArray());
@@ -630,7 +650,7 @@ public sealed class CodingLearningContentTests
             CodingLearningCatalog.Entries.Count);
 
         var views = CodingChallengeCatalog.PublicViews;
-        Assert.Equal(60, views.Count);
+        Assert.Equal(80, views.Count);
         var compactOptions = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         foreach (var view in views)
         {

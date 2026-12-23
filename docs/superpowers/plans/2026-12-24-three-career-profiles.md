@@ -191,9 +191,9 @@ Each track gets four challenges on competencies that its track does not cover:
 | platform-sre-engineer | 1/2/1 | 1/2/1 |
 | security-engineer | 1/2/1 | 1/2/1 |
 
-- [ ] **Step 1: Stage, check and independently review** one `coding2` part for each track, as Task 1 Steps 3 to 5. Each track uses its present language.
-- [ ] **Step 2: Merge,** set the five track counts to 8 and update the total by 20. Run `dotnet test InterviewCoach.slnx` and `npm test`. Expected: 0 failures.
-- [ ] **Step 3: Update the challenge totals in the docs** that Task 7 lists, then commit.
+- [x] **Step 1: Stage, check and independently review** one `coding2` part for each track, as Task 1 Steps 3 to 5. Each track uses its present language.
+- [x] **Step 2: Merge,** set the five track counts to 8 and update the total by 20. Run `dotnet test InterviewCoach.slnx` and `npm test`. Expected: 0 failures.
+- [x] **Step 3: Update the challenge totals in the docs** that Task 7 lists, then commit.
 
 ### Task 9: Add drill rounds
 

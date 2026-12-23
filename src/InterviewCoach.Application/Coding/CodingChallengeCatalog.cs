@@ -36,11 +36,11 @@ public static class CodingChallengeCatalog
     {
         ["ai-engineer"] = 8,
         ["dotnet-backend-engineer"] = 8,
-        ["cloud-solutions-architect"] = 4,
-        ["data-engineer"] = 4,
-        ["ml-platform-engineer"] = 4,
-        ["platform-sre-engineer"] = 4,
-        ["security-engineer"] = 4,
+        ["cloud-solutions-architect"] = 8,
+        ["data-engineer"] = 8,
+        ["ml-platform-engineer"] = 8,
+        ["platform-sre-engineer"] = 8,
+        ["security-engineer"] = 8,
         ["forward-deployed-ai-engineer"] = 8,
         ["data-scientist"] = 8,
         ["full-stack-product-engineer"] = 8,
@@ -1071,6 +1071,326 @@ public static class CodingChallengeCatalog
                 ["single chain makes every task critical", "shorter parallel branch has slack", "multiple critical paths and isolated tasks", "rejects invalid plans and cycles"],
                 PythonCriticalPathHarness,
                 "def critical_path(tasks, dependencies):\n    if not isinstance(tasks, (list, tuple)) or not tasks:\n        raise ValueError('tasks must be a non-empty list or tuple')\n    durations = {}\n    for entry in tasks:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('each task must be a pair')\n        name, duration = entry\n        if not isinstance(name, str) or not name.strip() or name in durations:\n            raise ValueError('task ids must be unique non-blank strings')\n        if not isinstance(duration, int) or isinstance(duration, bool) or duration < 1:\n            raise ValueError('durations must be positive integers')\n        durations[name] = duration\n    if not isinstance(dependencies, (list, tuple)):\n        raise ValueError('dependencies must be a list or tuple')\n    successors = {name: [] for name in durations}\n    indegree = {name: 0 for name in durations}\n    for entry in dependencies:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('each dependency must be a pair')\n        before, after = entry\n        if (not isinstance(before, str) or not isinstance(after, str)\n                or before not in durations or after not in durations or before == after):\n            raise ValueError('dependency must link two different known tasks')\n        successors[before].append(after)\n        indegree[after] += 1\n    order = [name for name, count in indegree.items() if count == 0]\n    es = {name: 0 for name in durations}\n    index = 0\n    while index < len(order):\n        current = order[index]\n        index += 1\n        for nxt in successors[current]:\n            es[nxt] = max(es[nxt], es[current] + durations[current])\n            indegree[nxt] -= 1\n            if indegree[nxt] == 0:\n                order.append(nxt)\n    if len(order) != len(durations):\n        raise ValueError('dependencies contain a cycle')\n    total = max(es[name] + durations[name] for name in durations)\n    ls = {}\n    for name in reversed(order):\n        lf = min((ls[s] for s in successors[name]), default=total)\n        ls[name] = lf - durations[name]\n    return [total, sorted(name for name in durations if ls[name] == es[name])]\n")),
+        new(
+            new CodingChallenge(
+                "cidr-overlap-pairs",
+                "Overlapping CIDR prefixes",
+                "python",
+                "cloud-solutions-architect",
+                "Cloud & Solutions Architect",
+                "Implement overlapping_pairs(prefixes): report IPv4 subnet prefixes that overlap in an address plan. The prefixes value must be a list or tuple of strings. Raise ValueError for None, for any other container type including a plain string, and for any non-string entry. Each prefix must be a strict IPv4 CIDR string in dotted-quad/prefix form, such as '10.0.0.0/16'. The prefix length must be a decimal integer from 0 to 32 with no leading zeros except '0'. Octets use decimal digits with no leading zeros, and host bits must be zero, so '10.0.0.1/24' is invalid. Surrounding whitespace, netmask notation, missing prefixes and IPv6 are invalid. Raise ValueError for any invalid prefix. Return a list of [earlier, later] pairs of original strings for every pair of positions i < j whose networks overlap. Order pairs by i ascending, then j ascending. Two networks overlap when one contains the other or they share at least one address. Adjacent networks that only touch do not overlap. Return an empty list for empty or single-prefix input.",
+                "def overlapping_pairs(prefixes):\n    \"\"\"Return pairs of IPv4 CIDR prefixes that overlap.\"\"\"\n    # TODO: validate the prefixes and report overlapping pairs in index order.\n    return []\n",
+                "overlapping_pairs", "easy", ["cloud.network-architecture"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "overlapping_pairs",
+                ["adjacent prefixes do not overlap", "reports containment and duplicate overlaps in index order", "empty and single prefixes return empty", "invalid prefixes are rejected"],
+                PythonCidrOverlapPairsHarness,
+                "import re\nfrom ipaddress import IPv4Network\ndef overlapping_pairs(prefixes):\n    if not isinstance(prefixes, (list, tuple)):\n        raise ValueError('prefixes must be a list or tuple')\n    networks = []\n    for prefix in prefixes:\n        if not isinstance(prefix, str) or not re.fullmatch(r'(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/(?:0|[1-9][0-9]?)', prefix):\n            raise ValueError('invalid IPv4 CIDR prefix')\n        try:\n            networks.append(IPv4Network(prefix, strict=True))\n        except ValueError:\n            raise ValueError('invalid IPv4 CIDR prefix') from None\n    pairs = []\n    for i in range(len(networks)):\n        for j in range(i + 1, len(networks)):\n            if networks[i].overlaps(networks[j]):\n                pairs.append([prefixes[i], prefixes[j]])\n    return pairs\n")),
+        new(
+            new CodingChallenge(
+                "w3c-traceparent-parse",
+                "Parse W3C traceparent header",
+                "python",
+                "cloud-solutions-architect",
+                "Cloud & Solutions Architect",
+                "Implement parse_traceparent(header): validate a W3C Trace Context version 00 traceparent header value and return [trace_id, parent_id, sampled]. The header must be a string with no leading or trailing whitespace. It must contain exactly four fields separated by single hyphens: version, trace id, parent id and flags. Version must be exactly '00'. The trace id must be 32 lowercase hexadecimal characters and not all zeros. The parent id must be 16 lowercase hexadecimal characters and not all zeros. The flags field must be exactly 2 lowercase hexadecimal characters. Return the original trace id and parent id strings. Return sampled as True when the least significant bit of the flags value is 1, otherwise False. Raise ValueError for any invalid type, field count, uppercase hex, wrong length or forbidden zero identifier.",
+                "def parse_traceparent(header):\n    \"\"\"Validate a W3C traceparent value and return its fields.\"\"\"\n    # TODO: validate the version 00 header and extract the ids and sampled flag.\n    return [\"\", \"\", False]\n",
+                "parse_traceparent", "easy", ["cloud.operability-slo"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "parse_traceparent",
+                ["valid header returns trace id and parent id", "sampled flag uses the least significant bit", "version and zero identifiers are rejected", "malformed shapes and characters are rejected"],
+                PythonW3cTraceparentParseHarness,
+                "import re\n\n\ndef parse_traceparent(header):\n    if not isinstance(header, str):\n        raise ValueError('header must be a string')\n    parts = header.split('-')\n    if len(parts) != 4 or parts[0] != '00':\n        raise ValueError('invalid traceparent version or shape')\n    _, trace_id, parent_id, flags = parts\n    if not re.fullmatch(r'[0-9a-f]{32}', trace_id) or trace_id == '0' * 32:\n        raise ValueError('invalid trace id')\n    if not re.fullmatch(r'[0-9a-f]{16}', parent_id) or parent_id == '0' * 16:\n        raise ValueError('invalid parent id')\n    if not re.fullmatch(r'[0-9a-f]{2}', flags):\n        raise ValueError('invalid trace flags')\n    return [trace_id, parent_id, (int(flags, 16) & 1) == 1]\n")),
+        new(
+            new CodingChallenge(
+                "inbound-rule-match",
+                "Evaluate inbound firewall rules",
+                "python",
+                "cloud-solutions-architect",
+                "Cloud & Solutions Architect",
+                "Implement evaluate_inbound(rules, source_ip, port): evaluate an inbound allow and deny rule list with lower priority numbers first. The rules value must be a list or tuple of 5-item entries (priority, action, source_prefix, port_start, port_end). Raise ValueError for None rules, a non-list input or any malformed entry. priority must be an integer from 100 to 4096 inclusive and unique across rules. Booleans are rejected where integers are required. action must be exactly 'Allow' or 'Deny'. source_prefix must be '*' or a strict IPv4 CIDR string in dotted-quad/prefix form with host bits zero, no leading zeros in octets or prefix length, no netmask notation and no IPv6. port_start and port_end must be integers from 0 to 65535 with port_start <= port_end. source_ip must be a single IPv4 address string without a prefix, and port must be an integer from 0 to 65535. Raise ValueError for an invalid source_ip, port or any rule field. Rules may be supplied in any order. Sort rules by priority ascending and let the first matching rule decide. A rule matches when source_ip is inside source_prefix (or the prefix is '*') and port is within port_start through port_end inclusive. Return [action, priority] for the first matching rule. If no rule matches, return ['Deny', None] as the implicit default deny. Azure built-in default rules are not included.",
+                "def evaluate_inbound(rules, source_ip, port):\n    \"\"\"Evaluate prioritized inbound allow and deny rules for one flow.\"\"\"\n    # TODO: validate the inputs, sort matching rules by priority and return the decision.\n    return [\"Deny\", None]\n",
+                "evaluate_inbound", "medium", ["cloud.zero-trust-security"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "evaluate_inbound",
+                ["lowest priority number wins", "returns allow or deny from the first match", "defaults to deny when no rule matches", "rejects invalid rules and inputs"],
+                PythonInboundRuleMatchHarness,
+                "import re\nfrom ipaddress import IPv4Address, IPv4Network\ndef parse_prefix(prefix):\n    if prefix == '*':\n        return None\n    if isinstance(prefix, str) and re.fullmatch(r'(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/(?:0|[1-9][0-9]?)', prefix):\n        try:\n            return IPv4Network(prefix, strict=True)\n        except ValueError:\n            pass\n    raise ValueError('invalid prefix')\ndef valid_port(value): return type(value) is int and 0 <= value <= 65535\ndef evaluate_inbound(rules, source_ip, port):\n    if not isinstance(rules, (list, tuple)) or not isinstance(source_ip, str) or not valid_port(port):\n        raise ValueError('invalid inputs')\n    try:\n        source = IPv4Address(source_ip)\n    except ValueError:\n        raise ValueError('invalid source ip') from None\n    parsed, seen = [], set()\n    for entry in rules:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 5:\n            raise ValueError('invalid rule')\n        priority, action, prefix, start, end = entry\n        if type(priority) is not int or not (100 <= priority <= 4096) or priority in seen:\n            raise ValueError('invalid priority')\n        if action not in ('Allow', 'Deny') or not valid_port(start) or not valid_port(end) or start > end:\n            raise ValueError('invalid rule fields')\n        seen.add(priority)\n        parsed.append((priority, action, parse_prefix(prefix), start, end))\n    for priority, action, network, start, end in sorted(parsed):\n        if (network is None or source in network) and start <= port <= end:\n            return [action, priority]\n    return ['Deny', None]\n")),
+        new(
+            new CodingChallenge(
+                "ai-failover-capacity",
+                "Plan multi-region AI failover",
+                "python",
+                "cloud-solutions-architect",
+                "Cloud & Solutions Architect",
+                "Implement plan_ai_failover(deployments, allowed_regions, required_rpm): build a traffic allocation plan for an AI model across regions. Validate all inputs before doing any allocation and raise ValueError for any invalid input. The deployments value must be a list or tuple of 4-item entries (region, priority, healthy, capacity_rpm). region must be a non-blank string and unique across deployments. priority must be an integer from 1 to 1000 inclusive. healthy must be a bool. capacity_rpm must be a non-negative integer. Booleans are rejected where integers are required. allowed_regions must be a list or tuple of non-blank strings; duplicates are allowed and ignored. required_rpm must be a non-negative integer. Region names are compared exactly and are not trimmed. A deployment is eligible only when healthy is True, its region is in allowed_regions and capacity_rpm is greater than zero. Sort eligible deployments by priority ascending, then region name ascending. Allocate greedily in that order: assign each deployment the smaller of capacity_rpm and remaining required_rpm, add [region, assigned] for assignments above zero, and continue while demand remains. Return [allocations, shortfall_rpm]. shortfall_rpm is the remaining unallocated demand after all eligible deployments. required_rpm of 0 returns [[], 0]. Empty deployments or no eligible deployments return [[], required_rpm].",
+                "def plan_ai_failover(deployments, allowed_regions, required_rpm):\n    \"\"\"Plan failover traffic across healthy AI deployments.\"\"\"\n    # TODO: validate inputs, order eligible regions and allocate capacity.\n    return [[], required_rpm]\n",
+                "plan_ai_failover", "hard", ["cloud.multi-region-ai-resilience"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "plan_ai_failover",
+                ["routes demand to the highest priority region first", "spills overflow and breaks priority ties by region name", "skips unhealthy and disallowed regions", "rejects invalid deployments and inputs"],
+                PythonAiFailoverCapacityHarness,
+                "def plan_ai_failover(deployments, allowed_regions, required_rpm):\n    if not isinstance(deployments, (list, tuple)) or not isinstance(allowed_regions, (list, tuple)):\n        raise ValueError('deployments and allowed_regions must be lists')\n    if type(required_rpm) is not int or required_rpm < 0:\n        raise ValueError('invalid required rpm')\n    allowed = set()\n    for region in allowed_regions:\n        if not isinstance(region, str) or not region.strip():\n            raise ValueError('invalid allowed region')\n        allowed.add(region)\n    parsed = []\n    seen = set()\n    for entry in deployments:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 4:\n            raise ValueError('deployment must be (region, priority, healthy, capacity_rpm)')\n        region, priority, healthy, capacity = entry\n        if not isinstance(region, str) or not region.strip() or region in seen:\n            raise ValueError('invalid or duplicate region')\n        if type(priority) is not int or not (1 <= priority <= 1000):\n            raise ValueError('invalid priority')\n        if type(healthy) is not bool:\n            raise ValueError('healthy must be a bool')\n        if type(capacity) is not int or capacity < 0:\n            raise ValueError('invalid capacity')\n        seen.add(region)\n        if healthy and region in allowed and capacity > 0:\n            parsed.append((priority, region, capacity))\n    allocations = []\n    remaining = required_rpm\n    for priority, region, capacity in sorted(parsed, key=lambda item: (item[0], item[1])):\n        if remaining == 0:\n            break\n        assigned = min(capacity, remaining)\n        allocations.append([region, assigned])\n        remaining -= assigned\n    return [allocations, remaining]\n")),
+        new(
+            new CodingChallenge(
+                "scd2-lookup",
+                "Slowly changing dimension lookup",
+                "python",
+                "data-engineer",
+                "Data Engineer",
+                "Implement scd2_lookup(versions, key, as_of) for a type-2 slowly changing dimension. versions must be a list or tuple of entries. Each entry must be a list or tuple of length 4 holding key, valid_from, valid_to, and value. The key argument must be a non-blank string. Entry keys and values must be non-blank strings. valid_from must be a non-negative integer. valid_to must be None for an open interval or an integer greater than valid_from. as_of must be a non-negative integer. Booleans are rejected for every integer field. Raise ValueError for any invalid input. Keys and values are compared exactly without trimming. A version covers as_of when valid_from <= as_of and as_of < valid_to. A None valid_to has no end. Return the value of the version covering as_of. Raise ValueError when more than one version for key covers as_of. Return None when no version covers as_of.",
+                "def scd2_lookup(versions, key, as_of):\n    \"\"\"Return the version value active on as_of.\"\"\"\n    # TODO: validate the history and find the covering version.\n    return None\n",
+                "scd2_lookup", "easy", ["data.dimensional-modeling"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "scd2_lookup",
+                ["invalid inputs raise", "returns the active version", "treats end date as exclusive", "empty or uncovered dates return none"],
+                PythonScd2LookupHarness,
+                "def is_nonneg_int(value):\n    return isinstance(value, int) and not isinstance(value, bool) and value >= 0\ndef scd2_lookup(versions, key, as_of):\n    if not isinstance(versions, (list, tuple)) or not isinstance(key, str) or not key.strip() or not is_nonneg_int(as_of):\n        raise ValueError('invalid arguments')\n    hits = []\n    for entry in versions:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 4:\n            raise ValueError('bad entry')\n        row_key, start, end, value = entry\n        if not isinstance(row_key, str) or not row_key.strip() or not isinstance(value, str) or not value.strip():\n            raise ValueError('bad strings')\n        if not is_nonneg_int(start) or (end is not None and (not is_nonneg_int(end) or end <= start)):\n            raise ValueError('bad interval')\n        if row_key == key and start <= as_of and (end is None or as_of < end):\n            hits.append(value)\n    if len(hits) > 1:\n        raise ValueError('overlapping versions')\n    return hits[0] if hits else None\n")),
+        new(
+            new CodingChallenge(
+                "consumer-lag",
+                "Kafka partition consumer lag",
+                "python",
+                "data-engineer",
+                "Data Engineer",
+                "Implement consumer_lag(offsets) to compute record lag for Kafka partitions. offsets must be a list or tuple of entries. Each entry must be a list or tuple of length 3 holding partition, log_end_offset, and committed_offset. partition must be a non-negative integer. Both offsets must be non-negative integers. committed_offset must be less than or equal to log_end_offset. Booleans are rejected for every integer field. Raise ValueError for any invalid input. Raise ValueError when a partition number repeats. Return a list of (partition, lag) tuples sorted by partition ascending. lag equals log_end_offset minus committed_offset. Return an empty list for empty offsets.",
+                "def consumer_lag(offsets):\n    \"\"\"Return sorted (partition, lag) pairs.\"\"\"\n    # TODO: validate offsets and compute lag per partition.\n    return []\n",
+                "consumer_lag", "easy", ["data.streaming-ingestion"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "consumer_lag",
+                ["invalid inputs raise", "computes lag per partition", "sorts partitions numerically", "handles empty and zero lag"],
+                PythonConsumerLagHarness,
+                "def consumer_lag(offsets):\n    if not isinstance(offsets, (list, tuple)):\n        raise ValueError('offsets must be a list')\n    seen = set()\n    result = []\n    for entry in offsets:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError('bad entry')\n        partition, end, committed = entry\n        for value in (partition, end, committed):\n            if not isinstance(value, int) or isinstance(value, bool) or value < 0:\n                raise ValueError('offsets must be non-negative integers')\n        if committed > end or partition in seen:\n            raise ValueError('invalid or duplicate partition offsets')\n        seen.add(partition)\n        result.append((partition, end - committed))\n    return sorted(result)\n")),
+        new(
+            new CodingChallenge(
+                "execution-waves",
+                "Dependency-aware execution waves",
+                "python",
+                "data-engineer",
+                "Data Engineer",
+                "Implement execution_waves(tasks, dependencies, max_parallel) to group pipeline tasks into ordered waves. tasks must be a list or tuple of unique non-blank task names. max_parallel must be a positive integer, and booleans are rejected. dependencies must be a list or tuple of (task, prerequisite) pairs. Each entry must be a list or tuple of length 2 with string names. Both names must appear in tasks. Duplicate dependency pairs count once. Raise ValueError for any invalid input, unknown names, self-dependencies, or cycles. Names are compared exactly without trimming. Repeat the following step until every task finishes. Collect every unfinished task whose prerequisites are already finished. Sort those ready names ascending and take the first max_parallel names as the next wave. Raise ValueError when unfinished tasks remain and none are ready. Return the list of waves, each a list of names ascending in Python string order. Return [] for empty tasks.",
+                "def execution_waves(tasks, dependencies, max_parallel):\n    \"\"\"Group tasks into dependency-ordered waves.\"\"\"\n    # TODO: validate inputs and build waves.\n    return []\n",
+                "execution_waves", "medium", ["data.pipeline-orchestration"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "execution_waves",
+                ["invalid inputs raise", "orders dependent tasks into waves", "limits each wave to max parallel", "handles empty and duplicate edges"],
+                PythonExecutionWavesHarness,
+                "def execution_waves(tasks, dependencies, max_parallel):\n    if not isinstance(tasks, (list, tuple)) or not isinstance(dependencies, (list, tuple)):\n        raise ValueError('tasks and dependencies must be lists')\n    if not isinstance(max_parallel, int) or isinstance(max_parallel, bool) or max_parallel < 1:\n        raise ValueError('max_parallel must be a positive integer')\n    prereqs = {}\n    for task in tasks:\n        if not isinstance(task, str) or not task.strip() or task in prereqs:\n            raise ValueError('task names must be unique non-blank strings')\n        prereqs[task] = set()\n    for edge in dependencies:\n        if not isinstance(edge, (list, tuple)) or len(edge) != 2:\n            raise ValueError('dependency must be a task and prerequisite pair')\n        task, prerequisite = edge\n        if not isinstance(task, str) or not isinstance(prerequisite, str):\n            raise ValueError('task names must be strings')\n        if task not in prereqs or prerequisite not in prereqs or task == prerequisite:\n            raise ValueError('invalid dependency')\n        prereqs[task].add(prerequisite)\n    remaining = set(prereqs)\n    done = set()\n    waves = []\n    while remaining:\n        ready = sorted(task for task in remaining if prereqs[task] <= done)\n        if not ready:\n            raise ValueError('dependency cycle')\n        wave = ready[:max_parallel]\n        waves.append(wave)\n        done.update(wave)\n        remaining.difference_update(wave)\n    return waves\n")),
+        new(
+            new CodingChallenge(
+                "point-in-time-features",
+                "Point-in-time feature snapshots",
+                "python",
+                "data-engineer",
+                "Data Engineer",
+                "Implement point_in_time_features(events, snapshots, max_age_ms) to attach features without future leakage. events must be a list or tuple of entries. Each event entry must be a list or tuple of length 3 holding event_id, entity_id, and event_time_ms. snapshots must be a list or tuple of entries. Each snapshot entry must be a list or tuple of length 3 holding entity_id, snapshot_time_ms, and feature_value. max_age_ms must be a non-negative integer. Every event_id and entity_id must be a non-blank string. Event identifiers must be unique across events. Duplicate entity_id and snapshot_time_ms pairs raise ValueError. Every time value must be a non-negative integer. feature_value must be a finite number. Booleans are rejected for every integer and numeric field. Raise ValueError for any invalid input. Names are compared exactly without trimming. For each event, consider snapshots of the same entity at or before event_time_ms. A snapshot qualifies when event_time_ms minus snapshot_time_ms is at most max_age_ms. Use the qualifying snapshot with the greatest snapshot_time_ms. Use None when no snapshot qualifies. Return a list of [event_id, feature_value] two-element lists sorted by event_id ascending in Python string order. Return feature_value unchanged with no rounding. Return [] for empty events.",
+                "def point_in_time_features(events, snapshots, max_age_ms):\n    \"\"\"Attach the latest eligible snapshot feature to each event.\"\"\"\n    # TODO: validate inputs and match snapshots point in time.\n    return []\n",
+                "point_in_time_features", "hard", ["data.ml-data-readiness"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "point_in_time_features",
+                ["invalid inputs raise", "uses latest snapshot not later ones", "applies age limit and returns null", "sorts results and handles empty lists"],
+                PythonPointInTimeFeaturesHarness,
+                "import math\nfrom bisect import bisect_right\n\ndef point_in_time_features(events, snapshots, max_age_ms):\n    if not isinstance(events, (list, tuple)) or not isinstance(snapshots, (list, tuple)):\n        raise ValueError('events and snapshots must be lists')\n    if not isinstance(max_age_ms, int) or isinstance(max_age_ms, bool) or max_age_ms < 0:\n        raise ValueError('bad max_age_ms')\n    by_entity = {}\n    seen_snapshots = set()\n    for entry in snapshots:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError('bad snapshot entry')\n        entity, when, value = entry\n        if not isinstance(entity, str) or not entity.strip() or not isinstance(when, int) or isinstance(when, bool) or when < 0:\n            raise ValueError('bad snapshot')\n        if not isinstance(value, (int, float)) or isinstance(value, bool) or (isinstance(value, float) and not math.isfinite(value)):\n            raise ValueError('bad feature value')\n        if (entity, when) in seen_snapshots:\n            raise ValueError('duplicate snapshot time')\n        seen_snapshots.add((entity, when))\n        by_entity.setdefault(entity, []).append((when, value))\n    for items in by_entity.values():\n        items.sort()\n    seen_events = set()\n    result = []\n    for entry in events:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError('bad event entry')\n        event_id, entity, event_time = entry\n        if not isinstance(event_id, str) or not event_id.strip() or event_id in seen_events:\n            raise ValueError('bad or duplicate event id')\n        if not isinstance(entity, str) or not entity.strip() or not isinstance(event_time, int) or isinstance(event_time, bool) or event_time < 0:\n            raise ValueError('bad event')\n        seen_events.add(event_id)\n        items = by_entity.get(entity, [])\n        index = bisect_right(items, (event_time, math.inf)) - 1\n        if index >= 0 and event_time - items[index][0] <= max_age_ms:\n            result.append([event_id, items[index][1]])\n        else:\n            result.append([event_id, None])\n    result.sort(key=lambda pair: pair[0])\n    return result\n")),
+        new(
+            new CodingChallenge(
+                "temperature-softmax",
+                "Temperature softmax",
+                "python",
+                "ml-platform-engineer",
+                "ML & AI Platform Engineer",
+                "Implement softmax(logits, temperature=1.0): return a list of probabilities in input order. Empty logits or an empty tuple returns []. Raise ValueError when logits is not a list or tuple (including None), any logit is not a finite int or float that fits in a float (bool rejected), or temperature is not a positive finite number that fits in a float (bool rejected). Divide each logit by temperature and raise ValueError when any scaled logit is not finite. Then subtract the maximum scaled value, exponentiate, and divide each weight by the total.",
+                "import math\n\ndef softmax(logits, temperature=1.0):\n    \"\"\"Return softmax probabilities scaled by temperature.\"\"\"\n    # TODO: validate inputs and compute stable softmax.\n    return []\n",
+                "softmax", "easy", ["ml.deep-learning"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "softmax",
+                ["empty input returns empty", "uniform logits give equal probabilities", "temperature sharpens probabilities", "rejects invalid inputs"],
+                PythonTemperatureSoftmaxHarness,
+                "import math, sys\n\ndef softmax(logits, temperature=1.0):\n    if not isinstance(logits, (list, tuple)):\n        raise ValueError(\"logits must be a sequence\")\n    if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not (0 < temperature <= sys.float_info.max):\n        raise ValueError(\"temperature must be positive and finite\")\n    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not (abs(value) <= sys.float_info.max) for value in logits):\n        raise ValueError(\"logits must be finite numbers\")\n    if not logits:\n        return []\n    scaled = [float(value) / float(temperature) for value in logits]\n    if not all(math.isfinite(value) for value in scaled):\n        raise ValueError(\"scaled logits must be finite\")\n    peak = max(scaled)\n    weights = [math.exp(value - peak) for value in scaled]\n    total = sum(weights)\n    return [weight / total for weight in weights]\n")),
+        new(
+            new CodingChallenge(
+                "trim-chat-history",
+                "Trim chat history to budget",
+                "python",
+                "ml-platform-engineer",
+                "ML & AI Platform Engineer",
+                "Implement trim_messages(messages, max_tokens): messages is a list of (role, tokens) entries. role must be a non-blank string after stripping, tokens must be a positive integer (bool rejected), and max_tokens must be a non-negative integer (bool rejected). Raise ValueError for None or non-list/tuple inputs, malformed entries, invalid roles or token counts, invalid max_tokens, or system messages that exceed max_tokens. All system messages (stripped role equal to \"system\") stay in original order. Then keep the longest contiguous suffix of non-system messages whose token sum fits the remaining budget, in original order. Stop at the first older message that does not fit without skipping it. Return kept (role, tokens) tuples in original order using stripped roles. Empty messages with a non-negative max_tokens return [].",
+                "def trim_messages(messages, max_tokens):\n    \"\"\"Keep system messages and the newest non-system messages within a token budget.\"\"\"\n    # TODO: validate inputs and trim chat history.\n    return []\n",
+                "trim_messages", "medium", ["ml.llm-platform-services"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "trim_messages",
+                ["rejects invalid inputs", "keeps all system messages within budget", "keeps longest recent suffix in order", "stops when next older message does not fit"],
+                PythonTrimChatHistoryHarness,
+                "def trim_messages(messages, max_tokens):\n    if not isinstance(messages, (list, tuple)):\n        raise ValueError(\"messages must be a sequence\")\n    if not isinstance(max_tokens, int) or isinstance(max_tokens, bool) or max_tokens < 0:\n        raise ValueError(\"max_tokens must be a non-negative integer\")\n    parsed = []\n    for entry in messages:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError(\"each message must be (role, tokens)\")\n        role, tokens = entry\n        if not isinstance(role, str) or not role.strip():\n            raise ValueError(\"role must be a non-blank string\")\n        if not isinstance(tokens, int) or isinstance(tokens, bool) or tokens < 1:\n            raise ValueError(\"tokens must be a positive integer\")\n        parsed.append((role.strip(), tokens))\n    system_tokens = sum(tokens for role, tokens in parsed if role == \"system\")\n    if system_tokens > max_tokens:\n        raise ValueError(\"system messages exceed the token budget\")\n    remaining = max_tokens - system_tokens\n    keep = set()\n    for index in range(len(parsed) - 1, -1, -1):\n        role, tokens = parsed[index]\n        if role == \"system\":\n            continue\n        if tokens > remaining:\n            break\n        keep.add(index)\n        remaining -= tokens\n    return [item for index, item in enumerate(parsed) if item[0] == \"system\" or index in keep]\n")),
+        new(
+            new CodingChallenge(
+                "schedule-gpu-jobs",
+                "Schedule GPU jobs on nodes",
+                "python",
+                "ml-platform-engineer",
+                "ML & AI Platform Engineer",
+                "Implement schedule_gpu_jobs(nodes, jobs): nodes is a list of (name, gpus) entries and jobs is a list of (job_id, gpus, priority) entries. Names and ids must be non-blank strings after stripping; gpus must be positive integers, priority must be an integer, and booleans are rejected for numeric fields. Raise ValueError for None or non-list/tuple inputs, malformed entries, blank names, invalid fields, or duplicate node names or job ids after stripping. Process jobs by priority descending, then job_id ascending. Place each job on the first node in input order with at least the requested free GPUs and subtract them; otherwise leave it pending. Return (scheduled, pending), where scheduled lists (job_id, node_name) tuples sorted by job_id ascending and pending lists job ids sorted ascending. Empty lists return ([], []).",
+                "def schedule_gpu_jobs(nodes, jobs):\n    \"\"\"Assign prioritized GPU jobs to nodes with free capacity.\"\"\"\n    # TODO: validate inputs and simulate first-fit GPU scheduling.\n    return ([], [])\n",
+                "schedule_gpu_jobs", "medium", ["ml.kubernetes-gpu-ops"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "schedule_gpu_jobs",
+                ["rejects invalid inputs", "schedules by priority then job id", "uses first node with free capacity", "leaves jobs pending when capacity is short"],
+                PythonScheduleGpuJobsHarness,
+                "def schedule_gpu_jobs(nodes, jobs):\n    if not isinstance(nodes, (list, tuple)) or not isinstance(jobs, (list, tuple)):\n        raise ValueError(\"nodes and jobs must be sequences\")\n    free = {}\n    for entry in nodes:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError(\"node must be (name, gpus)\")\n        name, gpus = entry\n        if not isinstance(name, str) or not name.strip() or name.strip() in free:\n            raise ValueError(\"invalid or duplicate node name\")\n        if not isinstance(gpus, int) or isinstance(gpus, bool) or gpus < 1:\n            raise ValueError(\"node gpus must be a positive integer\")\n        free[name.strip()] = gpus\n    parsed = {}\n    for entry in jobs:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError(\"job must be (id, gpus, priority)\")\n        job_id, gpus, priority = entry\n        if not isinstance(job_id, str) or not job_id.strip() or job_id.strip() in parsed:\n            raise ValueError(\"invalid or duplicate job id\")\n        if not isinstance(gpus, int) or isinstance(gpus, bool) or gpus < 1:\n            raise ValueError(\"job gpus must be a positive integer\")\n        if not isinstance(priority, int) or isinstance(priority, bool):\n            raise ValueError(\"priority must be an integer\")\n        parsed[job_id.strip()] = (gpus, priority)\n    scheduled, pending = [], []\n    for job_id, (gpus, priority) in sorted(parsed.items(), key=lambda item: (-item[1][1], item[0])):\n        for name in free:\n            if free[name] >= gpus:\n                free[name] -= gpus\n                scheduled.append((job_id, name))\n                break\n        else:\n            pending.append(job_id)\n    return (sorted(scheduled), sorted(pending))\n")),
+        new(
+            new CodingChallenge(
+                "continuous-batch-plan",
+                "Plan continuous batching",
+                "python",
+                "ml-platform-engineer",
+                "ML & AI Platform Engineer",
+                "Implement plan_continuous_batching(requests, max_batch_size, max_kv_tokens): requests is a list of (request_id, kv_tokens, decode_steps) entries. request_id must be a non-blank string after stripping, while kv_tokens and decode_steps must be positive integers (bool rejected); max_batch_size and max_kv_tokens must also be positive integers (bool rejected). Raise ValueError for None or non-list/tuple inputs, malformed entries, invalid fields, duplicate request ids after stripping, or any kv_tokens greater than max_kv_tokens. All requests wait from step 0 in input order. A request admitted at step s holds one batch slot and kv_tokens of KV budget through its completion at step s + decode_steps - 1, and frees them at step s + decode_steps. At each step s, first free requests with a free step at or before s. Then scan waiting requests in their existing input order; admit each request that keeps active count at most max_batch_size and active kv_tokens sum at most max_kv_tokens, otherwise leave it waiting in order. Continue scanning later waiting requests after a request is left waiting. If any waiting requests remain after a scan, advance s to the earliest free step among active requests and repeat; stop when waiting is empty. Return (request_id, admitted_step, completion_step) tuples sorted by request_id ascending. Empty requests return [] after validating the limits.",
+                "def plan_continuous_batching(requests, max_batch_size, max_kv_tokens):\n    \"\"\"Plan request admission steps under batch size and KV cache token limits.\"\"\"\n    # TODO: validate inputs and simulate step-level continuous batching.\n    return []\n",
+                "plan_continuous_batching", "hard", ["ml.serving-inference"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "plan_continuous_batching",
+                ["rejects invalid inputs", "admits by step as capacity frees", "skips blocked request and admits later one", "handles empty and boundary input"],
+                PythonContinuousBatchPlanHarness,
+                "def plan_continuous_batching(requests, max_batch_size, max_kv_tokens):\n    if not isinstance(requests, (list, tuple)):\n        raise ValueError(\"requests must be a sequence\")\n    for limit in (max_batch_size, max_kv_tokens):\n        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:\n            raise ValueError(\"limits must be positive integers\")\n    parsed = {}\n    for entry in requests:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError(\"request must be (id, kv_tokens, decode_steps)\")\n        request_id, kv_tokens, decode_steps = entry\n        if not isinstance(request_id, str) or not request_id.strip() or request_id.strip() in parsed:\n            raise ValueError(\"invalid or duplicate request id\")\n        if not isinstance(kv_tokens, int) or isinstance(kv_tokens, bool) or kv_tokens < 1 or kv_tokens > max_kv_tokens:\n            raise ValueError(\"invalid kv_tokens\")\n        if not isinstance(decode_steps, int) or isinstance(decode_steps, bool) or decode_steps < 1:\n            raise ValueError(\"invalid decode_steps\")\n        parsed[request_id.strip()] = (kv_tokens, decode_steps)\n    waiting = [(request_id, kv, steps) for request_id, (kv, steps) in parsed.items()]\n    active, plan, now = [], [], 0\n    while waiting:\n        active = [item for item in active if item[0] > now]\n        used = sum(item[1] for item in active)\n        remaining = []\n        for request_id, kv_tokens, decode_steps in waiting:\n            if len(active) < max_batch_size and used + kv_tokens <= max_kv_tokens:\n                active.append((now + decode_steps, kv_tokens))\n                used += kv_tokens\n                plan.append((request_id, now, now + decode_steps - 1))\n            else:\n                remaining.append((request_id, kv_tokens, decode_steps))\n        waiting = remaining\n        if not waiting:\n            break\n        now = min(item[0] for item in active)\n    return sorted(plan)\n")),
+        new(
+            new CodingChallenge(
+                "deployment-rollout-limits",
+                "Deployment rolling update limits",
+                "python",
+                "platform-sre-engineer",
+                "Platform & Site Reliability Engineer",
+                "Implement rollout_limits(replicas, max_unavailable, max_surge) to resolve a Kubernetes Deployment rolling update strategy into pod counts. replicas must be a positive integer, and booleans are rejected. Each limit must be a non-negative integer or a percentage string made of ASCII digits followed by '%', with the percentage from 0 to 100 inclusive. Booleans and strings without '%' are rejected. Raise ValueError for any other input, and raise ValueError when both resolved limits are 0. Round max_unavailable percentages down and max_surge percentages up, matching Kubernetes Deployment rounding rules. Absolute integer limits stay unchanged. Return [max_unavailable_count, max_surge_count] as integers. Resolved values return unchanged even when they exceed replicas. Do not apply default percentages.",
+                "def rollout_limits(replicas, max_unavailable, max_surge):\n    \"\"\"Resolve a Deployment rolling update strategy into pod counts.\"\"\"\n    # TODO: validate inputs and resolve integer or percentage limits.\n    return [0, 0]\n",
+                "rollout_limits", "easy", ["platform.kubernetes"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "rollout_limits",
+                ["resolves percentage limits", "rounds percentages down and up", "accepts absolute limits and boundary values", "rejects invalid inputs"],
+                PythonDeploymentRolloutLimitsHarness,
+                "def _parse(value, replicas, round_up):\n    if isinstance(value, int) and not isinstance(value, bool):\n        if value < 0:\n            raise ValueError('negative limit')\n        return value\n    digits = value[:-1] if isinstance(value, str) and value.endswith('%') else ''\n    if not digits or not digits.isascii() or not digits.isdigit() or int(digits) > 100:\n        raise ValueError('bad percentage')\n    scaled = replicas * int(digits)\n    return (scaled + 99) // 100 if round_up else scaled // 100\n\n\ndef rollout_limits(replicas, max_unavailable, max_surge):\n    if isinstance(replicas, bool) or not isinstance(replicas, int) or replicas < 1:\n        raise ValueError('replicas must be a positive integer')\n    down = _parse(max_unavailable, replicas, False)\n    up = _parse(max_surge, replicas, True)\n    if down == 0 and up == 0:\n        raise ValueError('limits cannot both be zero')\n    return [down, up]\n")),
+        new(
+            new CodingChallenge(
+                "circuit-breaker-events",
+                "Circuit breaker event simulation",
+                "python",
+                "platform-sre-engineer",
+                "Platform & Site Reliability Engineer",
+                "Implement circuit_actions(events, failure_threshold, cooldown_ms) to simulate a circuit breaker over ordered call attempts. events must be a list or tuple of (timestamp_ms, outcome) pairs, where each pair is a list or tuple of length 2. Each timestamp_ms must be a non-negative integer, booleans are rejected, and timestamps must not decrease from one event to the next. Each outcome must be 'ok' or 'fail'. failure_threshold and cooldown_ms must be positive integers, and booleans are rejected. Raise ValueError for any other input. Start closed with a consecutive failure count of 0. In the closed state, allow every attempt. A 'fail' increments the consecutive failure count and an 'ok' resets it to 0. When the count reaches failure_threshold, open the breaker and record that event timestamp. In the open state, reject any attempt with timestamp less than opened_at + cooldown_ms and ignore its outcome. The first attempt with timestamp at or after opened_at + cooldown_ms is allowed as a half-open trial. A successful trial closes the breaker and resets the failure count to 0. A failed trial opens the breaker again and records the trial timestamp. Return a list of 'allow' or 'reject' strings, one per event in input order. An empty events list returns [].",
+                "def circuit_actions(events, failure_threshold, cooldown_ms):\n    \"\"\"Return allow or reject for each call attempt.\"\"\"\n    # TODO: simulate closed, open and half-open transitions.\n    return []\n",
+                "circuit_actions", "medium", ["platform.reliability-patterns"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "circuit_actions",
+                ["opens after consecutive failures", "rejects calls during cooldown", "half-open success closes and failure reopens", "rejects invalid inputs"],
+                PythonCircuitBreakerEventsHarness,
+                "def circuit_actions(events, failure_threshold, cooldown_ms):\n    for value in (failure_threshold, cooldown_ms):\n        if isinstance(value, bool) or not isinstance(value, int) or value < 1:\n            raise ValueError('threshold and cooldown must be positive integers')\n    if not isinstance(events, (list, tuple)):\n        raise ValueError('events must be a list or tuple')\n    actions, state, failures, opened_at, previous = [], 'closed', 0, None, None\n    for event in events:\n        if not isinstance(event, (list, tuple)) or len(event) != 2:\n            raise ValueError('event must be a (timestamp_ms, outcome) pair')\n        timestamp, outcome = event\n        if isinstance(timestamp, bool) or not isinstance(timestamp, int) or timestamp < 0:\n            raise ValueError('timestamp must be a non-negative integer')\n        if previous is not None and timestamp < previous:\n            raise ValueError('timestamps must not decrease')\n        if not isinstance(outcome, str) or outcome not in ('ok', 'fail'):\n            raise ValueError('outcome must be ok or fail')\n        previous = timestamp\n        if state == 'open':\n            if timestamp < opened_at + cooldown_ms:\n                actions.append('reject')\n                continue\n            state = 'half-open'\n        if state == 'half-open':\n            if outcome == 'ok':\n                state, failures, opened_at = 'closed', 0, None\n            else:\n                state, opened_at = 'open', timestamp\n        else:\n            failures = failures + 1 if outcome == 'fail' else 0\n            if failures >= failure_threshold:\n                state, opened_at = 'open', timestamp\n        actions.append('allow')\n    return actions\n")),
+        new(
+            new CodingChallenge(
+                "route-table-lookup",
+                "Longest prefix route lookup",
+                "python",
+                "platform-sre-engineer",
+                "Platform & Site Reliability Engineer",
+                "Implement select_route(routes, destination_ip) to choose an IPv4 next hop using longest prefix match. routes must be a list or tuple. Empty routes returns None after destination_ip is validated. Each route must be a list or tuple of three items: destination_cidr, next_hop and metric. destination_cidr must be a string in IPv4 address/prefix form with one slash, ASCII digits for the prefix, no surrounding whitespace, and no host bits set. next_hop must be a non-blank string. metric must be a non-negative integer, and booleans are rejected. destination_ip must be a string holding a valid IPv4 address with no surrounding whitespace and no IPv6 form. Raise ValueError for any other input. A route matches when destination_ip falls inside its IPv4 network, and 0.0.0.0/0 matches every IPv4 address. Among matching routes, the largest prefix length wins. If prefix lengths tie, the smaller metric wins. If prefix length and metric both tie, the lexicographically smaller next_hop wins using Unicode code point order. Return the winning next_hop, or None when no route matches. Validate every route even after finding a match.",
+                "def select_route(routes, destination_ip):\n    \"\"\"Return the next hop for an IPv4 address using longest prefix match.\"\"\"\n    # TODO: validate routes and choose the most specific match.\n    return None\n",
+                "select_route", "medium", ["platform.cloud-networking"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "select_route",
+                ["selects the longest matching prefix", "falls back to the default route", "breaks ties by metric then next hop", "rejects invalid routes and addresses"],
+                PythonRouteTableLookupHarness,
+                "import ipaddress\n\n\ndef select_route(routes, destination_ip):\n    if not isinstance(routes, (list, tuple)):\n        raise ValueError('routes must be a list or tuple')\n    if not isinstance(destination_ip, str) or destination_ip != destination_ip.strip():\n        raise ValueError('destination_ip must be an IPv4 address string')\n    address = ipaddress.IPv4Address(destination_ip)\n    best = None\n    for entry in routes:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 3:\n            raise ValueError('route must be (destination_cidr, next_hop, metric)')\n        cidr, next_hop, metric = entry\n        if not isinstance(cidr, str) or cidr != cidr.strip() or cidr.count('/') != 1:\n            raise ValueError('invalid CIDR')\n        prefix = cidr.split('/', 1)[1]\n        if not prefix.isascii() or not prefix.isdigit():\n            raise ValueError('invalid CIDR prefix')\n        network = ipaddress.IPv4Network(cidr, strict=True)\n        if not isinstance(next_hop, str) or not next_hop.strip():\n            raise ValueError('next_hop must be a non-blank string')\n        if isinstance(metric, bool) or not isinstance(metric, int) or metric < 0:\n            raise ValueError('metric must be a non-negative integer')\n        if address in network:\n            key = (-network.prefixlen, metric, next_hop)\n            if best is None or key < best[0]:\n                best = (key, next_hop)\n    return None if best is None else best[1]\n")),
+        new(
+            new CodingChallenge(
+                "network-policy-allows",
+                "Evaluate Kubernetes network policies",
+                "python",
+                "platform-sre-engineer",
+                "Platform & Site Reliability Engineer",
+                "Implement network_policy_allows(policies, source_labels, dest_labels, protocol, port) to decide whether Kubernetes NetworkPolicy objects allow a TCP or UDP connection from a source pod to a destination pod in one namespace. policies must be a list or tuple of policy dictionaries. source_labels and dest_labels must be label dictionaries. Label keys must be non-blank strings and label values must be strings. protocol must be 'TCP' or 'UDP'. port must be an integer from 1 to 65535, and booleans are rejected. Each policy dictionary must have exactly the keys pod_selector, policy_types, ingress and egress. pod_selector must be a label dictionary. policy_types must be a non-empty list or tuple of distinct values from 'Ingress' and 'Egress'. ingress and egress must each be a list or tuple of rule dictionaries. Each rule dictionary must have exactly the keys peers and ports. peers must be a list or tuple of peer dictionaries. Each peer must have exactly the key pod_selector, whose value is a label dictionary. ports must be a list or tuple of port dictionaries. Each port dictionary must have exactly the keys protocol and port. The protocol value must be 'TCP' or 'UDP'. The port value must be None or an integer from 1 to 65535, and booleans are rejected. Raise ValueError for any other input. Validate every policy before evaluating. A selector matches labels when every selector key maps to an equal value in the labels. An empty selector matches every pod. A policy applies to a pod for a direction when its pod_selector matches the pod labels and policy_types contains 'Ingress' for destination ingress or 'Egress' for source egress. If no policy applies to the destination pod for ingress, ingress is allowed. Otherwise ingress is allowed only when some ingress rule of an applying policy matches both the source pod and the connection. An ingress rule matches the source pod when peers is empty or some peer pod_selector matches source_labels. An egress rule matches the destination pod when peers is empty or some peer pod_selector matches dest_labels. A rule matches the connection when ports is empty or some port dictionary has the same protocol and either port None or a port equal to the connection port. If no policy applies to the source pod for egress, egress is allowed. Otherwise egress is allowed only when some egress rule of an applying policy matches the destination pod and the connection. Applicable policies combine additively. Return True only when both ingress and egress are allowed, and False otherwise. Empty policies returns True.",
+                "def network_policy_allows(policies, source_labels, dest_labels, protocol, port):\n    \"\"\"Return whether Kubernetes NetworkPolicy objects allow the connection.\"\"\"\n    # TODO: validate policies and evaluate ingress and egress isolation.\n    return False\n",
+                "network_policy_allows", "hard", ["platform.platform-security"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "network_policy_allows",
+                ["defaults to allow when no policy selects the pod", "isolates selected pods and allows matching rules", "combines policies additively and checks both directions", "rejects invalid policies and arguments"],
+                PythonNetworkPolicyAllowsHarness,
+                "def _labels_ok(value):\n    return isinstance(value, dict) and all(isinstance(k, str) and k.strip() and isinstance(v, str) for k, v in value.items())\n\ndef _port_ok(entry):\n    if not isinstance(entry, dict) or set(entry) != {'protocol', 'port'}:\n        return False\n    number = entry['port']\n    return entry['protocol'] in ('TCP', 'UDP') and (number is None or (type(number) is int and 1 <= number <= 65535))\n\ndef _peer_ok(peer):\n    return isinstance(peer, dict) and set(peer) == {'pod_selector'} and _labels_ok(peer['pod_selector'])\n\ndef _rule_ok(rule):\n    return isinstance(rule, dict) and set(rule) == {'peers', 'ports'} and isinstance(rule['peers'], (list, tuple)) and all(map(_peer_ok, rule['peers'])) and isinstance(rule['ports'], (list, tuple)) and all(map(_port_ok, rule['ports']))\n\ndef _policy_ok(policy):\n    if not isinstance(policy, dict) or set(policy) != {'pod_selector', 'policy_types', 'ingress', 'egress'}:\n        return False\n    types = policy['policy_types']\n    ok_types = isinstance(types, (list, tuple)) and bool(types) and all(isinstance(t, str) and t in ('Ingress', 'Egress') for t in types) and len(set(types)) == len(types)\n    return _labels_ok(policy['pod_selector']) and ok_types and isinstance(policy['ingress'], (list, tuple)) and all(map(_rule_ok, policy['ingress'])) and isinstance(policy['egress'], (list, tuple)) and all(map(_rule_ok, policy['egress']))\n\ndef _matches(selector, labels):\n    return all(labels.get(key) == value for key, value in selector.items())\n\ndef _rule_matches(rule, peer_labels, protocol, port):\n    peer_ok = not rule['peers'] or any(_matches(peer['pod_selector'], peer_labels) for peer in rule['peers'])\n    port_ok = not rule['ports'] or any(entry['protocol'] == protocol and (entry['port'] is None or entry['port'] == port) for entry in rule['ports'])\n    return peer_ok and port_ok\n\ndef network_policy_allows(policies, source_labels, dest_labels, protocol, port):\n    if not isinstance(policies, (list, tuple)) or not _labels_ok(source_labels) or not _labels_ok(dest_labels):\n        raise ValueError('invalid labels or policies')\n    if not isinstance(protocol, str) or protocol not in ('TCP', 'UDP') or type(port) is not int or not 1 <= port <= 65535:\n        raise ValueError('invalid connection')\n    if not all(map(_policy_ok, policies)):\n        raise ValueError('invalid policy')\n    def allowed(direction, pod_labels, peer_labels, rule_key):\n        applying = [p for p in policies if direction in p['policy_types'] and _matches(p['pod_selector'], pod_labels)]\n        if not applying:\n            return True\n        return any(_rule_matches(rule, peer_labels, protocol, port) for p in applying for rule in p[rule_key])\n    return allowed('Ingress', dest_labels, source_labels, 'ingress') and allowed('Egress', source_labels, dest_labels, 'egress')\n")),
+        new(
+            new CodingChallenge(
+                "s3-public-exposure",
+                "Public S3 bucket exposure",
+                "python",
+                "security-engineer",
+                "Security Engineer",
+                "Implement exposed_buckets(buckets): buckets is a list or tuple of (name, acl_public, policy_public, settings) entries. Raise ValueError for None or non-list/tuple input, an entry that is not a list or tuple of length 4, a name that is not a non-blank string or repeats an earlier name, non-bool acl_public or policy_public values (integers 0 and 1 are rejected), or settings that is not a dict with exactly the keys BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy and RestrictPublicBuckets mapped to bool values. Names are compared and returned exactly as given. A bucket is exposed when acl_public is true and IgnorePublicAcls is false, or policy_public is true and RestrictPublicBuckets is false. Ignore BlockPublicAcls and BlockPublicPolicy when evaluating existing grants. Return exposed bucket names sorted ascending; empty input returns [].",
+                "def exposed_buckets(buckets):\n    \"\"\"Return sorted bucket names with effective public access.\"\"\"\n    # TODO: validate buckets and apply Block Public Access rules.\n    return []\n",
+                "exposed_buckets", "easy", ["security.cloud-posture"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "exposed_buckets",
+                ["rejects invalid buckets", "empty input returns empty", "block settings that keep existing grants do not hide exposure", "returns sorted exposed bucket names"],
+                PythonS3PublicExposureHarness,
+                "def exposed_buckets(buckets):\n    if buckets is None or not isinstance(buckets, (list, tuple)):\n        raise ValueError('buckets must be a list or tuple')\n    keys = {'BlockPublicAcls', 'IgnorePublicAcls', 'BlockPublicPolicy', 'RestrictPublicBuckets'}\n    seen = set()\n    exposed = []\n    for entry in buckets:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 4:\n            raise ValueError('invalid bucket entry')\n        name, acl_public, policy_public, settings = entry\n        if not isinstance(name, str) or not name.strip() or name in seen:\n            raise ValueError('invalid bucket name')\n        if not isinstance(acl_public, bool) or not isinstance(policy_public, bool):\n            raise ValueError('public flags must be bool')\n        if not isinstance(settings, dict) or set(settings) != keys or any(not isinstance(v, bool) for v in settings.values()):\n            raise ValueError('invalid block settings')\n        seen.add(name)\n        if (acl_public and not settings['IgnorePublicAcls']) or (policy_public and not settings['RestrictPublicBuckets']):\n            exposed.append(name)\n    return sorted(exposed)\n")),
+        new(
+            new CodingChallenge(
+                "semver-advisory-range",
+                "SemVer advisory range check",
+                "python",
+                "security-engineer",
+                "Security Engineer",
+                "Implement is_affected(version, introduced, fixed): each provided version is a SemVer 2.0.0 string with MAJOR.MINOR.PATCH, optional prerelease and optional build metadata. Raise ValueError when any provided version value is None or not a string, or is not a valid SemVer 2.0.0 string, including leading zeros in numeric identifiers, empty dot-separated identifiers, or invalid characters. Only fixed may be None, meaning no fixed version exists. Build metadata is ignored for precedence. Return True when version has the same or higher precedence than introduced and, when fixed is not None, strictly lower precedence than fixed. Return False otherwise, including when fixed is equal to or lower than introduced. Prerelease precedence follows SemVer 2.0.0: numeric identifiers compare numerically, text identifiers compare in ASCII order, numeric identifiers are lower than text identifiers, and fewer prerelease fields are lower when all earlier fields match.",
+                "def is_affected(version, introduced, fixed):\n    \"\"\"Return True when version lies in [introduced, fixed).\"\"\"\n    # TODO: validate semantic versions and compare their precedence.\n    return False\n",
+                "is_affected", "medium", ["security.third-party-risk"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "is_affected",
+                ["rejects invalid versions", "uses inclusive introduced boundary", "uses exclusive fixed boundary and unfixed None", "orders prereleases and ignores build metadata"],
+                PythonSemverAdvisoryRangeHarness,
+                "import re\n\n_SEMVER = re.compile(r'(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?')\n\ndef _version_key(version):\n    if not isinstance(version, str):\n        raise ValueError('version must be a string')\n    match = _SEMVER.fullmatch(version)\n    if not match:\n        raise ValueError('invalid semantic version')\n    core = (int(match.group(1)), int(match.group(2)), int(match.group(3)))\n    prerelease = match.group(4)\n    if prerelease is None:\n        return core + (1, ())\n    identifiers = []\n    for identifier in prerelease.split('.'):\n        if identifier.isdigit():\n            identifiers.append((0, int(identifier)))\n        else:\n            identifiers.append((1, identifier))\n    return core + (0, tuple(identifiers))\n\ndef is_affected(version, introduced, fixed):\n    current = _version_key(version)\n    low = _version_key(introduced)\n    if fixed is not None:\n        high = _version_key(fixed)\n        return low <= current < high\n    return current >= low\n")),
+        new(
+            new CodingChallenge(
+                "restricted-pod-controls",
+                "Restricted pod control audit",
+                "python",
+                "security-engineer",
+                "Security Engineer",
+                "Implement restricted_violations(containers): containers is a list or tuple of (name, context) pairs. Each name is a unique non-blank string, compared and returned exactly as given. Each context is a dict holding a container's effective securityContext after pod defaults are merged; unknown keys are ignored. Raise ValueError for None or non-list/tuple containers, an entry that is not a list or tuple of length 2, an invalid or duplicate name, a non-dict context, a non-bool privileged, allowPrivilegeEscalation or runAsNonRoot value when present, a non-dict capabilities value when present, a capabilities drop or add value that is not a list or tuple of non-empty strings when present, a non-dict seccompProfile value when present, or a non-string seccompProfile type when present. Report each violation as 'name:control' and return all violations sorted ascending. Empty containers return []. Controls: privileged when privileged is true; allow-privilege-escalation unless allowPrivilegeEscalation is false; run-as-non-root unless runAsNonRoot is true; seccomp-profile unless seccompProfile.type is RuntimeDefault or Localhost; capabilities-drop unless capabilities.drop contains ALL; capabilities-add when capabilities.add contains any value other than NET_BIND_SERVICE. Absent privileged causes no violation. Absent allowPrivilegeEscalation, runAsNonRoot, capabilities.drop or seccompProfile.type causes its matching violation. Absent capabilities.add causes no violation. These six controls are a narrowed container-level subset of the Kubernetes Restricted Pod Security Standard.",
+                "def restricted_violations(containers):\n    \"\"\"Return sorted container security control violations.\"\"\"\n    # TODO: validate containers and check each effective security context.\n    return []\n",
+                "restricted_violations", "medium", ["security.iac-container-security"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "restricted_violations",
+                ["rejects invalid containers", "flags missing restricted controls", "accepts hardened containers", "sorts violations with container names"],
+                PythonRestrictedPodControlsHarness,
+                "def restricted_violations(containers):\n    if containers is None or not isinstance(containers, (list, tuple)):\n        raise ValueError('containers must be a list or tuple')\n    seen, results = set(), []\n    for entry in containers:\n        if not isinstance(entry, (list, tuple)) or len(entry) != 2:\n            raise ValueError('invalid container entry')\n        name, context = entry\n        if not isinstance(name, str) or not name.strip() or name in seen:\n            raise ValueError('invalid container name')\n        if not isinstance(context, dict):\n            raise ValueError('context must be a dict')\n        seen.add(name)\n        for flag in ('privileged', 'allowPrivilegeEscalation', 'runAsNonRoot'):\n            if flag in context and not isinstance(context[flag], bool):\n                raise ValueError('flags must be bool')\n        caps = context.get('capabilities', {})\n        if not isinstance(caps, dict):\n            raise ValueError('capabilities must be a dict')\n        drop = caps.get('drop', [])\n        add = caps.get('add', [])\n        if any(not isinstance(items, (list, tuple)) or any(not isinstance(i, str) or not i for i in items) for items in (drop, add)):\n            raise ValueError('capability lists must hold non-empty strings')\n        seccomp = context.get('seccompProfile', {})\n        if not isinstance(seccomp, dict) or ('type' in seccomp and not isinstance(seccomp['type'], str)):\n            raise ValueError('invalid seccomp profile')\n        violations = []\n        if context.get('privileged') is True: violations.append('privileged')\n        if context.get('allowPrivilegeEscalation') is not False: violations.append('allow-privilege-escalation')\n        if context.get('runAsNonRoot') is not True: violations.append('run-as-non-root')\n        if seccomp.get('type') not in ('RuntimeDefault', 'Localhost'): violations.append('seccomp-profile')\n        if 'ALL' not in drop: violations.append('capabilities-drop')\n        if any(item != 'NET_BIND_SERVICE' for item in add): violations.append('capabilities-add')\n        results.extend(f'{name}:{control}' for control in violations)\n    return sorted(results)\n")),
+        new(
+            new CodingChallenge(
+                "cvss-base-score",
+                "CVSS v3.1 base score",
+                "python",
+                "security-engineer",
+                "Security Engineer",
+                "Implement cvss_base_score(vector): vector is a CVSS v3.1 Base vector string that starts with CVSS:3.1/ and then lists exactly the eight Base metrics AV, AC, PR, UI, S, C, I and A in any order. Each token is KEY:VALUE with allowed values AV in N, A, L, P; AC in L, H; PR in N, L, H; UI in N, R; S in U, C; and C, I, A each in H, L, N. Raise ValueError for None or non-string input, a missing prefix, an empty token, a token without a colon, a duplicate or unknown metric, a missing Base metric, an unknown metric value, or any additional metric such as a Temporal or Environmental metric. Use these FIRST specification weights. AV: N 0.85, A 0.62, L 0.55, P 0.2. AC: L 0.77, H 0.44. PR: N 0.85, L 0.62, H 0.27, but L 0.68 and H 0.5 when S is C. UI: N 0.85, R 0.62. C, I and A: H 0.56, L 0.22, N 0. Compute ISS = 1 - (1 - C) * (1 - I) * (1 - A). Impact is 6.42 * ISS when S is U, and 7.52 * (ISS - 0.029) - 3.25 * (ISS - 0.02)^15 when S is C. Exploitability is 8.22 * AV * AC * PR * UI. Return 0.0 when Impact is zero or less. Otherwise the raw score is Impact + Exploitability when S is U, or 1.08 * (Impact + Exploitability) when S is C, limited to at most 10. Return the raw score as a float rounded up to one decimal place. To avoid floating point errors, round the raw score * 100000 to the nearest integer first. If that integer is a multiple of 10000, divide it by 100000. Otherwise return (floor(integer / 10000) + 1) / 10.",
+                "def cvss_base_score(vector):\n    \"\"\"Return the CVSS v3.1 Base Score for a Base metric vector.\"\"\"\n    # TODO: validate the vector and compute the rounded base score.\n    return 0.0\n",
+                "cvss_base_score", "hard", ["security.vulnerability-exposure"]),
+            new CodingChallengeHarness(
+                "harness.py",
+                "cvss_base_score",
+                ["scores reference vectors", "handles scope change and zero impact", "accepts any metric order and caps at ten", "rejects invalid vectors"],
+                PythonCvssBaseScoreHarness,
+                "_VALUES = {\n    'AV': {'N': 0.85, 'A': 0.62, 'L': 0.55, 'P': 0.2},\n    'AC': {'L': 0.77, 'H': 0.44},\n    'PR': {'N': 0.85, 'L': 0.62, 'H': 0.27},\n    'UI': {'N': 0.85, 'R': 0.62},\n    'S': {'U': 'U', 'C': 'C'},\n    'C': {'H': 0.56, 'L': 0.22, 'N': 0.0},\n    'I': {'H': 0.56, 'L': 0.22, 'N': 0.0},\n    'A': {'H': 0.56, 'L': 0.22, 'N': 0.0},\n}\n\ndef _roundup(value):\n    scaled = int(value * 100000 + 0.5)\n    if scaled % 10000 == 0:\n        return scaled / 100000.0\n    return (scaled // 10000 + 1) / 10.0\n\ndef cvss_base_score(vector):\n    if not isinstance(vector, str) or not vector.startswith('CVSS:3.1/'):\n        raise ValueError('invalid vector prefix')\n    metrics = {}\n    for token in vector[len('CVSS:3.1/'):].split('/'):\n        key, sep, value = token.partition(':')\n        if not sep or key in metrics or key not in _VALUES or value not in _VALUES[key]:\n            raise ValueError('invalid metric token')\n        metrics[key] = _VALUES[key][value]\n    if len(metrics) != len(_VALUES):\n        raise ValueError('missing base metric')\n    scope = metrics['S']\n    pr = metrics['PR']\n    # Scope change raises the Privileges Required weights for Low and High.\n    if scope == 'C' and pr in (0.62, 0.27):\n        pr = 0.68 if pr == 0.62 else 0.5\n    iss = 1 - (1 - metrics['C']) * (1 - metrics['I']) * (1 - metrics['A'])\n    impact = 6.42 * iss if scope == 'U' else 7.52 * (iss - 0.029) - 3.25 * (iss - 0.02) ** 15\n    if impact <= 0:\n        return 0.0\n    exploitability = 8.22 * metrics['AV'] * metrics['AC'] * pr * metrics['UI']\n    if scope == 'U':\n        raw = min(impact + exploitability, 10.0)\n    else:\n        raw = min(1.08 * (impact + exploitability), 10.0)\n    return _roundup(raw)\n")),
     ];
 
     private const string CSharpHarnessPrelude = """
@@ -2176,6 +2496,406 @@ public static class CodingChallengeCatalog
         run("shorter parallel branch has slack", lambda: critical_path([("design", 4), ("build", 5), ("test", 3), ("docs", 2)], [("design", "build"), ("build", "test"), ("design", "docs")]) == [12, ["build", "design", "test"]])
         run("multiple critical paths and isolated tasks", lambda: critical_path([("start", 2), ("x", 3), ("y", 3), ("end", 1)], [("start", "x"), ("start", "y"), ("x", "end"), ("y", "end")]) == [6, ["end", "start", "x", "y"]] and critical_path((("long", 5), ("short", 2)), ()) == [5, ["long"]] and critical_path([("a", 2)], []) == [2, ["a"]])
         run("rejects invalid plans and cycles", lambda: rejects(lambda: critical_path([], [])) and rejects(lambda: critical_path(None, [])) and rejects(lambda: critical_path([("a", 1, 2)], [])) and rejects(lambda: critical_path([(" ", 1)], [])) and rejects(lambda: critical_path([("a", 1), ("a", 2)], [])) and rejects(lambda: critical_path([("a", 0)], [])) and rejects(lambda: critical_path([("a", True)], [])) and rejects(lambda: critical_path([("a", 1.5)], [])) and rejects(lambda: critical_path([("a", 1)], None)) and rejects(lambda: critical_path([("a", 1)], [("a", "missing")])) and rejects(lambda: critical_path([("a", 1)], [("a", "a")])) and rejects(lambda: critical_path([("a", 1), ("b", 2)], [(['a'], "b")])) and rejects(lambda: critical_path([("a", 1), ("b", 2)], [("a", {'b': 2})])) and rejects(lambda: critical_path([("a", 1), ("b", 2)], [(1, "b")])) and rejects(lambda: critical_path([("a", 1), ("b", 2)], [("a", "b"), ("b", "a")])))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonCidrOverlapPairsHarness = PythonHarnessFooter + """
+        from solution import overlapping_pairs
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("adjacent prefixes do not overlap", lambda: overlapping_pairs(['10.0.0.0/25', '10.0.0.128/25', '10.0.2.0/24']) == [] and overlapping_pairs(['192.168.0.0/24', '192.168.1.0/24']) == [])
+        run("reports containment and duplicate overlaps in index order", lambda: overlapping_pairs(['10.0.1.0/24', '10.0.0.0/16', '10.0.1.128/25']) == [['10.0.1.0/24', '10.0.0.0/16'], ['10.0.1.0/24', '10.0.1.128/25'], ['10.0.0.0/16', '10.0.1.128/25']] and overlapping_pairs(('10.0.0.0/8', '10.0.0.0/8')) == [['10.0.0.0/8', '10.0.0.0/8']] and overlapping_pairs(['0.0.0.0/0', '203.0.113.0/24']) == [['0.0.0.0/0', '203.0.113.0/24']])
+        run("empty and single prefixes return empty", lambda: overlapping_pairs([]) == [] and overlapping_pairs(()) == [] and overlapping_pairs(['10.0.0.0/32']) == [] and overlapping_pairs(['0.0.0.0/0']) == [])
+        run("invalid prefixes are rejected", lambda: rejects(lambda: overlapping_pairs(None)) and rejects(lambda: overlapping_pairs('10.0.0.0/8')) and rejects(lambda: overlapping_pairs(['10.0.0.0/24', 7])) and rejects(lambda: overlapping_pairs(['10.0.0.1/24'])) and rejects(lambda: overlapping_pairs(['10.0.0.0/33'])) and rejects(lambda: overlapping_pairs(['10.0.0.0'])) and rejects(lambda: overlapping_pairs(['10.0.0.0/255.255.255.0'])) and rejects(lambda: overlapping_pairs(['2001:db8::/32'])) and rejects(lambda: overlapping_pairs([' 10.0.0.0/24'])) and rejects(lambda: overlapping_pairs(['010.0.0.0/24'])) and rejects(lambda: overlapping_pairs(['10.0.0.0/024'])) and rejects(lambda: overlapping_pairs([''])) and rejects(lambda: overlapping_pairs([True])))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonW3cTraceparentParseHarness = PythonHarnessFooter + """
+        from solution import parse_traceparent
+
+
+        def rejects(value):
+            try:
+                parse_traceparent(value)
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("valid header returns trace id and parent id", lambda: parse_traceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01') == ['4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7', True] and parse_traceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00') == ['4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7', False])
+        run("sampled flag uses the least significant bit", lambda: parse_traceparent('00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-03')[2] is True and parse_traceparent('00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-02')[2] is False and parse_traceparent('00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-ff')[2] is True)
+        run("version and zero identifiers are rejected", lambda: rejects('01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01') and rejects('ff-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01') and rejects('00-' + '0' * 32 + '-00f067aa0ba902b7-01') and rejects('00-4bf92f3577b34da6a3ce929d0e0e4736-' + '0' * 16 + '-01'))
+        run("malformed shapes and characters are rejected", lambda: rejects(None) and rejects(123) and rejects('') and rejects('00--4bf92f3577b34da6a3ce929d0e0e4736-01') and rejects('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7') and rejects('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-extra') and rejects('00-4BF92F3577B34DA6A3CE929D0E0E4736-00f067aa0ba902b7-01') and rejects('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-0A') and rejects('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-1') and rejects('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-001') and rejects('00-4bf92f3577b34da6a3ce929d0e0e473-00f067aa0ba902b7-01') and rejects(' 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01') and rejects('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01 ') and rejects('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-0g'))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonInboundRuleMatchHarness = PythonHarnessFooter + """
+        from solution import evaluate_inbound
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("lowest priority number wins", lambda: evaluate_inbound([(300, 'Deny', '*', 0, 65535), (200, 'Allow', '10.0.0.0/8', 443, 443)], '10.1.2.3', 443) == ['Allow', 200] and evaluate_inbound([(150, 'Deny', '10.0.0.0/8', 0, 65535), (200, 'Allow', '10.0.0.0/8', 443, 443)], '10.1.2.3', 443) == ['Deny', 150] and evaluate_inbound([(100, 'Allow', '*', 0, 0), (4096, 'Deny', '*', 0, 65535)], '192.0.2.1', 1) == ['Deny', 4096])
+        run("returns allow or deny from the first match", lambda: evaluate_inbound([(200, 'Allow', '10.0.0.0/8', 8000, 8080), (300, 'Deny', '*', 80, 80)], '10.9.8.7', 8080) == ['Allow', 200] and evaluate_inbound([(200, 'Allow', '10.0.0.0/8', 8000, 8080), (300, 'Deny', '*', 80, 80)], '10.9.8.7', 80) == ['Deny', 300] and evaluate_inbound([(200, 'Allow', '10.0.0.0/8', 8000, 8080), (300, 'Deny', '*', 80, 80)], '192.0.2.1', 8080) == ['Deny', None])
+        run("defaults to deny when no rule matches", lambda: evaluate_inbound([], '10.0.0.1', 443) == ['Deny', None] and evaluate_inbound((), '10.0.0.1', 443) == ['Deny', None] and evaluate_inbound([(100, 'Allow', '10.0.0.0/8', 443, 443)], '10.0.0.1', 444) == ['Deny', None] and evaluate_inbound([(100, 'Allow', '10.0.0.0/8', 443, 443)], '10.0.0.1', 443) == ['Allow', 100] and evaluate_inbound([(100, 'Allow', '0.0.0.0/0', 0, 65535)], '203.0.113.9', 0) == ['Allow', 100])
+        run("rejects invalid rules and inputs", lambda: rejects(lambda: evaluate_inbound(None, '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound('bad', '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([], '10.0.0.1/32', 1)) and rejects(lambda: evaluate_inbound([], 'not-an-ip', 1)) and rejects(lambda: evaluate_inbound([], '10.0.0.1', True)) and rejects(lambda: evaluate_inbound([], '10.0.0.1', -1)) and rejects(lambda: evaluate_inbound([], '10.0.0.1', 65536)) and rejects(lambda: evaluate_inbound([('bad',)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(99, 'Allow', '*', 0, 65535)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(4097, 'Allow', '*', 0, 65535)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '*', 0, 1), (100, 'Deny', '*', 0, 1)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(True, 'Allow', '*', 0, 65535)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'allow', '*', 0, 65535)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '10.0.0.1/24', 0, 1)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '10.0.0.0/33', 0, 1)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '2001:db8::/32', 0, 1)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '*', 10, 5)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '*', -1, 5)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '*', 0, 65536)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '*', 0, True)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '10.0.0.0/255.255.255.0', 0, 1)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '010.0.0.0/24', 0, 1)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '10.0.0.0/024', 0, 1)], '10.0.0.1', 1)) and rejects(lambda: evaluate_inbound([], '010.0.0.1', 1)) and rejects(lambda: evaluate_inbound([(100, 'Allow', '*', 0, 65535)], '10.0.0.1', False)) and rejects(lambda: evaluate_inbound(['abcde'], '10.0.0.1', 1)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonAiFailoverCapacityHarness = PythonHarnessFooter + """
+        from solution import plan_ai_failover
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("routes demand to the highest priority region first", lambda: plan_ai_failover([('westus', 2, True, 500), ('eastus', 1, True, 300)], ['westus', 'eastus'], 250) == [[['eastus', 250]], 0] and plan_ai_failover([('westus', 1, True, 300)], ['westus'], 300) == [[['westus', 300]], 0] and plan_ai_failover((('westus', 1000, True, 300),), ['westus'], 0) == [[], 0])
+        run("spills overflow and breaks priority ties by region name", lambda: plan_ai_failover([('westus', 5, True, 200), ('eastus', 5, True, 200)], ('eastus', 'eastus', 'westus'), 300) == [[['eastus', 200], ['westus', 100]], 0] and plan_ai_failover([('westus', 2, True, 500), ('eastus', 1, True, 300), ('centralus', 3, True, 400)], ['westus', 'eastus', 'centralus'], 900) == [[['eastus', 300], ['westus', 500], ['centralus', 100]], 0] and plan_ai_failover([('westus', 2, True, 500), ('eastus', 1, True, 300)], ['westus', 'eastus'], 1200) == [[['eastus', 300], ['westus', 500]], 400])
+        run("skips unhealthy and disallowed regions", lambda: plan_ai_failover([('westus', 1, False, 500), ('eastus', 2, True, 400), ('northeurope', 3, True, 400), ('westus2', 4, True, 0)], ['eastus', 'westus2'], 450) == [[['eastus', 400]], 50] and plan_ai_failover([('westus', 1, True, 500)], ['eastus'], 100) == [[], 100] and plan_ai_failover([('westus', 1, True, 100)], [' westus '], 50) == [[], 50] and plan_ai_failover([], ['eastus'], 10) == [[], 10] and plan_ai_failover([('westus', 1, True, 0)], ['westus'], 10) == [[], 10])
+        run("rejects invalid deployments and inputs", lambda: rejects(lambda: plan_ai_failover(None, ['westus'], 10)) and rejects(lambda: plan_ai_failover('bad', ['westus'], 10)) and rejects(lambda: plan_ai_failover([], None, 10)) and rejects(lambda: plan_ai_failover([], 'westus', 10)) and rejects(lambda: plan_ai_failover([], ['westus', ' '], 10)) and rejects(lambda: plan_ai_failover([], [1], 10)) and rejects(lambda: plan_ai_failover([], ['westus'], -1)) and rejects(lambda: plan_ai_failover([], ['westus'], True)) and rejects(lambda: plan_ai_failover([], ['westus'], 1.0)) and rejects(lambda: plan_ai_failover([], ['westus'], None)) and rejects(lambda: plan_ai_failover([('westus', 1, True)], ['westus'], 10)) and rejects(lambda: plan_ai_failover(['abcd'], ['westus'], 10)) and rejects(lambda: plan_ai_failover([(' ', 1, True, 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('', 1, True, 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([(1, 1, True, 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 0, True, 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 0, True, 10)], ['westus'], 0)) and rejects(lambda: plan_ai_failover([('westus', 1001, True, 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', True, True, 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 1.0, True, 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 1, 1, 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 1, 'yes', 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 1, True, -1)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 1, True, True)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 1, True, 1.5)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 1, True, 10), ('westus', 2, True, 10)], ['westus'], 10)) and rejects(lambda: plan_ai_failover([('westus', 1, True, 10)], ['westus'], 10.0)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonScd2LookupHarness = PythonHarnessFooter + """
+        from solution import scd2_lookup
+
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("invalid inputs raise", lambda: raises(lambda: scd2_lookup(None, 'c1', 1)) and raises(lambda: scd2_lookup({'c1': 1}, 'c1', 1)) and raises(lambda: scd2_lookup('x', 'c1', 1)) and raises(lambda: scd2_lookup([], None, 1)) and raises(lambda: scd2_lookup([], '', 1)) and raises(lambda: scd2_lookup([], ' ', 1)) and raises(lambda: scd2_lookup([], ['c1'], 1)) and raises(lambda: scd2_lookup([], 'c1', True)) and raises(lambda: scd2_lookup([], 'c1', -1)) and raises(lambda: scd2_lookup([], 'c1', 1.5)) and raises(lambda: scd2_lookup([('c1', 1, None)], 'c1', 1)) and raises(lambda: scd2_lookup([{'k': 1}], 'c1', 1)) and raises(lambda: scd2_lookup(['abc'], 'c1', 1)) and raises(lambda: scd2_lookup([('', 0, None, 'gold')], 'c1', 0)) and raises(lambda: scd2_lookup([('c1', 0, None, ' ')], 'c1', 0)) and raises(lambda: scd2_lookup([('c1', 0, None, 5)], 'c1', 0)) and raises(lambda: scd2_lookup([([], 0, None, 'gold')], 'c1', 0)) and raises(lambda: scd2_lookup([('c1', True, None, 'gold')], 'c1', 0)) and raises(lambda: scd2_lookup([('c1', -1, None, 'gold')], 'c1', 0)) and raises(lambda: scd2_lookup([('c1', 1.5, None, 'gold')], 'c1', 1)) and raises(lambda: scd2_lookup([('c1', 5, 5, 'gold')], 'c1', 5)) and raises(lambda: scd2_lookup([('c1', 5, True, 'gold')], 'c1', 5)) and raises(lambda: scd2_lookup([('c1', 5, 4, 'gold')], 'c1', 5)) and raises(lambda: scd2_lookup([('c1', 5, '9', 'gold')], 'c1', 5)) and raises(lambda: scd2_lookup([('c1', 0, 10, 'a'), ('c1', 5, None, 'b')], 'c1', 6)) and raises(lambda: scd2_lookup([('c1', 0, None, 'a'), ('c1', 0, None, 'b')], 'c1', 0)))
+        run("returns the active version", lambda: scd2_lookup([('c1', 0, 10, 'silver'), ('c1', 10, None, 'gold'), ('c2', 0, None, 'other')], 'c1', 15) == 'gold' and scd2_lookup([('c1', 0, 10, 'silver'), ('c1', 10, None, 'gold')], 'c1', 5) == 'silver' and scd2_lookup((('c1', 0, None, 'gold'),), 'c1', 0) == 'gold' and scd2_lookup([(' a ', 0, None, ' x ')], ' a ', 0) == ' x ' and scd2_lookup([('c1', 0, 10, 'a'), ('c1', 5, None, 'b')], 'c1', 2) == 'a')
+        run("treats end date as exclusive", lambda: scd2_lookup([('c1', 10, 20, 'old'), ('c1', 20, None, 'new')], 'c1', 10) == 'old' and scd2_lookup([('c1', 10, 20, 'old'), ('c1', 20, None, 'new')], 'c1', 19) == 'old' and scd2_lookup([('c1', 10, 20, 'old'), ('c1', 20, None, 'new')], 'c1', 20) == 'new' and scd2_lookup([('c1', 10, 20, 'old')], 'c1', 20) is None)
+        run("empty or uncovered dates return none", lambda: scd2_lookup([], 'c1', 5) is None and scd2_lookup([('c1', 10, 20, 'old')], 'c1', 9) is None and scd2_lookup([('c1', 10, 20, 'old')], 'c2', 15) is None and scd2_lookup([('c1', 0, 5, 'a'), ('c1', 10, None, 'b')], 'c1', 7) is None)
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonConsumerLagHarness = PythonHarnessFooter + """
+        from solution import consumer_lag
+
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("invalid inputs raise", lambda: raises(lambda: consumer_lag(None)) and raises(lambda: consumer_lag({'0': 1})) and raises(lambda: consumer_lag('x')) and raises(lambda: consumer_lag([(0, 1)])) and raises(lambda: consumer_lag([(0, 1, 2, 3)])) and raises(lambda: consumer_lag([{'end': 1}])) and raises(lambda: consumer_lag(['abc'])) and raises(lambda: consumer_lag([(-1, 5, 1)])) and raises(lambda: consumer_lag([(0, -1, 0)])) and raises(lambda: consumer_lag([(True, 5, 1)])) and raises(lambda: consumer_lag([(0, True, 0)])) and raises(lambda: consumer_lag([(0, 5, False)])) and raises(lambda: consumer_lag([(0, 5, 1.5)])) and raises(lambda: consumer_lag([(0, float('nan'), 0)])) and raises(lambda: consumer_lag([(0, 5, None)])) and raises(lambda: consumer_lag([([0], 5, 1)])) and raises(lambda: consumer_lag([(0, 5, 6)])) and raises(lambda: consumer_lag([(0, 5, 5), (0, 6, 1)])) and raises(lambda: consumer_lag([(0, 5, 5), (0, 5, 5)])))
+        run("computes lag per partition", lambda: consumer_lag([(2, 150, 90), (0, 100, 40), (1, 50, 50)]) == [(0, 60), (1, 0), (2, 60)] and consumer_lag([[2, 150, 90], [0, 100, 40]]) == [(0, 60), (2, 60)] and consumer_lag(((10, 110, 100),)) == [(10, 10)])
+        run("sorts partitions numerically", lambda: consumer_lag([(10, 110, 100), (2, 10, 5), (1, 1, 0)]) == [(1, 1), (2, 5), (10, 10)] and consumer_lag([(9, 9, 9), (0, 100, 1)]) == [(0, 99), (9, 0)])
+        run("handles empty and zero lag", lambda: consumer_lag([]) == [] and consumer_lag(()) == [] and consumer_lag([(0, 0, 0)]) == [(0, 0)] and consumer_lag([(4, 100, 100), (5, 7, 0)]) == [(4, 0), (5, 7)])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonExecutionWavesHarness = PythonHarnessFooter + """
+        from solution import execution_waves
+
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("invalid inputs raise", lambda: raises(lambda: execution_waves(None, [], 2)) and raises(lambda: execution_waves([], None, 2)) and raises(lambda: execution_waves({'a'}, [], 2)) and raises(lambda: execution_waves([], {}, 2)) and raises(lambda: execution_waves('ab', [], 2)) and raises(lambda: execution_waves([], [], 0)) and raises(lambda: execution_waves([], [], -1)) and raises(lambda: execution_waves([], [], True)) and raises(lambda: execution_waves([], [], 1.5)) and raises(lambda: execution_waves(['a', 'a'], [], 2)) and raises(lambda: execution_waves([''], [], 2)) and raises(lambda: execution_waves([' '], [], 2)) and raises(lambda: execution_waves([1], [], 2)) and raises(lambda: execution_waves([['a']], [], 2)) and raises(lambda: execution_waves(['a'], [('a',)], 2)) and raises(lambda: execution_waves(['a'], [('a', 'b', 'c')], 2)) and raises(lambda: execution_waves(['a'], [{'task': 'a'}], 2)) and raises(lambda: execution_waves(['a'], ['ab'], 2)) and raises(lambda: execution_waves(['a'], [('a', 1)], 2)) and raises(lambda: execution_waves(['a'], [('a', ['b'])], 2)) and raises(lambda: execution_waves(['a'], [('a', 'b')], 2)) and raises(lambda: execution_waves(['a'], [('b', 'a')], 2)) and raises(lambda: execution_waves(['a'], [('a', 'a')], 2)) and raises(lambda: execution_waves(['a', 'b'], [('a', 'b'), ('b', 'a')], 2)) and raises(lambda: execution_waves([], [('a', 'b')], 2)))
+        run("orders dependent tasks into waves", lambda: execution_waves(['load', 'extract', 'transform'], [('transform', 'extract'), ('load', 'transform')], 2) == [['extract'], ['transform'], ['load']] and execution_waves(['b', 'a', 'c'], [('c', 'a'), ('c', 'b')], 5) == [['a', 'b'], ['c']] and execution_waves(('b', 'a'), (('a', 'b'),), 2) == [['b'], ['a']])
+        run("limits each wave to max parallel", lambda: execution_waves(['d', 'c', 'b', 'a'], [], 2) == [['a', 'b'], ['c', 'd']] and execution_waves(['c', 'b', 'a'], [('c', 'a')], 1) == [['a'], ['b'], ['c']] and execution_waves(['c', 'a', 'b'], [], 10) == [['a', 'b', 'c']])
+        run("handles empty and duplicate edges", lambda: execution_waves([], [], 2) == [] and execution_waves([], (), 1) == [] and execution_waves(['b', 'a'], [('a', 'b'), ('a', 'b')], 2) == [['b'], ['a']] and execution_waves(['b', 'a'], [], 2) == [['a', 'b']])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonPointInTimeFeaturesHarness = PythonHarnessFooter + """
+        import math
+
+        from solution import point_in_time_features
+
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("invalid inputs raise", lambda: raises(lambda: point_in_time_features(None, [], 10)) and raises(lambda: point_in_time_features({}, [], 10)) and raises(lambda: point_in_time_features([], None, 10)) and raises(lambda: point_in_time_features([], 'x', 10)) and raises(lambda: point_in_time_features([], [], -1)) and raises(lambda: point_in_time_features([], [], True)) and raises(lambda: point_in_time_features([], [], 1.5)) and raises(lambda: point_in_time_features([('e1', 'c1')], [], 10)) and raises(lambda: point_in_time_features([('e1', 'c1', 1, 2)], [], 10)) and raises(lambda: point_in_time_features([{'event_id': 'e1'}], [], 10)) and raises(lambda: point_in_time_features(['abc'], [], 10)) and raises(lambda: point_in_time_features([('', 'c1', 1)], [], 10)) and raises(lambda: point_in_time_features([(' ', 'c1', 1)], [], 10)) and raises(lambda: point_in_time_features([([], 'c1', 1)], [], 10)) and raises(lambda: point_in_time_features([('e1', ' ', 1)], [], 10)) and raises(lambda: point_in_time_features([('e1', [], 1)], [], 10)) and raises(lambda: point_in_time_features([('e1', 'c1', -1)], [], 10)) and raises(lambda: point_in_time_features([('e1', 'c1', True)], [], 10)) and raises(lambda: point_in_time_features([('e1', 'c1', 1.5)], [], 10)) and raises(lambda: point_in_time_features([('e1', 'c1', 1), ('e1', 'c1', 2)], [], 10)) and raises(lambda: point_in_time_features([], [('c1', 1)], 10)) and raises(lambda: point_in_time_features([], [{'entity': 'c1'}], 10)) and raises(lambda: point_in_time_features([], ['abc'], 10)) and raises(lambda: point_in_time_features([], [('', 1, 2.0)], 10)) and raises(lambda: point_in_time_features([], [('c1', -1, 2.0)], 10)) and raises(lambda: point_in_time_features([], [('c1', True, 2.0)], 10)) and raises(lambda: point_in_time_features([], [('c1', 1.5, 2.0)], 10)) and raises(lambda: point_in_time_features([], [('c1', 1, True)], 10)) and raises(lambda: point_in_time_features([], [('c1', 1, float('nan'))], 10)) and raises(lambda: point_in_time_features([], [('c1', 1, float('inf'))], 10)) and raises(lambda: point_in_time_features([], [('c1', 1, -math.inf)], 10)) and raises(lambda: point_in_time_features([], [('c1', 1, 'x')], 10)) and raises(lambda: point_in_time_features([], [('c1', 1, None)], 10)) and raises(lambda: point_in_time_features([], [([], 1, 2.0)], 10)) and raises(lambda: point_in_time_features([], [('c1', 1, 2.0), ('c1', 1, 3.0)], 10)))
+        run("uses latest snapshot not later ones", lambda: point_in_time_features([('e1', 'c1', 100), ('e2', 'c1', 150)], [('c1', 120, 3.5), ('c1', 60, 1.5), ('c1', 90, 2.5)], 60) == [['e1', 2.5], ['e2', 3.5]] and point_in_time_features([('e1', 'c1', 100)], [('c1', 100, -2), ('c1', 101, 9)], 5) == [['e1', -2]] and point_in_time_features([('e1', ' c ', 100)], [('c1', 90, 1), ('c1', 100, 2)], 20) == [['e1', None]] and point_in_time_features([('e1', ' c ', 100)], [(' c ', 95, 5)], 10) == [['e1', 5]])
+        run("applies age limit and returns null", lambda: point_in_time_features([('a', 'c1', 110), ('b', 'c1', 111), ('d', 'c2', 105), ('e', 'c1', 99)], [('c1', 100, 7)], 10) == [['a', 7], ['b', None], ['d', None], ['e', None]] and point_in_time_features([('a', 'z', 50), ('b', 'z', 51)], [('z', 50, 0), ('z', 51, -3.5)], 0) == [['a', 0], ['b', -3.5]] and point_in_time_features([('a', 'z', 50)], [('z', 49, 4)], 0) == [['a', None]])
+        run("sorts results and handles empty lists", lambda: point_in_time_features([('e2', 'c1', 20), ('e1', 'c1', 10)], [('c1', 5, 1), ('c1', 15, 2)], 10) == [['e1', 1], ['e2', 2]] and point_in_time_features([], [('c1', 1, 2.0)], 10) == [] and point_in_time_features([('e1', 'c1', 10)], [], 10) == [['e1', None]] and point_in_time_features((('e1', 'c1', 10),), (('c1', 10, 3),), 0) == [['e1', 3]])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonTemperatureSoftmaxHarness = PythonHarnessFooter + """
+        from solution import softmax
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        def close(actual, expected):
+            return len(actual) == len(expected) and all(abs(a - b) <= 1e-9 for a, b in zip(actual, expected))
+
+        run("empty input returns empty", lambda: softmax([]) == [] and softmax((), 2.0) == [])
+        run("uniform logits give equal probabilities", lambda: close(softmax([2, 2, 2]), [1 / 3, 1 / 3, 1 / 3]) and close(softmax([1000, 1001]), softmax([0, 1])))
+        run("temperature sharpens probabilities", lambda: close(softmax([0, 1], temperature=2.0), [0.3775406688, 0.6224593312]) and softmax([0, 1], 0.1)[1] > 0.99 and close(softmax([3], 0.5), [1.0]))
+        run("rejects invalid inputs", lambda: raises(lambda: softmax(None)) and raises(lambda: softmax("ab")) and raises(lambda: softmax({"a": 1})) and raises(lambda: softmax([1, "x"])) and raises(lambda: softmax([1, True])) and raises(lambda: softmax([1, float("nan")])) and raises(lambda: softmax([1, float("inf")])) and raises(lambda: softmax([10 ** 400])) and raises(lambda: softmax([1], 0)) and raises(lambda: softmax([1], -1)) and raises(lambda: softmax([1], True)) and raises(lambda: softmax([1], float("nan"))) and raises(lambda: softmax([1], float("inf"))) and raises(lambda: softmax([1], "2")) and raises(lambda: softmax([1, 2], 1e-320)) and raises(lambda: softmax([1e308], 1e-10)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonTrimChatHistoryHarness = PythonHarnessFooter + """
+        from solution import trim_messages
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: trim_messages(None, 10)) and raises(lambda: trim_messages("ab", 10)) and raises(lambda: trim_messages({}, 10)) and raises(lambda: trim_messages([], -1)) and raises(lambda: trim_messages([], True)) and raises(lambda: trim_messages([], 1.5)) and raises(lambda: trim_messages([("user",)], 10)) and raises(lambda: trim_messages([("  ", 1)], 10)) and raises(lambda: trim_messages([(1, 1)], 10)) and raises(lambda: trim_messages([("user", 0)], 10)) and raises(lambda: trim_messages([("user", True)], 10)) and raises(lambda: trim_messages([("user", 1.5)], 10)) and raises(lambda: trim_messages([("system", 3), ("user", 1)], 2)))
+        run("keeps all system messages within budget", lambda: trim_messages([(" system ", 5), ("user", 4)], 5) == [("system", 5)] and trim_messages([("system", 3), ("user", 2), ("system", 3)], 6) == [("system", 3), ("system", 3)] and trim_messages([], 0) == [])
+        run("keeps longest recent suffix in order", lambda: trim_messages([("system", 10), ("user", 5), ("assistant", 8), ("user", 4)], 15) == [("system", 10), ("user", 4)] and trim_messages([("system", 10), ("user", 5), ("assistant", 8), ("user", 4)], 23) == [("system", 10), ("assistant", 8), ("user", 4)] and trim_messages([("user", 4), ("assistant", 3)], 7) == [("user", 4), ("assistant", 3)] and trim_messages(((" user ", 1),), 1) == [("user", 1)])
+        run("stops when next older message does not fit", lambda: trim_messages([("user", 2), ("assistant", 4)], 3) == [] and trim_messages([("user", 6), ("assistant", 2)], 5) == [("assistant", 2)])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonScheduleGpuJobsHarness = PythonHarnessFooter + """
+        from solution import schedule_gpu_jobs
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: schedule_gpu_jobs(None, [])) and raises(lambda: schedule_gpu_jobs([], None)) and raises(lambda: schedule_gpu_jobs("ab", [])) and raises(lambda: schedule_gpu_jobs([], {})) and raises(lambda: schedule_gpu_jobs([("a",)], [])) and raises(lambda: schedule_gpu_jobs(["a"], [])) and raises(lambda: schedule_gpu_jobs([(" ", 1)], [])) and raises(lambda: schedule_gpu_jobs([("n", 0)], [])) and raises(lambda: schedule_gpu_jobs([("n", True)], [])) and raises(lambda: schedule_gpu_jobs([("n", 1.5)], [])) and raises(lambda: schedule_gpu_jobs([("n", 1), (" n ", 2)], [])) and raises(lambda: schedule_gpu_jobs([], [("j", 1)])) and raises(lambda: schedule_gpu_jobs([], ["j"])) and raises(lambda: schedule_gpu_jobs([], [(" ", 1, 1)])) and raises(lambda: schedule_gpu_jobs([], [("j", 0, 1)])) and raises(lambda: schedule_gpu_jobs([], [("j", True, 1)])) and raises(lambda: schedule_gpu_jobs([], [("j", 1, True)])) and raises(lambda: schedule_gpu_jobs([], [("j", 1, 1.5)])) and raises(lambda: schedule_gpu_jobs([], [("j", 1, 1), (" j ", 2, 2)])))
+        run("schedules by priority then job id", lambda: schedule_gpu_jobs([("gpu-a", 4)], [("low", 2, 1), ("high", 2, 5), ("tie-b", 1, 3), ("tie-a", 1, 3)]) == ([("high", "gpu-a"), ("tie-a", "gpu-a"), ("tie-b", "gpu-a")], ["low"]) and schedule_gpu_jobs([("gpu-a", 1)], [("b", 1, 5), ("a", 1, 5)]) == ([("a", "gpu-a")], ["b"]))
+        run("uses first node with free capacity", lambda: schedule_gpu_jobs([("node-b", 2), ("node-a", 2)], [("j1", 2, 1), ("j2", 1, 1)]) == ([("j1", "node-b"), ("j2", "node-a")], []) and schedule_gpu_jobs([("n1", 2), ("n2", 3)], [("big", 3, 1)]) == ([("big", "n2")], []))
+        run("leaves jobs pending when capacity is short", lambda: schedule_gpu_jobs([("gpu-a", 2)], [("j1", 2, 1), ("j2", 1, 0)]) == ([("j1", "gpu-a")], ["j2"]) and schedule_gpu_jobs([], [("b", 1, 1), ("a", 2, 1)]) == ([], ["a", "b"]) and schedule_gpu_jobs([("n", 1)], []) == ([], []) and schedule_gpu_jobs([], []) == ([], []))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonContinuousBatchPlanHarness = PythonHarnessFooter + """
+        from solution import plan_continuous_batching
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid inputs", lambda: raises(lambda: plan_continuous_batching(None, 1, 1)) and raises(lambda: plan_continuous_batching("ab", 1, 1)) and raises(lambda: plan_continuous_batching({}, 1, 1)) and raises(lambda: plan_continuous_batching([], 0, 1)) and raises(lambda: plan_continuous_batching([], -1, 1)) and raises(lambda: plan_continuous_batching([], True, 1)) and raises(lambda: plan_continuous_batching([], 1.5, 1)) and raises(lambda: plan_continuous_batching([], 1, 0)) and raises(lambda: plan_continuous_batching([], 1, -1)) and raises(lambda: plan_continuous_batching([], 1, True)) and raises(lambda: plan_continuous_batching([], 1, 1.5)) and raises(lambda: plan_continuous_batching(["row"], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 1)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 1, 2, 3)], 1, 5)) and raises(lambda: plan_continuous_batching([(" ", 1, 1)], 1, 5)) and raises(lambda: plan_continuous_batching([(None, 1, 1)], 1, 5)) and raises(lambda: plan_continuous_batching([(["a"], 1, 1)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 0, 1)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", -1, 1)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", True, 1)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 1.5, 1)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 6, 1)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 1, 0)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 1, -1)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 1, True)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 1, 1.5)], 1, 5)) and raises(lambda: plan_continuous_batching([("a", 1, 1), (" a ", 2, 2)], 1, 5)))
+        run("admits by step as capacity frees", lambda: plan_continuous_batching([("a", 4, 2), ("b", 3, 3), ("c", 5, 1)], 2, 6) == [("a", 0, 1), ("b", 2, 4), ("c", 5, 5)])
+        run("skips blocked request and admits later one", lambda: plan_continuous_batching([("a", 4, 1), ("big", 4, 1), ("small", 2, 3)], 2, 6) == [("a", 0, 0), ("big", 1, 1), ("small", 0, 2)])
+        run("handles empty and boundary input", lambda: plan_continuous_batching([], 1, 1) == [] and plan_continuous_batching((), 3, 4) == [] and plan_continuous_batching([("only", 5, 3)], 1, 5) == [("only", 0, 2)] and plan_continuous_batching([("long", 1, 10 ** 9)], 1, 1) == [("long", 0, 10 ** 9 - 1)])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonDeploymentRolloutLimitsHarness = PythonHarnessFooter + """
+        from solution import rollout_limits
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("resolves percentage limits", lambda: rollout_limits(4, '25%', '25%') == [1, 1] and rollout_limits(10, '25%', '50%') == [2, 5] and rollout_limits(1, '100%', '100%') == [1, 1])
+        run("rounds percentages down and up", lambda: rollout_limits(3, '30%', '30%') == [0, 1] and rollout_limits(7, '25%', '25%') == [1, 2] and rollout_limits(5, '10%', '10%') == [0, 1])
+        run("accepts absolute limits and boundary values", lambda: rollout_limits(4, 1, 2) == [1, 2] and rollout_limits(4, 0, '25%') == [0, 1] and rollout_limits(4, '0%', 2) == [0, 2] and rollout_limits(2, 0, 5) == [0, 5])
+        run("rejects invalid inputs", lambda: rejects(lambda: rollout_limits(4, 0, 0)) and rejects(lambda: rollout_limits(4, '0%', '0%')) and rejects(lambda: rollout_limits(0, 1, 1)) and rejects(lambda: rollout_limits(-1, 1, 1)) and rejects(lambda: rollout_limits(True, 1, 1)) and rejects(lambda: rollout_limits(4, True, 1)) and rejects(lambda: rollout_limits(4, -1, 1)) and rejects(lambda: rollout_limits(4, '101%', 1)) and rejects(lambda: rollout_limits(4, '25', 1)) and rejects(lambda: rollout_limits(4, 'abc%', 1)) and rejects(lambda: rollout_limits(4, '2.5%', 1)) and rejects(lambda: rollout_limits(4, None, 1)) and rejects(lambda: rollout_limits(4, '25 %', 1)) and rejects(lambda: rollout_limits(4, 2.0, 1)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonCircuitBreakerEventsHarness = PythonHarnessFooter + """
+        from solution import circuit_actions
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("opens after consecutive failures", lambda: circuit_actions([(0, 'fail'), (10, 'ok'), (20, 'fail'), (30, 'fail'), (40, 'fail')], 2, 100) == ['allow', 'allow', 'allow', 'allow', 'reject'] and circuit_actions([], 1, 1) == [] and circuit_actions([(5, 'ok'), (5, 'fail')], 1, 10) == ['allow', 'allow'])
+        run("rejects calls during cooldown", lambda: circuit_actions([(1000, 'fail'), (1050, 'ok'), (1099, 'ok'), (1100, 'ok'), (1150, 'ok')], 1, 100) == ['allow', 'reject', 'reject', 'allow', 'allow'])
+        run("half-open success closes and failure reopens", lambda: circuit_actions([(0, 'fail'), (10, 'fail'), (110, 'fail'), (150, 'ok'), (210, 'fail'), (320, 'ok'), (330, 'fail'), (340, 'fail'), (400, 'fail')], 2, 100) == ['allow', 'allow', 'allow', 'reject', 'allow', 'allow', 'allow', 'allow', 'reject'])
+        run("rejects invalid inputs", lambda: rejects(lambda: circuit_actions(None, 2, 100)) and rejects(lambda: circuit_actions('x', 2, 100)) and rejects(lambda: circuit_actions([(0, 'ok')], 0, 100)) and rejects(lambda: circuit_actions([(0, 'ok')], 2, 0)) and rejects(lambda: circuit_actions([(0, 'ok')], True, 100)) and rejects(lambda: circuit_actions([(0, 'ok')], 2, True)) and rejects(lambda: circuit_actions([(0, 'ok')], 2.0, 100)) and rejects(lambda: circuit_actions([(0, 'ok', 1)], 2, 100)) and rejects(lambda: circuit_actions([{'t': 0}], 2, 100)) and rejects(lambda: circuit_actions([(-1, 'ok')], 2, 100)) and rejects(lambda: circuit_actions([(True, 'ok')], 2, 100)) and rejects(lambda: circuit_actions([(0.0, 'ok')], 2, 100)) and rejects(lambda: circuit_actions([(0, 'OK')], 2, 100)) and rejects(lambda: circuit_actions([(0, None)], 2, 100)) and rejects(lambda: circuit_actions([(10, 'ok'), (9, 'ok')], 2, 100)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonRouteTableLookupHarness = PythonHarnessFooter + """
+        from solution import select_route
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        run("selects the longest matching prefix", lambda: select_route([('10.0.0.0/8', 'transit-a', 10), ('10.1.0.0/16', 'vpc-peer', 20), ('10.1.2.0/24', 'firewall', 30)], '10.1.2.9') == 'firewall' and select_route([('10.0.0.0/8', 'transit-a', 10), ('10.1.0.0/16', 'vpc-peer', 20), ('10.1.2.0/24', 'firewall', 30)], '10.1.9.9') == 'vpc-peer' and select_route([('10.0.0.0/8', 'transit-a', 10), ('10.1.0.0/16', 'vpc-peer', 20), ('10.1.2.0/24', 'firewall', 30)], '10.9.9.9') == 'transit-a' and select_route([('10.1.2.0/24', 'firewall', 1)], '10.1.2.255') == 'firewall')
+        run("falls back to the default route", lambda: select_route([('0.0.0.0/0', 'igw', 100), ('192.168.0.0/16', 'nat', 5)], '192.168.1.5') == 'nat' and select_route([('0.0.0.0/0', 'igw', 100), ('192.168.0.0/16', 'nat', 5)], '8.8.8.8') == 'igw' and select_route([], '8.8.8.8') is None and select_route([('10.0.0.0/8', 'drop', 1)], '11.0.0.1') is None and select_route((('172.16.0.0/12', 'dc', 0),), '172.16.5.5') == 'dc')
+        run("breaks ties by metric then next hop", lambda: select_route([('10.0.0.0/16', 'z-hop', 5), ('10.0.0.0/16', 'a-hop', 5), ('10.0.0.0/16', 'm-hop', 1)], '10.0.0.1') == 'm-hop' and select_route([('10.0.0.0/8', 'b', 2), ('10.0.0.0/8', 'a', 2), ('10.0.0.0/8', 'c', 3)], '10.0.0.1') == 'a' and select_route([['10.0.0.0/8', 'b', 2], ['10.0.0.0/8', 'a', 2]], '10.0.0.1') == 'a')
+        run("rejects invalid routes and addresses", lambda: rejects(lambda: select_route(None, '10.0.0.1')) and rejects(lambda: select_route('10.0.0.0/8', '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.0/8', 'hop')], '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.1/24', 'hop', 1)], '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.0', 'hop', 1)], '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.0/33', 'hop', 1)], '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.0/8', ' ', 1)], '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.0/8', 'hop', True)], '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.0/8', 'hop', -1)], '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.0/8', 'hop', 1.0)], '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.0/8', 'hop', '1')], '10.0.0.1')) and rejects(lambda: select_route([], '10.0.0.256')) and rejects(lambda: select_route([], '::1')) and rejects(lambda: select_route([], ' 10.0.0.1')) and rejects(lambda: select_route([], None)) and rejects(lambda: select_route([], 123)) and rejects(lambda: select_route([('10.0.0.0/8', None, 1)], '10.0.0.1')) and rejects(lambda: select_route([('10.0.0.0/8', 'hop', 1), ('bad', 'x', 0)], '10.0.0.1')))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonNetworkPolicyAllowsHarness = PythonHarnessFooter + """
+        from solution import network_policy_allows
+
+
+        def rejects(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+
+        def ingress_policy(selector, peers, ports):
+            return {'pod_selector': selector, 'policy_types': ['Ingress'], 'ingress': [{'peers': peers, 'ports': ports}], 'egress': []}
+
+
+        def egress_policy(selector, peers, ports):
+            return {'pod_selector': selector, 'policy_types': ['Egress'], 'egress': [{'peers': peers, 'ports': ports}], 'ingress': []}
+
+
+        run("defaults to allow when no policy selects the pod", lambda: network_policy_allows([], {'app': 'web'}, {'app': 'api'}, 'TCP', 5432) is True and network_policy_allows([{'pod_selector': {'app': 'cache'}, 'policy_types': ['Ingress'], 'ingress': [], 'egress': []}], {'app': 'web'}, {'app': 'api'}, 'TCP', 8080) is True and network_policy_allows([{'pod_selector': {'app': 'api'}, 'policy_types': ['Egress'], 'ingress': [], 'egress': []}], {'app': 'web'}, {'app': 'api'}, 'TCP', 80) is True)
+        run("isolates selected pods and allows matching rules", lambda: network_policy_allows([ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'web'}}], [{'protocol': 'TCP', 'port': 8080}])], {'app': 'web'}, {'app': 'api'}, 'TCP', 8080) is True and network_policy_allows([ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'web'}}], [{'protocol': 'TCP', 'port': 8080}])], {'app': 'web'}, {'app': 'api'}, 'TCP', 9090) is False and network_policy_allows([ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'web'}}], [{'protocol': 'TCP', 'port': 8080}])], {'app': 'job'}, {'app': 'api'}, 'TCP', 8080) is False and network_policy_allows([ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'web'}}], [{'protocol': 'TCP', 'port': 8080}])], {'app': 'web'}, {'app': 'api'}, 'UDP', 8080) is False and network_policy_allows([ingress_policy({'app': 'api'}, [], [])], {'app': 'any'}, {'app': 'api'}, 'UDP', 9) is True and network_policy_allows([ingress_policy({'app': 'api'}, [{'pod_selector': {}}], [{'protocol': 'TCP', 'port': None}])], {'app': 'any'}, {'app': 'api'}, 'TCP', 1234) is True and network_policy_allows([{'pod_selector': {'app': 'api'}, 'policy_types': ['Ingress'], 'ingress': [], 'egress': []}], {'app': 'web'}, {'app': 'api'}, 'TCP', 80) is False)
+        run("combines policies additively and checks both directions", lambda: network_policy_allows([ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'web'}}], [{'protocol': 'TCP', 'port': 8080}]), ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'worker'}}], [])], {'app': 'web'}, {'app': 'api'}, 'TCP', 8080) is True and network_policy_allows([ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'web'}}], [{'protocol': 'TCP', 'port': 8080}]), ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'worker'}}], [])], {'app': 'worker'}, {'app': 'api'}, 'UDP', 9000) is True and network_policy_allows([ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'web'}}], [{'protocol': 'TCP', 'port': 8080}]), ingress_policy({'app': 'api'}, [{'pod_selector': {'app': 'worker'}}], [])], {'app': 'other'}, {'app': 'api'}, 'TCP', 8080) is False and network_policy_allows([ingress_policy({'app': 'api'}, [], [{'protocol': 'TCP', 'port': 8080}]), egress_policy({'app': 'web'}, [{'pod_selector': {'app': 'db'}}], [])], {'app': 'web'}, {'app': 'api'}, 'TCP', 8080) is False and network_policy_allows([ingress_policy({'app': 'api'}, [], [{'protocol': 'TCP', 'port': 8080}]), egress_policy({'app': 'web'}, [{'pod_selector': {'app': 'api'}}], [{'protocol': 'TCP', 'port': 8080}])], {'app': 'web'}, {'app': 'api'}, 'TCP', 8080) is True and network_policy_allows([ingress_policy({'app': 'api'}, [], [{'protocol': 'TCP', 'port': 8080}]), egress_policy({'app': 'web'}, [{'pod_selector': {'app': 'api'}}], [{'protocol': 'TCP', 'port': 8080}])], {'app': 'web'}, {'app': 'api'}, 'TCP', 9090) is False)
+        run("rejects invalid policies and arguments", lambda: rejects(lambda: network_policy_allows(None, {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows('x', {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([], None, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([], {' ': 'x'}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([], {'app': 1}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([], {}, {}, 'SCTP', 80)) and rejects(lambda: network_policy_allows([], {}, {}, 'tcp', 80)) and rejects(lambda: network_policy_allows([], {}, {}, 'TCP', 0)) and rejects(lambda: network_policy_allows([], {}, {}, 'TCP', 65536)) and rejects(lambda: network_policy_allows([], {}, {}, 'TCP', True)) and rejects(lambda: network_policy_allows([], {}, {}, 'TCP', '80')) and rejects(lambda: network_policy_allows([{}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': ['Ingress'], 'ingress': {}, 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': [], 'ingress': [], 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': ['Ingress', 'Ingress'], 'ingress': [], 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': ['Ingress', []], 'ingress': [], 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': 'Ingress', 'ingress': [], 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': ['Ingress'], 'ingress': [{}], 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': ['Ingress'], 'ingress': [{'peers': [{}], 'ports': []}], 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': ['Ingress'], 'ingress': [{'peers': [], 'ports': [{'protocol': 'TCP', 'port': True}]}], 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': ['Ingress'], 'ingress': [{'peers': [], 'ports': [{'protocol': 'TCP', 'port': 0}]}], 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {}, 'policy_types': ['Ingress'], 'ingress': [{'peers': [], 'ports': [{'protocol': 'TCP', 'port': 80, 'endPort': 90}]}], 'egress': []}], {}, {}, 'TCP', 80)) and rejects(lambda: network_policy_allows([{'pod_selector': {'app': []}, 'policy_types': ['Ingress'], 'ingress': [], 'egress': []}], {}, {}, 'TCP', 80)))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonS3PublicExposureHarness = PythonHarnessFooter + """
+        from solution import exposed_buckets
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid buckets", lambda: raises(lambda: exposed_buckets(None)) and raises(lambda: exposed_buckets("x")) and raises(lambda: exposed_buckets([("a", True, False)])) and raises(lambda: exposed_buckets([("  ", True, False, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False, "RestrictPublicBuckets": False})])) and raises(lambda: exposed_buckets([("a", True, False, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False, "RestrictPublicBuckets": False}), ("a", False, False, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False, "RestrictPublicBuckets": False})])) and raises(lambda: exposed_buckets([("a", 1, False, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False, "RestrictPublicBuckets": False})])) and raises(lambda: exposed_buckets([("a", False, False, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False})])) and raises(lambda: exposed_buckets([("a", False, False, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False, "RestrictPublicBuckets": 1})])))
+        run("empty input returns empty", lambda: exposed_buckets([]) == [] and exposed_buckets(()) == [])
+        run("block settings that keep existing grants do not hide exposure", lambda: exposed_buckets([("acl", True, False, {"BlockPublicAcls": True, "IgnorePublicAcls": False, "BlockPublicPolicy": True, "RestrictPublicBuckets": True})]) == ["acl"] and exposed_buckets([("policy", False, True, {"BlockPublicAcls": True, "IgnorePublicAcls": True, "BlockPublicPolicy": True, "RestrictPublicBuckets": False})]) == ["policy"] and exposed_buckets([("acl", True, False, {"BlockPublicAcls": False, "IgnorePublicAcls": True, "BlockPublicPolicy": False, "RestrictPublicBuckets": False})]) == [] and exposed_buckets([("policy", False, True, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False, "RestrictPublicBuckets": True})]) == [])
+        run("returns sorted exposed bucket names", lambda: exposed_buckets([("zeta", True, False, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False, "RestrictPublicBuckets": False}), ("private", False, False, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False, "RestrictPublicBuckets": False}), ("alpha", False, True, {"BlockPublicAcls": False, "IgnorePublicAcls": False, "BlockPublicPolicy": False, "RestrictPublicBuckets": False})]) == ["alpha", "zeta"])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonSemverAdvisoryRangeHarness = PythonHarnessFooter + """
+        from solution import is_affected
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid versions", lambda: raises(lambda: is_affected(None, "1.0.0", "2.0.0")) and raises(lambda: is_affected("1.0", "1.2.0", "1.5.0")) and raises(lambda: is_affected("1.0.0", "01.2.0", "1.5.0")) and raises(lambda: is_affected("1.0.0", "1.2.0", 2)) and raises(lambda: is_affected("1.0.0-01", "1.0.0", None)) and raises(lambda: is_affected(" 1.0.0", "1.0.0", None)) and raises(lambda: is_affected("1.0.0", "1.0.0", "1.0.0+")) and raises(lambda: is_affected("1.0.0-alpha.", "1.0.0", None)) and raises(lambda: is_affected("1.0.0", "", None)))
+        run("uses inclusive introduced boundary", lambda: is_affected("1.2.0", "1.2.0", "1.5.0") and not is_affected("1.1.9", "1.2.0", "1.5.0"))
+        run("uses exclusive fixed boundary and unfixed None", lambda: is_affected("1.4.9", "1.2.0", "1.5.0") and not is_affected("1.5.0", "1.2.0", "1.5.0") and not is_affected("1.5.0", "1.5.0", "1.5.0") and is_affected("9.0.0", "1.2.0", None) and not is_affected("1.0.0", "1.2.0", None))
+        run("orders prereleases and ignores build metadata", lambda: is_affected("1.0.0-rc.1", "1.0.0-beta.11", "1.0.0") and is_affected("1.0.0-beta.11", "1.0.0-beta.2", "1.0.0-rc.1") and not is_affected("1.0.0-1.0", "1.0.0-1.0", "1.0.0-1") and is_affected("1.0.0-1", "1.0.0-1", "1.0.0-alpha") and is_affected("1.0.0-alpha+sha", "1.0.0-alpha", "1.0.0+build") and is_affected("1.0.0+001", "1.0.0", "1.0.1") and not is_affected("1.0.0+zzz", "1.0.0", "1.0.0+aaa"))
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonRestrictedPodControlsHarness = PythonHarnessFooter + """
+        from solution import restricted_violations
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("rejects invalid containers", lambda: raises(lambda: restricted_violations(None)) and raises(lambda: restricted_violations("x")) and raises(lambda: restricted_violations([("api",)])) and raises(lambda: restricted_violations([("  ", {})])) and raises(lambda: restricted_violations([("api", {}), ("api", {})])) and raises(lambda: restricted_violations([("api", [])])) and raises(lambda: restricted_violations([("api", {"privileged": 1})])) and raises(lambda: restricted_violations([("api", {"capabilities": None})])) and raises(lambda: restricted_violations([("api", {"capabilities": {"drop": "ALL"}})])) and raises(lambda: restricted_violations([("api", {"capabilities": {"add": ["CHOWN", 7]}})])) and raises(lambda: restricted_violations([("api", {"seccompProfile": "RuntimeDefault"})])) and raises(lambda: restricted_violations([("api", {"seccompProfile": {"type": 1}})])) and raises(lambda: restricted_violations([([], {})])))
+        run("flags missing restricted controls", lambda: restricted_violations([("web", {})]) == ["web:allow-privilege-escalation", "web:capabilities-drop", "web:run-as-non-root", "web:seccomp-profile"])
+        run("accepts hardened containers", lambda: restricted_violations([]) == [] and restricted_violations([("api", {"privileged": False, "allowPrivilegeEscalation": False, "runAsNonRoot": True, "seccompProfile": {"type": "RuntimeDefault"}, "capabilities": {"drop": ["ALL"], "add": ["NET_BIND_SERVICE"]}})]) == [] and restricted_violations([("worker", {"allowPrivilegeEscalation": False, "runAsNonRoot": True, "seccompProfile": {"type": "Localhost"}, "capabilities": {"drop": ["NET_ADMIN", "ALL"]}})]) == [])
+        run("sorts violations with container names", lambda: restricted_violations([("web", {"privileged": True, "allowPrivilegeEscalation": True, "runAsNonRoot": False, "seccompProfile": {"type": "Unconfined"}, "capabilities": {"drop": ["ALL"], "add": ["SYS_ADMIN", "NET_BIND_SERVICE"]}}), ("api", {"allowPrivilegeEscalation": False, "runAsNonRoot": True, "seccompProfile": {"type": "RuntimeDefault"}, "capabilities": {"drop": ["all"], "add": ["CHOWN"]}})]) == ["api:capabilities-add", "api:capabilities-drop", "web:allow-privilege-escalation", "web:capabilities-add", "web:privileged", "web:run-as-non-root", "web:seccomp-profile"])
+        """ + "\n" + PythonHarnessEnd;
+
+    private static readonly string PythonCvssBaseScoreHarness = PythonHarnessFooter + """
+        from solution import cvss_base_score
+
+        def close(actual, expected):
+            return abs(actual - expected) < 1e-9
+
+        def raises(action):
+            try:
+                action()
+                return False
+            except ValueError:
+                return True
+            except Exception:
+                return False
+
+        run("scores reference vectors", lambda: close(cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"), 9.8) and close(cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"), 7.5) and close(cvss_base_score("CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"), 7.8))
+        run("handles scope change and zero impact", lambda: close(cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"), 6.1) and close(cvss_base_score("CVSS:3.1/AV:P/AC:H/PR:H/UI:R/S:C/C:L/I:L/A:L"), 4.3) and close(cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N"), 0.0) and close(cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:N/A:N"), 0.0))
+        run("accepts any metric order and caps at ten", lambda: close(cvss_base_score("CVSS:3.1/S:U/C:H/I:H/A:H/UI:N/PR:N/AC:L/AV:N"), 9.8) and close(cvss_base_score("CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"), 5.9) and close(cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"), 10.0))
+        run("rejects invalid vectors", lambda: raises(lambda: cvss_base_score(None)) and raises(lambda: cvss_base_score(123)) and raises(lambda: cvss_base_score("CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")) and raises(lambda: cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:F")) and raises(lambda: cvss_base_score("CVSS:3.1/AV:N/AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")) and raises(lambda: cvss_base_score("CVSS:3.1/AV:X/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")) and raises(lambda: cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/")) and raises(lambda: cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H")) and raises(lambda: cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H:extra")) and raises(lambda: cvss_base_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/BOGUS:X")))
         """ + "\n" + PythonHarnessEnd;
 
     private static readonly IReadOnlyList<CatalogEntry> Entries = Build();

@@ -56,6 +56,22 @@ public static class CodingLearningCatalog
             "O(len(path) + len(root)) time",
             "O(len(path) + len(root)) space"),
         new(
+            "ai-failover-capacity",
+            [
+                new("plan_ai_failover([('westus', 2, True, 500), ('eastus', 1, True, 300)], ['westus', 'eastus'], 250)", "[[[\"eastus\", 250]], 0]", "Priority 1 is evaluated first, so eastus serves the full demand and no shortfall remains."),
+                new("plan_ai_failover([('westus', 2, True, 500), ('eastus', 1, True, 300), ('centralus', 3, True, 400)], ['westus', 'eastus', 'centralus'], 900)", "[[[\"eastus\", 300], [\"westus\", 500], [\"centralus\", 100]], 0]", "The top region reaches capacity first, so the remaining demand spills to lower priority regions in order."),
+                new("plan_ai_failover([('westus', 1, False, 500), ('eastus', 2, True, 400), ('northeurope', 3, True, 400)], ['eastus', 'northeurope'], 1000)", "[[[\"eastus\", 400], [\"northeurope\", 400]], 200]", "westus is unhealthy, so only the two allowed healthy regions receive traffic and 200 rpm remains unallocated."),
+                new("plan_ai_failover([('westus', 1, True, 100), ('westus', 2, True, 100)], ['westus'], 50)", "throws ValueError", "Two deployments share the same region name, so validation rejects the plan."),
+            ],
+            [
+                "Validate every field before filtering, and treat booleans as invalid wherever an integer is required.",
+                "Build the eligible list from healthy deployments in allowed regions with positive capacity, then sort by priority number and region name.",
+                "Walk the sorted list while demand remains, assign the smaller of capacity and remaining demand, and track the leftover demand as the shortfall.",
+            ],
+            "A regional outage or capacity limit can take an AI deployment offline. The gateway needs a deterministic plan that sends demand to healthy deployments inside the approved data boundary. This function filters out unhealthy, disallowed and zero-capacity deployments, then orders the rest by priority number and region name. It fills each deployment up to its capacity and spills leftover demand to the next one. Any demand that cannot be placed is returned as a shortfall. Checking the allowed regions costs O(a) time and space. Sorting costs O(d log d) time, allocation is O(d) and the returned plan holds at most one entry per deployment.",
+            "O(a + d log d) time for a allowed regions and d deployments",
+            "O(a + d) space"),
+        new(
             "allocate-cost",
             [
                 new("allocate_cost(100, [1, 1, 1])", "[34,33,33]", "Equal weights split a hundred cents with the leftover going to the lowest index."),
@@ -104,6 +120,38 @@ public static class CodingLearningCatalog
             "O(n) time",
             "O(n) space"),
         new(
+            "cidr-overlap-pairs",
+            [
+                new("overlapping_pairs(['10.0.0.0/24', '10.0.1.0/24'])", "[]", "Two adjacent /24 blocks do not share any address, so there is no conflict."),
+                new("overlapping_pairs(['10.0.0.0/16', '10.0.1.0/24'])", "[[\"10.0.0.0/16\", \"10.0.1.0/24\"]]", "The /24 subnet sits inside the larger /16 prefix, so the two networks overlap."),
+                new("overlapping_pairs(['10.0.0.0/24', '10.0.0.0/24'])", "[[\"10.0.0.0/24\", \"10.0.0.0/24\"]]", "Two identical prefixes describe the same address space and count as overlapping."),
+                new("overlapping_pairs(['10.0.0.1/24'])", "throws ValueError", "The address has host bits set, so it is not a valid network prefix."),
+            ],
+            [
+                "Reject any input that is not a list or tuple before looking at the entries, and reject non-string entries before parsing.",
+                "Use the standard library IPv4Network with strict mode so host bits, missing masks and IPv6 are rejected, and check the exact dotted-quad prefix text first.",
+                "Check every index pair i < j with the overlap test, keep the original strings, and append results in index order.",
+            ],
+            "The function checks an IPv4 address plan before subnets are deployed. It parses every prefix in strict CIDR form and stores the network. Two networks overlap when one contains the other or they share addresses. The function compares every pair of positions once and returns the original strings. Results follow input index order so the report is stable. Invalid syntax, host bits or IPv6 raise ValueError before comparison. With n prefixes the pair loop takes quadratic time and the parsed networks take linear space.",
+            "O(n^2) time",
+            "O(n^2) space for the result"),
+        new(
+            "circuit-breaker-events",
+            [
+                new("circuit_actions([(0, 'fail'), (10, 'fail'), (20, 'ok')], 2, 100)", "[\"allow\",\"allow\",\"reject\"]", "The second consecutive failure opens the breaker, so the call at 20 is rejected."),
+                new("circuit_actions([(0, 'fail'), (100, 'ok')], 1, 100)", "[\"allow\",\"allow\"]", "The attempt exactly at the cooldown deadline is a half-open trial, and success closes the breaker."),
+                new("circuit_actions([(0, 'fail'), (100, 'fail'), (150, 'fail')], 1, 100)", "[\"allow\",\"allow\",\"reject\"]", "A failed half-open trial restarts the cooldown from its own timestamp."),
+                new("circuit_actions([(0, 'ok')], 0, 100)", "throws ValueError", "A non-positive failure threshold is rejected before any simulation."),
+            ],
+            [
+                "Validate the threshold, cooldown and every event before relying on event data.",
+                "Track the breaker state, consecutive failure count, open timestamp, and previous timestamp while walking the events in order.",
+                "Reject attempts inside the cooldown without changing state or outcomes, allow one trial at or after the deadline, and reset or reopen based on the trial result.",
+            ],
+            "A circuit breaker stops calling a failing dependency after a threshold of consecutive failures. While open, calls fail fast instead of reaching the dependency, and their outcomes are ignored here. After the cooldown interval, the next attempt becomes a half-open trial. A successful trial proves recovery, so the breaker closes and clears the failure count. A failed trial shows the dependency is still unhealthy, so the breaker opens again and starts a fresh cooldown from that trial. Every event is processed once, so time grows linearly with the number of events and the returned action list uses space linear in the event count.",
+            "O(n) time for n events",
+            "O(n) space for returned actions"),
+        new(
             "cohen-kappa-agreement",
             [
                 new("cohen_kappa(['negative', 'positive', 'negative', 'neutral', 'positive'], ['negative', 'positive', 'negative', 'neutral', 'negative'])", "0.6875", "The annotators agree on four of five items, and kappa corrects that raw agreement for chance."),
@@ -119,6 +167,38 @@ public static class CodingLearningCatalog
             "Cohen's kappa compares observed agreement with the agreement expected from each annotator's label frequencies alone. The observed agreement po is the share of matching labels. The expected agreement pe multiplies both annotators' label fractions and sums over the label set. Kappa divides po minus pe by one minus pe, so zero means chance-level agreement and one means perfect agreement. When pe equals one, both annotators used only one shared label, and the result is one. Counting labels is linear in the item count, with space for distinct labels.",
             "O(n) time",
             "O(d) space"),
+        new(
+            "consumer-lag",
+            [
+                new("consumer_lag([(0, 100, 40), (1, 50, 50)])", "[[0, 60], [1, 0]]", "Partition 0 has 60 records left and partition 1 is fully caught up."),
+                new("consumer_lag([(10, 110, 100), (2, 10, 5)])", "[[2, 5], [10, 10]]", "Partitions are ordered numerically, and each lag is the log end offset minus the committed offset."),
+                new("consumer_lag([])", "[]", "With no partitions there are no lag rows to return."),
+                new("consumer_lag([(0, 100, 120)])", "throws ValueError", "A committed offset past the log end offset is invalid."),
+            ],
+            [
+                "Validate offsets first, rejecting booleans, negatives, and entries of the wrong shape.",
+                "For each partition, subtract the committed offset from the log end offset after checking committed does not exceed it.",
+                "Reject a repeated partition number, keep one row per partition sorted ascending, and return an empty list for empty input.",
+            ],
+            "Consumer lag measures how many records sit between the committed offset and the log end offset. In Kafka both values are next-offset positions. Subtracting them gives the number of records not yet processed. A partition whose committed offset equals its log end offset has zero lag. The function validates all rows before returning sorted results.",
+            "O(n log n) time",
+            "O(n) space"),
+        new(
+            "continuous-batch-plan",
+            [
+                new("plan_continuous_batching([(\"a\", 4, 2), (\"b\", 3, 3), (\"c\", 5, 1)], 2, 6)", "[[\"a\", 0, 1], [\"b\", 2, 4], [\"c\", 5, 5]]", "New requests enter at the next step after earlier requests free capacity."),
+                new("plan_continuous_batching([(\"a\", 4, 1), (\"big\", 4, 1), (\"small\", 2, 3)], 2, 6)", "[[\"a\", 0, 0], [\"big\", 1, 1], [\"small\", 0, 2]]", "The blocked request waits while a later request that fits is admitted."),
+                new("plan_continuous_batching([(\"only\", 5, 3)], 1, 5)", "[[\"only\", 0, 2]]", "A request using the full batch and KV budget runs alone."),
+                new("plan_continuous_batching([(\"too_big\", 7, 1)], 2, 6)", "throws ValueError", "A request larger than the KV token budget is rejected."),
+            ],
+            [
+                "Validate the limits and every request first, stripping ids, rejecting duplicates and booleans, and rejecting any request larger than the KV budget.",
+                "Track active requests with their free step and KV usage, and scan waiting requests in input order at each scheduling step.",
+                "Admit waiting requests while batch slots and KV tokens remain, keep skipped requests in order, then jump time to the earliest active free step when waiting requests remain.",
+            ],
+            "Continuous batching schedules at every decode step instead of waiting for a whole batch to finish. Active requests hold KV cache tokens and a batch slot until their free step. The scheduler admits waiting requests that fit in input order and leaves others queued, so freed capacity is reused immediately. Skipping a blocked request improves use of the budget, but it can delay large requests. Jumping to the next free step skips idle steps without changing the schedule.",
+            "O(R^2) time",
+            "O(R) space"),
         new(
             "cosine-similarity",
             [
@@ -151,6 +231,38 @@ public static class CodingLearningCatalog
             "Delivery plans have tasks that can run in parallel when dependencies allow it. The critical path method finds the longest dependency chain through forward and backward passes. Earliest start comes from predecessor finishes. Latest start comes from successor latest starts working backward. Tasks whose latest start equals earliest start have zero total slack and form the critical work. If the dependency graph has a cycle, no schedule exists. Topological ordering with in-degrees handles both the passes and cycle detection. Sorting the critical ids adds a small ordering cost.",
             "O(v + e + v log v) time for v tasks and e dependencies",
             "O(v + e) space for the task graph"),
+        new(
+            "cvss-base-score",
+            [
+                new("cvss_base_score(\"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\")", "9.8", "A network attack with high confidentiality, integrity, and availability impact rounds up to 9.8."),
+                new("cvss_base_score(\"CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N\")", "6.1", "Scope change applies the changed-scope Impact formula, adjusted Privileges Required weights, and the 1.08 multiplier."),
+                new("cvss_base_score(\"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N\")", "0.0", "Zero impact on all three impact metrics produces a base score of zero."),
+                new("cvss_base_score(\"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H\")", "throws ValueError", "A vector missing the Availability metric is incomplete and raises a value error."),
+            ],
+            [
+                "Parse the vector into a map of metric weights, rejecting duplicates, unknown metrics, missing metrics, and bad values before computing.",
+                "Compute the Impact Sub-Score and Exploitability, and change both the Privileges Required weight and the Impact formula when Scope is Changed.",
+                "Multiply the sum by 1.08 for changed scope, cap the result at 10.0, and use the specification's integer Roundup method to avoid floating point errors.",
+            ],
+            "The Base Score combines an Impact sub-score and an Exploitability sub-score. The Impact Sub-Score is one minus the product of the three impact complements. Scope Unchanged uses 6.42 times that value, while Scope Changed uses the changed-scope formula and raises the Low and High Privileges Required weights. Exploitability multiplies the Attack Vector, Attack Complexity, Privileges Required, and User Interaction weights by 8.22. The sum is multiplied by 1.08 when Scope is Changed, and then capped at 10.0. The specification's integer Roundup method scales by 100000, rounds to a whole number, and produces the smallest one-decimal value at or above the raw score. Parsing checks every token and requires all eight Base metrics.",
+            "O(L) time for vector length L",
+            "O(L) space for split vector tokens"),
+        new(
+            "deployment-rollout-limits",
+            [
+                new("rollout_limits(4, '25%', '25%')", "[1,1]", "Four pods at twenty-five percent give one unavailable pod and one surge pod."),
+                new("rollout_limits(3, '30%', '30%')", "[0,1]", "Unavailable rounds down to zero, while surge rounds up to one."),
+                new("rollout_limits(10, 1, 2)", "[1,2]", "Absolute integer limits pass through unchanged."),
+                new("rollout_limits(4, 0, '0%')", "throws ValueError", "Both limits resolve to zero, which Kubernetes rejects."),
+            ],
+            [
+                "Validate replicas first, then handle each limit as either an integer or a percentage string.",
+                "Reject booleans explicitly because Python treats them as integers, and require percentage strings to end with % and use ASCII digits from 0 to 100.",
+                "Round unavailable percentages down with integer division by 100, round surge percentages up with ceiling division, reject both-zero results, and return the two counts in order.",
+            ],
+            "A Kubernetes Deployment uses maxUnavailable to cap how many pods may be down and maxSurge to cap how many extra pods may exist during a rollout. Percentage limits scale with the desired replica count. The API rounds maxUnavailable percentages down and maxSurge percentages up, so three replicas at thirty percent allow zero unavailable pods and one extra pod. Integer limits are used directly. Kubernetes rejects a configuration where both limits resolve to zero, so validation rejects it too. Parsing and arithmetic touch only the three arguments, so time and extra space are constant.",
+            "O(1) time",
+            "O(1) space"),
         new(
             "describe-tagged-event",
             [
@@ -232,6 +344,22 @@ public static class CodingLearningCatalog
             "O(n) time",
             "O(n) space"),
         new(
+            "execution-waves",
+            [
+                new("execution_waves(['extract', 'transform', 'load'], [('transform', 'extract'), ('load', 'transform')], 2)", "[[\"extract\"], [\"transform\"], [\"load\"]]", "Each task waits for its prerequisite, so the chain runs one wave at a time."),
+                new("execution_waves(['b', 'a', 'c'], [('c', 'a'), ('c', 'b')], 2)", "[[\"a\", \"b\"], [\"c\"]]", "Tasks a and b are ready together and sorted ascending, then c runs in the next wave."),
+                new("execution_waves(['d', 'c', 'b', 'a'], [], 2)", "[[\"a\", \"b\"], [\"c\", \"d\"]]", "With no dependencies the parallelism limit splits the sorted names across two waves."),
+                new("execution_waves(['a', 'b'], [('a', 'b'), ('b', 'a')], 1)", "throws ValueError", "A dependency cycle leaves no ready task, so the plan is rejected."),
+            ],
+            [
+                "Validate task names, dependency pairs, and the parallelism limit before planning.",
+                "A task is ready when every prerequisite is already in the completed set.",
+                "Sort ready task names ascending and take up to max_parallel for the next wave. Raise ValueError when unfinished tasks have no ready task.",
+            ],
+            "A directed acyclic graph (DAG) of pipeline tasks can run in layers. A task becomes ready once all prerequisites have finished. The scheduler takes ready tasks in sorted order up to the parallelism limit. It records the wave and marks those tasks finished. A dependency cycle leaves unfinished tasks with no ready task, which is invalid for an orchestrator. Sorting names and breaking waves deterministically makes plans reproducible.",
+            "O(w * (t log t + e)) time for w waves, t tasks and e edges",
+            "O(t + e) space"),
+        new(
             "funnel-event-counts",
             [
                 new("Solution.FunnelCounts(new[] { \"e1\", \"e2\", \"e3\" }, new[] { \"u1\", \"u1\", \"u1\" }, new[] { \"view\", \"cart\", \"buy\" }, new[] { \"view\", \"cart\" })", "[1,1]", "One user completes both requested steps in order."),
@@ -279,6 +407,22 @@ public static class CodingLearningCatalog
             "A launch decision combines a primary metric bar with guardrail bars that protect against side effects. A metric passes when its lift reaches the threshold, so equality passes. The decision lists every failing guardrail sorted by name to keep the output stable. The function validates all numbers as finite and rejects booleans, malformed entries, blank names and duplicate names. Validation and scanning cost time linear in the number of guardrails, and sorting the breached names dominates.",
             "O(g log g) time",
             "O(g) space"),
+        new(
+            "inbound-rule-match",
+            [
+                new("evaluate_inbound([(300, 'Deny', '*', 0, 65535), (200, 'Allow', '10.0.0.0/8', 443, 443)], '10.1.2.3', 443)", "[\"Allow\", 200]", "Rule 200 has the lower priority number, so it is evaluated first and matches the HTTPS flow."),
+                new("evaluate_inbound([(150, 'Deny', '10.0.0.0/8', 0, 65535), (200, 'Allow', '10.0.0.0/8', 443, 443)], '10.1.2.3', 443)", "[\"Deny\", 150]", "The deny rule at priority 150 matches first, so evaluation stops before the allow rule."),
+                new("evaluate_inbound([(100, 'Allow', '10.0.0.0/8', 443, 443)], '192.0.2.10', 443)", "[\"Deny\", null]", "The source address is outside the allowed prefix and no other rule matches, so the default deny applies."),
+                new("evaluate_inbound([(100, 'Allow', '10.0.0.1/24', 443, 443)], '10.0.0.1', 443)", "throws ValueError", "A prefix with host bits set is not a valid network and is rejected."),
+            ],
+            [
+                "Validate the source address, port and every rule before sorting, and remember booleans are not accepted as ports or priorities.",
+                "Parse each source prefix once, then sort the rules by priority number ascending.",
+                "Return the action and priority of the first matching rule. Port ranges include both ends, and return the default deny when nothing matches.",
+            ],
+            "This function models first-match evaluation for inbound network rules. Lower priority numbers are evaluated first, and the first rule that matches the source address and port decides the outcome. A rule matches when the source address lies in its IPv4 prefix and the port falls inside its inclusive range. Duplicate priorities and host bits in a prefix are rejected during validation. When no supplied rule matches, the result is the default deny with no matched priority. Sorting the rules costs O(r log r) time, and matching takes O(r) time in the worst case.",
+            "O(r log r) time",
+            "O(r) space"),
         new(
             "item-based-recommendations",
             [
@@ -391,6 +535,22 @@ public static class CodingLearningCatalog
             "Grounded answering works better when selected passages cover different evidence instead of repeating it. Maximal marginal relevance balances query relevance against similarity to already selected passages. The lambda weight controls that trade-off. A value of one keeps pure relevance, and zero maximizes diversity. Normalizing vectors once turns cosine similarity into a dot product. Caching each candidate's highest selected similarity avoids repeated pair work. Time grows with selections, candidates and vector dimensions, and space holds the normalized vectors.",
             "O(k * n * d) time for k picks and n vectors of d dimensions",
             "O(n * d) space for normalized vectors and scores"),
+        new(
+            "network-policy-allows",
+            [
+                new("network_policy_allows([], {'app': 'web'}, {'app': 'api'}, 'TCP', 443)", "true", "No policy isolates either pod, so both directions allow the connection."),
+                new("network_policy_allows([{'pod_selector': {'app': 'api'}, 'policy_types': ['Ingress'], 'ingress': [], 'egress': []}], {'app': 'web'}, {'app': 'api'}, 'TCP', 443)", "false", "The policy selects the destination pod for ingress and allows no ingress rules."),
+                new("network_policy_allows([{'pod_selector': {}, 'policy_types': ['Ingress'], 'ingress': [{'peers': [], 'ports': []}], 'egress': []}], {}, {}, 'TCP', 443)", "true", "The empty selector selects every pod, and the rule with empty peers and ports allows all traffic."),
+                new("network_policy_allows([{'pod_selector': {}, 'policy_types': [], 'ingress': [], 'egress': []}], {}, {}, 'TCP', 80)", "throws ValueError", "A policy must list at least one policy type."),
+            ],
+            [
+                "Validate labels, connection arguments and every policy dictionary before any evaluation.",
+                "For each direction, collect the policies that select the relevant pod, then treat no applying policy as allowed and otherwise require a matching rule.",
+                "Remember both directions must allow the connection, rules and policies combine additively, an empty peer list or port list matches everything in that rule, and only exact schema keys are accepted.",
+            ],
+            "Kubernetes NetworkPolicy starts from an allow-by-default model. A pod becomes isolated for a direction only when a policy selects it and lists that direction in policyTypes. Once isolated, only rules from applying policies permit traffic, and those rules add together. A connection needs permission from both the source egress side and the destination ingress side. Empty peer lists or port lists match everything for that rule, while an empty selector matches every pod. Validation checks the exact schema before evaluation so malformed policies raise errors instead of passing silently. Evaluation scans each policy and rule once, which costs time proportional to the total number of policies and rules. The list of applying policies needs space proportional to the number of policies.",
+            "O(p + r) time for p policies and r total rules",
+            "O(p) space for p policies"),
         new(
             "normalize-features",
             [
@@ -519,6 +679,22 @@ public static class CodingLearningCatalog
             "The planner repeatedly finds services whose dependencies already sit in earlier waves, sorts those names, and slices off up to the parallel limit. Removing the chosen wave and repeating yields the earliest possible cutover while respecting the limit and dependency order. If remaining services exist but none are ready, the graph contains a cycle and the call fails.",
             "O(v * (v + e) + v log v) time",
             "O(v + e) space"),
+        new(
+            "point-in-time-features",
+            [
+                new("point_in_time_features([('e1', 'c1', 100), ('e2', 'c1', 150)], [('c1', 90, 2.5), ('c1', 120, 3.5)], 60)", "[[\"e1\", 2.5], [\"e2\", 3.5]]", "Event e1 uses the snapshot at 90, and event e2 uses the snapshot at 120."),
+                new("point_in_time_features([('e2', 'c1', 110), ('e1', 'c1', 100)], [('c1', 100, 4), ('c1', 105, 5)], 5)", "[[\"e1\", 4], [\"e2\", 5]]", "Results sort by event id, and a snapshot exactly max_age_ms old still qualifies."),
+                new("point_in_time_features([('e1', 'c1', 110), ('e2', 'c2', 105)], [('c1', 100, 7)], 10)", "[[\"e1\", 7], [\"e2\", null]]", "Event e1 uses the boundary snapshot, while event e2 has no matching entity snapshot and gets None."),
+                new("point_in_time_features([('e1', 'c1', 100)], [('c1', 100, float('nan'))], 10)", "throws ValueError", "A not a number (NaN) feature value is rejected as not finite."),
+            ],
+            [
+                "Validate containers, identifiers, timestamps, and feature values before matching.",
+                "Group snapshots by entity, reject duplicate entity and timestamp pairs, and sort them by timestamp.",
+                "For each event, find the last snapshot at or before the event time. Keep its value only when the gap is at most max_age_ms.",
+            ],
+            "Point-in-time feature retrieval prevents leakage by using only information that existed when each event happened. A backward as-of join finds the latest snapshot for the same entity at or before the event time. A freshness bound rejects snapshots that are too old. A future snapshot is never eligible. Duplicate snapshot times for one entity are rejected so the choice is unambiguous. Results are ordered by event identifier, and feature values pass through unchanged.",
+            "O(s log s + e log s + e log e) time",
+            "O(s + e) space"),
         new(
             "poisson-pmf",
             [
@@ -664,6 +840,22 @@ public static class CodingLearningCatalog
             "O(n + m + g log g) time",
             "O(n + m) space"),
         new(
+            "restricted-pod-controls",
+            [
+                new("restricted_violations([(\"api\", {\"privileged\": False, \"allowPrivilegeEscalation\": False, \"runAsNonRoot\": True, \"seccompProfile\": {\"type\": \"RuntimeDefault\"}, \"capabilities\": {\"drop\": [\"ALL\"]}})])", "[]", "Every checked control is satisfied, so the container has no violations."),
+                new("restricted_violations([(\"web\", {})])", "[\"web:allow-privilege-escalation\", \"web:capabilities-drop\", \"web:run-as-non-root\", \"web:seccomp-profile\"]", "An empty context omits required settings, so each missing control is reported."),
+                new("restricted_violations([(\"db\", {\"privileged\": True, \"allowPrivilegeEscalation\": False, \"runAsNonRoot\": True, \"seccompProfile\": {\"type\": \"Localhost\"}, \"capabilities\": {\"drop\": [\"ALL\"], \"add\": [\"NET_BIND_SERVICE\"]}})])", "[\"db:privileged\"]", "A privileged container is the only failed control when every other control passes."),
+                new("restricted_violations([(\"web\", {\"allowPrivilegeEscalation\": 1})])", "throws ValueError", "A numeric value where a boolean is required raises a value error."),
+            ],
+            [
+                "Validate the container list and the optional security context fields before you decide which controls failed.",
+                "Treat missing allowPrivilegeEscalation, runAsNonRoot, drop, and seccomp profile type as failures, but allow a missing privileged flag and a missing add list.",
+                "Build one name:control label per failure and sort the complete label strings.",
+            ],
+            "These six checks mirror a container-level subset of the Kubernetes Restricted Pod Security Standard. A container must not be privileged, must set allowPrivilegeEscalation to false, must run as non-root, must select RuntimeDefault or Localhost seccomp, must drop ALL capabilities, and may add only NET_BIND_SERVICE. Optional fields are type checked first so malformed manifests fail instead of producing misleading labels. Each failure becomes a container name and control label, and the final label list is sorted. Work grows with the container count and field count, plus sorting the reported violations.",
+            "O(n + v log v) time for n containers and v violations",
+            "O(n + v) space for names and violation labels"),
+        new(
             "retry-delays",
             [
                 new("Solution.RetryDelays(4, 100, 1000)", "[100,200,400,800]", "Each attempt doubles the previous delay until the cap."),
@@ -712,6 +904,38 @@ public static class CodingLearningCatalog
             "O(n + d log d) time",
             "O(n) space"),
         new(
+            "route-table-lookup",
+            [
+                new("select_route([('10.0.0.0/8', 'transit', 10), ('10.1.0.0/16', 'peer', 20)], '10.1.2.3')", "\"peer\"", "Both routes match, and the longer sixteen-bit prefix wins."),
+                new("select_route([('0.0.0.0/0', 'igw', 100)], '8.8.8.8')", "\"igw\"", "A zero-bit default route matches every IPv4 address."),
+                new("select_route([('10.0.0.0/8', 'b', 2), ('10.0.0.0/8', 'a', 2)], '10.0.0.1')", "\"a\"", "Equal prefix length and metric break the tie by smaller next hop text."),
+                new("select_route([('10.0.0.1/24', 'hop', 1)], '10.0.0.1')", "throws ValueError", "The CIDR sets host bits, so strict network parsing rejects it."),
+            ],
+            [
+                "Parse destination_ip as an IPv4 address before checking any routes, including when the route list is empty.",
+                "Validate every route entry, parse its CIDR as an IPv4 network with strict host-bit checking, and test whether the address belongs to it.",
+                "Prefer the larger prefix length, then the smaller metric, then the smaller next hop string, and validate later entries even if an earlier match exists.",
+            ],
+            "Cloud route tables forward each packet using the most specific matching route. A longer prefix covers fewer addresses and therefore wins over a shorter prefix such as the default route. This helper also defines stable tie-breaks for equal prefixes using metric and then next hop text. Strict CIDR parsing rejects host bits in a network definition, and every entry is validated so bad input never slips through. Scanning all routes takes time linear in the route count and keeps constant extra state while remembering only the current winner.",
+            "O(n) time for n routes",
+            "O(1) space"),
+        new(
+            "s3-public-exposure",
+            [
+                new("exposed_buckets([(\"logs\", True, False, {\"BlockPublicAcls\": False, \"IgnorePublicAcls\": False, \"BlockPublicPolicy\": False, \"RestrictPublicBuckets\": False})])", "[\"logs\"]", "A public ACL with no settings that ignore it leaves the bucket exposed."),
+                new("exposed_buckets([(\"media\", True, False, {\"BlockPublicAcls\": True, \"IgnorePublicAcls\": False, \"BlockPublicPolicy\": True, \"RestrictPublicBuckets\": True})])", "[\"media\"]", "Blocking new public ACLs and policies does not remove grants that already exist."),
+                new("exposed_buckets([(\"docs\", False, True, {\"BlockPublicAcls\": False, \"IgnorePublicAcls\": False, \"BlockPublicPolicy\": False, \"RestrictPublicBuckets\": True})])", "[]", "Restricting public buckets hides an existing public bucket policy."),
+                new("exposed_buckets(None)", "throws ValueError", "A missing bucket list is not a valid input and raises a value error."),
+            ],
+            [
+                "Decide which settings change the effect of an ACL that already exists and which change the effect of an existing policy.",
+                "Validate every entry first, collect the exposed bucket names, then return the collected names in ascending order.",
+                "The two Block settings reject new public grants but leave existing grants untouched. Only IgnorePublicAcls and RestrictPublicBuckets suppress existing public access.",
+            ],
+            "Each bucket has two possible existing public grants: an ACL and a policy. The BlockPublicAcls and BlockPublicPolicy settings reject new public grants but leave existing grants unchanged. IgnorePublicAcls makes S3 ignore an existing public ACL, and RestrictPublicBuckets blocks public access granted by an existing public policy. A bucket is therefore exposed when a public ACL is not ignored or a public policy is not restricted. Validation runs on every entry before results are collected. Collecting exposed names then sorting them takes linear scan time plus the sort.",
+            "O(n log n) time for n buckets",
+            "O(n) space for seen names and results"),
+        new(
             "sample-ratio-pvalue",
             [
                 new("sample_ratio_pvalue(500, 500)", "1.0", "Equal arm counts match the planned split exactly, so the tail probability is one."),
@@ -727,6 +951,38 @@ public static class CodingLearningCatalog
             "A sample ratio mismatch check compares observed arm counts with the planned allocation before reading the experiment result. The chi-square goodness-of-fit statistic sums the squared gaps divided by the expected counts. For two arms and equal expected counts there is one degree of freedom. Its upper-tail probability equals erfc of the square root of half the statistic. Small p-values flag a likely allocation bug, while a balanced split gives one. The calculation uses constant time and constant space.",
             "O(1) time",
             "O(1) space"),
+        new(
+            "scd2-lookup",
+            [
+                new("scd2_lookup([('c1', 0, 10, 'silver'), ('c1', 10, None, 'gold')], 'c1', 15)", "\"gold\"", "The open-ended version starting at day 10 covers day 15."),
+                new("scd2_lookup([('c1', 0, 10, 'silver'), ('c1', 10, None, 'gold')], 'c1', 10)", "\"gold\"", "The new version starts on day 10 and the old version ends there, so the end is exclusive."),
+                new("scd2_lookup([('c1', 0, 10, 'silver')], 'c1', 10)", "null", "Day 10 equals the exclusive end, so no version covers it and the result is None."),
+                new("scd2_lookup([('c1', 5, 5, 'gold')], 'c1', 5)", "throws ValueError", "An interval whose end is not after its start is rejected."),
+            ],
+            [
+                "Validate the argument containers and entry fields before searching the history.",
+                "A version covers the day when valid_from is at most that day. A None valid_to means the interval has no end.",
+                "Collect every covering version for the requested key. Raise ValueError if more than one matches, and return None when none matches.",
+            ],
+            "Slowly changing dimension type 2 (SCD2) keeps historical versions of an attribute. A point-in-time lookup must choose the version valid on the requested day, not the current row. The valid_from day is inclusive and the valid_to day is exclusive. That matches how a new version starts on the old version's end day. Versions are matched only for the requested key, and keys and values are compared exactly. Validate every entry so malformed history is rejected even when it holds other keys.",
+            "O(n) time",
+            "O(n) space"),
+        new(
+            "schedule-gpu-jobs",
+            [
+                new("schedule_gpu_jobs([(\"gpu-a\", 4)], [(\"train\", 3, 1), (\"eval\", 2, 5)])", "[[[\"eval\", \"gpu-a\"]], [\"train\"]]", "Higher priority runs first, so eval reserves capacity before train."),
+                new("schedule_gpu_jobs([(\"n1\", 2), (\"n2\", 2)], [(\"b\", 2, 1), (\"a\", 2, 1)])", "[[[\"a\", \"n1\"], [\"b\", \"n2\"]], []]", "Equal priorities sort by job id, and each job takes the first node with room."),
+                new("schedule_gpu_jobs([], [(\"j\", 1, 0)])", "[[], [\"j\"]]", "No nodes means every job stays pending."),
+                new("schedule_gpu_jobs([(\"n\", 1)], [(\"j\", 0, 1)])", "throws ValueError", "A job must request a positive GPU count."),
+            ],
+            [
+                "Parse and validate nodes and jobs first, stripping names and rejecting booleans where integer counts belong.",
+                "Sort the jobs by priority descending and then by job id ascending so the placement order is deterministic.",
+                "Simulate capacity with a remaining GPU count per node, subtract on placement, and collect unplaced jobs before sorting both output lists by job id.",
+            ],
+            "Kubernetes exposes GPUs as integer extended resources, so a scheduler tracks whole devices that cannot be overcommitted. Sorting jobs by priority then identifier makes the order deterministic. Placing each job on the first node with enough free devices simulates first-fit scheduling. Returning scheduled pairs and pending identifiers in sorted order makes the result easy to compare.",
+            "O(J log J + J * N) time",
+            "O(J + N) space"),
         new(
             "schema-drift-fields",
             [
@@ -759,6 +1015,22 @@ public static class CodingLearningCatalog
             "A single scan in input order returns the first healthy region whose replication lag fits the limit, which keeps selection deterministic. Validation walks the entries before selection so malformed input fails before any result is chosen. The work is linear in the number of regions and uses constant extra space.",
             "O(n) time",
             "O(1) space"),
+        new(
+            "semver-advisory-range",
+            [
+                new("is_affected(\"1.2.3\", \"1.2.0\", \"1.5.0\")", "true", "The version sits between the inclusive introduced version and the exclusive fixed version."),
+                new("is_affected(\"1.5.0\", \"1.2.0\", \"1.5.0\")", "false", "The fixed version is excluded from the affected range."),
+                new("is_affected(\"1.0.0-rc.1\", \"1.0.0-beta.11\", \"1.0.0\")", "true", "Numeric prerelease identifiers compare numerically, so beta.11 comes before rc.1, and both come before the normal release."),
+                new("is_affected(\"1.0\", \"1.2.0\", \"1.5.0\")", "throws ValueError", "A version missing the patch field is not a semantic version."),
+            ],
+            [
+                "Parse each version into its numeric core and optional prerelease identifiers before comparing anything.",
+                "Compare core numbers first, then prereleases; build metadata must not change the result.",
+                "Make the introduced bound inclusive and a non-None fixed bound exclusive, and remember that numeric prerelease identifiers sort below text identifiers.",
+            ],
+            "The SemVer 2.0.0 grammar fixes the valid version shape, including the ban on leading zeros in numeric identifiers. A version key holds the three core numbers, then a flag that places stable releases above prereleases, then a tuple of prerelease identifiers. Numeric prerelease identifiers become integer pairs that sort below text pairs, and tuple ordering gives fewer fields lower precedence. Build metadata is accepted but omitted from the key because it never affects precedence. The advisory range includes introduced and excludes fixed. Each call parses up to three short strings and compares them once.",
+            "O(L) time for total version text length L",
+            "O(L) space for parsed identifiers"),
         new(
             "shapley-attributions",
             [
@@ -823,6 +1095,22 @@ public static class CodingLearningCatalog
             "Keeping the latest timestamp per event id shrinks the stream to one value per event before aggregation. Each surviving event maps to the start of its tumbling window, and amounts are summed in a dictionary keyed by that start. Sorting the window keys gives chronological output; work is linear in the event count plus a sort of the window count.",
             "O(n + w log w) time",
             "O(n + w) space"),
+        new(
+            "temperature-softmax",
+            [
+                new("softmax([])", "[]", "An empty sequence has no probabilities to normalize."),
+                new("softmax([0, 0])", "[0.5, 0.5]", "Equal logits split the probability evenly."),
+                new("softmax([0, 1], 2.0)", "[0.3775406688, 0.6224593312]", "A higher temperature makes the output distribution flatter."),
+                new("softmax([1, 2], 1e-320)", "throws ValueError", "A temperature small enough to overflow scaled logits is rejected."),
+            ],
+            [
+                "Start by rejecting unsupported containers, booleans, non-finite numbers, and non-positive temperatures.",
+                "Divide every logit by the temperature before normalizing, and reject any scaled value that is not finite.",
+                "Subtract the maximum scaled logit before calling exp, so large logits cannot overflow while the ratios stay unchanged.",
+            ],
+            "Softmax maps logits to a probability distribution by exponentiating each logit and dividing by the total. Dividing by temperature first sharpens the distribution when temperature is below one and softens it above one. A scaled logit that overflows to infinity is rejected because the result would be NaN. Subtracting the maximum scaled logit keeps every exponential at or below one without changing the result. The function scans the logits a constant number of times.",
+            "O(n) time",
+            "O(n) space"),
         new(
             "text-chunk-overlap",
             [
@@ -904,6 +1192,22 @@ public static class CodingLearningCatalog
             "O(n * h + n log n) time, O(n^2) worst case",
             "O(n) space for spans"),
         new(
+            "trim-chat-history",
+            [
+                new("trim_messages([(\"system\", 10), (\"user\", 5), (\"assistant\", 8), (\"user\", 4)], 15)", "[[\"system\", 10], [\"user\", 4]]", "The system message stays, and only the newest user message fits the remaining budget."),
+                new("trim_messages([(\"user\", 4), (\"assistant\", 3)], 7)", "[[\"user\", 4], [\"assistant\", 3]]", "All messages stay when their tokens exactly fill the budget."),
+                new("trim_messages([(\"user\", 2), (\"assistant\", 5)], 4)", "[]", "The newest message exceeds the budget, so nothing is kept."),
+                new("trim_messages([(\"system\", 3), (\"user\", 2)], 2)", "throws ValueError", "System messages cannot exceed the token budget."),
+            ],
+            [
+                "Validate the budget, every role, and every token count before you trim anything.",
+                "Sum the system messages first because they always stay and reduce the available budget.",
+                "Walk backward from the newest non-system message, stop at the first message that does not fit, and rebuild the output in the original order.",
+            ],
+            "A chat request has a fixed token budget shared by every message. System instructions stay pinned, so they consume budget before recent conversation turns. Walking backward keeps the newest turns; when the next older turn does not fit, all older turns must be dropped to keep the kept turns contiguous. Rebuilding by original index preserves order even when system messages are interleaved.",
+            "O(n) time",
+            "O(n) space"),
+        new(
             "untagged-resources",
             [
                 new("untagged_resources([(\"i-1\", [\"env\", \"owner\"]), (\"i-2\", [\"env\"])], [\"env\", \"owner\"])", "[\"i-2\"]", "Only resources missing at least one required tag are listed."),
@@ -950,6 +1254,22 @@ public static class CodingLearningCatalog
             ],
             "Each record is checked against the expected one-based position and the previous record's entry hash before recomputing its own hash from the sequence, previous hash, and payload. Any mismatch stops the walk and reports the expected sequence number, which localizes where the chain breaks. Verification is linear in the chain length and hashes each payload once.",
             "O(n) time",
+            "O(1) space"),
+        new(
+            "w3c-traceparent-parse",
+            [
+                new("parse_traceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01')", "[\"4bf92f3577b34da6a3ce929d0e0e4736\", \"00f067aa0ba902b7\", true]", "The version 00 header is valid and the flags value 01 has the sampled bit set."),
+                new("parse_traceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00')", "[\"4bf92f3577b34da6a3ce929d0e0e4736\", \"00f067aa0ba902b7\", false]", "Flags 00 clear the sampled bit, so the caller did not mark this trace for recording."),
+                new("parse_traceparent('00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-03')", "[\"0af7651916cd43dd8448eb211c80319c\", \"b7ad6b7169203331\", true]", "Only the least significant bit of the flags byte is the sampled flag, so 03 is sampled."),
+                new("parse_traceparent('00-4BF92F3577B34DA6A3CE929D0E0E4736-00f067aa0ba902b7-01')", "throws ValueError", "Uppercase hex is not allowed in the version 00 format."),
+            ],
+            [
+                "Check that the input is a string and split it on hyphens before examining any field.",
+                "The version must be 00, and each identifier uses lowercase hex with exact lengths of 32 and 16.",
+                "Reject all-zero trace and parent ids. Convert the two flag characters from hex and mask with 1 to read the sampled bit.",
+            ],
+            "A traceparent header carries the version, trace id, parent id and flags for distributed tracing. The version 00 format fixes the field lengths and allows only lowercase hexadecimal characters. All-zero trace and parent identifiers are invalid and must be rejected. The last field is an 8-bit flags value, and only its least significant bit is the sampled flag. The function splits the header once and validates each field with a small regular expression. Parsing costs constant time and constant space.",
+            "O(1) time",
             "O(1) space"),
         new(
             "wcag-contrast-ratio",
