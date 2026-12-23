@@ -21,6 +21,7 @@ import {
 import { codingStatusSummary } from "@/lib/coding/status";
 import { formatManilaDate } from "@/lib/dates";
 import type { PracticeDrillView } from "@/lib/practice/types";
+import type { LearningPlanView } from "@/lib/progress/types";
 import { normalizeStudyLinks } from "@/lib/prep-briefs/study-links";
 import type {
   PrepBriefProfileOption,
@@ -63,6 +64,11 @@ const recommendationDifficultyLabels: Record<string, string> = {
   hard: "Hard",
 };
 
+type AddState = {
+  status: "idle" | "busy" | "added" | "completed" | "error";
+  error?: string;
+};
+
 function labelFor(labels: Record<string, string>, value: string): string {
   return labels[value] ?? "Unknown";
 }
@@ -79,11 +85,16 @@ function defaultResume(resumes: PrepBriefResumeOption[]): string {
 function StudyLinkGroup({
   profileKey,
   link,
+  addState,
+  onAdd,
 }: {
   profileKey: string;
   link: PrepBriefStudyLink;
+  addState?: AddState;
+  onAdd: () => void;
 }) {
   const name = link.competencyDisplayName;
+  const busy = addState?.status === "busy";
   return (
     <div role="group" aria-label="Study this gap" className="flex flex-col gap-1.5">
       <p className="text-sm font-medium text-text-primary">Study this gap</p>
@@ -111,6 +122,40 @@ function StudyLinkGroup({
           Browse glossary terms
         </Link>
       </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="min-h-11 w-fit"
+        disabled={busy}
+        onClick={onAdd}
+      >
+        {busy ? "Adding…" : "Add to learning plan"}{" "}
+        <span className="sr-only">{`(${name})`}</span>
+      </Button>
+      {addState?.status === "added" && (
+        <p role="status" className="text-sm text-success">
+          Added to your learning plan.
+        </p>
+      )}
+      {addState?.status === "completed" && (
+        <p role="status" className="text-sm text-text-secondary">
+          This competency is already completed in your learning plan.
+        </p>
+      )}
+      {addState?.status === "error" && (
+        <p role="alert" className="text-sm text-danger">
+          {addState.error ?? "Couldn't add to the learning plan. Try again."}
+        </p>
+      )}
+      {(addState?.status === "added" || addState?.status === "completed") && (
+        <Link
+          href={`/progress?profile=${encodeURIComponent(profileKey)}`}
+          className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+        >
+          Open learning plan
+        </Link>
+      )}
     </div>
   );
 }
@@ -148,6 +193,10 @@ export function PrepBriefPanel({
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [practicingIndex, setPracticingIndex] = useState<number | null>(null);
+  const [adds, setAdds] = useState<{
+    briefId: string | null;
+    byKey: Record<string, AddState>;
+  }>({ briefId: null, byKey: {} });
   const [error, setError] = useState<string | null>(null);
   const { aiAccess, refreshAiAccess } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
@@ -165,6 +214,7 @@ export function PrepBriefPanel({
     const token = ++requestToken.current;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setBrief(null);
+    setAdds({ briefId: null, byKey: {} });
     setError(null);
 
     if (profiles.length === 0 || profileKey === "" || jobAnalysisStatus !== "completed") {
@@ -291,6 +341,42 @@ export function PrepBriefPanel({
     }
   };
 
+  const addToLearningPlan = async (competencyKey: string) => {
+    if (!brief) return;
+    const briefId = brief.id;
+    setAdds((prev) => ({
+      briefId,
+      byKey: {
+        ...(prev.briefId === briefId ? prev.byKey : {}),
+        [competencyKey]: { status: "busy" },
+      },
+    }));
+    try {
+      const plan = await apiFetch<LearningPlanView>(
+        `/api/v1/learning-plan/items?careerProfileKey=${encodeURIComponent(brief.careerProfileKey)}&competencyKey=${encodeURIComponent(competencyKey)}`,
+        { method: "POST" },
+      );
+      const next: AddState = plan.items.some((item) => item.competencyKey === competencyKey)
+        ? { status: "added" }
+        : { status: "completed" };
+      setAdds((prev) =>
+        prev.briefId === briefId
+          ? { ...prev, byKey: { ...prev.byKey, [competencyKey]: next } }
+          : prev,
+      );
+    } catch (caught) {
+      const error = userMessage(caught, "Couldn't add to the learning plan. Try again.");
+      setAdds((prev) =>
+        prev.briefId === briefId
+          ? {
+              ...prev,
+              byKey: { ...prev.byKey, [competencyKey]: { status: "error", error } },
+            }
+          : prev,
+      );
+    }
+  };
+
   const practiceQuery = brief
     ? new URLSearchParams({ profile: brief.careerProfileKey, jd: jobDescriptionId })
     : null;
@@ -298,6 +384,7 @@ export function PrepBriefPanel({
   const practiceHref = practiceQuery ? `/interviews/new?${practiceQuery.toString()}` : "#";
   const studyLinks =
     brief === null ? new Map<string, PrepBriefStudyLink>() : normalizeStudyLinks(brief);
+  const addStates = brief !== null && adds.briefId === brief.id ? adds.byKey : {};
   const codingRecommendations = brief?.recommendedCodingChallenges ?? [];
   const nextActionKey =
     codingRecommendations.find(
@@ -488,6 +575,8 @@ export function PrepBriefPanel({
                             <StudyLinkGroup
                               profileKey={brief.careerProfileKey}
                               link={studyLink}
+                              addState={addStates[studyLink.competencyKey]}
+                              onAdd={() => void addToLearningPlan(studyLink.competencyKey)}
                             />
                           )}
                         </li>
@@ -524,6 +613,8 @@ export function PrepBriefPanel({
                               <StudyLinkGroup
                                 profileKey={brief.careerProfileKey}
                                 link={studyLink}
+                                addState={addStates[studyLink.competencyKey]}
+                                onAdd={() => void addToLearningPlan(studyLink.competencyKey)}
                               />
                             )}
                           </li>
@@ -589,6 +680,8 @@ export function PrepBriefPanel({
                               <StudyLinkGroup
                                 profileKey={brief.careerProfileKey}
                                 link={studyLink}
+                                addState={addStates[studyLink.competencyKey]}
+                                onAdd={() => void addToLearningPlan(studyLink.competencyKey)}
                               />
                             </div>
                           ) : (
