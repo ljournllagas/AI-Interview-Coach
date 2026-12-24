@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Documents;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class JobDescriptionEndpointTests(ApiFactory factory)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

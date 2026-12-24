@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewCoach.IntegrationTests.Coding;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     private sealed class FakeRunner : ICodeExecutionRunner

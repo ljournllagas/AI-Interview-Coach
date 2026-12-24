@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.PrepBriefs;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string ProfileKey = "dotnet-backend-engineer";

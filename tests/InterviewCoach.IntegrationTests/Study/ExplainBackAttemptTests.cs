@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InterviewCoach.IntegrationTests.Study;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class ExplainBackAttemptTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string DefaultExplainBackJson = """

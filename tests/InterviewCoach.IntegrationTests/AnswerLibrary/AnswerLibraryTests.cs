@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InterviewCoach.IntegrationTests.AnswerLibrary;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class AnswerLibraryTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string BasePath = "/api/v1/answer-library";

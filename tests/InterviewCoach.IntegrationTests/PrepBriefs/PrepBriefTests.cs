@@ -20,7 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewCoach.IntegrationTests.PrepBriefs;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class PrepBriefTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string ProfileKey = "dotnet-backend-engineer";

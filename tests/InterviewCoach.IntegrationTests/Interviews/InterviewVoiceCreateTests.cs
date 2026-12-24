@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-voice")]
 public sealed class InterviewVoiceCreateTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     private const string ProfileKey = "dotnet-backend-engineer";

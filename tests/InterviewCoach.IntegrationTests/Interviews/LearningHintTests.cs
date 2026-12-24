@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-interviews")]
 public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";

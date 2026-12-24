@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InterviewCoach.IntegrationTests.Documents;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class AnalysisFlowTests(ApiFactory factory)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

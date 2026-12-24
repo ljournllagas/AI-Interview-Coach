@@ -4,7 +4,7 @@ using InterviewCoach.IntegrationTests.Infrastructure;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-voice")]
 public sealed class VoiceDiagnosticsTests(ApiFactory factory)
 {
     private static readonly Guid InterviewId = Guid.Parse("22222222-2222-2222-2222-222222222222");
