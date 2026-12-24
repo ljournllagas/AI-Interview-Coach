@@ -75,10 +75,11 @@ public sealed class SocialTests(ApiFactory factory) : LeaderboardTestData(factor
     }
 
     [Fact]
-    public async Task The_101st_follow_returns_409()
+    public async Task The_100th_follow_succeeds_and_the_101st_returns_409()
     {
         var viewer = await SignInMemberAsync();
         var member = await SeedMemberAsync("Ada");
+        var extra = await SeedMemberAsync("Extra");
         await using (var db = Factory.CreateDbContext())
         {
             var suffix = Guid.NewGuid().ToString("N");
@@ -87,15 +88,17 @@ public sealed class SocialTests(ApiFactory factory) : LeaderboardTestData(factor
                 WITH added AS (
                   INSERT INTO users (id, email, created_at, updated_at)
                   SELECT gen_random_uuid(), 'f' || n || '-' || {suffix} || '@example.test', now(), now()
-                  FROM generate_series(1, 100) n
+                  FROM generate_series(1, 99) n
                   RETURNING id)
                 INSERT INTO leaderboard_follows (follower_user_id, followed_user_id, created_at)
                 SELECT {viewer.UserId}, id, now() FROM added
                 """, Ct);
         }
 
+        await AssertNoContentAsync(viewer, HttpMethod.Put, member.MemberId, "follow");
+
         await AssertProblemAsync(
-            await SendAsync(viewer, HttpMethod.Put, Path(member.MemberId, "follow")),
+            await SendAsync(viewer, HttpMethod.Put, Path(extra.MemberId, "follow")),
             HttpStatusCode.Conflict, "FOLLOW_LIMIT");
     }
 
@@ -181,6 +184,74 @@ public sealed class SocialTests(ApiFactory factory) : LeaderboardTestData(factor
 
         Assert.Equal("Followed", Assert.Single(await ListAsync(viewer, "following")).GetProperty("name").GetString());
         Assert.Equal("Blocked", Assert.Single(await ListAsync(viewer, "blocked")).GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task Block_of_a_hidden_member_returns_204_and_lists_it()
+    {
+        var viewer = await SignInMemberAsync();
+        var hidden = await SeedMemberAsync("Gone", visible: false);
+
+        await AssertNoContentAsync(viewer, HttpMethod.Put, hidden.MemberId, "block");
+
+        Assert.Equal(hidden.MemberId, Assert.Single(await ListAsync(viewer, "blocked")).GetProperty("memberId").GetGuid());
+    }
+
+    [Theory]
+    [InlineData("switched_off")]
+    [InlineData("deselected")]
+    [InlineData("unconfirmed")]
+    [InlineData("no_member_row")]
+    public async Task Listed_member_that_no_profile_shows_has_no_name(string cause)
+    {
+        var viewer = await SignInMemberAsync();
+        var member = await SeedMemberAsync("Ada");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, member.MemberId, "follow");
+
+        await using (var db = Factory.CreateDbContext())
+        {
+            await (cause switch
+            {
+                "switched_off" => db.Database.ExecuteSqlAsync(
+                    $"""
+                    INSERT INTO leaderboard_profile_visibility (user_id, career_profile_key, visible)
+                    VALUES ({member.UserId}, {Backend}, FALSE)
+                    """, Ct),
+                "deselected" => db.Database.ExecuteSqlAsync(
+                    $"DELETE FROM user_career_profiles WHERE user_id = {member.UserId}", Ct),
+                "unconfirmed" => db.Database.ExecuteSqlAsync(
+                    $"UPDATE leaderboard_members SET notice_seen_at = NULL WHERE user_id = {member.UserId}", Ct),
+                _ => db.Database.ExecuteSqlAsync(
+                    $"DELETE FROM leaderboard_members WHERE user_id = {member.UserId}", Ct),
+            });
+        }
+
+        var listed = Assert.Single(await ListAsync(viewer, "following"));
+        Assert.Equal("Hidden member", listed.GetProperty("name").GetString());
+        Assert.Equal(
+            cause == "no_member_row" ? Guid.Empty : member.MemberId, listed.GetProperty("memberId").GetGuid());
+    }
+
+    [Theory]
+    [InlineData("nickname")]
+    [InlineData("google_name")]
+    [InlineData("email")]
+    public async Task Listed_member_shows_only_the_chosen_name(string option)
+    {
+        var viewer = await SignInMemberAsync();
+        var member = await SeedUserAsync("Nick Chosen", googleName: "Grace Google");
+        await JoinAsync(member, nameOption: option);
+        await AssertNoContentAsync(viewer, HttpMethod.Put, member.MemberId, "follow");
+
+        var me = await GetAsync(viewer, "/api/v1/leaderboard/me");
+
+        var chosen = option switch { "google_name" => "Grace Google", "email" => member.Email, _ => member.Name };
+        var listed = Assert.Single(me.GetProperty("following").EnumerateArray().ToList());
+        Assert.Equal(chosen, listed.GetProperty("name").GetString());
+        foreach (var other in new[] { "Grace Google", member.Email, member.Name }.Where(name => name != chosen))
+        {
+            Assert.DoesNotContain(other, me.GetRawText());
+        }
     }
 
     [Fact]

@@ -219,7 +219,7 @@ public sealed class SocialService(AppDbContext db, LeaderboardReadService reads,
 
 Follow needs a member that the viewer can see: visible on at least one profile and not in `BlockedPairsAsync`. If not, return 404 `MEMBER_NOT_FOUND`. A repeat follow returns 204. Follow or Block of the caller's own member returns 400 `CANNOT_TARGET_SELF`. Block needs only a member row of another user. In one transaction, Block inserts the row, deletes follows in both directions, and sets open challenges between the two to `expired`. Unfollow and Unblock delete only the caller's row.
 
-- [ ] **Step 1: Write the failing tests** `SocialTests : LeaderboardTestData`.
+- [x] **Step 1: Write the failing tests** `SocialTests : LeaderboardTestData`.
 
 ```csharp
 Follow_then_read_me_lists_the_member();                 // following[0] = { memberId, name }
@@ -237,9 +237,9 @@ Me_response_holds_no_user_id_and_no_email();
 Follow_without_antiforgery_token_returns_400();
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*SocialTests"`. Expected: FAIL with 404 for the routes.
-- [ ] **Step 3: Implement.** Register `SocialService` beside `LeaderboardReadService` in `Program.cs`.
-- [ ] **Step 4: See it pass.** Run the same command, then with `"*MembershipTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*SocialTests"`. Expected: FAIL with 404 for the routes.
+- [x] **Step 3: Implement.** Register `SocialService` beside `LeaderboardReadService` in `Program.cs`.
+- [x] **Step 4: See it pass.** Run the same command, then with `"*MembershipTests"`. Expected: PASS.
 
 ### Task 4: Kudos
 
