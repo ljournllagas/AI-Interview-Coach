@@ -113,7 +113,9 @@ public static class LeaderboardRules
 
         var upTo = events.Where(row => row.EarnedAt <= target.EarnedAt).ToList();
         var after = TierIndex(Total(upTo, null, null).Points);
-        var before = TierIndex(Total(upTo.Where(row => row.Id != eventId).ToList(), null, null).Points);
+        // A rival bonus with the same time came from this event, so it is not part of "before".
+        var before = TierIndex(Total(upTo.Where(row => row.Id != eventId
+            && !(row.Source == ScoreSources.RivalBonus && row.EarnedAt == target.EarnedAt)).ToList(), null, null).Points);
         return after > before ? Tiers[after].Name : null;
     }
 

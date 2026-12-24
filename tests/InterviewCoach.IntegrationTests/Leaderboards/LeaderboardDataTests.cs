@@ -194,27 +194,6 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
         Assert.Equal("solution_opened", again.GetProperty("reason").GetString());
     }
 
-    private async Task WaitForBlockedAsync(int count)
-    {
-        await using var db = Factory.CreateDbContext();
-        for (var attempt = 0; attempt < 200; attempt++)
-        {
-            var blocked = await db.Database.SqlQuery<int>(
-                $"""
-                SELECT count(*)::int AS "Value" FROM pg_stat_activity
-                WHERE datname = current_database() AND wait_event_type = 'Lock'
-                """).SingleAsync(Ct);
-            if (blocked >= count)
-            {
-                return;
-            }
-
-            await Task.Delay(50, Ct);
-        }
-
-        Assert.Fail($"Fewer than {count} database sessions are waiting for a lock.");
-    }
-
     [Fact]
     public async Task A_pass_submitted_during_delete_data_earns_0()
     {

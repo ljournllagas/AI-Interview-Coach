@@ -125,6 +125,16 @@ public sealed class LeaderboardRulesTests
     }
 
     [Fact]
+    public void TierReached_keeps_the_note_when_rival_bonuses_have_the_time_of_the_pass()
+    {
+        var passes = Enumerable.Range(0, 8).Select(minute => CodingPass(minutes: minute)).ToArray();
+        // A completion gives its bonus the time of the pass. 70 before, 90 after.
+        var events = passes.Append(RivalBonus(7)).Append(RivalBonus(7)).ToArray();
+
+        Assert.Equal("Silver", LeaderboardRules.TierReached(events, passes[7].Id));
+    }
+
+    [Fact]
     public void Tier_drops_when_an_event_is_removed()
     {
         var passes = Enumerable.Range(0, 8).Select(minute => CodingPass(minutes: minute)).ToArray();

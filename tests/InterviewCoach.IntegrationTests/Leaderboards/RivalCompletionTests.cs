@@ -192,6 +192,30 @@ public sealed class RivalCompletionTests(ApiFactory factory) : LeaderboardTestDa
         await AssertNotCompletedAsync(id, "open");
     }
 
+    [Fact]
+    public async Task Sender_deletion_during_a_completion_does_not_deadlock()
+    {
+        using var host = Factory.WithCodingRunner(new PassingRunner());
+        var sender = await MemberAsync(host, "Sender", passed: true);
+        var receiver = await MemberAsync(host, "Receiver");
+        await ChallengeAsync(sender, receiver);
+        await using var holder = Factory.CreateDbContext();
+        await using var hold = await holder.Database.BeginTransactionAsync(Ct);
+        // An account deletion of the sender locks the user row, then the cascade removes the challenge.
+        await holder.Database.ExecuteSqlAsync($"SELECT 1 FROM users WHERE id = {sender.UserId} FOR UPDATE", Ct);
+        var submission = SubmitAsync(receiver);
+        await WaitForBlockedAsync(1);
+        // Longer than PostgreSQL's deadlock check of the submission, so that a cycle fails this side.
+        await Task.Delay(TimeSpan.FromSeconds(1.5), Ct);
+
+        await holder.Database.ExecuteSqlAsync($"DELETE FROM users WHERE id = {sender.UserId}", Ct);
+        await hold.CommitAsync(Ct);
+
+        await submission;
+        Assert.Single(await EventsAsync(receiver.UserId, ScoreSources.CodingPass));
+        Assert.Empty(await EventsAsync(receiver.UserId, ScoreSources.RivalBonus));
+    }
+
     /// <summary>A signed-in member on the host with the coding runner.</summary>
     private async Task<Viewer> MemberAsync(WebApplicationFactory<Program> host, string name, bool passed = false)
     {
