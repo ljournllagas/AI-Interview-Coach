@@ -77,6 +77,17 @@ describe("BoardTable", () => {
     );
   });
 
+  it("does not say nobody earned points above a hidden viewer's own points", () => {
+    render(
+      <BoardTable
+        board={leaderboardBoard({ rows: [], viewer: { row: viewerRow(1), hidden: true, nextAbove: null }, viewerState: "hidden" })}
+      />,
+    );
+
+    expect(screen.queryByText(/No one has earned/)).toBeNull();
+    expect(within(lastRow()).getByText("10")).toBeTruthy();
+  });
+
   it("asks a viewer without the Career Profile to add it", () => {
     render(<BoardTable board={leaderboardBoard({ viewerState: "not_selected" })} />);
 
@@ -142,6 +153,15 @@ describe("LeaderboardPreview", () => {
     expect(screen.getByRole("link", { name: "View leaderboard" }).getAttribute("href")).toBe(
       "/career-profiles/dotnet-backend-engineer/leaderboard",
     );
+  });
+
+  it("shows a hidden viewer's own row when nobody else has points", () => {
+    const viewer = { row: viewerRow(1), hidden: true, nextAbove: null };
+
+    render(<LeaderboardPreview board={leaderboardBoard({ rows: [], viewer, viewerState: "hidden" })} />);
+
+    expect(screen.queryByText(/No one has earned/)).toBeNull();
+    expect(within(lastRow()).getByText("Hidden")).toBeTruthy();
   });
 
   it("says when the board could not load", () => {

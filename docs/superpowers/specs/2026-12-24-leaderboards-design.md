@@ -268,6 +268,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(default)** No backfill (R12).
 - **(default)** Totals are computed on read; no summary table in this cut.
 - **(default)** The empty level tab says "Finish an Architect Interview", not "a Architect".
+- **(default)** When the only points on a board are those of the hidden viewer, the board and the top 5 show the viewer's row and no "No one has earned" text, which would be false (R26).
 
 ## Open items for review
 
