@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace InterviewCoach.Infrastructure.Leaderboards;
 
-public sealed class LeaderboardMemberService(AppDbContext db, TimeProvider clock)
+public sealed class LeaderboardMemberService(AppDbContext db, LeaderboardReadService reads, TimeProvider clock)
 {
     private const string BlockedByReports = "Other users reported this name. You cannot select it again.";
 
@@ -22,6 +22,13 @@ public sealed class LeaderboardMemberService(AppDbContext db, TimeProvider clock
         var member = await db.LeaderboardMembers.AsNoTracking().SingleOrDefaultAsync(ct);
         var email = user.Email ?? string.Empty;
         var option = member?.NameOption ?? "generated";
+        var blocked = await db.LeaderboardBlocks.OrderBy(row => row.CreatedAt)
+            .Select(row => row.BlockedUserId).ToListAsync(ct);
+        var followed = await db.LeaderboardFollows.OrderBy(row => row.CreatedAt)
+            .Select(row => row.FollowedUserId).ToListAsync(ct);
+        var others = await reads.OtherMembersAsync([.. blocked, .. followed], ct);
+        MemberRef Ref(Guid id) =>
+            others.GetValueOrDefault(id) ?? new MemberRef(Guid.Empty, LeaderboardReadService.HiddenMember);
 
         return new LeaderboardMeView(
             member?.NoticeSeenAt is not null,
@@ -44,7 +51,9 @@ public sealed class LeaderboardMemberService(AppDbContext db, TimeProvider clock
                 _ => false,
             },
             member?.NameResetPending ?? false,
-            await ProfilesAsync(ct));
+            await ProfilesAsync(ct),
+            blocked.Select(Ref).ToList(),
+            followed.Select(Ref).ToList());
     }
 
     public async Task<DocumentOutcome<LeaderboardMeView>> UpdateAsync(LeaderboardMeUpdate input, CancellationToken ct)

@@ -145,9 +145,11 @@ public abstract class LeaderboardTestData(ApiFactory factory) : InterviewTestBas
 
     /// <summary>A signed-in user who is a member.</summary>
     protected async Task<Viewer> SignInMemberAsync(
-        int points = 0, bool visible = true, string[]? selected = null, string? hiddenProfile = null)
+        int points = 0, bool visible = true, string[]? selected = null, string? hiddenProfile = null,
+        string name = "Viewer")
     {
-        var viewer = await SignInAsync();
+        // Nicknames are unique, so a second signed-in member needs its own name.
+        var viewer = await SignInAsync() with { Name = name };
         await JoinAsync(
             new Seeded(viewer.UserId, viewer.MemberId, viewer.Name, viewer.Email),
             selected, visible, hiddenProfile: hiddenProfile);
@@ -159,6 +161,16 @@ public abstract class LeaderboardTestData(ApiFactory factory) : InterviewTestBas
         return viewer;
     }
 
+    protected static Task<HttpResponseMessage> SendAsync(
+        Viewer viewer, HttpMethod method, string path, object? body = null) =>
+        ApiClient.SendAsync(viewer.Client, method, path, viewer.Token, body);
+
+    protected static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal(code, (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
+    }
+
     protected static async Task<JsonElement> GetAsync(Viewer viewer, string path)
     {
         var response = await viewer.Client.GetAsync(path, Ct);
@@ -168,8 +180,6 @@ public abstract class LeaderboardTestData(ApiFactory factory) : InterviewTestBas
 
     protected static async Task AssertProblemAsync(Viewer viewer, string path, HttpStatusCode status, string code)
     {
-        var response = await viewer.Client.GetAsync(path, Ct);
-        Assert.Equal(status, response.StatusCode);
-        Assert.Equal(code, (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
+        await AssertProblemAsync(await viewer.Client.GetAsync(path, Ct), status, code);
     }
 }

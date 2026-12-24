@@ -18,6 +18,8 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
 {
     public const string MemberNotFound = "This member is not on the leaderboard. Reload the page.";
 
+    public const string HiddenMember = "Hidden member";
+
     private const int ScoreEventsPerPage = 20;
 
     private sealed class BoardRow
@@ -173,6 +175,49 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
             ? null
             : LeaderboardNameRules.DisplayName(
                 member.NameOption, member.GeneratedName, member.Nickname, chosen.Google, chosen.Email ?? string.Empty);
+    }
+
+    /// <summary>The users that <paramref name="userId"/> blocked, and the users who blocked them.</summary>
+    public async Task<HashSet<Guid>> BlockedPairsAsync(Guid userId, CancellationToken ct) =>
+        [.. await db.LeaderboardBlocks.IgnoreQueryFilters()
+            .Where(row => row.UserId == userId || row.BlockedUserId == userId)
+            .Select(row => row.UserId == userId ? row.BlockedUserId : row.UserId)
+            .ToListAsync(ct)];
+
+    /// <summary>
+    /// The member id and name of other users. A member that no profile shows is "Hidden member".
+    /// A user without a member row has no entry.
+    /// </summary>
+    public async Task<Dictionary<Guid, MemberRef>> OtherMembersAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken ct)
+    {
+        var rows = await (
+            from member in db.LeaderboardMembers.IgnoreQueryFilters().AsNoTracking()
+            join user in db.Users on member.UserId equals user.Id
+            where userIds.Contains(member.UserId)
+            select new
+            {
+                Member = member,
+                Google = member.NameOption == "google_name" ? user.GoogleName : null,
+                Email = member.NameOption == "email" ? user.Email : null,
+                // The rule of ProfilesOfAsync for another viewer.
+                Shown = member.NoticeSeenAt != null && member.Visible && (
+                    from selection in db.UserCareerProfiles
+                    join profile in ActiveProfiles() on selection.CareerProfileId equals profile.Id
+                    where selection.UserId == member.UserId
+                        && !db.LeaderboardProfileVisibility.Any(row => row.UserId == member.UserId
+                            && row.CareerProfileKey == profile.ProfileKey && !row.Visible)
+                    select profile).Any(),
+            }).ToListAsync(ct);
+
+        return rows.ToDictionary(
+            row => row.Member.UserId,
+            row => new MemberRef(
+                row.Member.PublicId,
+                row.Shown
+                    ? LeaderboardNameRules.DisplayName(row.Member.NameOption, row.Member.GeneratedName,
+                        row.Member.Nickname, row.Google, row.Email ?? string.Empty)
+                    : HiddenMember));
     }
 
     public async Task<DocumentOutcome<ScoreEventPage>> ScoreEventsAsync(string? cursor, CancellationToken ct)

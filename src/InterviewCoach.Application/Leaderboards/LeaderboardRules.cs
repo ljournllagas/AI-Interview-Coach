@@ -40,6 +40,8 @@ public static class LeaderboardRules
 
     public const int BoardSize = 50;
 
+    public const int MaxFollows = 100;
+
     private static readonly (string Name, int From)[] Tiers =
     [
         ("Bronze", 0),

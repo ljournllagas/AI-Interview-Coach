@@ -1,0 +1,258 @@
+using System.Net;
+using System.Text.Json;
+using InterviewCoach.Domain.Leaderboards;
+using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace InterviewCoach.IntegrationTests.Leaderboards;
+
+[Collection("api")]
+public sealed class SocialTests(ApiFactory factory) : LeaderboardTestData(factory)
+{
+    [Fact]
+    public async Task Follow_then_read_me_lists_the_member()
+    {
+        var viewer = await SignInMemberAsync();
+        var member = await SeedMemberAsync("Ada");
+
+        await AssertNoContentAsync(viewer, HttpMethod.Put, member.MemberId, "follow");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, member.MemberId, "follow");
+
+        var followed = Assert.Single(await ListAsync(viewer, "following"));
+        Assert.Equal(member.MemberId, followed.GetProperty("memberId").GetGuid());
+        Assert.Equal("Ada", followed.GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task Followed_member_sees_nothing()
+    {
+        var viewer = await SignInMemberAsync();
+        var other = await SignInMemberAsync(name: "Other");
+
+        await AssertNoContentAsync(viewer, HttpMethod.Put, other.MemberId, "follow");
+
+        Assert.Empty(await ListAsync(other, "following"));
+        Assert.Empty(await ListAsync(other, "blocked"));
+    }
+
+    [Theory]
+    [InlineData("follow")]
+    [InlineData("block")]
+    public async Task Own_member_returns_400(string action)
+    {
+        var viewer = await SignInMemberAsync();
+
+        await AssertProblemAsync(
+            await SendAsync(viewer, HttpMethod.Put, Path(viewer.MemberId, action)),
+            HttpStatusCode.BadRequest, "CANNOT_TARGET_SELF");
+
+        Assert.Empty(await ListAsync(viewer, "blocked"));
+    }
+
+    [Fact]
+    public async Task Follow_of_hidden_or_unknown_member_returns_404()
+    {
+        var viewer = await SignInMemberAsync();
+        var hidden = await SeedMemberAsync("Gone", visible: false);
+        var hiddenProfile = await SeedMemberAsync("Switched Off", hiddenProfile: Backend);
+
+        foreach (var memberId in new[] { hidden.MemberId, hiddenProfile.MemberId, Guid.NewGuid() })
+        {
+            await AssertProblemAsync(
+                await SendAsync(viewer, HttpMethod.Put, Path(memberId, "follow")),
+                HttpStatusCode.NotFound, "MEMBER_NOT_FOUND");
+        }
+    }
+
+    [Fact]
+    public async Task Block_of_unknown_member_returns_404()
+    {
+        var viewer = await SignInMemberAsync();
+
+        await AssertProblemAsync(
+            await SendAsync(viewer, HttpMethod.Put, Path(Guid.NewGuid(), "block")),
+            HttpStatusCode.NotFound, "MEMBER_NOT_FOUND");
+    }
+
+    [Fact]
+    public async Task The_101st_follow_returns_409()
+    {
+        var viewer = await SignInMemberAsync();
+        var member = await SeedMemberAsync("Ada");
+        await using (var db = Factory.CreateDbContext())
+        {
+            var suffix = Guid.NewGuid().ToString("N");
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                WITH added AS (
+                  INSERT INTO users (id, email, created_at, updated_at)
+                  SELECT gen_random_uuid(), 'f' || n || '-' || {suffix} || '@example.test', now(), now()
+                  FROM generate_series(1, 100) n
+                  RETURNING id)
+                INSERT INTO leaderboard_follows (follower_user_id, followed_user_id, created_at)
+                SELECT {viewer.UserId}, id, now() FROM added
+                """, Ct);
+        }
+
+        await AssertProblemAsync(
+            await SendAsync(viewer, HttpMethod.Put, Path(member.MemberId, "follow")),
+            HttpStatusCode.Conflict, "FOLLOW_LIMIT");
+    }
+
+    [Fact]
+    public async Task Block_removes_follows_in_both_directions_and_expires_open_challenges()
+    {
+        var viewer = await SignInMemberAsync();
+        var other = await SignInMemberAsync(name: "Other");
+        var third = await SeedMemberAsync("Third");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, other.MemberId, "follow");
+        await AssertNoContentAsync(other, HttpMethod.Put, viewer.MemberId, "follow");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, third.MemberId, "follow");
+        await AddChallengeAsync(viewer.UserId, other.UserId);
+        await AddChallengeAsync(other.UserId, viewer.UserId);
+        await AddChallengeAsync(viewer.UserId, third.UserId);
+
+        await AssertNoContentAsync(viewer, HttpMethod.Put, other.MemberId, "block");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, other.MemberId, "block");
+
+        Assert.Equal("Third", Assert.Single(await ListAsync(viewer, "following")).GetProperty("name").GetString());
+        Assert.Empty(await ListAsync(other, "following"));
+        Assert.Equal(other.MemberId, Assert.Single(await ListAsync(viewer, "blocked")).GetProperty("memberId").GetGuid());
+        Assert.Empty(await ListAsync(other, "blocked"));
+        await using var db = Factory.CreateDbContext();
+        var challenges = await db.RivalChallenges.IgnoreQueryFilters().AsNoTracking().ToListAsync(Ct);
+        Assert.Equal(
+            ["open"],
+            challenges.Where(row => row.ReceiverUserId == third.UserId).Select(row => row.Status));
+        Assert.All(
+            challenges.Where(row => row.ReceiverUserId != third.UserId),
+            row => Assert.Equal(("expired", true), (row.Status, row.ResolvedAt is not null)));
+    }
+
+    [Fact]
+    public async Task Blocked_member_cannot_follow_the_blocker()
+    {
+        var viewer = await SignInMemberAsync();
+        var other = await SignInMemberAsync(name: "Other");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, other.MemberId, "block");
+
+        await AssertProblemAsync(
+            await SendAsync(other, HttpMethod.Put, Path(viewer.MemberId, "follow")),
+            HttpStatusCode.NotFound, "MEMBER_NOT_FOUND");
+        await AssertProblemAsync(
+            await SendAsync(viewer, HttpMethod.Put, Path(other.MemberId, "follow")),
+            HttpStatusCode.NotFound, "MEMBER_NOT_FOUND");
+    }
+
+    [Fact]
+    public async Task Unblock_and_unfollow_of_a_hidden_member_return_204_and_remove_the_row()
+    {
+        var viewer = await SignInMemberAsync();
+        var followed = await SeedMemberAsync("Followed");
+        var blocked = await SeedMemberAsync("Blocked");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, followed.MemberId, "follow");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, blocked.MemberId, "block");
+        await HideAsync(followed.UserId);
+        await HideAsync(blocked.UserId);
+
+        Assert.Equal("Hidden member", Assert.Single(await ListAsync(viewer, "following")).GetProperty("name").GetString());
+        Assert.Equal("Hidden member", Assert.Single(await ListAsync(viewer, "blocked")).GetProperty("name").GetString());
+
+        await AssertNoContentAsync(viewer, HttpMethod.Delete, followed.MemberId, "follow");
+        await AssertNoContentAsync(viewer, HttpMethod.Delete, blocked.MemberId, "block");
+        await AssertNoContentAsync(viewer, HttpMethod.Delete, blocked.MemberId, "block");
+
+        Assert.Empty(await ListAsync(viewer, "following"));
+        Assert.Empty(await ListAsync(viewer, "blocked"));
+    }
+
+    [Fact]
+    public async Task Unblock_and_unfollow_by_another_user_leave_the_rows()
+    {
+        var viewer = await SignInMemberAsync();
+        var other = await SignInMemberAsync(name: "Other");
+        var followed = await SeedMemberAsync("Followed");
+        var blocked = await SeedMemberAsync("Blocked");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, followed.MemberId, "follow");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, blocked.MemberId, "block");
+
+        await AssertNoContentAsync(other, HttpMethod.Delete, followed.MemberId, "follow");
+        await AssertNoContentAsync(other, HttpMethod.Delete, blocked.MemberId, "block");
+
+        Assert.Equal("Followed", Assert.Single(await ListAsync(viewer, "following")).GetProperty("name").GetString());
+        Assert.Equal("Blocked", Assert.Single(await ListAsync(viewer, "blocked")).GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task Me_response_holds_no_user_id_and_no_email()
+    {
+        var viewer = await SignInMemberAsync();
+        var followed = await SeedMemberAsync("Followed");
+        var blocked = await SeedMemberAsync("Blocked");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, followed.MemberId, "follow");
+        await AssertNoContentAsync(viewer, HttpMethod.Put, blocked.MemberId, "block");
+
+        var text = (await GetAsync(viewer, "/api/v1/leaderboard/me")).GetRawText();
+
+        foreach (var other in new[] { followed, blocked })
+        {
+            Assert.DoesNotContain(other.UserId.ToString(), text);
+            Assert.DoesNotContain(other.Email, text);
+        }
+    }
+
+    [Theory]
+    [InlineData("follow")]
+    [InlineData("block")]
+    public async Task Write_without_antiforgery_token_returns_400(string action)
+    {
+        var viewer = await SignInMemberAsync();
+        var member = await SeedMemberAsync("Ada");
+
+        foreach (var method in new[] { HttpMethod.Put, HttpMethod.Delete })
+        {
+            var response = await ApiClient.SendAsync(
+                viewer.Client, method, Path(member.MemberId, action), token: null, body: null);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        Assert.Empty(await ListAsync(viewer, "following"));
+        Assert.Empty(await ListAsync(viewer, "blocked"));
+    }
+
+    private static string Path(Guid memberId, string action) => $"/api/v1/leaderboard-members/{memberId}/{action}";
+
+    private static async Task AssertNoContentAsync(Viewer viewer, HttpMethod method, Guid memberId, string action)
+    {
+        var response = await SendAsync(viewer, method, Path(memberId, action));
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+    }
+
+    private static async Task<List<JsonElement>> ListAsync(Viewer viewer, string list) =>
+        [.. (await GetAsync(viewer, "/api/v1/leaderboard/me")).GetProperty(list).EnumerateArray()];
+
+    private async Task HideAsync(Guid userId)
+    {
+        await using var db = Factory.CreateDbContext();
+        await db.Database.ExecuteSqlAsync(
+            $"UPDATE leaderboard_members SET visible = FALSE WHERE user_id = {userId}", Ct);
+    }
+
+    private async Task AddChallengeAsync(Guid sender, Guid receiver)
+    {
+        await using var db = Factory.CreateDbContextForUser(sender);
+        db.RivalChallenges.Add(new RivalChallenge
+        {
+            Id = Guid.NewGuid(),
+            ReceiverUserId = receiver,
+            CareerProfileKey = Backend,
+            ChallengeKey = "distinct-in-order",
+            Status = "open",
+            CreatedAt = DateTimeOffset.UtcNow,
+            ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+}

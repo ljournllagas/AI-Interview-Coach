@@ -325,7 +325,7 @@ public sealed class MembershipTests(ApiFactory factory) : InterviewTestBase(fact
         await using var first = Factory.CreateDbContext();
         await using var second = Factory.CreateDbContext();
         await using var transaction = await first.Database.BeginTransactionAsync(Ct);
-        await new LeaderboardMemberService(first, TimeProvider.System).NewGeneratedNameAsync(Ct);
+        await new LeaderboardMemberService(first, new LeaderboardReadService(first, TimeProvider.System), TimeProvider.System).NewGeneratedNameAsync(Ct);
 
         var free = await second.Database
             .SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock(hashtextextended('leaderboard-generated-name', 0)) AS \"Value\"")

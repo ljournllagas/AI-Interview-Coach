@@ -17,6 +17,32 @@ public static class LeaderboardEndpoints
         var cards = Group(app, "/api/v1/leaderboard-members");
         cards.MapGet("/{publicId:guid}", ReadCard);
         cards.MapPost("/{publicId:guid}/report", ReportName).AddEndpointFilter<AntiforgerySetup.Filter>();
+        cards.MapPut("/{publicId:guid}/follow", Follow).AddEndpointFilter<AntiforgerySetup.Filter>();
+        cards.MapDelete("/{publicId:guid}/follow", Unfollow).AddEndpointFilter<AntiforgerySetup.Filter>();
+        cards.MapPut("/{publicId:guid}/block", Block).AddEndpointFilter<AntiforgerySetup.Filter>();
+        cards.MapDelete("/{publicId:guid}/block", Unblock).AddEndpointFilter<AntiforgerySetup.Filter>();
+    }
+
+    private static async Task<IResult> Follow(
+        Guid publicId, SocialService service, CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(await service.FollowAsync(publicId, cancellationToken), _ => Results.NoContent());
+
+    private static async Task<IResult> Unfollow(
+        Guid publicId, SocialService service, CancellationToken cancellationToken)
+    {
+        await service.UnfollowAsync(publicId, cancellationToken);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> Block(
+        Guid publicId, SocialService service, CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(await service.BlockAsync(publicId, cancellationToken), _ => Results.NoContent());
+
+    private static async Task<IResult> Unblock(
+        Guid publicId, SocialService service, CancellationToken cancellationToken)
+    {
+        await service.UnblockAsync(publicId, cancellationToken);
+        return Results.NoContent();
     }
 
     private static RouteGroupBuilder Group(IEndpointRouteBuilder app, string prefix)

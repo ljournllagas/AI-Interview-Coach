@@ -13,7 +13,11 @@ public sealed record LeaderboardMeView(
     string? EmailDisabledReason,
     bool NameValueMissing,
     bool NameResetPending,
-    IReadOnlyList<LeaderboardProfileState> Profiles);
+    IReadOnlyList<LeaderboardProfileState> Profiles,
+    IReadOnlyList<MemberRef> Blocked,
+    IReadOnlyList<MemberRef> Following);
+
+public sealed record MemberRef(Guid MemberId, string Name);
 
 public sealed record LeaderboardProfileState(
     string ProfileKey, string DisplayName, bool Visible, int WeekPoints, int AllPoints, string Tier);
