@@ -88,7 +88,15 @@ async function verifyCsharp({ csc }, code, index, workRoot, refsResponse) {
     30000,
   );
   if (!compile.ok) return { failure: `C# compile failed: ${(compile.stderr || compile.stdout || compile.message).trim().split("\n").slice(0, 4).join(" | ")}`, stdout: "" };
-  const run = await runWithTimeout("dotnet", ["out.dll"], { cwd: dir, windowsHide: true }, 8000);
+  // Run every snippet under the invariant culture, so Windows, Linux and CI print the same text.
+  // A snippet that relies on the machine culture (for example "P0" prints "40%" on en-US and "40 %" invariant)
+  // then fails here on every machine instead of only on some.
+  const run = await runWithTimeout(
+    "dotnet",
+    ["out.dll"],
+    { cwd: dir, windowsHide: true, env: { ...process.env, DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1" } },
+    8000,
+  );
   if (!run.ok) return { failure: `C# run failed: ${(run.stderr || run.stdout || run.message).trim().split("\n").slice(0, 4).join(" | ")}`, stdout: "" };
   return { failure: null, stdout: run.stdout };
 }

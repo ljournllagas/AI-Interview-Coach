@@ -3485,6 +3485,7 @@ flowchart LR
 
 \`\`\`csharp
 using System;
+using System.Globalization;
 
 decimal lastSpend = 100_000m;
 decimal thisSpend = 140_000m;
@@ -3494,9 +3495,9 @@ int thisRequests = 12_960_000;
 decimal lastUnit = lastSpend / lastRequests;
 decimal thisUnit = thisSpend / thisRequests;
 
-Console.WriteLine($"Spend growth: {(thisSpend / lastSpend - 1m):P0}");
-Console.WriteLine($"Traffic growth: {(thisRequests / (decimal)lastRequests - 1m):P0}");
-Console.WriteLine($"Cost per request in USD: {lastUnit:0.0000} to {thisUnit:0.0000}");
+Console.WriteLine($"Spend growth: {((thisSpend / lastSpend - 1m) * 100).ToString("F0", CultureInfo.InvariantCulture)}%");
+Console.WriteLine($"Traffic growth: {((thisRequests / (decimal)lastRequests - 1m) * 100).ToString("F0", CultureInfo.InvariantCulture)}%");
+Console.WriteLine($"Cost per request in USD: {lastUnit.ToString("0.0000", CultureInfo.InvariantCulture)} to {thisUnit.ToString("0.0000", CultureInfo.InvariantCulture)}");
 \`\`\`
 
 \`\`\`python

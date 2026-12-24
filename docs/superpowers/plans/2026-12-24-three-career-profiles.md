@@ -201,9 +201,9 @@ Each track gets four challenges on competencies that its track does not cover:
 
 **Files:** `web/src/lib/drills/interview-drills.ts`, `src/InterviewCoach.Infrastructure/Drills/InterviewDrillCatalog.cs` and the drill count tests.
 
-- [ ] **Step 1: Stage one drill for each of the 11 profiles** on a competency with no drill. Prompt level by round: junior, senior, mid, then repeat. Check and review each drill as Task 1 Steps 3 to 5.
-- [ ] **Step 2: Merge the round,** add 11 to the drill counts, run the drill tests in .NET and web, update the drill totals in the docs that Task 7 lists, and commit.
-- [ ] **Step 3: Start the next round** if the time is before 11:00.
+- [x] **Step 1: Stage one drill for each of the 11 profiles** on a competency with no drill. Prompt level by round: junior, senior, mid, then repeat. Check and review each drill as Task 1 Steps 3 to 5.
+- [x] **Step 2: Merge the round,** add 11 to the drill counts, run the drill tests in .NET and web, update the drill totals in the docs that Task 7 lists, and commit.
+- [x] **Step 3: Start the next round** if the time is before 11:00. (Done: the rounds reached 240 drills, one for each competency, D-130. The final test, build and e2e runs for that commit happen on `fix/release-checks`.)
 
 ### Task 10: Specify the architect level
 
