@@ -25,14 +25,14 @@ public sealed class PrepBankTests(ApiFactory factory)
             ("ai-engineer", 2, 88),
             ("cloud-solutions-architect", 6, 88),
             ("data-engineer", 6, 66),
-            ("dotnet-backend-engineer", 3, 57),
+            ("dotnet-backend-engineer", 3, 76),
             ("engineering-manager", 6, 69),
             ("ml-platform-engineer", 6, 66),
             ("platform-sre-engineer", 6, 66),
             ("security-engineer", 6, 66),
             ("forward-deployed-ai-engineer", 1, 66),
             ("data-scientist", 1, 66),
-            ("full-stack-product-engineer", 1, 66),
+            ("full-stack-product-engineer", 1, 88),
         ];
         var totalItems = 0;
         foreach (var (profileKey, version, count) in expected)
@@ -66,7 +66,7 @@ public sealed class PrepBankTests(ApiFactory factory)
             }
         }
 
-        Assert.Equal(764, totalItems);
+        Assert.Equal(805, totalItems);
 
         var missing = await client.GetAsync("/api/v1/interview-prep/missing-profile", Ct);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);

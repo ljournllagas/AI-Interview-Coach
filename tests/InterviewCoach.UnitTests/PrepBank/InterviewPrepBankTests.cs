@@ -80,7 +80,7 @@ public sealed class InterviewPrepBankTests
             }
         }
 
-        Assert.Equal(764, count);
+        Assert.Equal(805, count);
     }
 
     [Fact]
