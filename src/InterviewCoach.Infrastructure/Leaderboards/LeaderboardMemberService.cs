@@ -107,7 +107,8 @@ public sealed class LeaderboardMemberService(AppDbContext db, TimeProvider clock
             return Failed(400, "NAME_INVALID", BlockedByReports);
         }
 
-        var refusal = input.NameOption switch
+        // An unchanged option is not a new selection: it can have lost its value, and the rest of the save must pass.
+        var refusal = (input.NameOption == member.NameOption ? null : input.NameOption) switch
         {
             null or "generated" => null,
             "nickname" => nickname is null ? "Enter a nickname." : null,
@@ -185,6 +186,9 @@ public sealed class LeaderboardMemberService(AppDbContext db, TimeProvider clock
 
     public async Task<string> NewGeneratedNameAsync(CancellationToken ct)
     {
+        // Held until the caller's transaction ends, so that two members cannot draw the same name.
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended('leaderboard-generated-name', 0))", ct);
         for (var attempt = 0; ; attempt++)
         {
             var name = LeaderboardNameRules.GeneratedName(attempt < 10 ? 4 : 6, Random.Shared.Next);

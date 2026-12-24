@@ -158,6 +158,8 @@ public sealed class MembershipTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Equal(Text(view, "generatedName"), Text(view, "displayName"));
         Assert.True(Flag(view, "nameValueMissing"));
         Assert.Equal("Your Google account has no name to show.", Text(view, "googleNameDisabledReason"));
+        // Sending the stored option again does not block the rest of the save.
+        Assert.False(Flag(await SaveAsync(member, new { nameOption = "google_name", visible = false }), "visible"));
     }
 
     [Fact]
@@ -300,6 +302,20 @@ public sealed class MembershipTests(ApiFactory factory) : InterviewTestBase(fact
 
         await AssertProblemAsync(
             await PutAsync(member, Nickname("Repeat Four")), HttpStatusCode.TooManyRequests, "NAME_CHANGE_LIMIT");
+    }
+
+    [Fact]
+    public async Task Parallel_saves_cannot_pass_the_limit()
+    {
+        var member = await SignInAsync();
+
+        var confirms = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => PutAsync(member, new { confirmNotice = true })));
+        var changes = await Task.WhenAll(
+            Enumerable.Range(0, 8).Select(index => PutAsync(member, Nickname($"Parallel {index}x"))));
+
+        Assert.All(confirms, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        Assert.Equal(3, changes.Count(response => response.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(5, changes.Count(response => response.StatusCode == HttpStatusCode.TooManyRequests));
     }
 
     [Fact]

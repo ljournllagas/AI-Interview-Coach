@@ -252,6 +252,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(owner)** Sending a Rival Challenge never reveals what the receiver passed or opened (R37, R39a).
 - **(default)** Counted events are computed on read, so no stored flag can drift after a deletion, a restore or two reports at once.
 - **(default)** Google sign-in adds the `profile` scope, which the Google name option needs.
+- **(default)** A save that sends the stored name option again does not select it, so it succeeds when that option has lost its value (R29a).
 - **(owner)** A report reset blocks the reported choice for that member (R43).
 - **(owner)** Level tabs count only Interview points earned at that level. Coding and AI-assessed points are on All levels only, and All levels is the default (R15, R45).
 - **(owner)** Each coding challenge pays once, and Silver starts at 80.

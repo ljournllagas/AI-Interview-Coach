@@ -52,6 +52,7 @@ public sealed class CsrfTests(ApiFactory factory)
     public static TheoryData<string, string, object?> StateChangingRequests => new()
     {
         { "PUT", "/api/v1/settings", new { theme = "dark" } },
+        { "PUT", "/api/v1/leaderboard/me", new { confirmNotice = true } },
         {
             "PUT", "/api/v1/developer-profile",
             new
