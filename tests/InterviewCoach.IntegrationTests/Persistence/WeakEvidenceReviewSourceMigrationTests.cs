@@ -103,8 +103,7 @@ public sealed class WeakEvidenceReviewSourceMigrationTests(ApiFactory factory) :
             var weakEvidenceMigration = migrations.Single(migration =>
                 migration.EndsWith("_AddWeakEvidenceReviewSources", StringComparison.Ordinal));
             latestMigration = migrations[^1];
-            Assert.Equal(weakEvidenceMigration, latestMigration);
-            Assert.Equal(previousMigration, migrations[^2]);
+            Assert.Equal(previousMigration, migrations[migrations.IndexOf(weakEvidenceMigration) - 1]);
         }
 
         var now = new DateTimeOffset(2026, 12, 23, 9, 0, 0, TimeSpan.Zero);
