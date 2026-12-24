@@ -19,7 +19,7 @@ namespace InterviewCoach.IntegrationTests.Users;
 [Collection("api")]
 public sealed class MultiUserFeatureTests(ApiFactory factory)
 {
-    private const string CurrentConsent = "2026-12-23-report-explainer";
+    private const string CurrentConsent = "2026-12-24-leaderboards";
 
     [Fact]
     public async Task Onboarding_gate_limited_mode_and_sticky_completion()

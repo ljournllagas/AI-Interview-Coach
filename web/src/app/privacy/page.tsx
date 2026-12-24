@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { getNotice, getVoiceNotice, noticeUpdatedLabel } from "@/lib/consent/notices";
 
-const consentVersion = "2026-12-23-report-explainer";
+const consentVersion = "2026-12-24-leaderboards";
 const voiceConsentVersion = "2026-12-19-user-keys";
 const notice = getNotice(consentVersion);
 const voiceNotice = getVoiceNotice(voiceConsentVersion);
@@ -56,6 +56,12 @@ export default function PrivacyPage() {
             Settings
           </Link>
           .
+        </p>
+        <p>
+          Other signed-in users can see these details of a leaderboard member: Leaderboard Name,
+          the Career Profiles where you are visible, points, tier and rank, counts of counted coding
+          passes and interviews, and the month you joined. They see your email or Google name only if
+          you choose it as your Leaderboard Name. You can hide yourself in Settings.
         </p>
       </div>
 

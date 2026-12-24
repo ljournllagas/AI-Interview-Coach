@@ -350,7 +350,7 @@ public sealed class CodingLearningTests(ApiFactory factory)
             {
                 await using var db = Factory.CreateDbContext();
                 await db.Database.ExecuteSqlAsync(
-                    $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-23-report-explainer', ai_consent_withdrawn_at = NULL",
+                    $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-24-leaderboards', ai_consent_withdrawn_at = NULL",
                     Ct);
             }
         }

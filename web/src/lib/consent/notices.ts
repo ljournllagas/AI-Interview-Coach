@@ -8,6 +8,15 @@ export type NoticeText = {
  * entry here means the web app and the API disagree; AI features stay off until it deploys.
  */
 export const notices: Record<string, NoticeText> = {
+  "2026-12-24-leaderboards": {
+    heading: "AI Consent",
+    paragraphs: [
+      "Your content stays private to your account. If you show yourself on leaderboards, other signed-in users see your leaderboard name and results. AI features send your content to Google Gemini using your own API key (the workspace owner may use the app-managed key). Your key is stored encrypted at rest and is never shown back.",
+      "The data sent can include your Developer Profile fields, job description and resume content, the interview plan and context, your answers and transcripts, submitted code, and Guided Study workspace topics, mission and notes, any requested lesson focus or style, resource titles, notes and links, learning records, prior lesson content and quiz outcomes, the lesson section, reference document, Prep Bank question, model answer and rubric signal, or interview report evidence, improvement point or stronger answer with its question that you choose to explain, together with the explanation type you select, and optional Career Profile competency and progress evidence.",
+      "Free-tier Gemini content may be used by Google to improve its products. Paid-tier content is not used to improve products. If your key's tier cannot be confirmed, we tell you in the app.",
+      "If you withdraw consent, your saved history stays available to you and AI features stop. Deleting your data or account removes your stored key.",
+    ],
+  },
   "2026-12-23-report-explainer": {
     heading: "AI Consent",
     paragraphs: [

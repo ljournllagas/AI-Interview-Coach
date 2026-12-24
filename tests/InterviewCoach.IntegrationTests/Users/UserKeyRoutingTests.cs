@@ -11,7 +11,7 @@ namespace InterviewCoach.IntegrationTests.Users;
 [Collection("api")]
 public sealed class UserKeyRoutingTests(ApiFactory factory)
 {
-    private const string CurrentAiConsent = "2026-12-23-report-explainer";
+    private const string CurrentAiConsent = "2026-12-24-leaderboards";
     private const string CurrentVoiceConsent = "2026-12-19-user-keys";
     private const string AppManagedKey = "test-gemini-key";
     private const string UserKey = "AIza-e2e-user-key-9988";

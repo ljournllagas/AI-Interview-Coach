@@ -22,7 +22,7 @@ public sealed class BootstrapTests(ApiFactory factory)
         var empty = await GetBootstrap(client);
         Assert.Equal("dev", empty.GetProperty("appVersion").GetString());
         Assert.False(empty.GetProperty("profileComplete").GetBoolean());
-        Assert.Equal("2026-12-23-report-explainer", empty.GetProperty("consentVersion").GetString());
+        Assert.Equal("2026-12-24-leaderboards", empty.GetProperty("consentVersion").GetString());
         Assert.False(string.IsNullOrEmpty(empty.GetProperty("csrfToken").GetString()));
         Assert.True(new[] { "never", "current", "outdated", "withdrawn" }
             .Contains(empty.GetProperty("aiConsentState").GetString()));

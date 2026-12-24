@@ -22,7 +22,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         await db.Database.ExecuteSqlAsync(
             $"""
             DELETE FROM study_workspaces;
-            UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-23-report-explainer',
+            UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-24-leaderboards',
                 ai_consent_withdrawn_at = NULL;
             """,
             Ct);
@@ -524,7 +524,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         await using (var db = factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlAsync(
-                $"UPDATE app_settings SET ai_consent_version = '2026-12-23-report-explainer' ", Ct);
+                $"UPDATE app_settings SET ai_consent_version = '2026-12-24-leaderboards' ", Ct);
         }
 
         var missing = await ApiClient.SendAsync(
@@ -2141,7 +2141,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
         var (clientB, tokenB) = await ApiClient.SignedInAsync(host, email: $"study-{Guid.NewGuid():N}-b@example.test");
         var consentA = await ApiClient.SendAsync(
             clientA, HttpMethod.Post, "/api/v1/settings/consent", tokenA,
-            new { version = "2026-12-23-report-explainer" });
+            new { version = "2026-12-24-leaderboards" });
         Assert.Equal(HttpStatusCode.NoContent, consentA.StatusCode);
 
         var createA = await ApiClient.SendAsync(
@@ -2327,7 +2327,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
 
         var bootstrap = await ApiClient.ReadJson(await client.GetAsync("/api/v1/bootstrap", Ct));
         Assert.Equal("outdated", bootstrap.GetProperty("aiConsentState").GetString());
-        Assert.Equal("2026-12-23-report-explainer", bootstrap.GetProperty("consentVersion").GetString());
+        Assert.Equal("2026-12-24-leaderboards", bootstrap.GetProperty("consentVersion").GetString());
         Assert.Equal("current", bootstrap.GetProperty("voiceConsentState").GetString());
         Assert.Equal("2026-12-19-user-keys", bootstrap.GetProperty("voiceConsentVersion").GetString());
 
@@ -2655,7 +2655,7 @@ public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
 
         var consent = await ApiClient.SendAsync(
             client, HttpMethod.Post, "/api/v1/settings/consent", token,
-            new { version = "2026-12-23-report-explainer" });
+            new { version = "2026-12-24-leaderboards" });
         Assert.Equal(HttpStatusCode.NoContent, consent.StatusCode);
 
         var create = await ApiClient.SendAsync(

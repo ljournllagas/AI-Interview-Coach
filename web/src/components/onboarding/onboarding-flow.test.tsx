@@ -74,7 +74,7 @@ function onboardingView(
       consent: {
         complete: currentStep === null,
         state: currentStep === null ? "current" : "never",
-        currentVersion: "2026-12-23-report-explainer",
+        currentVersion: "2026-12-24-leaderboards",
       },
       ...overrides,
     },
@@ -211,14 +211,14 @@ describe("OnboardingFlow", () => {
       expect.objectContaining({ method: "POST", body: JSON.stringify({ acknowledge: true }) }),
     );
 
-    expect(screen.getByText("Updated December 23, 2026")).toBeTruthy();
+    expect(screen.getByText("Updated December 24, 2026")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Accept and finish" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/interviews/1"));
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/settings/consent",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ version: "2026-12-23-report-explainer" }),
+        body: JSON.stringify({ version: "2026-12-24-leaderboards" }),
       }),
     );
     expect(invalidateBootstrapMock).toHaveBeenCalled();
@@ -405,20 +405,21 @@ describe("OnboardingFlow", () => {
     expect(
       screen.getByRole("heading", { name: "What is sent to Gemini and what stays private" }),
     ).toBeTruthy();
-    expect(screen.getByText("Updated December 23, 2026")).toBeTruthy();
+    expect(screen.getByText("Updated December 24, 2026")).toBeTruthy();
     for (const lead of ["What is sent", "How Google uses it", "Your controls", "Withdrawing or deleting"]) {
       expect(screen.getByText(`${lead}:`)).toBeTruthy();
     }
     expect(screen.getByText("What is sent:").closest("li")?.textContent).toContain(
       "including any requested lesson focus or style, and the lesson section, reference document or Prep Bank content, or the interview report item, you choose to explain with its explanation type, go to Google Gemini using your own API key (the workspace owner may use the app-managed key).",
     );
+    expect(screen.getByText("Your content stays private to your account. If you show yourself on leaderboards, other signed-in users see your leaderboard name and results. Your key is stored encrypted at rest and never shown back.")).toBeTruthy();
     const details = container.querySelector("details");
     expect(details).toBeTruthy();
     expect(screen.getByText("Show full notice text")).toBeTruthy();
     expect(
       screen.getByText(/The data sent can include your Developer Profile fields/),
     ).toBeTruthy();
-    expect(screen.getByText("Notice updated December 23, 2026")).toBeTruthy();
+    expect(screen.getByText("Notice updated December 24, 2026")).toBeTruthy();
     expect(screen.queryByText(/Notice version/)).toBeNull();
     expect(screen.queryByText(/legacy owner/)).toBeNull();
     expect(screen.getAllByText(/the workspace owner may use the app-managed key/).length).toBeGreaterThan(0);
