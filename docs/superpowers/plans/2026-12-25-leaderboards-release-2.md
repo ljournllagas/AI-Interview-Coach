@@ -592,7 +592,7 @@ it("labels a rival_bonus event Rival Challenge bonus");
 
 Add **Blocked members** (each with **Unblock**) and **Following** (each with **Unfollow**) below the form and below the notice. Remove a row from the screen after its request succeeds. Each button has an accessible name with the member name. Use the copy of Choice 14. The What's New entry is first, with id `2026-12-rivals`, `publishedAt` the build time in UTC, and link `/career-profiles` ("Open Career Profiles").
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```tsx
 it("lists blocked and followed members and removes one on Unblock");
@@ -603,9 +603,9 @@ it("shows the lists before the notice is confirmed");
 
 In `delete-all-data.test.tsx`, the expected string holds two sentences. Change only the first, as Choice 14 says.
 
-- [ ] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/settings src/components/deletion src/app/privacy src/lib/whats-new`. Expected: FAIL.
-- [ ] **Step 3: Implement** the lists and the copy.
-- [ ] **Step 4: See it pass.** Run the same command. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/settings src/components/deletion src/app/privacy src/lib/whats-new`. Expected: FAIL.
+- [x] **Step 3: Implement** the lists and the copy.
+- [x] **Step 4: See it pass.** Run the same command. Expected: PASS.
 
 ### Task 12: Documents and browser test
 

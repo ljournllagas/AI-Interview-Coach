@@ -44,6 +44,51 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("LeaderboardsSection", () => {
+  const lists = {
+    blocked: [{ memberId: "m-2", name: "Grace" }],
+    following: [{ memberId: "m-3", name: "Hidden member" }],
+  };
+
+  it("lists blocked and followed members and removes one on Unblock", async () => {
+    apiFetchMock.mockResolvedValue(undefined as never);
+    render(<LeaderboardsSection initial={confirmed(lists)} />);
+
+    expect(screen.getByRole("heading", { name: "Blocked members" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Following" })).toBeTruthy();
+    fireEvent.click(button("Unblock Grace"));
+
+    expect(await screen.findByText("You have not blocked anyone.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/leaderboard-members/m-2/block", { method: "DELETE" });
+    expect(button("Unfollow Hidden member")).toBeTruthy();
+
+    fireEvent.click(button("Unfollow Hidden member"));
+    expect(await screen.findByText("You do not follow anyone.")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/leaderboard-members/m-3/follow", { method: "DELETE" });
+  });
+
+  it("keeps the row and says why when Unblock fails", async () => {
+    apiFetchMock.mockRejectedValue(new ApiError(500, "Request failed with status 500"));
+    render(<LeaderboardsSection initial={confirmed(lists)} />);
+
+    fireEvent.click(button("Unblock Grace"));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("That did not work. Try again.");
+    expect(button("Unblock Grace").disabled).toBe(false);
+  });
+
+  it("shows the lists before the notice is confirmed", () => {
+    render(<LeaderboardsSection initial={leaderboardMe(lists)} />);
+
+    expect(button("Continue")).toBeTruthy();
+    expect(button("Unblock Grace")).toBeTruthy();
+  });
+
+  it("shows no lists when the API sends none", () => {
+    render(<LeaderboardsSection initial={confirmed()} />);
+
+    expect(screen.queryByRole("heading", { name: "Blocked members" })).toBeNull();
+  });
+
   it("asks an unconfirmed user to confirm the notice first", async () => {
     apiFetchMock.mockResolvedValue(confirmed() as never);
     render(<LeaderboardsSection initial={leaderboardMe({ profiles: confirmed().profiles })} />);

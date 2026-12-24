@@ -9,8 +9,8 @@ import { NameResetNotice } from "@/components/leaderboards/name-reset-notice";
 import { LeaderboardChoice, leaderboardNotice } from "@/components/leaderboards/notice-dialog";
 import { Button } from "@/components/ui/button";
 import { userMessage } from "@/lib/api/errors";
-import { saveLeaderboardMe } from "@/lib/leaderboards/api";
-import type { LeaderboardMe, LeaderboardMeUpdate, NameChoice } from "@/lib/leaderboards/types";
+import { saveLeaderboardMe, unblock, unfollow } from "@/lib/leaderboards/api";
+import type { LeaderboardMe, LeaderboardMeUpdate, MemberRef, NameChoice } from "@/lib/leaderboards/types";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 const switchClass =
@@ -20,6 +20,69 @@ export function LeaderboardsSection({ initial }: { initial: LeaderboardMe | null
   if (!initial) return <p className="text-sm text-text-secondary">Leaderboard settings could not load.</p>;
 
   return <LeaderboardsForm initial={initial} />;
+}
+
+/** R42a: one list of members with its removal action. An older API sends no list. */
+function MemberList({
+  title,
+  empty,
+  action,
+  members,
+  remove,
+}: {
+  title: string;
+  empty: string;
+  action: string;
+  members: MemberRef[] | undefined;
+  remove: (memberId: string) => Promise<void>;
+}) {
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!members) return null;
+
+  const shown = members.filter((member) => !removed.includes(member.memberId));
+  const run = async (memberId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await remove(memberId);
+      setRemoved((current) => [...current, memberId]);
+    } catch (caught) {
+      setError(userMessage(caught, "That did not work. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-3 text-sm">
+      <h3 className="field-label">{title}</h3>
+      {error && (
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+      )}
+      {shown.length === 0 && <p className="text-text-secondary">{empty}</p>}
+      <ul className="flex flex-col gap-2">
+        {shown.map((member) => (
+          <li key={member.memberId} className="flex items-center justify-between gap-3">
+            <span className="min-w-0 break-words text-text-primary">{member.name}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={`${action} ${member.name}`}
+              disabled={busy}
+              onClick={() => void run(member.memberId)}
+            >
+              {action}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function LeaderboardsForm({ initial }: { initial: LeaderboardMe }) {
@@ -88,6 +151,25 @@ function LeaderboardsForm({ initial }: { initial: LeaderboardMe }) {
     </p>
   );
 
+  const lists = (
+    <>
+      <MemberList
+        title="Blocked members"
+        empty="You have not blocked anyone."
+        action="Unblock"
+        members={me.blocked}
+        remove={unblock}
+      />
+      <MemberList
+        title="Following"
+        empty="You do not follow anyone."
+        action="Unfollow"
+        members={me.following}
+        remove={unfollow}
+      />
+    </>
+  );
+
   if (!me.noticeSeen) {
     return (
       <div className="flex flex-col gap-4">
@@ -97,6 +179,7 @@ function LeaderboardsForm({ initial }: { initial: LeaderboardMe }) {
         <Button type="button" className="w-fit" disabled={busy || pending} onClick={() => void save(nameUpdate(value))}>
           {busy ? "Saving…" : "Continue"}
         </Button>
+        {lists}
       </div>
     );
   }
@@ -155,6 +238,7 @@ function LeaderboardsForm({ initial }: { initial: LeaderboardMe }) {
           </p>
         )}
       </div>
+      {lists}
     </div>
   );
 }

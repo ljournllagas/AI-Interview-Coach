@@ -21,6 +21,11 @@ describe("updates file", () => {
     for (const { link } of updates) if (link) expect(link.href).toMatch(/^\/(?!\/)/);
   });
 
+  it("starts_with_the_leaderboard_social_update", () => {
+    expect(updates[0].id).toBe("2026-12-rivals");
+    expect(updates[0].link).toEqual({ href: "/career-profiles", label: "Open Career Profiles" });
+  });
+
   it("has_at_least_four_updates", () => {
     expect(updates.length).toBeGreaterThanOrEqual(4);
   });

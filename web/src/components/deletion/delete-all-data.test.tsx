@@ -54,7 +54,7 @@ it("says what happens to Signal Points and leaderboard choices", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
 
   expect((await screen.findByRole("dialog")).textContent).toContain(
-    "It also deletes your Signal Points. The app keeps your leaderboard visibility choices, any blocked names, and the list of challenges whose reference solution you have seen.",
+    "It also deletes your Signal Points, the kudos you sent, your follows, your blocks and your Rival Challenges. The app keeps your leaderboard visibility choices, any blocked names, and the list of challenges whose reference solution you have seen.",
   );
 });
 
