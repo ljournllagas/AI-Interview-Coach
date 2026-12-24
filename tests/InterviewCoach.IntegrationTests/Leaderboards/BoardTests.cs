@@ -266,11 +266,19 @@ public sealed class BoardTests(ApiFactory factory) : LeaderboardTestData(factory
             await SeedScoreAsync(member.UserId, points, level: "mid");
         }
 
+        // 00:30 on 1 December in Manila.
+        var joined = new DateTimeOffset(2026, 11, 30, 16, 30, 0, TimeSpan.Zero);
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.LeaderboardMembers.IgnoreQueryFilters().Where(row => row.UserId == member.UserId)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.CreatedAt, joined), Ct);
+        }
+
         var card = await CardAsync(viewer, member.MemberId);
 
         Assert.Equal("Carded", Text(card, "name"));
         Assert.False(card.GetProperty("isViewer").GetBoolean());
-        Assert.Matches(@"^\d{4}-\d{2}$", Text(card, "joinedMonth"));
+        Assert.Equal("2026-12", Text(card, "joinedMonth"));
         var profile = Assert.Single(card.GetProperty("profiles").EnumerateArray());
         Assert.Equal((1, 3), (Int(profile, "codingPasses"), Int(profile, "interviews")));
         Assert.Equal((250, 1), (Int(profile.GetProperty("week"), "points"), Int(profile.GetProperty("week"), "rank")));
@@ -315,6 +323,82 @@ public sealed class BoardTests(ApiFactory factory) : LeaderboardTestData(factory
             Assert.DoesNotContain(member.UserId.ToString(), body, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("userId", body, StringComparison.OrdinalIgnoreCase);
         }
+    }
+
+    [Fact]
+    public async Task Board_and_card_show_the_chosen_name_or_the_generated_name()
+    {
+        var viewer = await SignInMemberAsync();
+        var members = new List<(Seeded Member, string Option, string? Google)>();
+        foreach (var (option, google) in new (string, string?)[]
+        {
+            ("generated", "Hidden One"), ("email", "Hidden Two"), ("google_name", "Shown Google"),
+            ("google_name", ""), ("google_name", null),
+        })
+        {
+            var member = await SeedUserAsync($"Nick {members.Count}x", google);
+            await JoinAsync(member, nameOption: option);
+            await SeedScoreAsync(member.UserId, 10);
+            members.Add((member, option, google));
+        }
+
+        var board = await BoardAsync(viewer);
+
+        await using var db = Factory.CreateDbContext();
+        foreach (var (member, option, google) in members)
+        {
+            var generated = (await db.LeaderboardMembers.IgnoreQueryFilters()
+                .SingleAsync(row => row.UserId == member.UserId, Ct)).GeneratedName;
+            var expected = option == "email" ? member.Email
+                : option == "google_name" && google is { Length: > 0 } ? google
+                : generated;
+            var row = Rows(board).Single(row => row.GetProperty("memberId").GetGuid() == member.MemberId);
+            Assert.Equal(expected, Text(row, "name"));
+            var card = await CardAsync(viewer, member.MemberId);
+            Assert.Equal(expected, Text(card, "name"));
+            var body = board.GetRawText() + card.GetRawText();
+            Assert.DoesNotContain("Hidden One", body);
+            Assert.DoesNotContain("Hidden Two", body);
+            if (option != "email")
+            {
+                Assert.DoesNotContain(member.Email, body);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Board_totals_follow_the_counted_rule()
+    {
+        var viewer = await SignInMemberAsync();
+        var member = await SeedMemberAsync("Counted", points: 10);
+        var now = DateTimeOffset.UtcNow;
+        // This week: the earlier of the two 70s counts, and the 60 does not.
+        await SeedScoreAsync(member.UserId, 90, now, "senior");
+        await SeedScoreAsync(member.UserId, 80, now, "mid");
+        await SeedScoreAsync(member.UserId, 70, now.AddSeconds(-10), "junior");
+        await SeedScoreAsync(member.UserId, 70, now.AddSeconds(-5), "architect");
+        await SeedScoreAsync(member.UserId, 60, now, "senior");
+        // Last week has its own three.
+        foreach (var points in new[] { 100, 100, 100 })
+        {
+            await SeedScoreAsync(member.UserId, points, now.AddDays(-7), "senior");
+        }
+
+        await SeedScoreAsync(member.UserId, 50, now.AddDays(-7), "mid");
+        await SeedScoreAsync(member.UserId, 100, now, "senior", Ai);
+
+        async Task<int> PointsAsync(string query) =>
+            Rows(await BoardAsync(viewer, query)).Sum(row => Int(row, "points"));
+
+        Assert.Equal(250, await PointsAsync(""));
+        Assert.Equal(550, await PointsAsync("?window=all"));
+        Assert.Equal(90, await PointsAsync("?level=senior"));
+        Assert.Equal(70, await PointsAsync("?level=junior"));
+        Assert.Equal(0, await PointsAsync("?level=architect"));
+        Assert.Equal(390, await PointsAsync("?window=all&level=senior"));
+        Assert.Equal(80, await PointsAsync("?window=all&level=mid"));
+        var profile = Assert.Single((await CardAsync(viewer, member.MemberId)).GetProperty("profiles").EnumerateArray());
+        Assert.Equal((1, 6), (Int(profile, "codingPasses"), Int(profile, "interviews")));
     }
 
     [Fact]

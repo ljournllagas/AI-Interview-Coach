@@ -1,3 +1,4 @@
+using System.Data;
 using System.Globalization;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Leaderboards;
@@ -43,6 +44,8 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
                 404, "CAREER_PROFILE_NOT_FOUND", "This Career Profile does not exist. Reload the page.");
         }
 
+        // One snapshot, so that a save or a deletion during the read cannot make the reads disagree.
+        await using var snapshot = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
         var week = window == "week" ? LeaderboardRules.WeekStart(clock.GetUtcNow()) : (DateOnly?)null;
         var (_, ranked) = await RankAsync(profile, viewerId, week, level == "all" ? null : level, ct);
         var confirmed = await db.LeaderboardMembers.AnyAsync(row => row.UserId == viewerId && row.NoticeSeenAt != null, ct);
@@ -89,6 +92,7 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
     public async Task<DocumentOutcome<MemberCardView>> CardAsync(Guid publicId, CancellationToken ct)
     {
         var viewerId = db.RequireUserId();
+        await using var snapshot = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
         var member = await db.LeaderboardMembers.IgnoreQueryFilters().AsNoTracking()
             .SingleOrDefaultAsync(row => row.PublicId == publicId, ct);
         var own = member?.UserId == viewerId;
