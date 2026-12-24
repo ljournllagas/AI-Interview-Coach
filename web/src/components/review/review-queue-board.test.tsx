@@ -76,7 +76,7 @@ function drillItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
     competencyKey: "ai.retrieval-search",
     competencyDisplayName: "Retrieval and search",
     title: "A confidently wrong RAG answer",
-    description: "Rated Needs more practice.",
+    description: "Rated Needs practice.",
     dueAt: "2026-12-20T06:00:00Z",
     drillId: "ai-rag-retrieval-quality",
     ...overrides,
@@ -175,7 +175,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ReviewQueueBoard session", () => {
-  it("shows the session header with item position, due counts, breakdown and an estimate", () => {
+  it("shows the session header with done count, due counts, breakdown and an estimate", () => {
     renderBoard(
       queue({
         totalCount: 7,
@@ -184,16 +184,16 @@ describe("ReviewQueueBoard session", () => {
       }),
     );
 
-    expect(screen.getByText("Item 1 of 3")).toBeTruthy();
+    expect(screen.getByText("0 of 3 done")).toBeTruthy();
     expect(screen.getByText("· about 7 min left")).toBeTruthy();
     expect(screen.getByText("7 due today · showing 3")).toBeTruthy();
     expect(screen.getByText("3 quiz misses · 2 drills · 2 Prep Bank questions")).toBeTruthy();
   });
 
   it("omits the estimate when an item sends the learner to another page", () => {
-    renderBoard(queue({ totalCount: 2, items: [quizItem(), item()] }));
+    renderBoard(queue({ totalCount: 2, items: [quizItem(), codingItem()] }));
 
-    expect(screen.getByText("Item 1 of 2")).toBeTruthy();
+    expect(screen.getByText("0 of 2 done")).toBeTruthy();
     expect(screen.queryByText(/min left/)).toBeNull();
     expect(screen.getByText("2 due today")).toBeTruthy();
   });
@@ -257,6 +257,63 @@ describe("ReviewQueueBoard actions", () => {
         .getByRole("button", { name: "Practice question Explain async all the way." })
         .classList.contains("bg-primary"),
     ).toBe(false);
+  });
+
+  it("orders recall items first, then learning plans, then items in other tools", () => {
+    renderBoard(
+      queue({
+        totalCount: 4,
+        items: [item(), codingItem(), quizItem(), glossaryItem()],
+      }),
+    );
+
+    expect(headings().map((heading) => heading.textContent)).toEqual([
+      "Lesson A",
+      "Async and await",
+      "Async and concurrency",
+      "Distinct values in order",
+    ]);
+  });
+
+  it("leads a learning plan item with an in-place drill recall and keeps Mark reviewed secondary", () => {
+    renderBoard(queue({ items: [item()] }));
+
+    const [first] = screen.getAllByRole("listitem");
+    const practice = within(first).getByRole("button", { name: "Practice question Async and concurrency" });
+    expect(practice.classList.contains("bg-primary")).toBe(true);
+    expect(
+      within(first).getByRole("link", { name: "Practice Async and concurrency" }).classList.contains("bg-primary"),
+    ).toBe(false);
+    expect(
+      within(first)
+        .getByRole("button", { name: "Mark reviewed Async and concurrency" })
+        .classList.contains("bg-primary"),
+    ).toBe(false);
+  });
+
+  it("keeps Practice as the first action of a learning plan item with no drill for its competency", () => {
+    renderBoard(queue({ items: [item({ competencyKey: "dotnet.unknown-competency" })] }));
+
+    expect(screen.queryByRole("button", { name: /Practice question/ })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Practice Async and concurrency" }).classList.contains("bg-primary"),
+    ).toBe(true);
+  });
+
+  it("puts the primary action full width and secondary actions two to a row on phones", () => {
+    renderBoard(queue({ items: [item()] }));
+
+    const [first] = screen.getAllByRole("listitem");
+    const practice = within(first).getByRole("button", { name: "Practice question Async and concurrency" });
+    expect(practice.className).toContain("w-full");
+    const secondary = within(first).getByRole("button", { name: "Mark reviewed Async and concurrency" })
+      .parentElement!;
+    expect(secondary.className).toContain("grid-cols-2");
+    expect(secondary.className).toContain("sm:flex");
+    expect(secondary.contains(practice)).toBe(false);
+    expect(
+      Array.from(secondary.children).map((child) => child.textContent),
+    ).toEqual(["Practice", "Study", "Mark reviewed"]);
   });
 
   it("opens the recall panel in place and keeps answers hidden until reveal", () => {
@@ -328,33 +385,43 @@ describe("ReviewQueueBoard actions", () => {
   });
 
   it("skips an item for today, marks it skipped and moves focus to the next item", async () => {
-    apiFetchMock.mockResolvedValueOnce(completion());
-    renderBoard(queue({ totalCount: 2, items: [codingItem(), quizItem()] }));
+    apiFetchMock.mockResolvedValueOnce(completion({ source: "quiz_miss", itemKey: "lesson-1:q1" }));
+    renderBoard(queue({ totalCount: 2, items: [quizItem(), codingItem()] }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Skip for today Distinct values in order" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skip for today Lesson A q1" }));
 
     await waitFor(() => expect(document.activeElement).toBe(headings()[1]));
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/review/complete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        source: "coding_attempt",
-        itemKey: "dotnet-backend-engineer:distinct-in-order",
-        outcome: "skip",
-      }),
+      body: JSON.stringify({ source: "quiz_miss", itemKey: "lesson-1:q1", outcome: "skip" }),
     });
     const [first] = screen.getAllByRole("listitem");
     expect(within(first).getByText("Skipped")).toBeTruthy();
     const back = `Skipped for today. Back on ${formatManilaDate("2026-12-21T16:00:00Z")}.`;
     expect(within(first).getByText(back)).toBeTruthy();
+    expect(within(first).queryByText("Missed in the latest quiz attempt.")).toBeNull();
     expect(within(first).queryByRole("link")).toBeNull();
     expect(within(first).queryByRole("button")).toBeNull();
     expect(screen.getByRole("status").textContent).toBe(back);
-    expect(screen.getByText("Item 2 of 2")).toBeTruthy();
+    expect(screen.getByText("1 of 2 done")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Practice question Lesson A q1" }).classList.contains("bg-primary"),
+      screen
+        .getByRole("link", { name: "Open challenge Distinct values in order" })
+        .classList.contains("bg-primary"),
     ).toBe(true);
+  });
+
+  it("counts done items, not the position of the next one, after out-of-order completion", async () => {
+    apiFetchMock.mockResolvedValueOnce(completion());
+    renderBoard(queue({ totalCount: 3, items: [quizItem(), glossaryItem(), codingItem()] }));
+
+    expect(screen.getByText("0 of 3 done")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Skip for today Distinct values in order" }));
+
+    await waitFor(() => expect(screen.getByText("1 of 3 done")).toBeTruthy());
+    expect(screen.getByText("· about 2 min left")).toBeTruthy();
   });
 
   it("marks a learning plan item reviewed with the legacy body", async () => {
@@ -431,13 +498,22 @@ describe("ReviewQueueBoard actions", () => {
     fireEvent.click(solid);
 
     const message = `Saved rating: Solid. Next review on ${formatManilaDate("2026-12-23T16:00:00Z")}.`;
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(message));
+    // The board's live region; the open key-point checklist has a status of its own.
+    await waitFor(() =>
+      expect(screen.getAllByRole("status").map((status) => status.textContent)).toContain(message),
+    );
     expect(document.activeElement).toBe(solid);
     const [first] = screen.getAllByRole("listitem");
     expect(within(first).getByText("Done")).toBeTruthy();
     expect(within(first).getByText(message)).toBeTruthy();
     expect(within(first).queryByRole("button", { name: /Skip for today/ })).toBeNull();
-    expect(screen.getByText("Item 2 of 2")).toBeTruthy();
+    // The stale rating description gives way to the new result.
+    expect(within(first).queryByText("Rated Needs practice.")).toBeNull();
+    expect(screen.getByText("1 of 2 done")).toBeTruthy();
+    fireEvent.click(
+      within(first).getByRole("button", { name: "Hide practice A confidently wrong RAG answer" }),
+    );
+    expect(within(first).getByText(message)).toBeTruthy();
     // No queue refetch: the session stays stable.
     expect(apiFetchMock.mock.calls.some(([path]) => path === "/api/v1/review")).toBe(false);
   });
@@ -469,7 +545,7 @@ describe("ReviewQueueBoard actions", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Load next items" }));
 
-    await waitFor(() => expect(screen.getByText("Item 1 of 1")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("0 of 1 done")).toBeTruthy());
     expect(apiFetchMock).toHaveBeenLastCalledWith("/api/v1/review");
     expect(screen.queryByRole("heading", { name: "Review session done" })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(headings()[0]));

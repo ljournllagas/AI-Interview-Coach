@@ -8,6 +8,7 @@ import { GlossaryProvider } from "@/components/glossary/glossary-provider";
 import type { GlossaryEntryView } from "@/lib/glossary/types";
 
 import { MarkdownEditor } from "./markdown-editor";
+import { profileSampleLanguage } from "./code-samples";
 import { MarkdownView } from "./markdown-view";
 
 const mermaidMock = vi.hoisted(() => ({
@@ -410,3 +411,70 @@ describe("MarkdownView glossary explainers", () => {
   });
 });
 
+describe("MarkdownView paired code samples", () => {
+  const paired = [
+    "Intro paragraph.",
+    "",
+    "```csharp",
+    'Console.WriteLine("hi");',
+    "```",
+    "",
+    "```python",
+    'print("hi")',
+    "```",
+    "",
+    "Outro paragraph.",
+  ].join("\n");
+
+  it("keeps both samples open when no language is preferred", () => {
+    const { container } = render(<MarkdownView markdown={paired} />);
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("[data-code-block='csharp']")).toBeTruthy();
+    expect(container.querySelector("[data-code-block='python']")).toBeTruthy();
+  });
+
+  it("shows the C# sample open and the Python sample in a closed disclosure for a C# track", () => {
+    const { container } = render(<MarkdownView markdown={paired} preferredSampleLanguage="csharp" />);
+    const details = container.querySelectorAll("details");
+    expect(details).toHaveLength(1);
+    const disclosure = details[0];
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.getAttribute("data-code-sample-alt")).toBe("python");
+    expect(disclosure.querySelector("summary")?.textContent).toBe("Python version");
+    expect(disclosure.querySelector("[data-code-block='python']")?.textContent).toBe('print("hi")');
+    const open = container.querySelector("[data-code-block='csharp']") as HTMLElement;
+    expect(open.closest("details")).toBeNull();
+    expect(open.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Intro paragraph.")).toBeTruthy();
+    expect(screen.getByText("Outro paragraph.")).toBeTruthy();
+  });
+
+  it("puts the Python sample first and C# in a disclosure for a Python track", () => {
+    const { container } = render(<MarkdownView markdown={paired} preferredSampleLanguage="python" />);
+    const disclosure = container.querySelector("details") as HTMLDetailsElement;
+    expect(disclosure.querySelector("summary")?.textContent).toBe("C# version");
+    const open = container.querySelector("[data-code-block='python']") as HTMLElement;
+    expect(open.closest("details")).toBeNull();
+    expect(open.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(disclosure.querySelector("summary") as HTMLElement);
+    expect(disclosure.querySelector("[data-code-block='csharp']")?.textContent).toBe(
+      'Console.WriteLine("hi");',
+    );
+  });
+
+  it("leaves a lone sample and non-adjacent samples open", () => {
+    const lone = "```csharp\nvar x = 1;\n```\n\nText between.\n\n```python\nx = 1\n```";
+    const { container } = render(<MarkdownView markdown={lone} preferredSampleLanguage="csharp" />);
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("[data-code-block='python']")).toBeTruthy();
+  });
+
+  it("maps Career Profiles to their coding-track language", () => {
+    expect(profileSampleLanguage("dotnet-backend-engineer")).toBe("csharp");
+    expect(profileSampleLanguage("data-scientist")).toBe("python");
+    expect(profileSampleLanguage("engineering-manager")).toBeNull();
+    expect(profileSampleLanguage("constructor")).toBeNull();
+    expect(profileSampleLanguage(null)).toBeNull();
+  });
+});

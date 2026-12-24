@@ -18,13 +18,15 @@ export function MobileDrawer({
   open,
   onOpenChange,
   openInterviewId,
+  codingOptional = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   openInterviewId?: string | null;
+  codingOptional?: boolean;
 }) {
   const pathname = usePathname();
-  const groups = navGroupsFor(openInterviewId);
+  const groups = navGroupsFor(openInterviewId, { codingOptional });
   const confirmationOpen = useSyncExternalStore(
     subscribeToUnsavedChanges,
     isConfirmationOpen,
@@ -80,6 +82,11 @@ export function MobileDrawer({
                       >
                         <Icon aria-hidden className="size-[18px] shrink-0" />
                         <span>{item.label}</span>
+                        {item.hint && (
+                          <span className="ml-auto shrink-0 text-xs font-normal text-stage-muted">
+                            {item.hint}
+                          </span>
+                        )}
                         <NavPending />
                       </Link>
                     </li>

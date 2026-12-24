@@ -73,8 +73,9 @@ export function prepBankStatus(rating: PrepBankRating | null): PrepBankStatus {
 }
 
 export function prepBankStatusLabel(rating: PrepBankRating | null): string {
-  if (rating === "needs-practice") return "Needs review";
-  if (rating === "got-it") return "Strong";
+  // The pill shows the same words as the rating button that set it (ROUND2 vocabulary).
+  if (rating === "needs-practice") return "Needs practice";
+  if (rating === "got-it") return "Got it";
   return "Not practiced";
 }
 

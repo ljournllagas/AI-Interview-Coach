@@ -758,13 +758,13 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
     expect(screen.getByText("6 due today")).toBeTruthy();
     expect(screen.getByText("2 learning plans · 1 quiz miss · 3 drills")).toBeTruthy();
-    expect(screen.getByText("First preview")).toBeTruthy();
+    // Previews follow Today's review order: in-place recall items before learning plans.
     expect(screen.getByText("Second preview")).toBeTruthy();
     expect(screen.getByText("Third preview")).toBeTruthy();
-    expect(screen.queryByText("Fourth preview")).toBeNull();
-    expect(screen.getByText("Learning plan")).toBeTruthy();
+    expect(screen.getByText("Fourth preview")).toBeTruthy();
+    expect(screen.queryByText("First preview")).toBeNull();
     expect(screen.getByText("Quiz question")).toBeTruthy();
-    expect(screen.getByText("Interview drill")).toBeTruthy();
+    expect(screen.getAllByText("Interview drill")).toHaveLength(2);
     expect(
       screen.getByRole("link", { name: /Open today's review/ }).getAttribute("href"),
     ).toBe("/review");

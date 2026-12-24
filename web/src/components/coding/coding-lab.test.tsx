@@ -1257,7 +1257,7 @@ describe("CodingLab", () => {
     expect(reveal.getAttribute("aria-expanded")).toBe("true");
     expect(
       screen.getByText(
-        "This shows one working answer. Try the hints first if you want to keep practicing.",
+        "This shows one working answer. Try the hints first: working it out yourself helps you remember it.",
       ),
     ).toBeTruthy();
     expect(apiFetchMock).not.toHaveBeenCalled();
@@ -1265,7 +1265,7 @@ describe("CodingLab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
       screen.queryByText(
-        "This shows one working answer. Try the hints first if you want to keep practicing.",
+        "This shows one working answer. Try the hints first: working it out yourself helps you remember it.",
       ),
     ).toBeNull();
     expect(apiFetchMock).not.toHaveBeenCalled();
@@ -1316,10 +1316,12 @@ describe("CodingLab", () => {
     expect(stuck.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(stuck);
     expect(stuck.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("Trying it yourself first helps you learn and remember it.")).toBeTruthy();
+    // After every hint the confirm says the idea once and doesn't send the learner back to the hints.
+    expect(screen.getByText("This shows one working answer.")).toBeTruthy();
+    expect(screen.queryByText(/Try the hints first/)).toBeNull();
     expect(apiFetchMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByText("Trying it yourself first helps you learn and remember it.")).toBeNull();
+    expect(screen.queryByText("This shows one working answer.")).toBeNull();
     expect(screen.getByRole("button", { name: "I'm stuck, show the reference solution" })).toBe(stuck);
   });
 
@@ -1868,6 +1870,17 @@ describe("CodingLab", () => {
       expect(within(toolbar).getByRole("combobox", { name: label })).toBeTruthy();
     }
     expect(within(toolbar).getAllByRole("combobox")).toHaveLength(4);
+    // Filters come first, then the Challenge they narrow, on its own full-width row below 2xl
+    // so long titles are not cut off at tablet widths.
+    expect(
+      within(toolbar)
+        .getAllByRole("combobox")
+        .map((select) => select.getAttribute("aria-label")),
+    ).toEqual(["Career Profile", "Language", "Difficulty", "Challenge"]);
+    const challengeField = within(toolbar).getByRole("combobox", { name: "Challenge" }).closest("label")!;
+    expect(challengeField.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["col-span-2", "sm:col-span-3", "2xl:col-span-1"]),
+    );
   });
 
   it("puts the problem in the left column and the editor, Run tests and results in the right column", async () => {

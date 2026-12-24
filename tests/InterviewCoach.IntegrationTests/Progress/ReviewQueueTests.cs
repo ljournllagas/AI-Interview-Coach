@@ -697,7 +697,7 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal("ai.retrieval-search", item.GetProperty("competencyKey").GetString());
         Assert.Equal("Retrieval and search", item.GetProperty("competencyDisplayName").GetString());
         Assert.Equal("A confidently wrong RAG answer", item.GetProperty("title").GetString());
-        Assert.Equal("Rated Needs more practice.", item.GetProperty("description").GetString());
+        Assert.Equal("Rated Needs practice.", item.GetProperty("description").GetString());
         Assert.Equal(Base.AddHours(-2), item.GetProperty("dueAt").GetDateTimeOffset());
         Assert.Equal("ai-rag-retrieval-quality", item.GetProperty("drillId").GetString());
 

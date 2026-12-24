@@ -184,7 +184,7 @@ describe("CodingPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
     expect(
       screen.getByText(
-        "This shows one working answer. Try the hints first if you want to keep practicing.",
+        "This shows one working answer. Try the hints first: working it out yourself helps you remember it.",
       ),
     ).toBeTruthy();
     rendered.unmount();

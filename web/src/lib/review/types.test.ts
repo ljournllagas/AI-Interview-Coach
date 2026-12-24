@@ -5,6 +5,8 @@ import {
   formatReviewBreakdown,
   formatReviewDueLabel,
   normalizeReviewQueue,
+  orderReviewSession,
+  reviewRatingLabel,
   reviewSourceLabel,
   type ReviewQueueView,
 } from "./types";
@@ -431,5 +433,38 @@ describe("review history, glossary content and estimates", () => {
     ).toBe(10);
     expect(estimateReviewMinutes([{ source: "drill" }, { source: "learning_plan" }])).toBeNull();
     expect(estimateReviewMinutes([{ source: "coding_attempt" }])).toBeNull();
+  });
+
+  it("orders in-place recall first, then learning plans, then other tools, keeping server order", () => {
+    const ordered = orderReviewSession([
+      { source: "learning_plan", id: 1 },
+      { source: "coding_attempt", id: 2 },
+      { source: "drill", id: 3 },
+      { source: "practice_drill", id: 4 },
+      { source: "quiz_miss", id: 5 },
+      { source: "learning_plan", id: 6 },
+    ]);
+    expect(ordered.map((entry) => entry.id)).toEqual([3, 5, 1, 6, 2, 4]);
+  });
+
+  it("applies the session order when normalizing a queue", () => {
+    const queue = normalizeReviewQueue({
+      today: "2026-12-21",
+      totalCount: 2,
+      counts: { learningPlan: 1, quizMiss: 0, drill: 1, prepBank: 0, total: 2 },
+      nextReviewAt: null,
+      items: [
+        { source: "learning_plan", itemKey: "plan", title: "Plan", dueAt: "2026-12-20T00:00:00Z" },
+        { source: "drill", itemKey: "p:d", title: "Drill", dueAt: "2026-12-20T00:00:00Z" },
+      ],
+    });
+    expect(queue.items.map((item) => item.itemKey)).toEqual(["p:d", "plan"]);
+  });
+
+  it("uses one rating label set for review", () => {
+    expect(reviewRatingLabel("needs-practice")).toBe("Needs practice");
+    expect(reviewRatingLabel("solid")).toBe("Solid");
+    expect(reviewRatingLabel("strong")).toBe("Strong");
+    expect(reviewRatingLabel("got-it")).toBe("Got it");
   });
 });

@@ -95,7 +95,7 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   await expect(announcement).toHaveText("Draft answer saved.");
   await page.getByRole("button", { name: "Reveal model answer" }).click();
   await page.getByRole("button", { name: "Needs practice" }).click();
-  await expect(announcement).toHaveText("Saved rating: Needs practice. Status: Needs review.");
+  await expect(announcement).toHaveText("Saved rating: Needs practice.");
   await page.getByRole("button", { name: "Save question" }).click();
   await expect(announcement).toHaveText("Question saved.");
 

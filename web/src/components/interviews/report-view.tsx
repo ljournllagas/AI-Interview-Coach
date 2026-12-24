@@ -73,6 +73,31 @@ function hasSubstance(value: string | null | undefined): boolean {
   return (value ?? "").replace(/[^\p{L}\p{N}]/gu, "").length > 0;
 }
 
+/**
+ * Names a report item in the "What to explain" select by its first words, so the learner can
+ * tell the items apart without opening each one. Backticks are dropped: an option shows plain text.
+ */
+export function explainerItemLabel(text: string, maxLength = 60): string {
+  const plain = text.replace(/`/g, "").replace(/\s+/g, " ").trim();
+  if (plain.length <= maxLength) return plain;
+
+  const cut = plain.slice(0, maxLength - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  const words = lastSpace > maxLength / 2 ? cut.slice(0, lastSpace) : cut;
+
+  return `${words.replace(/[\s.,;:!?-]+$/u, "")}…`;
+}
+
+/** Whether the versioned rubric has band guidance for this dimension and score. */
+function hasRubricGuidance(
+  rubric: Pick<CareerProfileRubricStudy, "dimensions"> | null | undefined,
+  dimensionKey: string,
+  score: number,
+): boolean {
+  const { current, next } = explainRubricBand(rubric, dimensionKey, score);
+  return current !== null || next !== null;
+}
+
 /** The ended-room report (R10): scores, coverage, per-question evaluations, and the retry states. */
 /** Items in one question that can be explained: each substantive improvement, then the stronger answer. */
 function questionExplainerChoices(
@@ -83,7 +108,7 @@ function questionExplainerChoices(
       ? [
           {
             key: `improvement-${index}`,
-            label: `Improvement ${index + 1}`,
+            label: explainerItemLabel(weakness),
             item: { itemKind: "turn_improvement" as const, turnId: evaluation.turnId, itemIndex: index },
             sourceLabel: `question ${evaluation.sequence}, improvement ${index + 1}`,
           },
@@ -195,6 +220,10 @@ export function ReportView({
   const [studyPromptOpen, setStudyPromptOpen] = useState(false);
   const [drillBusyTurnId, setDrillBusyTurnId] = useState<string | null>(null);
   const [drillError, setDrillError] = useState<string | null>(null);
+  // Questions where the learner asked for rubric guidance on every dimension, not just the weakest.
+  const [allGuidanceTurnIds, setAllGuidanceTurnIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const report = live ?? initialReport;
   const pending = report?.status === "pending";
 
@@ -693,7 +722,7 @@ export function ReportView({
                           ? [
                               {
                                 key: `priority-${index}`,
-                                label: `Priority improvement ${index + 1}`,
+                                label: explainerItemLabel(weakness),
                                 item: { itemKind: "priority_improvement" as const, itemIndex: index },
                                 sourceLabel: `priority improvement ${index + 1}`,
                               },
@@ -739,6 +768,25 @@ export function ReportView({
                     const answer = turns.find((turn) => turn.id === evaluation.turnId)?.answer;
                     const hints = hintsByTurn.get(evaluation.turnId);
                     const hasScores = evaluation.dimensions.length > 0;
+                    // Rubric guidance shows for this answer's weakest dimension; the rest wait
+                    // behind one control, so the one fix is not lost among five disclosures.
+                    const guidedDimensions = evaluation.dimensions.filter(
+                      (dimension) =>
+                        dimension.assessed &&
+                        dimension.score !== null &&
+                        hasRubricGuidance(rubric, dimension.key, dimension.score),
+                    );
+                    const weakestGuidedKey = guidedDimensions.reduce<
+                      (typeof guidedDimensions)[number] | null
+                    >(
+                      (weakest, dimension) =>
+                        weakest === null || (dimension.score ?? 0) < (weakest.score ?? 0)
+                          ? dimension
+                          : weakest,
+                      null,
+                    )?.key;
+                    const showAllGuidance = allGuidanceTurnIds.has(evaluation.turnId);
+                    const dimensionListId = `dimension-scores-${evaluation.turnId}`;
                     return (
                       <li
                         key={evaluation.turnId}
@@ -871,6 +919,7 @@ export function ReportView({
                           </div>
                           {hasScores && (
                             <ul
+                              id={dimensionListId}
                               aria-label="Dimension scores"
                               className="mt-4 grid gap-2 lg:grid-cols-2 lg:gap-3"
                             >
@@ -895,17 +944,43 @@ export function ReportView({
                                       {dimension.evidence}
                                     </p>
                                   )}
-                                  {dimension.assessed && dimension.score !== null && (
-                                    <RubricBandExplainer
-                                      rubric={rubric}
-                                      dimensionKey={dimension.key}
-                                      displayName={dimension.displayName}
-                                      score={dimension.score}
-                                    />
-                                  )}
+                                  {dimension.assessed &&
+                                    dimension.score !== null &&
+                                    (showAllGuidance || dimension.key === weakestGuidedKey) && (
+                                      <RubricBandExplainer
+                                        rubric={rubric}
+                                        dimensionKey={dimension.key}
+                                        displayName={dimension.displayName}
+                                        score={dimension.score}
+                                      />
+                                    )}
                                 </li>
                               ))}
                             </ul>
+                          )}
+                          {guidedDimensions.length > 1 && (
+                            <button
+                              type="button"
+                              aria-expanded={showAllGuidance}
+                              aria-controls={dimensionListId}
+                              onClick={() =>
+                                setAllGuidanceTurnIds((current) => {
+                                  const next = new Set(current);
+                                  if (next.has(evaluation.turnId)) next.delete(evaluation.turnId);
+                                  else next.add(evaluation.turnId);
+                                  return next;
+                                })
+                              }
+                              className="mt-2 inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background print:hidden"
+                            >
+                              <ChevronRight
+                                aria-hidden
+                                className={`size-4 shrink-0 transition-transform ${showAllGuidance ? "rotate-90" : ""}`}
+                              />
+                              {showAllGuidance
+                                ? "Hide guidance for other dimensions"
+                                : "Show guidance for all dimensions"}
+                            </button>
                           )}
                           {report?.status === "completed" && (
                             <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
@@ -1024,14 +1099,6 @@ export function ReportView({
                   </div>
                 ))}
               </div>
-              {report?.status === "completed" && (
-                <ReportSectionExplainer
-                  key={`${report.id}-dimensions`}
-                  interviewId={interview.id}
-                  sectionLabel="dimensions"
-                  choices={dimensionExplainerChoices(technicalDimensions)}
-                />
-              )}
               <p className="pt-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                 Technical subtotal:{" "}
                 {Math.round(
@@ -1039,106 +1106,91 @@ export function ReportView({
                 )}
                 % of 100%
               </p>
+              {languageDimensions.length > 0 && (
+                <section
+                  id="report-language"
+                  aria-labelledby="report-language-title"
+                  className="mt-4 flex scroll-mt-32 flex-col gap-1 border-t border-border pt-4 xl:scroll-mt-24"
+                >
+                  <h3
+                    id="report-language-title"
+                    className="font-heading text-base font-semibold text-text-primary"
+                  >
+                    Language &amp; delivery
+                  </h3>
+                  <p className="max-w-prose text-sm text-text-muted">
+                    Scored separately from technical depth, so language never reads as an
+                    engineering verdict.
+                  </p>
+                  <div className="flex flex-col divide-y divide-border pt-2">
+                    {languageDimensions.map((dimension) => (
+                      <div
+                        key={dimension.key}
+                        className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span className="font-medium text-text-primary">
+                            {dimension.displayName}
+                          </span>
+                          <span className="flex items-baseline gap-3 text-sm">
+                            <span className="font-semibold text-text-primary">
+                              {scoreLabel(dimension.score, dimension.assessed)}
+                            </span>
+                            <span className="text-text-muted">
+                              Weight {Math.round(dimension.weight * 100)}%
+                            </span>
+                          </span>
+                        </div>
+                        {dimension.assessed && dimension.score !== null && (
+                          <ScoreBar value={dimension.score} />
+                        )}
+                        <p className="text-sm text-text-secondary">
+                          {dimension.evidence}{" "}
+                          <a
+                            href="#report-questions"
+                            className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
+                          >
+                            View questions
+                          </a>
+                        </p>
+                        <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
+                          {dimension.assessed && dimension.score !== null && (
+                            <RubricBandExplainer
+                              rubric={rubric}
+                              dimensionKey={dimension.key}
+                              displayName={dimension.displayName}
+                              score={dimension.score}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="pt-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
+                    Language subtotal:{" "}
+                    {Math.round(
+                      languageDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) *
+                        100,
+                    )}
+                    % of 100%
+                  </p>
+                </section>
+              )}
+              {report?.status === "completed" && (
+                <div className="pt-2">
+                  <ReportSectionExplainer
+                    key={`${report.id}-dimensions`}
+                    interviewId={interview.id}
+                    sectionLabel="dimensions"
+                    choices={dimensionExplainerChoices([
+                      ...technicalDimensions,
+                      ...languageDimensions,
+                    ])}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
-
-          {languageDimensions.length > 0 && (
-            <Card id="report-language" className="scroll-mt-32 xl:scroll-mt-24">
-              <CardHeader>
-                <CardTitle>Language &amp; delivery</CardTitle>
-                <p className="max-w-prose text-sm text-text-muted">
-                  Scored separately from technical depth, so language never reads as an engineering
-                  verdict.
-                </p>
-              </CardHeader>
-              <CardContent className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-xs tracking-wide text-text-muted uppercase">
-                    <tr className="border-b border-border">
-                      <th className="py-2 pr-4 font-medium">Dimension</th>
-                      <th className="py-2 pr-4 font-medium">Score</th>
-                      <th className="py-2 pr-4 font-medium">Weight</th>
-                      <th className="hidden py-2 font-medium md:table-cell">Evidence</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {languageDimensions.map((dimension) => (
-                      <Fragment key={dimension.key}>
-                        <tr className="border-t border-border align-top">
-                          <td className="py-3 pr-4 font-medium text-text-primary">
-                            {dimension.displayName}
-                          </td>
-                          <td className="py-3 pr-4 text-text-primary">
-                            {scoreLabel(dimension.score, dimension.assessed)}
-                          </td>
-                          <td className="py-3 pr-4 text-text-secondary">
-                            {Math.round(dimension.weight * 100)}%
-                          </td>
-                          <td className="hidden py-3 text-text-secondary md:table-cell">
-                            {dimension.evidence}{" "}
-                            <a
-                              href="#report-questions"
-                              className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
-                            >
-                              View questions
-                            </a>
-                            <div className="empty:hidden flex flex-col gap-1.5 pt-4">
-                              {dimension.assessed && dimension.score !== null && (
-                                <RubricBandExplainer
-                                  rubric={rubric}
-                                  dimensionKey={dimension.key}
-                                  displayName={dimension.displayName}
-                                  score={dimension.score}
-                                />
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                        <tr className="md:hidden">
-                          <td colSpan={3} className="pb-3 text-text-secondary">
-                            {dimension.evidence}{" "}
-                            <a
-                              href="#report-questions"
-                              className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
-                            >
-                              View questions
-                            </a>
-                            <div className="empty:hidden flex flex-col gap-1.5 pt-4">
-                              {dimension.assessed && dimension.score !== null && (
-                                <RubricBandExplainer
-                                  rubric={rubric}
-                                  dimensionKey={dimension.key}
-                                  displayName={dimension.displayName}
-                                  score={dimension.score}
-                                />
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      </Fragment>
-                    ))}
-                    <tr className="border-t border-border">
-                      <td className="py-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase" colSpan={4}>
-                        Language subtotal:{" "}
-                        {Math.round(
-                          languageDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
-                        )}
-                        % of 100%
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                {report?.status === "completed" && (
-                  <ReportSectionExplainer
-                    key={`${report.id}-language`}
-                    interviewId={interview.id}
-                    sectionLabel="language and delivery"
-                    choices={dimensionExplainerChoices(languageDimensions)}
-                  />
-                )}
-              </CardContent>
-            </Card>
-          )}
 
           <div
             className={

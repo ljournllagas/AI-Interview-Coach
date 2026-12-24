@@ -47,7 +47,7 @@ describe("checklist state helpers", () => {
   });
 });
 
-function Harness({ levels = ["Needs more practice", "Solid", "Strong"] }: { levels?: string[] }) {
+function Harness({ levels = ["Needs practice", "Solid", "Strong"] }: { levels?: string[] }) {
   const [state, setState] = useState<ChecklistState>({ checked: [], touched: false });
   return (
     <KeyPointsChecklist
@@ -76,7 +76,7 @@ describe("KeyPointsChecklist", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("checkbox", { name: "First point" }));
     expect(screen.getByRole("status").textContent).toBe(
-      "You covered 1 of 4. Suggested rating: Needs more practice. Choose a rating to save it.",
+      "You covered 1 of 4. Suggested rating: Needs practice. Choose a rating to save it.",
     );
     fireEvent.click(screen.getByRole("checkbox", { name: "Second point" }));
     expect(screen.getByRole("status").textContent).toContain("Suggested rating: Solid.");

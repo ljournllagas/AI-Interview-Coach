@@ -29,7 +29,7 @@ public sealed class ReviewQueueService(
 
     private const string QuizMissDescription = "Missed in the latest quiz attempt.";
 
-    private const string DrillDescription = "Rated Needs more practice.";
+    private const string DrillDescription = "Rated Needs practice.";
 
     private const string PrepBankDescription = "Rated Needs practice.";
 

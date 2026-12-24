@@ -36,6 +36,13 @@ const focusRing =
 
 const actionClassName = "min-h-11 w-full justify-center sm:w-auto";
 
+/**
+ * Secondary actions sit two to a row on phones, so long labels may wrap inside the button instead
+ * of overflowing it. From `sm` they return to single-line, content-width buttons.
+ */
+const secondaryGridClassName =
+  "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center [&>*]:h-auto [&>*]:min-w-0 [&>*]:py-2 [&>*]:text-center [&>*]:whitespace-normal sm:[&>*]:h-11 sm:[&>*]:py-0 sm:[&>*]:whitespace-nowrap [&>*:last-child:nth-child(odd)]:col-span-2";
+
 type DoneState = {
   kind: "reviewed" | "skipped" | "marked";
   message: string;
@@ -330,7 +337,7 @@ function ReviewItemCard({
         >
           {renderInlineCode(item.title)}
         </h2>
-        {!skipped && (
+        {!done && (
           <p className="text-sm leading-relaxed text-text-secondary">
             {renderInlineCode(item.description)}
           </p>
@@ -346,11 +353,17 @@ function ReviewItemCard({
           )}
           <span>{itemMeta(item)}</span>
         </div>
-        {done && done.kind !== "reviewed" && (
+        {/* After a recall the open panel shows the saved rating; once closed, the card shows it here. */}
+        {done && (done.kind !== "reviewed" || !open) && (
           <p className="text-sm text-text-secondary">{done.message}</p>
         )}
       </div>
-      {actions.length > 0 && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions.length > 0 && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {actions[0]}
+          {actions.length > 1 && <div className={secondaryGridClassName}>{actions.slice(1)}</div>}
+        </div>
+      )}
       {hasRecall && !skipped && (
         <div id={panelId} hidden={!open}>
           {open && (
@@ -515,8 +528,11 @@ export function ReviewQueueBoard({
   const allDone = items.length > 0 && doneCount === items.length;
   const currentIndex = items.findIndex((item) => !done[itemId(item)]);
   const pendingItems = items.filter((item) => !done[itemId(item)]);
+  // A Learning Plan item with in-place recall is one drill recall.
   const estimate = pendingItems.every(reviewRecallAvailable)
-    ? estimateReviewMinutes(pendingItems)
+    ? estimateReviewMinutes(
+        pendingItems.map((item) => (item.source === "learning_plan" ? { source: "drill" } : item)),
+      )
     : null;
   const remainingDue = queue ? Math.max(queue.totalCount - items.length, 0) : 0;
 
@@ -605,7 +621,7 @@ export function ReviewQueueBoard({
               <p className="font-medium text-text-primary">
                 {allDone
                   ? `All ${items.length} ${items.length === 1 ? "item" : "items"} done`
-                  : `Item ${currentIndex + 1} of ${items.length}`}
+                  : `${doneCount} of ${items.length} done`}
                 {!allDone && estimate !== null && (
                   <span className="font-normal text-text-secondary">{` · about ${estimate} min left`}</span>
                 )}

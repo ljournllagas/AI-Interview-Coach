@@ -2,6 +2,13 @@
 
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 
+import {
+  EMPTY_CHECKLIST,
+  KeyPointsChecklist,
+  toggleChecklist,
+  type ChecklistState,
+} from "@/components/drills/key-points-checklist";
+import { rubricSignalParts } from "@/components/drills/prep-bank-panel";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { QuizOptionRationales } from "@/components/study/quiz-option-rationales";
 import { Button } from "@/components/ui/button";
@@ -9,13 +16,12 @@ import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { formatManilaDate } from "@/lib/dates";
 import {
-  drillRatingOption,
   drillRatingOptions,
   drillsForProfile,
   type DrillRating,
   type InterviewDrill,
 } from "@/lib/drills/interview-drills";
-import { loadDrillProgress, type DrillProgressEntry } from "@/lib/drills/progress";
+import { loadDrillProgress, saveDrillRating, type DrillProgressEntry } from "@/lib/drills/progress";
 import {
   renderInlineCode,
   stripInlineCodeDelimiters,
@@ -24,18 +30,18 @@ import { loadPrepBankProgress, savePrepBankProgress } from "@/lib/prep-bank/prog
 import {
   EMPTY_PREP_BANK_PROGRESS_ENTRY,
   PrepBankDraftMaxLength,
-  prepBankStatusLabel,
   type PrepBankProgressEntry,
   type PrepBankRating,
 } from "@/lib/prep-bank/types";
-import type {
-  ReviewCompletionRequest,
-  ReviewCompletionView,
-  ReviewExplainBackContent,
-  ReviewGlossaryContent,
-  ReviewItemView,
-  ReviewPrepBankContent,
-  ReviewQuizQuestion,
+import {
+  reviewRatingLabel,
+  type ReviewCompletionRequest,
+  type ReviewCompletionView,
+  type ReviewExplainBackContent,
+  type ReviewGlossaryContent,
+  type ReviewItemView,
+  type ReviewPrepBankContent,
+  type ReviewQuizQuestion,
 } from "@/lib/review/types";
 import type { StudyQuizAnswerResultView } from "@/lib/study/types";
 
@@ -55,11 +61,34 @@ const twoLevelRatings: RatingChoice<TwoLevelRating>[] = [
   { value: "got-it", label: "Got it" },
 ];
 
+const twoLevelLabels = twoLevelRatings.map((option) => option.label);
+
+/** Interview Drill ratings with Today's review's canonical labels; stored values are unchanged. */
+const drillRatings: RatingChoice<DrillRating>[] = drillRatingOptions.map((option) => ({
+  value: option.value,
+  label: reviewRatingLabel(option.value),
+}));
+
+const drillRatingLabels = drillRatings.map((option) => option.label);
+
 const headingClassName =
   "rounded-field font-heading text-base font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 function twoLevelLabel(value: TwoLevelRating): string {
-  return value === "got-it" ? "Got it" : "Needs practice";
+  return reviewRatingLabel(value);
+}
+
+/** Checklist ticks for one recall visit; the list only suggests a rating and never saves one. */
+function useChecklist() {
+  const [state, setState] = useState<ChecklistState>(EMPTY_CHECKLIST);
+  const idPrefix = `review-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return {
+    idPrefix,
+    checked: state.checked,
+    touched: state.touched,
+    onCheckedChange: (index: number, value: boolean) =>
+      setState((previous) => toggleChecklist(previous, index, value)),
+  };
 }
 
 function nonEmpty(value: string | null | undefined): string | null {
@@ -118,8 +147,15 @@ function validExplainBackContent(
 
 function findDrill(item: ReviewItemView): InterviewDrill | null {
   const profileKey = nonEmpty(item.profileKey);
+  if (!profileKey) return null;
+  if (item.source === "learning_plan") {
+    // A Learning Plan item recalls the first drill of its competency.
+    const competencyKey = nonEmpty(item.competencyKey);
+    if (!competencyKey) return null;
+    return drillsForProfile(profileKey).find((row) => row.competencyKey === competencyKey) ?? null;
+  }
   const drillId = nonEmpty(item.drillId);
-  if (!profileKey || !drillId) return null;
+  if (!drillId) return null;
   return drillsForProfile(profileKey).find((row) => row.id === drillId) ?? null;
 }
 
@@ -139,6 +175,7 @@ export function reviewRecallAvailable(item: ReviewItemView): boolean {
         validPrepBankContent(item.prepBankContent) !== null
       );
     case "drill":
+    case "learning_plan":
       return findDrill(item) !== null;
     case "glossary":
       return nonEmpty(item.itemKey) !== null && validGlossaryContent(item.glossaryContent) !== null;
@@ -280,6 +317,7 @@ function RecallRatingGroup<T extends string>({
   saving,
   locked,
   ariaSuffix,
+  hint,
   onRate,
 }: {
   options: readonly RatingChoice<T>[];
@@ -287,12 +325,17 @@ function RecallRatingGroup<T extends string>({
   saving: boolean;
   locked: boolean;
   ariaSuffix: string;
+  /** Short context under the question, such as the rating saved before this visit. */
+  hint?: string | null;
   onRate: (value: T) => void;
 }) {
   const inactive = saving || locked;
   return (
     <div role="group" aria-label={`Rate your recall ${ariaSuffix}`} className="flex flex-col gap-2">
-      <p className="text-sm font-medium text-text-primary">How well did you recall it?</p>
+      <div className="flex flex-col gap-0.5">
+        <p className="text-sm font-medium text-text-primary">How well did you recall it?</p>
+        {hint && <p className="text-xs text-text-muted">{hint}</p>}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         {options.map((option) => (
           <Button
@@ -332,8 +375,8 @@ function useRecallRecorder(
   const [error, setError] = useState<string | null>(null);
   const busyRef = useRef(false);
 
-  const record = async (
-    request: ReviewCompletionRequest,
+  const recordWith = async (
+    perform: () => Promise<ReviewCompletionView>,
     describe: (nextReviewAt: string) => string,
   ): Promise<boolean> => {
     if (busyRef.current || recorded) return false;
@@ -342,7 +385,7 @@ function useRecallRecorder(
     setSaving(true);
     setError(null);
     try {
-      const completion = await postReviewResult(item, request);
+      const completion = await perform();
       if (!guard.isCurrent(epoch)) return false;
       const result = {
         message: describe(completion.nextReviewAt),
@@ -362,7 +405,10 @@ function useRecallRecorder(
     }
   };
 
-  return { saving, recorded, error, record };
+  const record = (request: ReviewCompletionRequest, describe: (nextReviewAt: string) => string) =>
+    recordWith(() => postReviewResult(item, request), describe);
+
+  return { saving, recorded, error, record, recordWith };
 }
 
 function RecallFeedback({
@@ -420,12 +466,19 @@ export function ReviewRecallCard({ item, ariaSuffix, onReviewed, onAnnounce }: R
       />
     );
   } else if (item.source === "drill") {
+    const drill = findDrill(item)!;
+    body = (
+      <DrillRecall {...shared} profileKey={nonEmpty(item.profileKey)!} drillId={drill.id} drill={drill} />
+    );
+  } else if (item.source === "learning_plan") {
+    const drill = findDrill(item)!;
     body = (
       <DrillRecall
         {...shared}
         profileKey={nonEmpty(item.profileKey)!}
-        drillId={nonEmpty(item.drillId)!}
-        drill={findDrill(item)!}
+        drillId={drill.id}
+        drill={drill}
+        planReview
       />
     );
   } else if (item.source === "glossary") {
@@ -459,6 +512,7 @@ function ExplainBackRecall({
   const requestFocus = useFocusOnReveal(revealed, headingRef);
   const pointsId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
+  const checklist = useChecklist();
 
   const rate = (value: TwoLevelRating) => {
     setSelected(value);
@@ -499,18 +553,14 @@ function ExplainBackRecall({
               <h3 ref={headingRef} tabIndex={-1} className={headingClassName}>
                 Key points
               </h3>
-              <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
-                {content.keyPoints.map((point, index) => (
-                  <li key={`${index}-${point}`}>{renderInlineCode(point)}</li>
-                ))}
-              </ul>
-            </section>
-            <section
-              aria-label="Model answer"
-              className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
-            >
-              <h3 className={headingClassName}>Model answer</h3>
-              <MarkdownView markdown={content.modelAnswer} />
+              <KeyPointsChecklist
+                idPrefix={checklist.idPrefix}
+                points={content.keyPoints.map((point) => renderInlineCode(point))}
+                checked={checklist.checked}
+                touched={checklist.touched}
+                ratingLabels={twoLevelLabels}
+                onCheckedChange={checklist.onCheckedChange}
+              />
             </section>
             <RecallRatingGroup
               options={twoLevelRatings}
@@ -521,6 +571,13 @@ function ExplainBackRecall({
               onRate={rate}
             />
             <RecallFeedback recorded={recorder.recorded} error={recorder.error} />
+            <section
+              aria-label="Model answer"
+              className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
+            >
+              <h3 className={headingClassName}>Model answer</h3>
+              <MarkdownView markdown={content.modelAnswer} />
+            </section>
           </>
         )}
       </div>
@@ -785,6 +842,8 @@ function PrepBankRecall({
   const requestFocus = useFocusOnReveal(revealed, headingRef);
   const answerId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
+  const checklist = useChecklist();
+  const signalParts = rubricSignalParts(content.rubricSignal);
 
   const fetchProgress = (epoch: number) =>
     loadPrepBankProgress().then(
@@ -932,16 +991,7 @@ function PrepBankRecall({
               </h3>
               <MarkdownView markdown={content.modelAnswer} />
             </section>
-            <section
-              aria-label="Rubric signal"
-              className="flex flex-col gap-1.5 rounded-tile border border-border bg-surface p-3.5"
-            >
-              <h3 className={headingClassName}>Rubric signal</h3>
-              <p className="text-sm leading-relaxed text-text-secondary">
-                {renderInlineCode(content.rubricSignal)}
-              </p>
-            </section>
-            <section aria-label="Source" className="flex flex-col gap-1.5 border-t border-border pt-4">
+            <section aria-label="Source" className="flex flex-col gap-1.5">
               <h3 className={headingClassName}>Source</h3>
               <a
                 href={content.source.url}
@@ -954,17 +1004,46 @@ function PrepBankRecall({
               </a>
               <p className="text-xs text-text-muted">{content.source.publisher}</p>
             </section>
-            {progressStatus === "ready" && entry !== null && recorder.recorded === null && (
-              <p className="text-xs text-text-muted">
-                {`Saved state: ${prepBankStatusLabel(entry.rating)}`}
-              </p>
-            )}
+            <section
+              aria-label="Rubric signal"
+              className="flex flex-col gap-1.5 rounded-tile border border-border bg-surface p-3.5"
+            >
+              <h3 className={headingClassName}>Rubric signal</h3>
+              {signalParts.points.length > 0 ? (
+                <>
+                  {signalParts.dimensions && (
+                    <p className="text-sm leading-relaxed text-text-secondary">
+                      {renderInlineCode(signalParts.dimensions)}
+                    </p>
+                  )}
+                  <KeyPointsChecklist
+                    idPrefix={checklist.idPrefix}
+                    points={signalParts.points.map((point) => renderInlineCode(point))}
+                    checked={checklist.checked}
+                    touched={checklist.touched}
+                    ratingLabels={twoLevelLabels}
+                    onCheckedChange={checklist.onCheckedChange}
+                  />
+                </>
+              ) : (
+                <p className="text-sm leading-relaxed text-text-secondary">
+                  {renderInlineCode(content.rubricSignal)}
+                </p>
+              )}
+            </section>
             <RecallRatingGroup
               options={twoLevelRatings}
               selected={selected}
               saving={recorder.saving}
               locked={recorder.recorded !== null}
               ariaSuffix={ariaSuffix}
+              hint={
+                progressStatus === "ready" && entry !== null && recorder.recorded === null
+                  ? entry.rating
+                    ? `Saved rating: ${reviewRatingLabel(entry.rating)}`
+                    : "Not rated yet."
+                  : null
+              }
               onRate={rate}
             />
             <RecallFeedback recorded={recorder.recorded} error={recorder.error} />
@@ -1004,7 +1083,17 @@ function DrillRecall({
   profileKey,
   drillId,
   drill,
-}: RecallProps & { profileKey: string; drillId: string; drill: InterviewDrill }) {
+  planReview = false,
+}: RecallProps & {
+  profileKey: string;
+  drillId: string;
+  drill: InterviewDrill;
+  /**
+   * True for a Learning Plan item: the rating is saved as this drill's rating, then the plan item is
+   * marked reviewed, which keeps the evidence-based Learning Plan schedule.
+   */
+  planReview?: boolean;
+}) {
   const [answer, setAnswer] = useState("");
   const [showPoints, setShowPoints] = useState(false);
   const [showOutline, setShowOutline] = useState(false);
@@ -1017,6 +1106,9 @@ function DrillRecall({
   const pointsId = useId();
   const outlineId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
+  const checklist = useChecklist();
+  // The drill rating already saved in this visit, so a retry after a failed plan update doesn't save it twice.
+  const savedPlanRatingRef = useRef<DrillRating | null>(null);
 
   const fetchProgress = (epoch: number) =>
     loadDrillProgress().then(
@@ -1043,23 +1135,36 @@ function DrillRecall({
 
   const rate = (value: DrillRating) => {
     setSelected(value);
-    const label = drillRatingOption(value).label;
-    void recorder
-      .record({ rating: value }, (next) => `Saved rating: ${label}. ${nextReviewCopy(next)}`)
-      .then((saved) => {
-        if (!saved) setSelected(null);
-      });
+    const label = reviewRatingLabel(value);
+    const describe = (next: string) => `Saved rating: ${label}. ${nextReviewCopy(next)}`;
+    const saved = planReview
+      ? recorder.recordWith(async () => {
+          if (savedPlanRatingRef.current !== value) {
+            await saveDrillRating(profileKey, drillId, value);
+            savedPlanRatingRef.current = value;
+          }
+          return postReviewResult(item, {});
+        }, describe)
+      : recorder.record({ rating: value }, describe);
+    void saved.then((ok) => {
+      if (!ok) setSelected(null);
+    });
   };
 
   const followUp = drill.followUp?.trim() ?? "";
-  const ratingOptions = drillRatingOptions.map((option) => ({
-    value: option.value,
-    label: option.label,
-  }));
+  const savedRatingHint =
+    progressStatus === "ready" && recorder.recorded === null
+      ? entry
+        ? `Saved rating: ${reviewRatingLabel(entry.rating)}`
+        : "Not rated yet."
+      : null;
 
   return (
     <>
       <RecallPrompt>
+        {planReview && (
+          <p className="text-xs font-medium text-text-muted">{`Drill: ${drill.title}`}</p>
+        )}
         <p>{renderInlineCode(drill.prompt)}</p>
       </RecallPrompt>
       <RecallAnswerField
@@ -1085,16 +1190,53 @@ function DrillRecall({
       />
       <div id={pointsId} hidden={!showPoints} className="flex flex-col gap-3">
         {showPoints && (
-          <section aria-label="Key points" className="flex flex-col gap-2">
-            <h3 ref={headingRef} tabIndex={-1} className={headingClassName}>
-              Key points
-            </h3>
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
-              {drill.keyPoints.map((point) => (
-                <li key={point}>{renderInlineCode(point)}</li>
-              ))}
-            </ul>
-          </section>
+          <>
+            {progressStatus === "loading" && (
+              <p role="status" className="text-sm text-text-secondary">
+                Loading saved drill progress.
+              </p>
+            )}
+            {progressStatus === "error" && (
+              <div role="alert" className="flex flex-col items-start gap-2">
+                <p className="text-sm text-text-secondary">
+                  Couldn&apos;t load saved drill progress. Try again.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  aria-label={`Retry saved drill progress ${ariaSuffix}`}
+                  onClick={loadProgress}
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
+            <section aria-label="Key points" className="flex flex-col gap-2">
+              <h3 ref={headingRef} tabIndex={-1} className={headingClassName}>
+                Key points
+              </h3>
+              <KeyPointsChecklist
+                idPrefix={checklist.idPrefix}
+                points={drill.keyPoints.map((point) => renderInlineCode(point))}
+                checked={checklist.checked}
+                touched={checklist.touched}
+                ratingLabels={drillRatingLabels}
+                onCheckedChange={checklist.onCheckedChange}
+              />
+            </section>
+            <RecallRatingGroup
+              options={drillRatings}
+              selected={selected}
+              saving={recorder.saving}
+              locked={recorder.recorded !== null}
+              ariaSuffix={ariaSuffix}
+              hint={savedRatingHint}
+              onRate={rate}
+            />
+            <RecallFeedback recorded={recorder.recorded} error={recorder.error} />
+          </>
         )}
       </div>
       {showPoints && (
@@ -1123,46 +1265,6 @@ function DrillRecall({
           </section>
         )}
       </div>
-      {showPoints && (
-        <>
-          {progressStatus === "loading" && (
-            <p role="status" className="text-sm text-text-secondary">
-              Loading saved drill progress.
-            </p>
-          )}
-          {progressStatus === "error" && (
-            <div role="alert" className="flex flex-col items-start gap-2">
-              <p className="text-sm text-text-secondary">
-                Couldn&apos;t load saved drill progress. Try again.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-11"
-                aria-label={`Retry saved drill progress ${ariaSuffix}`}
-                onClick={loadProgress}
-              >
-                Retry
-              </Button>
-            </div>
-          )}
-          {progressStatus === "ready" && recorder.recorded === null && (
-            <p className="text-xs text-text-muted">
-              {entry ? `Saved rating: ${drillRatingOption(entry.rating).label}` : "Not rated yet."}
-            </p>
-          )}
-          <RecallRatingGroup
-            options={ratingOptions}
-            selected={selected}
-            saving={recorder.saving}
-            locked={recorder.recorded !== null}
-            ariaSuffix={ariaSuffix}
-            onRate={rate}
-          />
-          <RecallFeedback recorded={recorder.recorded} error={recorder.error} />
-        </>
-      )}
     </>
   );
 }

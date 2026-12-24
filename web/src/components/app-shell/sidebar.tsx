@@ -13,7 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { BrandMark } from "./brand-mark";
-import { isCurrent, navGroupsFor } from "./nav";
+import { isCurrent, navGroupsFor, navItemName } from "./nav";
 import { NavPending } from "./nav-pending";
 
 const collapsedKey = sidebarCollapsedCookie;
@@ -21,13 +21,15 @@ const collapsedKey = sidebarCollapsedCookie;
 export function Sidebar({
   openInterviewId,
   initialCollapsed = false,
+  codingOptional = false,
 }: {
   openInterviewId?: string | null;
   initialCollapsed?: boolean;
+  codingOptional?: boolean;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
-  const groups = navGroupsFor(openInterviewId);
+  const groups = navGroupsFor(openInterviewId, { codingOptional });
 
   useEffect(() => {
     if (initialCollapsed) return;
@@ -101,8 +103,8 @@ export function Sidebar({
                         href={item.href}
                         data-tour={item.tourId}
                         aria-current={current ? "page" : undefined}
-                        aria-label={collapsed ? item.label : undefined}
-                        data-tooltip={collapsed ? item.label : undefined}
+                        aria-label={collapsed ? navItemName(item) : undefined}
+                        data-tooltip={collapsed ? navItemName(item) : undefined}
                         className={cn(
                           "relative flex min-h-11 min-w-11 shrink-0 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none transition-colors",
                           "hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
@@ -113,6 +115,11 @@ export function Sidebar({
                       >
                         <Icon aria-hidden className="size-[18px] shrink-0" />
                         {!collapsed && <span className="truncate">{item.label}</span>}
+                        {!collapsed && item.hint && (
+                          <span className="ml-auto shrink-0 text-xs font-normal text-stage-muted">
+                            {item.hint}
+                          </span>
+                        )}
                         <NavPending />
                       </Link>
                     </li>

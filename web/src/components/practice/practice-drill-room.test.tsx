@@ -362,6 +362,27 @@ it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", (
     expect(screen.queryByText("Old strength")).toBeNull();
   });
 
+  it("shows the first answer and what to improve from the API's ready payload, which withholds the stronger answer", () => {
+    // GET /practice-drills/{id} returns `original` in the ready state with improvedAnswer "".
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          status: "ready",
+          original: { answer: "Old answer.", evaluation: { ...originalEvaluation(), improvedAnswer: "" } },
+        })}
+      />,
+    );
+    const details = screen
+      .getByText("Your first answer and what to improve")
+      .closest("details") as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    expect(screen.getByText("Old answer.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
+    expect(screen.getByText("Old weakness")).toBeTruthy();
+    expect(screen.queryByText(/Stronger answer/)).toBeNull();
+  });
+
   it("omits the first-answer review when the drill has no original answer", () => {
     render(<PracticeDrillRoom initialDrill={drill({ original: null })} />);
     expect(screen.queryByText("Your first answer and what to improve")).toBeNull();

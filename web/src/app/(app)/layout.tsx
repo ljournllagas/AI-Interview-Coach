@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { Header } from "@/components/app-shell/header";
+import { codingLabOptional } from "@/components/app-shell/nav";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TabletRail } from "@/components/app-shell/tablet-rail";
 import { UnsavedChangesGuard } from "@/components/app-shell/unsaved-changes-guard";
@@ -78,6 +79,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   const onboarded = bootstrap?.onboarding?.complete === true;
+  const codingOptional = codingLabOptional([
+    ...(bootstrap?.selectedCareerProfileKeys ?? []),
+    bootstrap?.primaryCareerProfileKey,
+  ]);
   const noticeDue = onboarded && leaderboard?.noticeSeen === false;
 
   return (
@@ -97,10 +102,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         Skip to content
       </a>
       <UnsavedChangesGuard />
-      <TabletRail openInterviewId={openInterviewId} />
-      <Sidebar openInterviewId={openInterviewId} initialCollapsed={sidebarCollapsed} />
+      <TabletRail openInterviewId={openInterviewId} codingOptional={codingOptional} />
+      <Sidebar
+        openInterviewId={openInterviewId}
+        initialCollapsed={sidebarCollapsed}
+        codingOptional={codingOptional}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header email={email} displayName={displayName} openInterviewId={openInterviewId} searchProfiles={searchProfiles} />
+        <Header
+          email={email}
+          displayName={displayName}
+          openInterviewId={openInterviewId}
+          searchProfiles={searchProfiles}
+          codingOptional={codingOptional}
+        />
         <main
           id="main-content"
           tabIndex={-1}

@@ -209,13 +209,13 @@ test("prep bank active practice works without an AI key and persists across relo
     await awaitDefaultPrepBankReady();
     await expect(draftBox).toHaveValue(draftText);
     await expect(
-      questionList.getByRole("button").first().getByText("Needs review", { exact: true }),
+      questionList.getByRole("button").first().getByText("Needs practice", { exact: true }),
     ).toBeVisible();
     await statusSelect.selectOption("needs-review");
     await page.getByRole("button", { name: "Saved only" }).click();
     await expect(questionList.getByRole("button")).toHaveCount(1);
     await expect(
-      questionList.getByRole("button").first().getByText("Needs review", { exact: true }),
+      questionList.getByRole("button").first().getByText("Needs practice", { exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Reveal model answer" }).click();
     await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
@@ -254,17 +254,17 @@ test("prep bank active practice works without an AI key and persists across relo
   // An unrated list row shows no practice status pill.
   const unratedRow = questionList.getByRole("button").first();
   await expect(unratedRow).not.toContainText("Not practiced");
-  await expect(unratedRow).not.toContainText("Needs review");
-  await expect(unratedRow).not.toContainText("Strong");
+  await expect(unratedRow).not.toContainText("Needs practice");
+  await expect(unratedRow).not.toContainText("Got it");
 
   await page.getByRole("button", { name: "Needs practice" }).click();
-  await expect(practiceAnnouncement).toHaveText("Saved rating: Needs practice. Status: Needs review.");
+  await expect(practiceAnnouncement).toHaveText("Saved rating: Needs practice.");
   await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
   await expect(
-    questionList.getByRole("button").first().getByText("Needs review", { exact: true }),
+    questionList.getByRole("button").first().getByText("Needs practice", { exact: true }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Save question" }).click();

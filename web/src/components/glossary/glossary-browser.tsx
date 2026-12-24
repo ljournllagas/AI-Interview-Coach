@@ -124,7 +124,10 @@ export function GlossaryBrowser({
   });
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const practiceDefinitionRef = useRef<HTMLParagraphElement>(null);
-  const practiceFocusTargetRef = useRef<"term" | "practice-button" | null>(null);
+  // A deep link straight into practice lands on the term heading, one Tab from Reveal definition.
+  const practiceFocusTargetRef = useRef<"term" | "practice-button" | null>(
+    practice !== null ? "term" : null,
+  );
   const practiceTermHeadingRef = useRef<HTMLHeadingElement>(null);
   const practicePanelHeadingRef = useRef<HTMLHeadingElement>(null);
   const practiceTermsButtonRef = useRef<HTMLButtonElement>(null);
@@ -244,7 +247,7 @@ export function GlossaryBrowser({
       const focusId = pendingPracticeFocusRef.current;
       if (focusId) {
         pendingPracticeFocusRef.current = null;
-        startPracticeWith(focusId, loaded, visibleEntries);
+        startPracticeWith(focusId, loaded, visibleEntries, true);
       }
     } catch {
       if (!mountedRef.current || requestId !== progressRequestRef.current) return;
@@ -781,16 +784,31 @@ export function GlossaryBrowser({
                 >
                   {practiceEntryProgress?.saved ? "Saved" : "Save term"}
                 </Button>
-                <Button
-                  type="button"
-                  variant={practice.revealed && practice.rated ? "default" : "outline"}
-                  size="sm"
-                  className="min-h-11"
-                  disabled={practiceBusy}
-                  onClick={advancePractice}
-                >
-                  {practice.index >= practice.session.length - 1 ? "Finish practice" : "Next term"}
-                </Button>
+                {practice.revealed ? (
+                  <Button
+                    type="button"
+                    variant={practice.rated ? "default" : "outline"}
+                    size="sm"
+                    className="min-h-11"
+                    disabled={practiceBusy}
+                    onClick={advancePractice}
+                  >
+                    {practice.index >= practice.session.length - 1 ? "Finish practice" : "Next term"}
+                  </Button>
+                ) : (
+                  // Before reveal the only forward action is Reveal definition; skipping stays
+                  // possible but quiet so it doesn't invite skipping the recall.
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11"
+                    disabled={practiceBusy}
+                    onClick={advancePractice}
+                  >
+                    {practice.index >= practice.session.length - 1 ? "Skip and finish" : "Skip term"}
+                  </Button>
+                )}
               </div>
               {practice.error && (
                 <p role="alert" className="text-sm text-danger">

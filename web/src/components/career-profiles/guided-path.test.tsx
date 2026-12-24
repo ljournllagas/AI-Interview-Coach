@@ -211,7 +211,7 @@ describe("GuidedPath", () => {
     }
   });
 
-  it("lays each step out as one row from lg with the step left and links right", () => {
+  it("lays each step out as one row from lg with the step left and links right on the title row", () => {
     renderPath();
     fireEvent.click(screen.getByRole("button", { name: "30 min" }));
 
@@ -221,8 +221,10 @@ describe("GuidedPath", () => {
     for (const step of steps) {
       const tokens = step.className.split(/\s+/);
       expect(tokens).toEqual(
-        expect.arrayContaining(["flex", "flex-col", "lg:flex-row", "lg:items-center", "lg:justify-between"]),
+        expect.arrayContaining(["flex", "flex-col", "lg:flex-row", "lg:items-start", "lg:justify-between"]),
       );
+      // Centring the row put the links between the title and the description.
+      expect(tokens).not.toContain("lg:items-center");
       expect(tokens).not.toContain("gap-1.5");
       const stepColumn = step.firstElementChild as HTMLElement;
       const linksColumn = step.lastElementChild as HTMLElement;
@@ -230,6 +232,12 @@ describe("GuidedPath", () => {
       expect(stepColumn.querySelector("p.text-sm")).toBeTruthy();
       expect(linksColumn.contains(within(step).getAllByRole("link")[0])).toBe(true);
       expect(linksColumn.className.split(/\s+/)).toContain("lg:justify-end");
+      expect(linksColumn.className.split(/\s+/)).not.toContain("lg:items-center");
+      // The title label and each link are both 44px, so their text shares a line.
+      expect(stepColumn.querySelector("label")?.className).toContain("min-h-11");
+      for (const link of within(linksColumn).getAllByRole("link")) {
+        expect(link.className).toContain("min-h-11");
+      }
     }
   });
 

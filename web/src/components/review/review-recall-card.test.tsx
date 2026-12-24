@@ -92,7 +92,7 @@ function drillItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
     profileKey: "ai-engineer",
     competencyKey: "ai.retrieval-search",
     title: drillTitle,
-    description: "Rated Needs more practice.",
+    description: "Rated Needs practice.",
     drillId: "ai-rag-retrieval-quality",
     ...overrides,
   });
@@ -169,8 +169,11 @@ describe("reviewRecallAvailable", () => {
     expect(reviewRecallAvailable(drillItem())).toBe(true);
     expect(reviewRecallAvailable(glossaryItem())).toBe(true);
     expect(reviewRecallAvailable(explainBackItem())).toBe(true);
+    // A Learning Plan item recalls a drill of its competency.
+    expect(reviewRecallAvailable(baseItem())).toBe(true);
 
-    expect(reviewRecallAvailable(baseItem())).toBe(false);
+    expect(reviewRecallAvailable(baseItem({ competencyKey: "dotnet.unknown-competency" }))).toBe(false);
+    expect(reviewRecallAvailable(baseItem({ profileKey: null }))).toBe(false);
     expect(reviewRecallAvailable(quizItem({ quizQuestion: null }))).toBe(false);
     expect(reviewRecallAvailable(prepBankItem({ prepBankContent: null }))).toBe(false);
     expect(reviewRecallAvailable(drillItem({ drillId: "missing" }))).toBe(false);
@@ -188,7 +191,9 @@ describe("reviewRecallAvailable", () => {
   });
 
   it("renders nothing for an item without in-place recall", () => {
-    const { container } = render(<ReviewRecallCard item={baseItem()} ariaSuffix="x" />);
+    const { container } = render(
+      <ReviewRecallCard item={baseItem({ source: "coding_attempt" })} ariaSuffix="x" />,
+    );
     expect(container.innerHTML).toBe("");
   });
 });
@@ -256,15 +261,36 @@ describe("ReviewRecallCard drill recall", () => {
     const heading = screen.getByRole("heading", { name: "Key points" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByText(ragDrill.keyPoints[0])).toBeTruthy();
-    expect(await screen.findByText("Saved rating: Needs more practice")).toBeTruthy();
+    expect(await screen.findByText("Saved rating: Needs practice")).toBeTruthy();
     const group = screen.getByRole("group", { name: `Rate your recall ${drillTitle}` });
-    expect(group.textContent).toContain("Needs more practice");
+    expect(group.textContent).toContain("Needs practice");
+    expect(group.textContent).not.toContain("Needs more practice");
     expect(group.textContent).toContain("Solid");
     expect(group.textContent).toContain("Strong");
 
     expect(screen.queryByRole("heading", { name: "Model outline" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: `Reveal model outline ${drillTitle}` }));
     expect(screen.getByRole("heading", { name: "Model outline" })).toBeTruthy();
+  });
+
+  it("turns key points into a checklist directly above the ratings that only suggests a rating", async () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: `Reveal key points ${drillTitle}` }));
+
+    const checklist = screen.getByRole("group", { name: "Tick each point your answer covered" });
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes).toHaveLength(ragDrill.keyPoints.length);
+    const ratingGroup = screen.getByRole("group", { name: `Rate your recall ${drillTitle}` });
+    expect(checklist.closest("section")?.nextElementSibling).toBe(ratingGroup);
+
+    for (const box of boxes) fireEvent.click(box);
+    expect(checklist.textContent).toContain(
+      `You covered ${ragDrill.keyPoints.length} of ${ragDrill.keyPoints.length}. Suggested rating: Strong.`,
+    );
+    fireEvent.click(boxes[0]);
+    expect(checklist.textContent).not.toContain("Suggested rating: Strong.");
+    await act(async () => {});
+    expect(completionCalls()).toHaveLength(0);
   });
 
   it("records the rating once, keeps focus on the chosen rating and reports the next review", async () => {
@@ -290,7 +316,7 @@ describe("ReviewRecallCard drill recall", () => {
       nextReviewAt,
     });
     expect(onAnnounce).toHaveBeenCalledWith("Saved rating: Solid. Next review on Dec 24, 2026.");
-    expect(screen.queryByText("Saved rating: Needs more practice")).toBeNull();
+    expect(screen.queryByText("Saved rating: Needs practice")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: `Strong ${drillTitle}` }));
     await act(async () => {});
@@ -352,7 +378,7 @@ describe("ReviewRecallCard Prep Bank recall", () => {
     expect(
       screen.getByText("Answer from memory first. Revealing saves this as your Prep Bank draft."),
     ).toBeTruthy();
-    expect(screen.queryByText(/Saved state/)).toBeNull();
+    expect(screen.queryByText(/Saved rating/)).toBeNull();
     expect(screen.queryByRole("button", { name: `Got it ${prepTitle}` })).toBeNull();
 
     fireEvent.change(field, { target: { value: "Better draft" } });
@@ -363,8 +389,9 @@ describe("ReviewRecallCard Prep Bank recall", () => {
     await waitFor(() =>
       expect(puts).toEqual([{ rating: "needs-practice", answerDraft: "Better draft", saved: false }]),
     );
-    expect(screen.getByText("Saved state: Needs review")).toBeTruthy();
+    expect(screen.getByText("Saved rating: Needs practice")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Rubric signal" })).toBeTruthy();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
 
     const gotIt = screen.getByRole("button", { name: `Got it ${prepTitle}` });
     gotIt.focus();
@@ -381,6 +408,43 @@ describe("ReviewRecallCard Prep Bank recall", () => {
     fireEvent.click(screen.getByRole("button", { name: `Save question ${prepTitle}` }));
     await waitFor(() => expect(puts).toHaveLength(2));
     expect(puts[1]).toEqual({ rating: "got-it", answerDraft: "Better draft", saved: true });
+  });
+
+  it("splits the rubric signal into a checklist directly above the ratings", async () => {
+    routeApi({
+      "/api/v1/prep-bank-progress": () => [prepProgressRow({ rating: null })],
+    });
+    render(
+      <ReviewRecallCard
+        item={prepBankItem({
+          prepBankContent: {
+            modelAnswer: "Use retries safely.",
+            rubricSignal: "Technical Accuracy: Names idempotency keys. Explains safe retries.",
+            source: { title: "RFC 9110", publisher: "IETF", url: "https://www.rfc-editor.org/rfc/rfc9110" },
+          },
+        })}
+        ariaSuffix={prepTitle}
+      />,
+    );
+    await screen.findByDisplayValue("my draft");
+    fireEvent.click(screen.getByRole("button", { name: `Reveal model answer ${prepTitle}` }));
+
+    expect(screen.getByText("Technical Accuracy")).toBeTruthy();
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes.map((box) => box.closest("label")?.textContent)).toEqual([
+      "Names idempotency keys.",
+      "Explains safe retries.",
+    ]);
+    const rubric = screen.getByRole("region", { name: "Rubric signal" });
+    expect(rubric.nextElementSibling).toBe(
+      screen.getByRole("group", { name: `Rate your recall ${prepTitle}` }),
+    );
+    expect(await screen.findByText("Not rated yet.")).toBeTruthy();
+    fireEvent.click(boxes[0]);
+    expect(rubric.textContent).toContain("You covered 1 of 2. Suggested rating: Needs practice.");
+    fireEvent.click(boxes[1]);
+    expect(rubric.textContent).toContain("You covered 2 of 2. Suggested rating: Got it.");
+    expect(apiFetchMock.mock.calls.map(([path]) => path)).toEqual(["/api/v1/prep-bank-progress"]);
   });
 
   it("does not save an unchanged draft on reveal", async () => {
@@ -476,6 +540,18 @@ describe("ReviewRecallCard Explain It Back recall", () => {
     const heading = screen.getByRole("heading", { name: "Key points" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByRole("heading", { name: "Model answer" })).toBeTruthy();
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes.map((box) => box.closest("label")?.textContent)).toEqual([
+      "Bounded queue",
+      "Slow the producer",
+    ]);
+    expect(heading.closest("section")?.nextElementSibling).toBe(
+      screen.getByRole("group", { name: "Rate your recall Lesson B e1" }),
+    );
+    fireEvent.click(boxes[0]);
+    fireEvent.click(boxes[1]);
+    expect(screen.getByText("Got it", { selector: "span" })).toBeTruthy();
+    expect(completionCalls()).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Got it Lesson B e1" }));
     await waitFor(() => expect(completionCalls()).toHaveLength(1));
@@ -492,6 +568,84 @@ describe("ReviewRecallCard Explain It Back recall", () => {
     fireEvent.click(screen.getByRole("button", { name: "Needs practice Lesson B e1" }));
     await waitFor(() => expect(completionCalls()).toHaveLength(1));
     expect(completionCalls()[0].outcome).toBe("missed");
+  });
+});
+
+describe("ReviewRecallCard Learning Plan recall", () => {
+  const planDrill = drillsForProfile("dotnet-backend-engineer").find(
+    (drill) => drill.competencyKey === "dotnet.async-concurrency",
+  )!;
+  const drillPutPath = `/api/v1/interview-drill-progress/dotnet-backend-engineer/${planDrill.id}`;
+
+  it("recalls a drill of the competency, saves its rating and then marks the plan item reviewed", async () => {
+    const order: string[] = [];
+    routeApi({
+      "/api/v1/interview-drill-progress": () => [],
+      [drillPutPath]: (init) => {
+        order.push("drill");
+        return {
+          profileKey: "dotnet-backend-engineer",
+          drillId: planDrill.id,
+          rating: JSON.parse(String(init?.body)).rating,
+          updatedAt: "2026-12-21T00:00:00Z",
+        };
+      },
+      [completePath]: () => {
+        order.push("plan");
+        return { source: "learning_plan", itemKey: "key-1", completedAt: "2026-12-21T00:00:00Z", nextReviewAt };
+      },
+    });
+    const onReviewed = vi.fn();
+    render(
+      <ReviewRecallCard item={baseItem()} ariaSuffix="Async and concurrency" onReviewed={onReviewed} />,
+    );
+
+    expect(screen.getByText(`Drill: ${planDrill.title}`)).toBeTruthy();
+    expect(screen.getByText(planDrill.prompt)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points Async and concurrency" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(planDrill.keyPoints.length);
+    fireEvent.click(screen.getByRole("button", { name: "Solid Async and concurrency" }));
+
+    await waitFor(() =>
+      expect(screen.getByText("Saved rating: Solid. Next review on Dec 24, 2026.")).toBeTruthy(),
+    );
+    expect(order).toEqual(["drill", "plan"]);
+    const put = apiFetchMock.mock.calls.find(([path]) => path === drillPutPath)!;
+    expect(JSON.parse(String((put[1] as RequestInit).body))).toEqual({ rating: "solid" });
+    // The plan item keeps the legacy Mark reviewed body, so its mastery schedule is unchanged.
+    expect(completionCalls()).toEqual([{ source: "learning_plan", itemKey: "key-1" }]);
+    expect(onReviewed).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not save the drill rating twice when only the plan update failed", async () => {
+    let planAttempts = 0;
+    routeApi({
+      "/api/v1/interview-drill-progress": () => [],
+      [drillPutPath]: () => ({
+        profileKey: "dotnet-backend-engineer",
+        drillId: planDrill.id,
+        rating: "needs-practice",
+        updatedAt: "2026-12-21T00:00:00Z",
+      }),
+      [completePath]: () => {
+        planAttempts += 1;
+        if (planAttempts === 1) throw new Error("down");
+        return { source: "learning_plan", itemKey: "key-1", completedAt: "2026-12-21T00:00:00Z", nextReviewAt };
+      },
+    });
+    render(<ReviewRecallCard item={baseItem()} ariaSuffix="Async and concurrency" />);
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points Async and concurrency" }));
+    const needs = screen.getByRole("button", { name: "Needs practice Async and concurrency" });
+
+    fireEvent.click(needs);
+    expect((await screen.findByRole("alert")).textContent).toBe("Couldn't save your review. Try again.");
+    fireEvent.click(needs);
+
+    await waitFor(() =>
+      expect(screen.getByText("Saved rating: Needs practice. Next review on Dec 24, 2026.")).toBeTruthy(),
+    );
+    expect(apiFetchMock.mock.calls.filter(([path]) => path === drillPutPath)).toHaveLength(1);
+    expect(planAttempts).toBe(2);
   });
 });
 

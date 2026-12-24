@@ -473,6 +473,66 @@ describe("StudyWorkspace", () => {
     expect(spans.some((span) => span.className.includes("text-xs"))).toBe(true);
   });
 
+  it("fades the edge of the section row that hides more links", () => {
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Workspace sections" });
+    const row = nav.querySelector("[data-scroll-cue]") as HTMLElement;
+    // jsdom has no layout: the row fits, so nothing fades.
+    expect(row.getAttribute("data-scroll-cue")).toBe("none");
+    expect(row.className).toContain("overflow-x-auto");
+    expect(nav.className).toContain("sticky");
+
+    let scrollLeft = 0;
+    Object.defineProperty(row, "scrollWidth", { configurable: true, get: () => 700 });
+    Object.defineProperty(row, "clientWidth", { configurable: true, get: () => 390 });
+    Object.defineProperty(row, "scrollLeft", { configurable: true, get: () => scrollLeft });
+    fireEvent.scroll(row);
+    expect(row.getAttribute("data-scroll-cue")).toBe("right");
+    expect(row.className).toContain("mask-image:linear-gradient(to_right");
+
+    scrollLeft = 150;
+    fireEvent.scroll(row);
+    expect(row.getAttribute("data-scroll-cue")).toBe("both");
+
+    scrollLeft = 310;
+    fireEvent.scroll(row);
+    expect(row.getAttribute("data-scroll-cue")).toBe("left");
+  });
+
+  it("shows the key's billing tier next to the lesson and reference generators", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "active",
+          keySource: "personal",
+          maskedKey: "••••••••1234",
+          tier: "free",
+          limitedMode: false,
+          aiAvailable: true,
+        }}
+        initialAiConsentState="current"
+      >
+        <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />
+      </AiAccessProvider>,
+    );
+
+    const notices = screen.getAllByText("Gemini key is on the free tier");
+    expect(notices.map((notice) => notice.closest("section[id]")?.id)).toEqual([
+      "study-lessons",
+      "study-reference",
+    ]);
+    // Nothing sits between the section row and the Mission card any more.
+    const mission = document.getElementById("study-mission") as HTMLElement;
+    for (const notice of notices) {
+      expect(
+        mission.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   it("keeps a non-skipping heading outline from sections through lesson prose", () => {
     const base = workspace();
     const withHeadings = workspace({

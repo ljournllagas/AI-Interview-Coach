@@ -585,7 +585,9 @@ export function CodingLab({
         aria-label="Coding Lab controls"
         className="rounded-panel border border-border bg-surface p-3 shadow-[var(--shadow-low)]"
       >
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-wrap sm:items-end">
+        {/* Filters first, then the challenge they narrow. Below 2xl the Challenge select gets its
+            own full-width row so long titles and statuses aren't cut off. */}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end 2xl:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1.5fr)]">
           <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-1">
             <span>Career Profile</span>
             <select
@@ -593,39 +595,13 @@ export function CodingLab({
               aria-label="Career Profile"
               value={profileFilter}
               onChange={(event) => changeProfile(event.target.value)}
-              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
+              className="field-input min-h-11 w-full py-0 text-sm"
             >
               {profileOrder.map((key) => (
                 <option key={key} value={key}>
                   {`${profileDisplayName(key)} (${challenges.filter((challenge) => challenge.careerProfileKey === key).length})`}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-1 sm:min-w-56 sm:flex-1">
-            <span>Challenge</span>
-            <select
-              id="coding-challenge"
-              aria-label="Challenge"
-              value={activeChallenge?.key ?? ""}
-              onChange={(event) => setActiveKey(event.target.value)}
-              disabled={filteredChallenges.length === 0}
-              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
-            >
-              {filteredChallenges.length === 0 && (
-                <option value="">No challenges match</option>
-              )}
-              {filteredChallenges.map((challenge) => {
-                const latest = results[challenge.key] ?? rowsFor(challenge.key)[0];
-                const statusText = latest
-                  ? codingStatusSummary(latest.status, latest.passedTests, latest.totalTests)
-                  : "Not attempted";
-                return (
-                  <option key={challenge.key} value={challenge.key}>
-                    {`${challenge.title} · ${difficultyLabel(challenge.difficulty)} · ${statusText}`}
-                  </option>
-                );
-              })}
             </select>
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary">
@@ -636,7 +612,7 @@ export function CodingLab({
               value={languageFilter}
               onChange={(event) => setLanguageFilter(event.target.value)}
               disabled={profileChallenges.length === 0}
-              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
+              className="field-input min-h-11 w-full py-0 text-sm sm:min-w-28"
             >
               <option value="all">All</option>
               {languageOptions.map((language) => (
@@ -654,7 +630,7 @@ export function CodingLab({
               value={difficultyFilter}
               onChange={(event) => setDifficultyFilter(event.target.value)}
               disabled={profileChallenges.length === 0}
-              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
+              className="field-input min-h-11 w-full py-0 text-sm sm:min-w-28"
             >
               <option value="all">All</option>
               {difficultyOptions.map((difficulty) => (
@@ -662,6 +638,32 @@ export function CodingLab({
                   {difficultyLabel(difficulty)}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-3 2xl:col-span-1">
+            <span>Challenge</span>
+            <select
+              id="coding-challenge"
+              aria-label="Challenge"
+              value={activeChallenge?.key ?? ""}
+              onChange={(event) => setActiveKey(event.target.value)}
+              disabled={filteredChallenges.length === 0}
+              className="field-input min-h-11 w-full py-0 text-sm"
+            >
+              {filteredChallenges.length === 0 && (
+                <option value="">No challenges match</option>
+              )}
+              {filteredChallenges.map((challenge) => {
+                const latest = results[challenge.key] ?? rowsFor(challenge.key)[0];
+                const statusText = latest
+                  ? codingStatusSummary(latest.status, latest.passedTests, latest.totalTests)
+                  : "Not attempted";
+                return (
+                  <option key={challenge.key} value={challenge.key}>
+                    {`${challenge.title} · ${difficultyLabel(challenge.difficulty)} · ${statusText}`}
+                  </option>
+                );
+              })}
             </select>
           </label>
         </div>
@@ -818,11 +820,9 @@ export function CodingLab({
                       className="flex flex-col gap-2 rounded-tile border border-border p-3"
                     >
                       <p className="text-sm text-text-secondary">
-                        This shows one working answer. Try the hints first if you want to
-                        keep practicing.
-                      </p>
-                      <p className="text-sm text-text-secondary">
-                        Trying it yourself first helps you learn and remember it.
+                        {hintsUsed
+                          ? "This shows one working answer."
+                          : "This shows one working answer. Try the hints first: working it out yourself helps you remember it."}
                       </p>
                       <p className="text-sm text-text-secondary">
                         Opening the solution means this challenge can no longer earn Signal Points.

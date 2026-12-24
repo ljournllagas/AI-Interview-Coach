@@ -229,7 +229,13 @@ describe("ReviewPage", () => {
     expect(practice.getAttribute("href")).toBe(
       "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
     );
-    expect(practice.classList.contains("bg-primary")).toBe(true);
+    // The in-place drill recall for the competency leads; Practice questions is secondary.
+    expect(practice.classList.contains("bg-primary")).toBe(false);
+    expect(
+      screen
+        .getByRole("button", { name: "Practice question Async and concurrency" })
+        .classList.contains("bg-primary"),
+    ).toBe(true);
     const settingsLinks = screen.getAllByRole("link", { name: "Add Gemini API key" });
     expect(settingsLinks).toHaveLength(1);
     expect(settingsLinks[0].getAttribute("href")).toBe("/settings#gemini-key");

@@ -171,7 +171,7 @@ export function GuidedPath({
             {visibleSteps.map((step) => (
               <li
                 key={step.id}
-                className="flex flex-col border-t border-border pt-3 first:border-t-0 first:pt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
+                className="flex flex-col border-t border-border pt-3 first:border-t-0 first:pt-0 lg:flex-row lg:items-start lg:justify-between lg:gap-4"
               >
                 <div className="flex min-w-0 flex-col lg:flex-1">
                   <label
@@ -218,7 +218,8 @@ export function GuidedPath({
                     </div>
                   )}
                 </div>
-                <div className="flex flex-wrap items-start gap-x-4 lg:items-center lg:justify-end">
+                {/* Links share the title row: both start at the top and are 44px high. */}
+                <div className="flex flex-wrap items-start gap-x-4 lg:justify-end">
                   {step.id === "know-target" && (
                     <a href="#hub-target-expectation" className={linkClass}>
                       Read target expectation

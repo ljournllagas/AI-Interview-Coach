@@ -29,6 +29,14 @@ describe("resolveLearningLevel", () => {
     expect(resolveLearningLevel("ai_assessed", null)).toBe("mid");
     expect(resolveLearningLevel("bogus", "bogus")).toBe("mid");
   });
+
+  it("falls back to the level the role names before Mid-level, never over a saved default", () => {
+    expect(resolveLearningLevel(null, null, "Junior developer")).toBe("junior");
+    expect(resolveLearningLevel(null, null, "Principal engineer")).toBe("architect");
+    expect(resolveLearningLevel(null, null, "Software engineer")).toBe("mid");
+    expect(resolveLearningLevel(null, "senior", "Junior developer")).toBe("senior");
+    expect(resolveLearningLevel("mid", null, "Junior developer")).toBe("mid");
+  });
 });
 
 describe("profilePresentation", () => {

@@ -38,7 +38,7 @@ public static class ReviewQueueRules
     public const string OutcomeMissed = "missed";
 
     /// <summary>
-    /// Expanding spaced-review ladder in Manila calendar days (D-152). A recalled item moves one step up,
+    /// Expanding spaced-review ladder in Manila calendar days (D-136). A recalled item moves one step up,
     /// a missed item resets to step 0 and a skip keeps its step.
     /// </summary>
     public static readonly IReadOnlyList<int> LadderDays = [1, 3, 7, 16, 35];

@@ -12,6 +12,7 @@ import {
 } from "@/components/drills/key-points-checklist";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { GroundedExplainer } from "@/components/explainer/grounded-explainer";
+import { profileSampleLanguage } from "@/components/markdown/code-samples";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -86,8 +87,8 @@ const statusFilters: readonly ("all" | PrepBankStatus)[] = [
 const statusFilterLabels: Record<"all" | PrepBankStatus, string> = {
   all: "All statuses",
   "not-practiced": "Not practiced",
-  "needs-review": "Needs review",
-  strong: "Strong",
+  "needs-review": "Needs practice",
+  strong: "Got it",
 };
 
 type ProgressState = "loading" | "ready" | "error";
@@ -489,9 +490,7 @@ export function PrepBankPanel({
       selected.id,
       "rating",
       { rating, answerDraft: entry.answerDraft, saved: entry.saved },
-      rating === "needs-practice"
-        ? "Saved rating: Needs practice. Status: Needs review."
-        : "Saved rating: Got it. Status: Strong.",
+      rating === "needs-practice" ? "Saved rating: Needs practice." : "Saved rating: Got it.",
     );
   };
 
@@ -1035,7 +1034,10 @@ export function PrepBankPanel({
                         >
                           Model answer
                         </h4>
-                        <MarkdownView markdown={selected.modelAnswer} />
+                        <MarkdownView
+                          markdown={selected.modelAnswer}
+                          preferredSampleLanguage={profileSampleLanguage(bankProfileKey)}
+                        />
                       </section>
 
                       <section
@@ -1108,11 +1110,6 @@ export function PrepBankPanel({
                         <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                           How did your answer compare?
                         </h4>
-                        {suggestedPrepRating !== null && (
-                          <p id={suggestedPrepRatingId} className="text-sm text-text-muted">
-                            {`Suggested from your ticks: ${prepRatingLabels[prepRatingValues.indexOf(suggestedPrepRating)]}.`}
-                          </p>
-                        )}
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             type="button"
@@ -1129,7 +1126,7 @@ export function PrepBankPanel({
                             {suggestedPrepRating === "needs-practice" && (
                               <span aria-hidden>
                                 <StatusPill tone="primary" className="ml-0.5">
-                                  Suggested
+                                  <span id={suggestedPrepRatingId}>Suggested</span>
                                 </StatusPill>
                               </span>
                             )}
@@ -1149,7 +1146,7 @@ export function PrepBankPanel({
                             {suggestedPrepRating === "got-it" && (
                               <span aria-hidden>
                                 <StatusPill tone="primary" className="ml-0.5">
-                                  Suggested
+                                  <span id={suggestedPrepRatingId}>Suggested</span>
                                 </StatusPill>
                               </span>
                             )}

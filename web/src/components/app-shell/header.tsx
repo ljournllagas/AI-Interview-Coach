@@ -81,11 +81,13 @@ export function Header({
   displayName,
   openInterviewId,
   searchProfiles = [],
+  codingOptional = false,
 }: {
   email: string;
   displayName?: string | null;
   openInterviewId?: string | null;
   searchProfiles?: readonly SearchProfileOption[];
+  codingOptional?: boolean;
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -145,6 +147,7 @@ export function Header({
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         openInterviewId={openInterviewId}
+        codingOptional={codingOptional}
       />
     </header>
   );

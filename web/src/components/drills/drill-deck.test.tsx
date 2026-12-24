@@ -605,7 +605,7 @@ describe("DrillDeck", () => {
   it("replays a drill by hiding the key points without losing the saved rating", async () => {
     await renderReadyDeck("ai-engineer");
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Needs more practice" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Needs practice" }));
     await waitFor(() =>
       expect(within(screen.getByRole("region", { name: "Career Profile and drill progress" })).getByRole("status").textContent).toContain("Saved rating:"),
     );
@@ -2354,6 +2354,20 @@ describe("DrillDeck", () => {
     expect(screen.getByRole("heading", { level: 2, name: firstUnrated.title })).toBeTruthy();
     expect(drillAnswerTextarea().value).toBe("Keep during refresh");
   });
+  it("shows the profile's code-sample language open and the other in a closed disclosure", async () => {
+    await renderReadyDeck("dotnet-backend-engineer", "dotnet-async-threadpool");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const outline = screen.getByRole("region", { name: "Model answer outline" });
+    const disclosures = Array.from(outline.querySelectorAll("details"));
+    expect(disclosures.length).toBeGreaterThan(0);
+    for (const disclosure of disclosures) {
+      expect(disclosure.open).toBe(false);
+      expect(disclosure.querySelector("summary")?.textContent).toBe("Python version");
+    }
+    const csharp = outline.querySelector("[data-code-block='csharp']") as HTMLElement;
+    expect(csharp.closest("details")).toBeNull();
+  });
+
   it("turns revealed key points into a checklist that suggests, but never saves, a rating", async () => {
     await renderReadyDeck("ai-engineer");
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
@@ -2364,9 +2378,9 @@ describe("DrillDeck", () => {
     expect(within(ratingGroup).queryByText("Suggested")).toBeNull();
 
     fireEvent.click(boxes[0]);
-    const needsMore = within(ratingGroup).getByRole("radio", { name: "Needs more practice" });
+    const needsMore = within(ratingGroup).getByRole("radio", { name: "Needs practice" });
     expect(within(keyPoints).getByRole("status").textContent).toContain(
-      "Suggested rating: Needs more practice.",
+      "Suggested rating: Needs practice.",
     );
     expect(needsMore.getAttribute("aria-describedby")).toContain("-suggested");
     expect(within(ratingGroup).getByText("Suggested")).toBeTruthy();

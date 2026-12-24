@@ -85,11 +85,15 @@ export type ReviewCompletionView = {
   step?: number;
 };
 
-/** A Today's review action: skip, an outcome for quiz and Explain It Back, or a self-rating. */
+/**
+ * A Today's review action: skip, an outcome for quiz and Explain It Back, a self-rating, or, with
+ * neither, the Learning Plan "Mark reviewed" that keeps the evidence-based mastery schedule.
+ */
 export type ReviewCompletionRequest =
   | { outcome: "skip" }
   | { outcome: "recalled" | "missed" }
-  | { rating: string };
+  | { rating: string }
+  | { outcome?: never; rating?: never };
 
 export type ReviewPracticeAccess =
   | { available: true }
@@ -184,7 +188,7 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
   const hasReviewHistory =
     typeof record.hasReviewHistory === "boolean" ? record.hasReviewHistory : nextReviewAt !== null;
   if (!Array.isArray(record.items)) return emptyQueue(today, nextReviewAt, hasReviewHistory);
-  const items = record.items.filter(isReviewItem).map((item) => {
+  const items = orderReviewSession(record.items.filter(isReviewItem)).map((item) => {
     const raw = item as Record<string, unknown>;
     return {
       ...item,
@@ -235,6 +239,42 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
     items,
     hasReviewHistory: true,
   };
+}
+
+/** Sources the learner can recall in place on Today's review when their content is present. */
+const inPlaceRecallSources = new Set(["quiz_miss", "drill", "prep_bank", "glossary", "explain_back"]);
+
+/**
+ * Session order: in-place recall first, then Learning Plan items (which recall one drill of the
+ * competency), then items that send the learner to another tool (Coding Lab, practice drill).
+ */
+export function reviewSessionRank(source: string): number {
+  if (inPlaceRecallSources.has(source)) return 0;
+  if (source === "learning_plan") return 1;
+  return 2;
+}
+
+/** Stable reorder by `reviewSessionRank`, keeping the server's order within each rank. */
+export function orderReviewSession<T extends Pick<ReviewItemView, "source">>(items: readonly T[]): T[] {
+  return items
+    .map((item, index) => ({ item, index, rank: reviewSessionRank(item.source) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((entry) => entry.item);
+}
+
+const reviewRatingLabels: Record<string, string> = {
+  "needs-practice": "Needs practice",
+  solid: "Solid",
+  strong: "Strong",
+  "got-it": "Got it",
+};
+
+/**
+ * The one label set Today's review shows for a stored rating: "Needs practice" / "Solid" / "Strong"
+ * for Interview Drills and "Needs practice" / "Got it" for Prep Bank and glossary terms.
+ */
+export function reviewRatingLabel(rating: string): string {
+  return reviewRatingLabels[rating] ?? rating;
 }
 
 const sourceLabels: Record<string, string> = {

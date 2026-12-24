@@ -14,6 +14,7 @@ import {
   type ChecklistState,
 } from "@/components/drills/key-points-checklist";
 import { PrepBankPanel } from "@/components/drills/prep-bank-panel";
+import { profileSampleLanguage } from "@/components/markdown/code-samples";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1140,7 +1141,10 @@ export function DrillDeck({
                       <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                         Model answer outline
                       </h3>
-                      <MarkdownView markdown={currentDrill.modelAnswer} />
+                      <MarkdownView
+                        markdown={currentDrill.modelAnswer}
+                        preferredSampleLanguage={profileSampleLanguage(activeProfileKey)}
+                      />
                     </section>
 
                     {currentDrill.sources.length > 0 && (
