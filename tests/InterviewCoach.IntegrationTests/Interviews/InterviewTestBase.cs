@@ -38,6 +38,11 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
         await using var db = Factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync(
             $"""
+            DELETE FROM leaderboard_name_reports;
+            DELETE FROM score_events;
+            DELETE FROM coding_solution_views;
+            DELETE FROM leaderboard_profile_visibility;
+            DELETE FROM leaderboard_members;
             DELETE FROM study_workspaces;
             DELETE FROM interview_drill_progress;
             DELETE FROM prep_bank_progress;

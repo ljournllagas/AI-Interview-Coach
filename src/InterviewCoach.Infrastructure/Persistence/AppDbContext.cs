@@ -13,6 +13,7 @@ using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Progress;
@@ -59,6 +60,7 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
         (typeof(StudyLearningRecord), nameof(StudyLearningRecord.StudyWorkspaceId), "study_workspaces"),
         (typeof(StudyQuizAttempt), nameof(StudyQuizAttempt.StudyLessonId), "study_lessons"),
         (typeof(StudyExplainBackAttempt), nameof(StudyExplainBackAttempt.StudyLessonId), "study_lessons"),
+        (typeof(ScoreEvent), nameof(ScoreEvent.InterviewId), "interviews"),
     ];
 
     private readonly ICurrentUser currentUser;
@@ -173,6 +175,16 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<StudyQuizAttempt> StudyQuizAttempts => Set<StudyQuizAttempt>();
 
     public DbSet<StudyExplainBackAttempt> StudyExplainBackAttempts => Set<StudyExplainBackAttempt>();
+
+    public DbSet<LeaderboardMember> LeaderboardMembers => Set<LeaderboardMember>();
+
+    public DbSet<LeaderboardProfileVisibility> LeaderboardProfileVisibility => Set<LeaderboardProfileVisibility>();
+
+    public DbSet<ScoreEvent> ScoreEvents => Set<ScoreEvent>();
+
+    public DbSet<CodingSolutionOpen> CodingSolutionOpens => Set<CodingSolutionOpen>();
+
+    public DbSet<LeaderboardNameReport> LeaderboardNameReports => Set<LeaderboardNameReport>();
 
     public override int SaveChanges()
     {

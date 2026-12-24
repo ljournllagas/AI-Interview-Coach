@@ -8,6 +8,8 @@ public sealed class User
 
     public string? GoogleSubject { get; set; }
 
+    public string? GoogleName { get; set; }
+
     public bool IsLegacyOwner { get; set; }
 
     public bool AppManagedKeyEnabled { get; set; }
