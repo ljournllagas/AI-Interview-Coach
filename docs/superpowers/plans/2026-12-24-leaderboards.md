@@ -803,10 +803,10 @@ Rules:
 - Report: counted → "This Interview counts for N Signal Points." Not counted → "This Interview did not add to your weekly points because three higher Interviews already count this week."
 - With `newTier`, add "You reached {tier} on {Career Profile}."
 
-- [ ] **Step 1: Write the failing tests** for each text above, and one for `signalPoints` null (no note).
-- [ ] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/coding src/components/interviews/report-view`. Expected: FAIL.
-- [ ] **Step 3: Implement** the notes. Read the profile display name from the data the component already has.
-- [ ] **Step 4: See it pass.** Run `rtk npm --prefix web run test`. Expected: PASS.
+- [x] **Step 1: Write the failing tests** for each text above, and one for `signalPoints` null (no note).
+- [x] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/coding src/components/interviews/report-view`. Expected: FAIL.
+- [x] **Step 3: Implement** the notes. Read the profile display name from the data the component already has.
+- [x] **Step 4: See it pass.** Run `rtk npm --prefix web run test`. Expected: PASS.
 
 ### Task 15: Dashboard rank card and Progress list
 

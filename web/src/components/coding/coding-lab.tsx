@@ -915,6 +915,23 @@ export function CodingLab({
                               )}`}
                             </p>
                           )}
+                          {result.signalPoints && result.signalPoints.earned > 0 && (
+                            <p className="text-sm font-medium text-success">
+                              +{result.signalPoints.earned} Signal Points
+                            </p>
+                          )}
+                          {result.signalPoints?.reason === "solution_opened" && (
+                            <p className="text-sm text-text-secondary">
+                              Points are not available for this challenge because you have already seen its
+                              reference solution.
+                            </p>
+                          )}
+                          {result.signalPoints?.newTier && (
+                            <p className="text-sm text-text-primary">
+                              You reached {result.signalPoints.newTier} on{" "}
+                              {profileDisplayName(result.careerProfileKey)}.
+                            </p>
+                          )}
                         </div>
                       )}
                       {result && failureGuidance && (
@@ -1156,6 +1173,9 @@ export function CodingLab({
                                   <p className="text-sm text-text-secondary">
                                     This shows one working answer. Try the hints first if you want to
                                     keep practicing.
+                                  </p>
+                                  <p className="text-sm text-text-secondary">
+                                    Opening the solution means this challenge can no longer earn Signal Points.
                                   </p>
                                   <div className="flex flex-wrap items-center gap-2">
                                     <Button

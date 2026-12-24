@@ -1803,3 +1803,31 @@ describe("ReportView", () => {
     ).toBe("false");
   });
 });
+
+describe("ReportView Signal Points", () => {
+  it("says how many points the Interview counts for, and the new tier", () => {
+    renderReport(report({ signalPoints: { earned: 74, counted: true, newTier: "Silver" } }), {
+      profileName: ".NET Backend Engineer",
+    });
+
+    expect(screen.getByText("This Interview counts for 74 Signal Points.")).toBeTruthy();
+    expect(screen.getByText("You reached Silver on .NET Backend Engineer.")).toBeTruthy();
+  });
+
+  it("says when three higher Interviews already count", () => {
+    renderReport(report({ signalPoints: { earned: 74, counted: false } }));
+
+    expect(
+      screen.getByText(
+        "This Interview did not add to your weekly points because three higher Interviews already count this week.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/counts for/)).toBeNull();
+  });
+
+  it("shows no note without signalPoints", () => {
+    renderReport(report({ signalPoints: null }));
+
+    expect(screen.queryByText(/Signal Points|weekly points|You reached/)).toBeNull();
+  });
+});

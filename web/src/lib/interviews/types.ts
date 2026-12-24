@@ -209,6 +209,7 @@ export type InterviewReportView = {
   comparable: ComparableInterview[];
   createdAt: string;
   updatedAt: string;
+  signalPoints?: { earned: number; counted: boolean; newTier?: string | null } | null;
 };
 
 /** Only complete returns this shape; the other lifecycle routes keep InterviewEnvelope. */
