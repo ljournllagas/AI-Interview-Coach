@@ -71,15 +71,23 @@ This spec changes earlier decisions on purpose. The build must update each docum
 - **R21:** Leaderboards are **on by default** (owner decision). When a user finishes onboarding, the user becomes a visible member of the board of each Selected Career Profile.
 - **R22:** The Privacy step of Onboarding must show, before the user continues: "Your Leaderboard Name and Signal Points appear on the leaderboards of your Career Profiles. Other signed-in users can see them, cheer you and challenge you. You can hide yourself at any time in Settings." with a switch **Show me on leaderboards**, on by default.
 - **R23:** Users who finished onboarding before the feature ships see this same notice once, as a dialog on their next visit, with the same switch on by default. They do not appear on any board until they close the dialog. The time is stored in `notice_seen_at`.
-- **R24:** Other users can see only these fields of a member: Leaderboard Name, public member id, Career Profiles where the member is visible, points and rank for each window, the board level tab, counts of counted coding passes and counted interviews, kudos received this week, and the month the member joined. Other users can never see the member's email, Google name, Developer Profile, answers, code, report scores, dimension scores, Target Levels of single Interviews, Proficiency, Mastery, Learning Plan, documents or any other user-owned data.
+- **R24:** Other users can see only these fields of a member: Leaderboard Name (which is the Google name or email only when the member chose that in R28), public member id, Career Profiles where the member is visible, points and rank for each window, the board level tab, counts of counted coding passes and counted interviews, kudos received this week, and the month the member joined. Unless the member chose them as the Leaderboard Name, other users can never see the member's email or Google name. Other users can never see the member's Developer Profile, answers, code, report scores, dimension scores, Target Levels of single Interviews, Proficiency, Mastery, Learning Plan, documents or any other user-owned data.
 - **R25:** The API identifies members to other users only by a random public member id. It never returns a `user_id`.
 - **R26:** Settings gets a Leaderboards section: **Show me on leaderboards** (all boards), one switch for each Selected Career Profile, and the Leaderboard Name editor. Hiding takes effect on the next read of any board. A hidden user still earns points and sees their own total and the rank they would have.
 - **R27:** A hidden user is also hidden from player cards, Following filters and Rival Challenge search, and cannot be sent kudos or challenges. Open challenges to a hidden user expire.
 
 ### Leaderboard Name
 
-- **R28:** When a user becomes a member, the server gives them a generated name of the form `Learner 4821` (4 random digits, retried until unique). The generated name is never derived from the email or the Google name.
-- **R29:** A user can change their Leaderboard Name. A name must be 3 to 24 characters after trimming, use only letters, digits, spaces, `-` and `_`, contain no email address or URL pattern, not match the blocked-word list in `content/leaderboard/blocked-names.json`, and be unique without regard to case. A user can change the name at most 3 times in 7 days. Errors: `NAME_TAKEN`, `NAME_INVALID`, `NAME_CHANGE_LIMIT`.
+- **R28:** The member chooses how their Leaderboard Name is shown, from four options (owner decision). Settings and the R22/R23 notice both show the choice, with **Generated name** selected by default:
+  - **Generated name:** the server gives a name of the form `Learner 4821` (4 random digits, retried until unique). It is never derived from the email or the Google name.
+  - **Nickname:** a name the member types, under the rules in R29.
+  - **Google name:** the `name` claim of the member's Google account, as described in R29a.
+  - **Email address:** the member's full sign-in email, exactly as stored on `users.email`.
+- **R29:** A nickname must be 3 to 24 characters after trimming, use only letters, digits, spaces, `-` and `_`, contain no email address or URL pattern, not match the blocked-word list in `content/leaderboard/blocked-names.json`, and be unique without regard to case among nicknames and generated names. A member can change the name option or the nickname at most 3 times in 7 days. Errors: `NAME_TAKEN`, `NAME_INVALID`, `NAME_CHANGE_LIMIT`.
+- **R29a:** The app does not store the Google name today. At each verified Google sign-in, the server must store the ID token's `name` claim, trimmed to 100 characters, in a new column `users.google_name`. If the claim is missing or empty, the **Google name** option is disabled with "Your Google account has no name to show." A Google name is shown as Google gives it: it is not unique and is not checked against the blocked-word list.
+- **R29b:** Before a member saves **Google name** or **Email address**, the app must show: "Every signed-in user of the app will see your {Google name | email address} on the leaderboards and your player card. Other users could use your email address to contact you outside the app." The member must select **Show it** to save. The text is shown each time the member picks one of these two options.
+- **R29c:** Board rows show which kind of name a member uses only through the text itself. Rows with the same Google name are told apart by the public member id on the player card, not by the row.
+- **R29d:** A report on a Google name or email address (R43) does not reset it, because the member chose their real identity. After 3 reports, the server switches that member to **Generated name** and shows the R43 message.
 
 ### Social features
 
@@ -112,11 +120,12 @@ New tables, all with `users` cascade FKs and user-scoped `IUserOwned` access exc
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `leaderboard_members` | `user_id` PK, `public_id uuid` unique, `display_name varchar(24)`, `display_name_normalized` unique, `name_is_generated`, `visible boolean default true`, `notice_seen_at`, `name_change_count` and `name_change_window_start` for R29, timestamps | One row for each user who finished onboarding. Created on onboarding completion and by the R23 dialog. |
+| `leaderboard_members` | `user_id` PK, `public_id uuid` unique, `name_option` check `generated`/`nickname`/`google_name`/`email`, `generated_name varchar(24)` unique, `nickname varchar(24)` with a partial unique index on its normalized form, `name_is_generated`, `visible boolean default true`, `notice_seen_at`, `name_change_count` and `name_change_window_start` for R29, timestamps | One row for each user who finished onboarding. Created on onboarding completion and by the R23 dialog. |
 | `leaderboard_profile_visibility` | `(user_id, career_profile_key)` PK, `visible boolean` | Missing row means visible. |
 | `score_events` | `id`, `user_id`, `career_profile_key varchar(80)`, `source` check `coding_pass`/`interview_report`/`rival_bonus`, `source_key varchar(200)`, `points int > 0`, `counted boolean`, `week_start date`, `earned_at` | Unique `(user_id, career_profile_key, source, source_key)`. Index `(career_profile_key, week_start, counted)` for weekly boards and `(career_profile_key, counted)` for all-time boards. No FK to content, as for other content keys. |
 | `coding_solution_views` | `(user_id, career_profile_key, challenge_key)` PK, `first_viewed_at` | Written by R5. |
 | `leaderboard_kudos` | `giver_user_id`, `receiver_user_id`, `career_profile_key`, `week_start`, `created_at` | Unique `(giver, receiver, profile, week_start)`. Cascade on either user. |
+| `users` (changed) | new nullable `google_name varchar(100)` | Written at each verified Google sign-in (R29a). Included in export and cleared by account deletion. |
 | `leaderboard_follows` | `(follower_user_id, followed_user_id)` PK, `created_at` | Cascade on either user. |
 | `leaderboard_blocks` | `(blocker_user_id, blocked_user_id)` PK, `created_at` | Cascade on either user. |
 | `rival_challenges` | `id`, `sender_user_id`, `receiver_user_id`, `career_profile_key`, `challenge_key`, `status` check `open`/`completed`/`declined`/`expired`, `created_at`, `expires_at`, `resolved_at` | Expiry is applied on read; no background job. |
@@ -169,7 +178,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(owner)** Social features are in scope. The set in R30 to R44 is a default; changes are welcome in review.
 - **(default)** Only verified results earn points: coding passes before the solution is opened, Interview Mode reports and Rival Challenge bonuses. Self-ratings earn nothing.
 - **(default)** No points bonus for higher levels, because a bonus rewards choosing Architect to farm points. Level tabs keep the comparison fair instead.
-- **(default)** The Leaderboard Name is separate from the Developer Profile display name, and starts as a generated name, so the user's real name is never shown by default.
+- **(owner)** The member can show a generated name, a nickname, their Google name or their full email address (R28). **(default)** Generated name is selected first, and the Google name and email options need the R29b warning, so a user's real identity is never shown without their own choice.
 - **(default)** Weekly window on Manila time, the same week as Learning Activity, plus all time.
 - **(default)** At most 3 counted Interviews and 3 Rival Challenge bonuses for each profile and week, so heavy AI use does not decide the board.
 - **(default)** Kudos and follows are anonymous to the receiver, and there is no free text, because the app has no moderation tools and no admin dashboard.
