@@ -89,6 +89,24 @@ This spec changes earlier decisions on purpose. The build must update each docum
 - **R29c:** Board rows show which kind of name a member uses only through the text itself. Rows with the same Google name are told apart by the public member id on the player card, not by the row.
 - **R29d:** A report on a Google name or email address (R43) does not reset it, because the member chose their real identity. After 3 reports, the server switches that member to **Generated name** and shows the R43 message.
 
+### Player tiers
+
+- **R29e:** Each member has a **Player Tier** for each Career Profile, from their counted all-time Signal Points on that profile (owner decision):
+
+  | Tier | All-time points on the profile |
+  | --- | --- |
+  | Bronze | 0 to 199 |
+  | Silver | 200 to 599 |
+  | Gold | 600 to 1,499 |
+  | Platinum | 1,500 to 2,999 |
+  | Diamond | 3,000 or more |
+
+- **R29f:** The tier is computed on read from the same total as the All time board. It is never stored. Tiers have no effect on points, ranks, the level tabs or Rival Challenges.
+- **R29g:** A tier can go down when points go down (R11, for example after an Interview is deleted). The app shows no message when a tier goes down.
+- **R29h:** Board rows and the player card show the tier as a text badge ("Gold"), never as colour only. The player card also shows "{N} points to {next tier}" to its owner only. A Diamond member sees no next tier.
+- **R29i:** When a Score Event moves a member into a higher tier, the R46 note adds "You reached {tier} on {Career Profile}." The Dashboard rank card shows the tier for the Primary Career Profile.
+- **R29j:** All copy uses the word "tier". It never calls a tier a level, because Target Level and Assessed Level already use that word, and it never presents a tier as a skill or hiring signal (R48).
+
 ### Social features
 
 - **R30 Player card:** Selecting a name on a board opens a player card with the R24 fields and these actions: **Send kudos**, **Follow** or **Unfollow**, **Challenge**, **Block**, **Report name**. The viewer's own card has no actions.
@@ -183,6 +201,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(default)** At most 3 counted Interviews and 3 Rival Challenge bonuses for each profile and week, so heavy AI use does not decide the board.
 - **(default)** Kudos and follows are anonymous to the receiver, and there is no free text, because the app has no moderation tools and no admin dashboard.
 - **(default)** The score is called Signal Points, to match the planned Signalroom name. If the rename does not happen, use "Practice Points".
+- **(owner)** Player tiers from all-time points on each profile (R29e). **(default)** The five tier names and thresholds; they need a check with the point values in Open items.
 - **(default)** No backfill (R12).
 - **(default)** Totals are computed on read; no summary table in this cut.
 
@@ -190,11 +209,11 @@ Existing responses change additively: the coding attempt response gains `signalP
 
 - **Privacy law:** boards that are on by default show users to each other before they act. I did not check the Philippine Data Privacy Act or other laws for this. The R22 and R23 notice and switch are the mitigation; a legal check is recommended before launch.
 - **Minimum Turns:** R6 uses 4 answered Turns. This number needs a check against real Interview lengths for each Duration.
-- **Point values:** 10 for a pass, 10 to 100 for an Interview, 5 for a Rival Challenge bonus. These need a check after the first weeks of real data.
+- **Point values and tiers:** 10 for a pass, 10 to 100 for an Interview, 5 for a Rival Challenge bonus, and the tier thresholds in R29e. As a guide, Gold needs about 10 good Interviews or 60 coding passes. These need a check after the first weeks of real data.
 
 ## Out of scope
 
-- Badges, achievements, streaks and levels for points.
+- Badges, achievements and streaks.
 - Messages, comments, chat, bios or avatars.
 - Email or push notifications. All social signals are in-app.
 - Public pages that people who are not signed in can see.
@@ -206,6 +225,6 @@ Existing responses change additively: the coding attempt response gains `signalP
 
 ## Tests the build must add
 
-- Unit: point rules (R4, R6 to R8, R40), weekly cap recalculation, rank ties (R17), name validation (R29), week boundary at Monday 00:00 Manila.
+- Unit: point rules (R4, R6 to R8, R40), tier thresholds at each boundary and tier drop (R29e to R29g), weekly cap recalculation, rank ties (R17), name validation (R29), week boundary at Monday 00:00 Manila.
 - Integration: solution-open then pass earns 0; pass then open keeps 10; report retry keeps first points; fourth Interview in a week stored uncounted; hidden user absent from boards, cards, Following and challenges; block effects both ways; three reports reset a name; two-user isolation of every new route; export, `DELETE /data` and account deletion of every new table.
 - Web and e2e: onboarding notice and switch, existing-user dialog, board windows and tabs, own row below top 50, player card actions, Dashboard rank card, "+N Signal Points" notes.
