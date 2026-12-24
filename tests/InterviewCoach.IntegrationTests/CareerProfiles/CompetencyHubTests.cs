@@ -484,7 +484,11 @@ public sealed class CompetencyHubTests(ApiFactory factory) : InterviewTestBase(f
                 ["em-performance-conversation"],
                 manager.GetProperty("drills").EnumerateArray()
                     .Select(item => item.GetProperty("id").GetString()).ToArray());
-            Assert.Equal(3, manager.GetProperty("prepQuestions").GetArrayLength());
+            // Every profile now has architect questions, which come after senior.
+            Assert.Equal(
+                ["junior", "mid", "senior", "architect"],
+                manager.GetProperty("prepQuestions").EnumerateArray()
+                    .Select(item => item.GetProperty("level").GetString()).ToArray());
 
             // This profile has architect questions, which must come after senior.
             var cloudResponse = await client.GetAsync(
