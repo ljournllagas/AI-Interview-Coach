@@ -104,7 +104,7 @@ Add the nickname index in the migration with SQL, because EF cannot model it:
 CREATE UNIQUE INDEX ux_leaderboard_members_nickname_normalized ON leaderboard_members (lower(nickname)) WHERE nickname IS NOT NULL;
 ```
 
-- [ ] **Step 1: Write the failing test** `LeaderboardsMigrationTests`. Follow `PrepBankProgressMigrationTests`.
+- [x] **Step 1: Write the failing test** `LeaderboardsMigrationTests`. Follow `PrepBankProgressMigrationTests`.
 
 ```csharp
 // one fact each:
@@ -124,9 +124,9 @@ Migrating_down_drops_the_five_tables_and_google_name();       // CreateDatabaseA
 
 Add the five table names to the sorted list in `InitialMigrationTests.Creates_exactly_expected_tables`.
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*LeaderboardsMigrationTests"`. Expected: FAIL, the types do not exist.
-- [ ] **Step 3: Implement** the entities and configurations. Add `(typeof(ScoreEvent), nameof(ScoreEvent.InterviewId), "interviews")` to `AppDbContext.ParentRelations`. Create the migration with `rtk dotnet ef migrations add AddLeaderboards --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. Add the five tables to the `TRUNCATE` list in `TestResetEndpoints.cs` and the five `DELETE FROM` statements to `InterviewTestBase.InitializeAsync`.
-- [ ] **Step 4: See it pass.** Run the same command, then `--filter-class "*InitialMigrationTests"` and `"*TestResetEndpointTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*LeaderboardsMigrationTests"`. Expected: FAIL, the types do not exist.
+- [x] **Step 3: Implement** the entities and configurations. Add `(typeof(ScoreEvent), nameof(ScoreEvent.InterviewId), "interviews")` to `AppDbContext.ParentRelations`. Create the migration with `rtk dotnet ef migrations add AddLeaderboards --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. Add the five tables to the `TRUNCATE` list in `TestResetEndpoints.cs` and the five `DELETE FROM` statements to `InterviewTestBase.InitializeAsync`.
+- [x] **Step 4: See it pass.** Run the same command, then `--filter-class "*InitialMigrationTests"` and `"*TestResetEndpointTests"`. Expected: PASS.
 
 ### Task 2: Point, tier, rank and name rules
 
@@ -842,6 +842,8 @@ Document changes:
 - `API_SPEC.md`: the release 1 routes and the two `signalPoints` fields.
 - `SECURITY_PRIVACY.md`: the public fields of R24, the cross-user board read, and the report write.
 - `GLOSSARY.md`: **Signal Points** and **Player Tier**, both distinct from Mastery, Proficiency and Learning Activity.
+**Ruling:** Task 16 also updates `docs/database/schema.sql` with the Task 1 schema — earlier features kept that file current, and the Task 1 review found that no task names it.
+
 - Runbook: this query, run read-only.
 
 ```sql
