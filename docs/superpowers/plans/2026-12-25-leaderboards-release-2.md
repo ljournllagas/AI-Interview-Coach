@@ -387,7 +387,7 @@ Do not check what the receiver passed or opened. A row with `open` and `ExpiresA
 
 `LeaderboardMemberService.UpdateAsync` must call `SocialLocks.LockAsync` after its `leaderboard-member` lock and before `FOR UPDATE`. It calls `ExpireHiddenAsync` after it saves. `CareerProfileSelectionService` must do the same in its transaction.
 
-- [ ] **Step 1: Write the failing tests** `RivalChallengeTests : LeaderboardTestData`. Add `SeedPassAsync(Guid userId, string challengeKey)` to `LeaderboardTestData`.
+- [x] **Step 1: Write the failing tests** `RivalChallengeTests : LeaderboardTestData`. Add `SeedPassAsync(Guid userId, string challengeKey)` to `LeaderboardTestData`.
 
 ```csharp
 Send_shows_in_receivers_list_with_title_and_from_name();
@@ -410,9 +410,9 @@ Responses_hold_no_user_id_email_or_google_name();
 Sent_item_of_a_hidden_receiver_is_named("Hidden member");
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*RivalChallengeTests"`. Expected: FAIL with 404 for the routes.
-- [ ] **Step 3: Implement.** Register the service and call `RivalChallengeEndpoints.Map(app)`. Reuse the `Group` helper of `LeaderboardEndpoints` (make it `internal`).
-- [ ] **Step 4: See it pass.** Run the same command, then with `"*SocialBoardTests"`, `"*MembershipTests"`, `"*MultiUserFeatureTests"` and `"*TenantIsolationTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*RivalChallengeTests"`. Expected: FAIL with 404 for the routes.
+- [x] **Step 3: Implement.** Register the service and call `RivalChallengeEndpoints.Map(app)`. Reuse the `Group` helper of `LeaderboardEndpoints` (make it `internal`).
+- [x] **Step 4: See it pass.** Run the same command, then with `"*SocialBoardTests"`, `"*MembershipTests"`, `"*MultiUserFeatureTests"` and `"*TenantIsolationTests"`. Expected: PASS.
 
 ### Task 7: Challenge completion and the rival bonus
 
