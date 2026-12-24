@@ -137,7 +137,7 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await expect(
     page.getByRole("heading", { level: 2, name: "Interview Prep Bank for AI Engineer" }),
   ).toBeVisible();
-  await expect(page.getByText(/66 questions across 22 competencies/)).toBeVisible();
+  await expect(page.getByText(/88 questions across 22 competencies and junior, mid, senior and architect levels/)).toBeVisible();
   await practiceType.getByRole("link", { name: "Practice drills" }).click();
   await expect(page.getByRole("heading", { name: "Drills for AI Engineer" })).toBeVisible();
 
