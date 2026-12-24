@@ -10,6 +10,18 @@ namespace InterviewCoach.IntegrationTests.Leaderboards;
 public sealed class SocialTests(ApiFactory factory) : LeaderboardTestData(factory)
 {
     [Fact]
+    public async Task A_user_without_a_member_row_can_follow_and_block()
+    {
+        var viewer = await SignInAsync();
+        var member = await SeedMemberAsync("Ada");
+
+        await AssertNoContentAsync(viewer, HttpMethod.Put, member.MemberId, "follow");
+        Assert.Single(await ListAsync(viewer, "following"));
+        await AssertNoContentAsync(viewer, HttpMethod.Put, member.MemberId, "block");
+        Assert.Single(await ListAsync(viewer, "blocked"));
+    }
+
+    [Fact]
     public async Task Follow_then_read_me_lists_the_member()
     {
         var viewer = await SignInMemberAsync();

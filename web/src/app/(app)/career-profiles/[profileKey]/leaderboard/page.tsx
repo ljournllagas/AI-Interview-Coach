@@ -14,7 +14,7 @@ import type { LeaderboardBoard, LeaderboardMe, RivalChallengesView } from "@/lib
 import { cn } from "@/lib/utils";
 
 const help =
-  "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key. In Limited Mode, Engineering Manager earns nothing.";
+  "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. A completed Rival Challenge gives both members 5 points. Your first 3 of these bonuses each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key. In Limited Mode, Engineering Manager earns nothing.";
 
 const windowLabels = { week: "This week", all: "All time" } as const;
 const memberLabels = { all: "All members", following: "Following" } as const;

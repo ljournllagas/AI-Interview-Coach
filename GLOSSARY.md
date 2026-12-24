@@ -161,7 +161,7 @@ The versioned set of scoring dimensions, weights and anchors carried inside a Ca
 _Avoid_: Global rubric, fallback rubric
 
 **Signal Points**:
-A practice score that only server-graded results earn: a Coding Lab pass and an Interview Mode report. It orders the leaderboards. It is not mastery, Proficiency, a Learning Activity count or a hiring prediction, and it never changes any of them.
+A practice score that only server-graded results earn: a Coding Lab pass, an Interview Mode report and a completed Rival Challenge. It orders the leaderboards. It is not mastery, Proficiency, a Learning Activity count or a hiring prediction, and it never changes any of them.
 _Avoid_: Readiness score, skill score, XP
 
 **Player Tier**:

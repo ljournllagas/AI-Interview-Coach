@@ -67,7 +67,7 @@ describe("leaderboard page", () => {
     expect(screen.getByRole("heading", { name: ".NET Backend Engineer leaderboard" })).toBeTruthy();
     expect(
       screen.getByText(
-        "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key. In Limited Mode, Engineering Manager earns nothing.",
+        "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. A completed Rival Challenge gives both members 5 points. Your first 3 of these bonuses each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key. In Limited Mode, Engineering Manager earns nothing.",
       ),
     ).toBeTruthy();
     expect(link("This week").getAttribute("aria-current")).toBe("page");
