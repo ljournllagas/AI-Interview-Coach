@@ -21,6 +21,9 @@ public sealed record RankedMember(MemberScore Member, int? Rank);
 /// <summary>What one attempt or report earned. <paramref name="Reason"/> says why it earned 0.</summary>
 public sealed record SignalPointsView(int Earned, string? Reason, string? NewTier);
 
+/// <summary><paramref name="Counted"/> is false when three higher Interviews already count in that week.</summary>
+public sealed record ReportSignalPointsView(int Earned, bool Counted, string? NewTier);
+
 public static class LeaderboardRules
 {
     public const int CodingPassPoints = 10;
