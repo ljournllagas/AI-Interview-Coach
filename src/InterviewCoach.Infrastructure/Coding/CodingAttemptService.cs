@@ -91,9 +91,10 @@ public sealed class CodingAttemptService(
             attempt.CreatedAt = clock.GetUtcNow();
             db.CodingAttempts.Add(attempt);
             await db.SaveChangesAsync(ct);
-            if (PassedAllTests(attempt) && !await SolutionOpenedBeforeAsync(attempt, ct))
-            {
-                await scoreEvents.TryRecordAsync(
+            // Only a pass that earns points completes a Rival Challenge (R39a).
+            if (PassedAllTests(attempt)
+                && !await SolutionOpenedBeforeAsync(attempt, ct)
+                && await scoreEvents.TryRecordAsync(
                     transaction,
                     new ScoreEvent
                     {
@@ -104,7 +105,9 @@ public sealed class CodingAttemptService(
                         WeekStart = LeaderboardRules.WeekStart(attempt.CreatedAt),
                         EarnedAt = attempt.CreatedAt,
                     },
-                    ct);
+                    ct))
+            {
+                await scoreEvents.CompleteRivalChallengesAsync(transaction, attempt, ct);
             }
 
             await transaction.CommitAsync(ct);
