@@ -202,18 +202,18 @@ This section holds the current totals. It covers `full-stack-product-engineer`, 
 
 | Profile | Version | Competencies | Prep | Resources | Drills | Competencies with a drill | Coding (easy/medium/hard) | Glossary links |
 |---|---:|---:|---:|---:|---:|---:|---|---:|
-| AI Engineer | 2 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 28 |
-| Cloud & Solutions Architect | 6 | 22 | 88 | 66 | 8 | 8 | 8 (2/4/2) | 23 |
-| Data Engineer | 6 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 23 |
-| Data Scientist | 1 | 22 | 66 | 88 | 9 | 9 | 8 (2/4/2) | 66 |
-| .NET Backend Engineer | 3 | 19 | 57 | 59 | 8 | 8 | 8 (2/5/1) | 51 |
-| Engineering Manager | 6 | 23 | 69 | 70 | 9 | 9 | 0 (0/0/0) | 23 |
-| Forward-Deployed AI Engineer | 1 | 22 | 66 | 88 | 9 | 9 | 8 (2/4/2) | 52 |
-| Full-Stack Product Engineer | 1 | 22 | 66 | 88 | 6 | 6 | 8 (2/4/2) | 68 |
-| ML & AI Platform Engineer | 6 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 22 |
-| Platform & Site Reliability Engineer | 6 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 32 |
-| Security Engineer | 6 | 22 | 66 | 66 | 8 | 8 | 8 (2/4/2) | 25 |
-| **Total** | | **240** | **742** | **789** | **89** | **89** | **80** | **407 entries** |
+| AI Engineer | 2 | 22 | 66 | 66 | 15 | 15 | 8 (2/4/2) | 28 |
+| Cloud & Solutions Architect | 6 | 22 | 88 | 66 | 17 | 17 | 8 (2/4/2) | 23 |
+| Data Engineer | 6 | 22 | 66 | 66 | 17 | 17 | 8 (2/4/2) | 23 |
+| Data Scientist | 1 | 22 | 66 | 88 | 17 | 17 | 8 (2/4/2) | 66 |
+| .NET Backend Engineer | 3 | 19 | 57 | 59 | 15 | 15 | 8 (2/5/1) | 51 |
+| Engineering Manager | 6 | 23 | 69 | 70 | 16 | 16 | 0 (0/0/0) | 23 |
+| Forward-Deployed AI Engineer | 1 | 22 | 66 | 88 | 15 | 15 | 8 (2/4/2) | 52 |
+| Full-Stack Product Engineer | 1 | 22 | 66 | 88 | 15 | 15 | 8 (2/4/2) | 68 |
+| ML & AI Platform Engineer | 6 | 22 | 66 | 66 | 17 | 17 | 8 (2/4/2) | 22 |
+| Platform & Site Reliability Engineer | 6 | 22 | 66 | 66 | 17 | 17 | 8 (2/4/2) | 32 |
+| Security Engineer | 6 | 22 | 66 | 66 | 17 | 17 | 8 (2/4/2) | 25 |
+| **Total** | | **240** | **742** | **789** | **178** | **178** | **80** | **407 entries** |
 
 - **Coverage:** each new profile has one Prep Bank question for each competency at junior, mid and senior, and four study resources for each competency. It also has one drill for each category, eight Coding Lab challenges and at least one glossary entry for each competency.
 - **Sources:** authors opened each page that they cite. They used official documentation, standards bodies, papers, universities and recognised primary authors. When no such page supported a claim, the author dropped the claim.
@@ -221,6 +221,7 @@ This section holds the current totals. It covers `full-stack-product-engineer`, 
 - **Reasoning check:** a correct citation does not prove a correct answer. The checkers also tested that each diagnosis explains every fact in its question and that code output agrees with the text. This found faults in 5 data scientist items and 9 full-stack items that had passed the source check. The authors fixed all 14, and the checkers checked them again.
 - **Added depth (D-127):** the cloud, data, ML platform, SRE and security tracks each gained 4 Coding Lab challenges and now have 8. Every profile except Full-Stack Product Engineer gained 3 drills, one each at junior, mid and senior level, on competencies that had none.
 - **Who checked the added depth:** a second worker checked all 20 challenges and the drills for 7 profiles. The coordinator checked the data scientist and engineering manager drills, because the workers reached their usage limit. The coordinator also made the last corrections to the engineering manager and forward-deployed drills, and no second person has read those corrections.
+- **More drills (D-130):** two further rounds and a full-stack round added 89 drills, so most competencies now have one. A worker that did not write the drills checked every one. The first check failed 10 of the 89. An author or the coordinator fixed those, and another worker checked each whole drill again until it passed. Later edits split long sentences or changed a link, and they made no new claim.
 - **Architect questions (D-129):** Cloud & Solutions Architect has one architect question for each of its 22 competencies. No other profile has architect questions yet. Two workers that did not write the items checked all 22 against their sources: 15 passed and 7 failed. An author fixed the 7, and a third worker checked those 7 and 2 optional improvements again. One failed, because its choice needed a fact that the question did not state. After the fix, the same checker passed it, so all 22 pass.
 - **Coding Lab:** each reference solution passes its own tests, and its examples come from real runs.
 - **Limit:** the check is point-in-time against public pages on 24 December 2026. The authors and checkers are AI workers. No human expert has reviewed the content.

@@ -280,7 +280,8 @@
 - [x] Added 3 curated drills to each of 10 profiles, 89 in total (D-127).
 - [x] Added the architect level to the Prep Bank, with 22 questions for Cloud & Solutions Architect (D-129).
 - [ ] Add architect questions to the other 10 profiles.
-- [ ] Add more drills: most competencies still have none, and Full-Stack Product Engineer got none in this round.
+- [x] Grew the drills from 89 to 178 (D-130).
+- [ ] Add a drill for each competency that still has none.
 
 ## Later (not MVP)
 
