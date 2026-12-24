@@ -484,7 +484,7 @@ Map each row to a `BoardRow` record with one property for each column. Map `Boar
 
 The card runs the same query for each window of each profile on the card. On another member's card, include the profiles where that member is visible. On the owner's card, include each Selected Career Profile, also when hidden. Bind `{viewerId}` to the card member's user id, not to the signed-in user's id, so that a member with 0 points still has a row. Read `CodingPasses` and `Interviews` from that member's `BoardRow`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 Board_orders_by_points_then_time_then_name(); Equal_points_and_time_share_a_rank()
@@ -512,9 +512,9 @@ Finishing_onboarding_without_the_notice_publishes_nothing()   // user has points
 Two_users_see_only_their_own_score_events()
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*BoardTests"`. Expected: FAIL with 404 for the routes.
-- [ ] **Step 3: Implement** the service and routes.
-- [ ] **Step 4: See it pass.** Run the same command. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*BoardTests"`. Expected: FAIL with 404 for the routes.
+- [x] **Step 3: Implement** the service and routes.
+- [x] **Step 4: See it pass.** Run the same command. Expected: PASS.
 
 ### Task 8: Report name
 
