@@ -18,6 +18,9 @@ public sealed record MemberScore(Guid UserId, Guid MemberId, string Name, int Po
 
 public sealed record RankedMember(MemberScore Member, int? Rank);
 
+/// <summary>What one attempt or report earned. <paramref name="Reason"/> says why it earned 0.</summary>
+public sealed record SignalPointsView(int Earned, string? Reason, string? NewTier);
+
 public static class LeaderboardRules
 {
     public const int CodingPassPoints = 10;
