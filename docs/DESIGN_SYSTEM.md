@@ -60,7 +60,7 @@ Primary navigation (thirteen destinations grouped in the ink studio rail and the
 
 **Mandatory onboarding** sits outside the main shell and gates the app until complete: Profile basics → Career Profiles (with primary) → Gemini API key or limited mode → Privacy & AI consent. Signed-out entry is `/signin`; `/privacy` is public.
 
-No user management, invitations, role management, team settings, or admin dashboard. Every account has an isolated single-user workspace.
+No user management, invitations, role management, team settings, or admin dashboard. Every account has an isolated single-user workspace, apart from the leaderboard fields of a visible member.
 
 ## 5. App shell
 
