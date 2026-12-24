@@ -21,6 +21,7 @@ describe("SignInPage", () => {
     expect(screen.getByText(/any verified Google account/)).toBeTruthy();
     const accountCopy = screen.getByText(/content stays private to your account/);
     expect(screen.getByText(/create your own private workspace/)).toBeTruthy();
+    expect(accountCopy.textContent).toContain("other signed-in users see your leaderboard name and results");
     expect(accountCopy.className).toContain("text-sm");
     expect(
       screen.getByText("Built for focused, private interview practice.").className,

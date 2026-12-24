@@ -39,8 +39,11 @@ describe("PrivacyPage", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByText(/does not retain audio recordings/)).toBeTruthy();
-    expect(screen.getByText(/Other signed-in users can see these details of a leaderboard member/)).toBeTruthy();
-    expect(screen.getByText(/You can hide yourself in Settings/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Other signed-in users can see these details of a leaderboard member: Leaderboard Name, the Career Profiles where you are visible, points, tier and rank, counts of counted coding passes and interviews, and the month you joined. They see your email or Google name only if you choose it as your Leaderboard Name. You can hide yourself in Settings.",
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText(/Audio recordings are never retained/)).toBeNull();
   });
 });

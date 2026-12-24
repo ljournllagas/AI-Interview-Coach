@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Domain.Leaderboards;
+using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -235,6 +236,23 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
 
         Assert.Equal(0, points.GetProperty("earned").GetInt32());
         Assert.Equal(0, (await CountsAsync(owner.UserId)).Events);
+    }
+
+    [Fact]
+    public async Task A_pass_that_waits_for_the_lock_reads_its_time_after_the_wait()
+    {
+        var owner = await OwnerAsync();
+        await using var holder = Factory.CreateDbContext();
+        await using var hold = await holder.Database.BeginTransactionAsync(Ct);
+        await ScoreEventWriter.LockAsync(holder, owner.UserId, Ct);
+        var submission = PassAsync(owner);
+        await WaitForBlockedAsync(1);
+        // Delete data adds its view while the submission waits.
+        await AddViewAsync(owner.UserId, Challenge);
+
+        await hold.CommitAsync(Ct);
+
+        Assert.Equal(0, (await submission).GetProperty("earned").GetInt32());
     }
 
     [Fact]
