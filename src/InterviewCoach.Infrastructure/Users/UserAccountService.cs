@@ -19,6 +19,7 @@ public sealed class UserAccountService(
         string? email,
         string? googleSubject,
         bool emailVerified,
+        string? googleName,
         CancellationToken ct)
     {
         if (!emailVerified)
@@ -41,11 +42,13 @@ public sealed class UserAccountService(
             return null;
         }
 
+        var name = StoredName(googleName);
         await using var db = new AppDbContext(options, new SystemCurrentUser(null));
         var now = clock.GetUtcNow();
         var user = await db.Users.FirstOrDefaultAsync(row => row.GoogleSubject == subject, ct);
         if (user is not null)
         {
+            user.GoogleName = name;
             if (!string.Equals(user.Email, normalizedEmail, StringComparison.Ordinal))
             {
                 var conflict = await db.Users.AnyAsync(
@@ -84,6 +87,7 @@ public sealed class UserAccountService(
                 && LegacyOwnerPolicy.Matches(normalizedEmail, allowedEmail))
             {
                 placeholder.GoogleSubject = subject;
+                placeholder.GoogleName = name;
                 placeholder.LastSignedInAt = now;
                 placeholder.UpdatedAt = now;
                 await db.SaveChangesAsync(ct);
@@ -101,6 +105,7 @@ public sealed class UserAccountService(
             && LegacyOwnerPolicy.Matches(normalizedEmail, configuration["AllowedGoogleEmail"]))
         {
             placeholderRow.GoogleSubject = subject;
+            placeholderRow.GoogleName = name;
             placeholderRow.Email = normalizedEmail;
             placeholderRow.LastSignedInAt = now;
             placeholderRow.UpdatedAt = now;
@@ -114,6 +119,7 @@ public sealed class UserAccountService(
             Id = Guid.NewGuid(),
             Email = normalizedEmail,
             GoogleSubject = subject,
+            GoogleName = name,
             IsLegacyOwner = false,
             AppManagedKeyEnabled = false,
             AppManagedKeyTier = KeyTiers.Unknown,
@@ -129,6 +135,13 @@ public sealed class UserAccountService(
         await transaction.CommitAsync(ct);
         await audit.RecordAsync("auth.sign_in", null, ct, created.Id);
         return Account(created);
+    }
+
+    // At most 100 characters, without half of a surrogate pair at the end.
+    private static string StoredName(string? googleName)
+    {
+        var name = (googleName ?? string.Empty).Trim();
+        return name.Length <= 100 ? name : name[..(char.IsHighSurrogate(name[99]) ? 99 : 100)];
     }
 
     public async Task MarkOnboardingCompleteForTestsAsync(Guid userId, CancellationToken ct)

@@ -102,6 +102,7 @@ public static class AuthSetup
             options.Scope.Clear();
             options.Scope.Add("openid");
             options.Scope.Add("email");
+            options.Scope.Add("profile");
             options.CallbackPath = CallbackPath;
             // Keep Google's claim names: the sign-in check and /auth/me read "email", not ClaimTypes.Email.
             options.MapInboundClaims = false;
@@ -137,6 +138,7 @@ public static class AuthSetup
                     email,
                     emailVerified,
                     subject,
+                    context.Principal?.FindFirst("name")?.Value,
                     context.HttpContext.RequestAborted);
                 if (account is null)
                 {

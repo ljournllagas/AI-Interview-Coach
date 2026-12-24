@@ -11,7 +11,8 @@ public static class ApiClient
         string? issuedAt = null,
         string? email = null,
         string? googleSub = null,
-        bool completeOnboarding = true)
+        bool completeOnboarding = true,
+        string? googleName = null)
     {
         var client = host.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -32,6 +33,11 @@ public static class ApiClient
         if (googleSub is not null)
         {
             login.Headers.Add("X-Test-Google-Sub", googleSub);
+        }
+
+        if (googleName is not null)
+        {
+            login.Headers.Add("X-Test-Google-Name", googleName);
         }
 
         if (completeOnboarding)
