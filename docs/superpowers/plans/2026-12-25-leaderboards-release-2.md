@@ -315,7 +315,7 @@ Rank all listed members first. Then remove blocked members from the rows and fro
 
 **Ruling:** `NameReportService` also returns 404 for a blocked pair — the report is a player card action, and the review found it open.
 
-- [ ] **Step 1: Write the failing tests** `SocialBoardTests : LeaderboardTestData`.
+- [x] **Step 1: Write the failing tests** `SocialBoardTests : LeaderboardTestData`.
 
 ```csharp
 // members A(30) B(20) C(10); viewer D(5)
@@ -331,9 +331,9 @@ Unknown_filter_value_returns_400("INVALID_QUERY");
 Board_and_card_hold_no_user_id_email_or_google_name();
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*SocialBoardTests"`. Expected: FAIL, `kudos` is missing.
-- [ ] **Step 3: Implement.** Read kudos counts with one grouped query on the profile and week.
-- [ ] **Step 4: See it pass.** Run the same command, then with `"*BoardTests"` and `"*NameReportTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*SocialBoardTests"`. Expected: FAIL, `kudos` is missing.
+- [x] **Step 3: Implement.** Read kudos counts with one grouped query on the profile and week.
+- [x] **Step 4: See it pass.** Run the same command, then with `"*BoardTests"` and `"*NameReportTests"`. Expected: PASS.
 
 ### Task 6: Rival Challenges
 
