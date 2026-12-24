@@ -118,6 +118,7 @@ builder.Services.AddOptions<CodingRunnerOptions>()
 builder.Services.AddSingleton<ICodeExecutionRunner, ProcessCodeExecutionRunner>();
 builder.Services.AddScoped<CodingAttemptService>();
 builder.Services.AddScoped<LeaderboardMemberService>();
+builder.Services.AddScoped<LeaderboardReadService>();
 builder.Services.AddScoped<DeletionTombstoneWriter>();
 builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();

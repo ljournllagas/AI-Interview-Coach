@@ -26,3 +26,47 @@ public sealed record LeaderboardMeUpdate(
     string? Nickname,
     bool? ConfirmNotice,
     bool? DismissNameReset);
+
+public sealed record LeaderboardView(
+    string ProfileKey,
+    string ProfileName,
+    string Window,
+    string Level,
+    IReadOnlyList<LeaderboardRowView> Rows,
+    LeaderboardViewerView? Viewer,
+    string ViewerState); // listed|hidden|not_selected|no_member
+
+public sealed record LeaderboardRowView(int? Rank, Guid MemberId, string Name, string Tier, int Points, bool IsViewer);
+
+public sealed record LeaderboardViewerView(LeaderboardRowView Row, bool Hidden, LeaderboardNextAbove? NextAbove);
+
+public sealed record LeaderboardNextAbove(int Points, string Name);
+
+/// <summary><paramref name="JoinedMonth"/> is yyyy-MM in Manila time.</summary>
+public sealed record MemberCardView(
+    Guid MemberId, string Name, string JoinedMonth, bool IsViewer, IReadOnlyList<MemberCardProfile> Profiles);
+
+/// <summary><paramref name="NextTier"/> and <paramref name="PointsToNextTier"/> are set on the owner's card only.</summary>
+public sealed record MemberCardProfile(
+    string ProfileKey,
+    string DisplayName,
+    string Tier,
+    string? NextTier,
+    int? PointsToNextTier,
+    int CodingPasses,
+    int Interviews,
+    MemberCardWindow Week,
+    MemberCardWindow All);
+
+public sealed record MemberCardWindow(int Points, int? Rank);
+
+public sealed record ScoreEventItem(
+    Guid Id,
+    string Source,
+    string CareerProfileKey,
+    string CareerProfileName,
+    int Points,
+    bool Counted,
+    DateTimeOffset EarnedAt);
+
+public sealed record ScoreEventPage(IReadOnlyList<ScoreEventItem> Items, string? NextCursor);
