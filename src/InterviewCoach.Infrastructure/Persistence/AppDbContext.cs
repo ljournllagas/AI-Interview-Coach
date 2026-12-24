@@ -186,6 +186,14 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<LeaderboardNameReport> LeaderboardNameReports => Set<LeaderboardNameReport>();
 
+    public DbSet<LeaderboardKudos> LeaderboardKudos => Set<LeaderboardKudos>();
+
+    public DbSet<LeaderboardFollow> LeaderboardFollows => Set<LeaderboardFollow>();
+
+    public DbSet<LeaderboardBlock> LeaderboardBlocks => Set<LeaderboardBlock>();
+
+    public DbSet<RivalChallenge> RivalChallenges => Set<RivalChallenge>();
+
     public override int SaveChanges()
     {
         PrepareOwnershipAsync(CancellationToken.None).GetAwaiter().GetResult();

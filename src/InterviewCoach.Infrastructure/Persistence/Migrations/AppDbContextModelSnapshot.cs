@@ -2165,6 +2165,96 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.ToTable("coding_solution_views", (string)null);
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.LeaderboardBlock", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocker_user_id");
+
+                    b.Property<Guid>("BlockedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocked_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "BlockedUserId")
+                        .HasName("pk_leaderboard_blocks");
+
+                    b.HasIndex("BlockedUserId")
+                        .HasDatabaseName("ix_leaderboard_blocks_blocked_user_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_leaderboard_blocks_blocker_user_id");
+
+                    b.ToTable("leaderboard_blocks", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.LeaderboardFollow", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("follower_user_id");
+
+                    b.Property<Guid>("FollowedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("followed_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "FollowedUserId")
+                        .HasName("pk_leaderboard_follows");
+
+                    b.HasIndex("FollowedUserId")
+                        .HasDatabaseName("ix_leaderboard_follows_followed_user_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_leaderboard_follows_follower_user_id");
+
+                    b.ToTable("leaderboard_follows", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.LeaderboardKudos", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("giver_user_id");
+
+                    b.Property<Guid>("ReceiverUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receiver_user_id");
+
+                    b.Property<string>("CareerProfileKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("career_profile_key");
+
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date")
+                        .HasColumnName("week_start");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "ReceiverUserId", "CareerProfileKey", "WeekStart")
+                        .HasName("pk_leaderboard_kudos");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_leaderboard_kudos_giver_user_id");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_leaderboard_kudos_giver_user_id_created_at");
+
+                    b.HasIndex("ReceiverUserId", "CareerProfileKey", "WeekStart")
+                        .HasDatabaseName("ix_leaderboard_kudos_receiver_user_id_career_profile_key_week_");
+
+                    b.ToTable("leaderboard_kudos", (string)null);
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.LeaderboardMember", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -2309,6 +2399,71 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.ToTable("leaderboard_profile_visibility", (string)null);
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.RivalChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("CareerProfileKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("career_profile_key");
+
+                    b.Property<string>("ChallengeKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("challenge_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("ReceiverUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receiver_user_id");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sender_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rival_challenges");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_rival_challenges_sender_user_id");
+
+                    b.HasIndex("ReceiverUserId", "Status")
+                        .HasDatabaseName("ix_rival_challenges_receiver_user_id_status");
+
+                    b.HasIndex("UserId", "ReceiverUserId", "ChallengeKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_rival_challenges_once");
+
+                    b.ToTable("rival_challenges", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_rival_challenges_status", "status IN ('open','completed','declined','expired')");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.ScoreEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2382,7 +2537,7 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_score_events_points", "points > 0");
 
-                            t.HasCheckConstraint("ck_score_events_source", "source IN ('coding_pass','interview_report')");
+                            t.HasCheckConstraint("ck_score_events_source", "source IN ('coding_pass','interview_report','rival_bonus')");
                         });
                 });
 
@@ -4028,6 +4183,57 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_coding_solution_views_users_user_id");
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.LeaderboardBlock", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("BlockedUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_leaderboard_blocks_users_blocked_user_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_leaderboard_blocks_users_blocker_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.LeaderboardFollow", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("FollowedUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_leaderboard_follows_users_followed_user_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_leaderboard_follows_users_follower_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.LeaderboardKudos", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiverUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_leaderboard_kudos_users_receiver_user_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_leaderboard_kudos_users_giver_user_id");
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.LeaderboardMember", b =>
                 {
                     b.HasOne("InterviewCoach.Domain.Users.User", null)
@@ -4063,6 +4269,23 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_leaderboard_profile_visibility_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.RivalChallenge", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiverUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rival_challenges_users_receiver_user_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rival_challenges_users_sender_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.ScoreEvent", b =>

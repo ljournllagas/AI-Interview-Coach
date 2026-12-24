@@ -41,7 +41,7 @@ public sealed class ScoreEventConfiguration : IEntityTypeConfiguration<ScoreEven
     {
         builder.ToTable("score_events", table =>
         {
-            table.HasCheckConstraint("ck_score_events_source", "source IN ('coding_pass','interview_report')");
+            table.HasCheckConstraint("ck_score_events_source", "source IN ('coding_pass','interview_report','rival_bonus')");
             table.HasCheckConstraint("ck_score_events_points", "points > 0");
             table.HasCheckConstraint(
                 "ck_score_events_interview",
@@ -89,5 +89,63 @@ public sealed class LeaderboardNameReportConfiguration : IEntityTypeConfiguratio
             .WithMany()
             .HasForeignKey(row => row.ReportedUserId)
             .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class LeaderboardKudosConfiguration : IEntityTypeConfiguration<LeaderboardKudos>
+{
+    public void Configure(EntityTypeBuilder<LeaderboardKudos> builder)
+    {
+        builder.ToTable("leaderboard_kudos");
+        builder.HasKey(row => new { row.UserId, row.ReceiverUserId, row.CareerProfileKey, row.WeekStart });
+        builder.Property(row => row.UserId).HasColumnName("giver_user_id");
+        builder.Property(row => row.CareerProfileKey).HasMaxLength(80);
+        builder.HasIndex(row => new { row.ReceiverUserId, row.CareerProfileKey, row.WeekStart });
+        builder.HasIndex(row => new { row.UserId, row.CreatedAt });
+        builder.HasOne<User>().WithMany().HasForeignKey(row => row.ReceiverUserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class LeaderboardFollowConfiguration : IEntityTypeConfiguration<LeaderboardFollow>
+{
+    public void Configure(EntityTypeBuilder<LeaderboardFollow> builder)
+    {
+        builder.ToTable("leaderboard_follows");
+        builder.HasKey(row => new { row.UserId, row.FollowedUserId });
+        builder.Property(row => row.UserId).HasColumnName("follower_user_id");
+        builder.HasOne<User>().WithMany().HasForeignKey(row => row.FollowedUserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class LeaderboardBlockConfiguration : IEntityTypeConfiguration<LeaderboardBlock>
+{
+    public void Configure(EntityTypeBuilder<LeaderboardBlock> builder)
+    {
+        builder.ToTable("leaderboard_blocks");
+        builder.HasKey(row => new { row.UserId, row.BlockedUserId });
+        builder.Property(row => row.UserId).HasColumnName("blocker_user_id");
+        builder.HasIndex(row => row.BlockedUserId);
+        builder.HasOne<User>().WithMany().HasForeignKey(row => row.BlockedUserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class RivalChallengeConfiguration : IEntityTypeConfiguration<RivalChallenge>
+{
+    public void Configure(EntityTypeBuilder<RivalChallenge> builder)
+    {
+        builder.ToTable("rival_challenges", table => table.HasCheckConstraint(
+            "ck_rival_challenges_status",
+            "status IN ('open','completed','declined','expired')"));
+        builder.HasKey(row => row.Id);
+        builder.Property(row => row.Id).HasDefaultValueSql("gen_random_uuid()");
+        builder.Property(row => row.UserId).HasColumnName("sender_user_id");
+        builder.Property(row => row.CareerProfileKey).HasMaxLength(80);
+        builder.Property(row => row.ChallengeKey).HasMaxLength(80);
+        builder.Property(row => row.Status).HasMaxLength(20);
+        builder.HasIndex(row => new { row.UserId, row.ReceiverUserId, row.ChallengeKey })
+            .IsUnique()
+            .HasDatabaseName("ux_rival_challenges_once");
+        builder.HasIndex(row => new { row.ReceiverUserId, row.Status });
+        builder.HasOne<User>().WithMany().HasForeignKey(row => row.ReceiverUserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
