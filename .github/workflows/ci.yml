@@ -16,6 +16,11 @@ jobs:
         with:
           python-version: '3.11'
 
+      # One test runs the SQL that scripts/replay-tombstones.mjs writes.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
       - name: Restore
         run: dotnet restore
 
