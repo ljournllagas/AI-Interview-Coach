@@ -36,7 +36,7 @@ public static class PrepBriefCodingPlan
         new(
             "distinct-in-order",
             "dotnet-backend-engineer",
-            ["dedup", "duplicate", "distinct", "idempot", "unique"],
+            ["dedup", "duplicate", "distinct", "unique"],
             "Practice deduplication and ordering."),
         new(
             "paginate-window",
@@ -93,6 +93,11 @@ public static class PrepBriefCodingPlan
             "security-engineer",
             ["redact", "query secret", "sensitive parameter", "mask url", "api key", "log redaction"],
             "Practice redacting secrets from URLs."),
+        new(
+            "idempotency-key-replay",
+            "dotnet-backend-engineer",
+            ["idempot", "request fingerprint", "replayed response", "in-flight retry"],
+            "Practice replaying stored responses and rejecting reused idempotency keys."),
         new(
             "keyset-page-filter",
             "dotnet-backend-engineer",

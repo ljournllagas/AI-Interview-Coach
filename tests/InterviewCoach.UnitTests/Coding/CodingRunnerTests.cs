@@ -68,6 +68,7 @@ public sealed class CodingRunnerTests
     [InlineData("tool-loop-budget")]
     [InlineData("keyset-page-filter")]
     [InlineData("outbox-dispatch-plan")]
+    [InlineData("idempotency-key-replay")]
     [InlineData("select-standby-region")]
     [InlineData("untagged-resources")]
     [InlineData("schema-drift-fields")]
@@ -95,6 +96,23 @@ public sealed class CodingRunnerTests
         Assert.Equal(4, result.PassedTests);
         Assert.Equal(4, result.TotalTests);
         Assert.All(result.Tests, test => Assert.True(test.Passed));
+    }
+
+    [Fact]
+    public async Task Idempotency_key_replay_starter_code_fails_every_hidden_test()
+    {
+        var entry = CodingChallengeCatalog.Get("idempotency-key-replay");
+
+        var result = await Runner().RunAsync(
+            new CodeExecutionRequest(entry.Challenge.Key, entry.Challenge.StarterCode),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodeExecutionStatus.Failed, result.Status);
+        Assert.Equal(0, result.PassedTests);
+        Assert.Equal(4, result.TotalTests);
+        Assert.Equal(entry.Harness.TestNames, result.Tests.Select(test => test.Name).ToArray());
+        Assert.Null(result.CompileError);
+        Assert.Null(result.RuntimeError);
     }
 
     [Fact]

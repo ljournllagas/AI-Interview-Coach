@@ -51,6 +51,7 @@ public static class LearningPlanRules
             [("dotnet-backend-engineer", "chunk-by-size")] = "dotnet.csharp-type-system",
             [("dotnet-backend-engineer", "distinct-in-order")] = "dotnet.code-quality-review",
             [("dotnet-backend-engineer", "group-totals")] = "dotnet.sql-query-performance",
+            [("dotnet-backend-engineer", "idempotency-key-replay")] = "dotnet.consistency-idempotency",
             [("dotnet-backend-engineer", "keyset-page-filter")] = "dotnet.efcore-data-access",
             [("dotnet-backend-engineer", "outbox-dispatch-plan")] = "dotnet.messaging-async-workflows",
             [("dotnet-backend-engineer", "paginate-window")] = "dotnet.api-design-validation",

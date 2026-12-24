@@ -249,6 +249,25 @@ public sealed class CompetencyHubTests(ApiFactory factory) : InterviewTestBase(f
     }
 
     [Fact]
+    public async Task Consistency_idempotency_hub_lists_the_idempotency_key_challenge()
+    {
+        using var host = Factory.WithConfig();
+        var (client, _) = await ApiClient.SignedInAsync(host, email: UniqueEmail("hub-idempotency"));
+        using (client)
+        {
+            var response = await client.GetAsync(HubPath(Dotnet, "dotnet.consistency-idempotency"), Ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var hub = await ApiClient.ReadJson(response);
+
+            var challenge = Assert.Single(hub.GetProperty("codingChallenges").EnumerateArray().ToList());
+            Assert.Equal("idempotency-key-replay", challenge.GetProperty("key").GetString());
+            Assert.Equal("Idempotency key replay", challenge.GetProperty("title").GetString());
+            Assert.Equal("csharp", challenge.GetProperty("language").GetString());
+            Assert.Equal("hard", challenge.GetProperty("difficulty").GetString());
+        }
+    }
+
+    [Fact]
     public async Task Mastery_and_workspaces_match_learning_plan_and_hide_other_users_data()
     {
         var clock = new MutableTimeProvider(Base);
@@ -465,7 +484,11 @@ public sealed class CompetencyHubTests(ApiFactory factory) : InterviewTestBase(f
                 ["em-performance-conversation"],
                 manager.GetProperty("drills").EnumerateArray()
                     .Select(item => item.GetProperty("id").GetString()).ToArray());
-            Assert.Equal(3, manager.GetProperty("prepQuestions").GetArrayLength());
+            // Every profile now has architect questions, which come after senior.
+            Assert.Equal(
+                ["junior", "mid", "senior", "architect"],
+                manager.GetProperty("prepQuestions").EnumerateArray()
+                    .Select(item => item.GetProperty("level").GetString()).ToArray());
 
             // This profile has architect questions, which must come after senior.
             var cloudResponse = await client.GetAsync(

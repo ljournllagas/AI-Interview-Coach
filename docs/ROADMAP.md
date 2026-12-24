@@ -280,12 +280,13 @@
 - [x] Added 3 curated drills to each of 10 profiles, 89 in total (D-127).
 - [x] Added the architect level to the Prep Bank, with 22 questions each for Cloud & Solutions Architect and AI Engineer (D-129).
 - [x] Added architect questions for .NET Backend Engineer (19) and Full-Stack Product Engineer (22) (D-132).
-- [ ] Add architect questions to the other 7 profiles.
+- [x] Added architect questions to the other 7 profiles (155), so every profile has a Prep Bank question for each competency at all four levels (D-133).
+- [x] Gave the .NET Coding Lab track a second hard challenge, `idempotency-key-replay` (D-133).
 - [x] Grew the drills from 89 to 178, then to 240, one for each competency (D-130).
 
 ## Later (not MVP)
 
-- Additional advanced challenges and review beyond the current 80-challenge role-grounded library.
+- Additional advanced challenges and review beyond the current 81-challenge role-grounded library.
 - Hardened multi-tenant sandboxed coding runner (Coding Lab verified execution, runner-capable image, role-grounded tracks, reloadable attempt history, gap-driven Prep Brief coding plans and job-grounded coding coach feedback delivered).
 - Optional audio recording only if privacy requirements are reconsidered.
 - Friend sharing and non-Google identity providers remain out of scope; multi-user accounts, onboarding, per-user keys and account export/deletion shipped in Phase 7.
