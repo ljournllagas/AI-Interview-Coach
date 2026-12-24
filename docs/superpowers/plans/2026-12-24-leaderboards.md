@@ -182,7 +182,7 @@ public static class BlockedNames { public static IReadOnlySet<string> Words { ge
 
 `blocked-names.json` is `{"words":["admin","administrator","moderator","support","official","signalroom","anthropic","google","gemini","fuck","shit","bitch","asshole","cunt","dick","pussy","nigger","nigga","faggot","retard","whore","slut","rape","nazi","hitler","porn","sex","putangina","gago","tanga","bobo"]}`. Embed it as the Glossary seeds are embedded, with `LogicalName="InterviewCoach.Infrastructure.Leaderboards.blocked-names.json"`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 Assert.Equal(10, InterviewPoints(1.0m));  Assert.Equal(75, InterviewPoints(7.5m));  Assert.Equal(100, InterviewPoints(10.0m));
@@ -211,9 +211,9 @@ Assert.Equal("Learner 0193", DisplayName("google_name", "Learner 0193", null, ""
 Assert.Equal("a@example.com", DisplayName("email", "Learner 0193", null, null, "a@example.com"));
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*Leaderboard*"`. Expected: FAIL, the types do not exist.
-- [ ] **Step 3: Implement** the signatures above.
-- [ ] **Step 4: See it pass.** Run the same command. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*Leaderboard*"`. Expected: FAIL, the types do not exist.
+- [x] **Step 3: Implement** the signatures above.
+- [x] **Step 4: See it pass.** Run the same command. Expected: PASS.
 
 ### Task 3: Coding Lab points
 
