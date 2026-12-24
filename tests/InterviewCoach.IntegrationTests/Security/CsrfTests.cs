@@ -53,6 +53,7 @@ public sealed class CsrfTests(ApiFactory factory)
     {
         { "PUT", "/api/v1/settings", new { theme = "dark" } },
         { "PUT", "/api/v1/leaderboard/me", new { confirmNotice = true } },
+        { "POST", "/api/v1/leaderboard-members/00000000-0000-0000-0000-000000000001/report", new { name = "A Name" } },
         {
             "PUT", "/api/v1/developer-profile",
             new

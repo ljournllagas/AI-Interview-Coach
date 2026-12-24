@@ -16,6 +16,8 @@ namespace InterviewCoach.Infrastructure.Leaderboards;
 /// </summary>
 public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
 {
+    public const string MemberNotFound = "This member is not on the leaderboard. Reload the page.";
+
     private const int ScoreEventsPerPage = 20;
 
     private sealed class BoardRow
@@ -96,20 +98,11 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
         var member = await db.LeaderboardMembers.IgnoreQueryFilters().AsNoTracking()
             .SingleOrDefaultAsync(row => row.PublicId == publicId, ct);
         var own = member?.UserId == viewerId;
-        var profiles = member is null || !(own || (member.NoticeSeenAt != null && member.Visible))
-            ? []
-            : await (
-                from selection in db.UserCareerProfiles.IgnoreQueryFilters()
-                join profile in ActiveProfiles() on selection.CareerProfileId equals profile.Id
-                where selection.UserId == member.UserId
-                    && (own || !db.LeaderboardProfileVisibility.IgnoreQueryFilters().Any(row =>
-                        row.UserId == member.UserId && row.CareerProfileKey == profile.ProfileKey && !row.Visible))
-                orderby profile.DisplayName, profile.ProfileKey
-                select profile).ToListAsync(ct);
+        var profiles = member is null ? [] : await ProfilesOfAsync(member, own, ct);
         if (member is null || (!own && profiles.Count == 0))
         {
             return new DocumentOutcome<MemberCardView>.Failed(
-                404, "MEMBER_NOT_FOUND", "This member is not on the leaderboard. Reload the page.");
+                404, "MEMBER_NOT_FOUND", MemberNotFound);
         }
 
         var thisWeek = LeaderboardRules.WeekStart(clock.GetUtcNow());
@@ -131,6 +124,43 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
                 all));
         }
 
+        if (await ShownNameAsync(member, ct) is not { } name)
+        {
+            return new DocumentOutcome<MemberCardView>.Failed(404, "MEMBER_NOT_FOUND", MemberNotFound);
+        }
+
+        return new DocumentOutcome<MemberCardView>.Ok(new MemberCardView(
+            member.PublicId,
+            name,
+            member.CreatedAt.ToOffset(ProgressActivityRules.ManilaOffset).ToString("yyyy-MM", CultureInfo.InvariantCulture),
+            own,
+            cards));
+    }
+
+    /// <summary>
+    /// The active Selected Career Profiles that show the member to others. The owner gets each of them.
+    /// </summary>
+    public async Task<List<CareerProfile>> ProfilesOfAsync(LeaderboardMember member, bool own, CancellationToken ct)
+    {
+        if (!own && (member.NoticeSeenAt is null || !member.Visible))
+        {
+            return [];
+        }
+
+        return await (
+            from selection in db.UserCareerProfiles.IgnoreQueryFilters()
+            join profile in ActiveProfiles() on selection.CareerProfileId equals profile.Id
+            where selection.UserId == member.UserId
+                && (own || !db.LeaderboardProfileVisibility.IgnoreQueryFilters().Any(row =>
+                    row.UserId == member.UserId && row.CareerProfileKey == profile.ProfileKey && !row.Visible))
+            orderby profile.DisplayName, profile.ProfileKey
+            select profile).ToListAsync(ct);
+    }
+
+    /// <summary>The Leaderboard Name of the member, or null when the account is gone.</summary>
+    public async Task<string?> ShownNameAsync(LeaderboardMember member, CancellationToken ct)
+    {
+        // Only the column that the member chose to show is read.
         var chosen = await db.Users.AsNoTracking()
             .Where(user => user.Id == member.UserId)
             .Select(user => new
@@ -138,14 +168,11 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
                 Google = member.NameOption == "google_name" ? user.GoogleName : null,
                 Email = member.NameOption == "email" ? user.Email : null,
             })
-            .SingleAsync(ct);
-        return new DocumentOutcome<MemberCardView>.Ok(new MemberCardView(
-            member.PublicId,
-            LeaderboardNameRules.DisplayName(
-                member.NameOption, member.GeneratedName, member.Nickname, chosen.Google, chosen.Email ?? string.Empty),
-            member.CreatedAt.ToOffset(ProgressActivityRules.ManilaOffset).ToString("yyyy-MM", CultureInfo.InvariantCulture),
-            own,
-            cards));
+            .SingleOrDefaultAsync(ct);
+        return chosen is null
+            ? null
+            : LeaderboardNameRules.DisplayName(
+                member.NameOption, member.GeneratedName, member.Nickname, chosen.Google, chosen.Email ?? string.Empty);
     }
 
     public async Task<DocumentOutcome<ScoreEventPage>> ScoreEventsAsync(string? cursor, CancellationToken ct)

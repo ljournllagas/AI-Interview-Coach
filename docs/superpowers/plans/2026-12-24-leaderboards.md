@@ -540,6 +540,8 @@ Rules, in order, in one transaction:
 
 Count the reports of all reporters with `IgnoreQueryFilters()`. Write the other user's row with parameterized SQL and an explicit `user_id`, because `AppDbContext` rejects it.
 
+**Ruling:** rule 6 counts the reporters of the name without regard to letter case — a member could otherwise restart the count with a change of case. The spec Decisions hold the same line.
+
 - [ ] **Step 1: Write the failing tests.**
 
 ```csharp

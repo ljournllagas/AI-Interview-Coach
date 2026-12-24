@@ -14,7 +14,9 @@ public static class LeaderboardEndpoints
         group.MapPut("/me", UpdateMe).AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapGet("/me/score-events", ReadScoreEvents);
         Group(app, "/api/v1/leaderboards").MapGet("/{profileKey}", ReadBoard);
-        Group(app, "/api/v1/leaderboard-members").MapGet("/{publicId:guid}", ReadCard);
+        var cards = Group(app, "/api/v1/leaderboard-members");
+        cards.MapGet("/{publicId:guid}", ReadCard);
+        cards.MapPost("/{publicId:guid}/report", ReportName).AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 
     private static RouteGroupBuilder Group(IEndpointRouteBuilder app, string prefix)
@@ -54,6 +56,15 @@ public static class LeaderboardEndpoints
         LeaderboardReadService service,
         CancellationToken cancellationToken) =>
         DocumentResults.ToHttp(await service.CardAsync(publicId, cancellationToken), view => Results.Ok(view));
+
+    private static async Task<IResult> ReportName(
+        Guid publicId,
+        NameReportInput input,
+        NameReportService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.ReportAsync(publicId, input.Name, cancellationToken),
+            _ => Results.NoContent());
 
     private static async Task<IResult> ReadScoreEvents(
         string? cursor,

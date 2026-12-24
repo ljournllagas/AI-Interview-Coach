@@ -250,6 +250,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(owner)** The member can show a generated name, a nickname, their Google name or their full email address (R28). **(default)** Generated name is selected first, and the Google name and email options need the R29b warning, so a user's real identity is never shown without their own choice.
 - **(owner)** Release 1 publishes a new AI Consent version, although every user must then accept it again (R22c).
 - **(owner)** Sending a Rival Challenge never reveals what the receiver passed or opened (R37, R39a).
+- **(default)** Reports of names that differ only in letter case count as reports of one name, so a change of case does not restart the count (R43).
 - **(default)** Counted events are computed on read, so no stored flag can drift after a deletion, a restore or two reports at once.
 - **(default)** Google sign-in adds the `profile` scope, which the Google name option needs.
 - **(default)** A save that sends the stored name option again does not select it, so it succeeds when that option has lost its value (R29a).

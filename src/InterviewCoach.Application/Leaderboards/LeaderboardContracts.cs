@@ -70,3 +70,5 @@ public sealed record ScoreEventItem(
     DateTimeOffset EarnedAt);
 
 public sealed record ScoreEventPage(IReadOnlyList<ScoreEventItem> Items, string? NextCursor);
+
+public sealed record NameReportInput(string? Name);
