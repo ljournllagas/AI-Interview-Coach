@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
-import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import type { LeaderboardMe } from "@/lib/leaderboards/types";
 import type { GeminiKeyMetadata, OnboardingStep, OnboardingView } from "@/lib/onboarding/types";
 
 type Profile = {
@@ -48,14 +49,20 @@ export default async function OnboardingPage({
   let selections: { profiles: Selection[] };
   let careerProfiles: CareerProfileOption[];
   let keyMetadata: GeminiKeyMetadata;
+  let leaderboard: LeaderboardMe | null;
 
   try {
-    [onboarding, profile, selections, careerProfiles, keyMetadata] = await Promise.all([
+    [onboarding, profile, selections, careerProfiles, keyMetadata, leaderboard] = await Promise.all([
       serverApiJson<OnboardingView>("/api/v1/onboarding"),
       serverApiJson<Profile>("/api/v1/developer-profile"),
       serverApiJson<{ profiles: Selection[] }>("/api/v1/career-profile-selections"),
       serverApiJson<CareerProfileOption[]>("/api/v1/career-profiles"),
       serverApiJson<GeminiKeyMetadata>("/api/v1/settings/gemini-key"),
+      // An older API has no leaderboard route; onboarding then asks for AI Consent only (R22).
+      serverApiJson<LeaderboardMe>("/api/v1/leaderboard/me").catch((error: unknown) => {
+        if (error instanceof ApiError && (error.status === 403 || error.status === 404)) return null;
+        throw error;
+      }),
     ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
@@ -92,6 +99,7 @@ export default async function OnboardingPage({
       selections={selections.profiles}
       careerProfiles={Array.isArray(careerProfiles) ? careerProfiles : []}
       keyMetadata={keyMetadata}
+      leaderboard={leaderboard}
     />
   );
 }

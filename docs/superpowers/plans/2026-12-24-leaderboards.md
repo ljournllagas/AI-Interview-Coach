@@ -682,7 +682,7 @@ Rules:
 - Layout: get `/api/v1/leaderboard/me` with `.catch(() => null)`. Render the dialog when onboarding is complete and `noticeSeen` is false. **Continue** saves with `confirmNotice: true`. Escape or close saves nothing. Set `TourProvider autoStart` to false while the dialog is due.
 - e2e helper: before the consent step, `PUT /api/v1/leaderboard/me` with `{ confirmNotice: true }`. Add the option `leaderboardNotice = true` to skip it.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```ts
 // name-fields
@@ -702,9 +702,9 @@ expect(screen.getByRole("switch", { name: "Show me on leaderboards" })).toBeChec
 // Escape: dialog closes and saveLeaderboardMe is not called; Continue: called with confirmNotice true
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards src/components/onboarding`. Expected: FAIL.
-- [ ] **Step 3: Implement** the files above.
-- [ ] **Step 4: See it pass.** Run `rtk npm --prefix web run test`, `rtk npm --prefix web run lint` and `rtk npm --prefix web run build`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards src/components/onboarding`. Expected: FAIL.
+- [x] **Step 3: Implement** the files above.
+- [x] **Step 4: See it pass.** Run `rtk npm --prefix web run test`, `rtk npm --prefix web run lint` and `rtk npm --prefix web run build`. Expected: PASS.
 
 ### Task 12: Settings Leaderboards section
 

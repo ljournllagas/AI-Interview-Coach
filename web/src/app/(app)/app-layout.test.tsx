@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { useGlossaryEntries } from "@/components/glossary/glossary-provider";
+import { leaderboardMe } from "@/lib/leaderboards/test-data";
 
 import AppLayout from "./layout";
 
@@ -146,6 +147,25 @@ describe("AppLayout", () => {
     expect([...((screen.getByLabelText("Career Profile") as HTMLSelectElement).options)].map(
       (option) => option.textContent,
     )).toEqual(["All profiles"]);
+  });
+
+  it.each([
+    ["shows the leaderboard notice to a user who did not confirm it", false, true, true],
+    ["hides the leaderboard notice after it is confirmed", true, true, false],
+    ["hides the leaderboard notice when onboarding is unknown", false, false, false],
+  ])("%s", async (_, noticeSeen, complete, shown) => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") {
+        return { appVersion: "dev", ...(complete ? { onboarding: { complete: true, currentStep: null } } : {}) };
+      }
+      if (path === "/api/v1/leaderboard/me") return leaderboardMe({ noticeSeen });
+      return [];
+    });
+
+    render(await AppLayout({ children: null }));
+
+    expect(screen.queryByRole("dialog", { name: "Leaderboards are here" }) !== null).toBe(shown);
   });
 
   function GlossaryProbe() {
