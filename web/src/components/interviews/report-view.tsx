@@ -404,6 +404,18 @@ export function ReportView({
                       Scores are practice evidence, not a hiring prediction. Small comparable
                       samples are directional only.
                     </p>
+                    {report?.signalPoints && (
+                      <p className="text-sm text-text-secondary">
+                        {report.signalPoints.counted
+                          ? `This Interview counts for ${report.signalPoints.earned} Signal Points.`
+                          : "This Interview did not add to your weekly points because three higher Interviews already count this week."}
+                      </p>
+                    )}
+                    {report?.signalPoints?.newTier && (
+                      <p className="text-sm text-text-primary">
+                        {`You reached ${report.signalPoints.newTier} on ${profileName ?? interview.careerProfileKey}.`}
+                      </p>
+                    )}
                     {previous && (
                       <p className="text-sm text-text-secondary">
                         {(() => {

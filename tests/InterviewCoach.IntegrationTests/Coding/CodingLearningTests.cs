@@ -265,7 +265,7 @@ public sealed class CodingLearningTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Solution_endpoint_is_read_only_and_does_not_need_runner_or_consent()
+    public async Task Solution_endpoint_does_not_need_runner_or_consent()
     {
         var runner = new FakeLearningRunner(unavailable: true);
         var ai = new FakeAiProvider();
@@ -350,7 +350,7 @@ public sealed class CodingLearningTests(ApiFactory factory)
             {
                 await using var db = Factory.CreateDbContext();
                 await db.Database.ExecuteSqlAsync(
-                    $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-23-report-explainer', ai_consent_withdrawn_at = NULL",
+                    $"UPDATE app_settings SET ai_consent_at = now(), ai_consent_version = '2026-12-24-leaderboards', ai_consent_withdrawn_at = NULL",
                     Ct);
             }
         }

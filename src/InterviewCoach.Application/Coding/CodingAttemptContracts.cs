@@ -1,3 +1,5 @@
+using InterviewCoach.Application.Leaderboards;
+
 namespace InterviewCoach.Application.Coding;
 
 public sealed record CodingAttemptInput(string? ChallengeKey, string? Code);
@@ -24,7 +26,8 @@ public sealed record CodingAttemptView(
     bool TimedOut,
     DateTimeOffset CreatedAt,
     CodingAttemptPreviousView? PreviousAttempt,
-    CodingFeedbackView? Feedback);
+    CodingFeedbackView? Feedback,
+    SignalPointsView? SignalPoints);
 
 public sealed record CodingAttemptHistoryView(
     Guid Id,

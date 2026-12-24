@@ -6,6 +6,8 @@ import { useState } from "react";
 import { GeminiTierDisclosure } from "@/components/ai/gemini-tier-disclosure";
 import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { ThemeToggle } from "@/components/app-shell/header";
+import { choiceFrom, nameUpdate } from "@/components/leaderboards/name-fields";
+import { LeaderboardChoice, leaderboardNotice } from "@/components/leaderboards/notice-dialog";
 import { Button, LinkButton } from "@/components/ui/button";
 import { SignalWave } from "@/components/ui/signal-wave";
 import { GEMINI_KEY_URL, keyUnavailableMessage } from "@/lib/ai/key-state";
@@ -13,6 +15,8 @@ import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { getNotice, noticeUpdatedLabel } from "@/lib/consent/notices";
+import { saveLeaderboardMe } from "@/lib/leaderboards/api";
+import type { LeaderboardMe } from "@/lib/leaderboards/types";
 import { suggestedProfileKeys } from "@/lib/onboarding/profile-suggestions";
 import {
   stepLabels,
@@ -51,6 +55,27 @@ const stageExpectations = [
 ];
 
 function consentHighlights(version: string, paragraphs: string[]) {
+  if (version === "2026-12-24-leaderboards") {
+    return [
+      {
+        lead: "What is sent",
+        text: "Your Developer Profile, documents, interview plan, answers, transcripts, submitted code and Guided Study content, including any requested lesson focus or style, and the lesson section, reference document or Prep Bank content, or the interview report item, you choose to explain with its explanation type, go to Google Gemini using your own API key (the workspace owner may use the app-managed key).",
+      },
+      {
+        lead: "How Google uses it",
+        text: "Free-tier Gemini content may be used by Google to improve its products; paid-tier content is not. We tell you in the app if your key's tier cannot be confirmed.",
+      },
+      {
+        lead: "Your controls",
+        text: "Your content stays private to your account. If you show yourself on leaderboards, other signed-in users see your leaderboard name and results. Your key is stored encrypted at rest and never shown back.",
+      },
+      {
+        lead: "Withdrawing or deleting",
+        text: "Withdrawing consent keeps your saved history available and stops AI features. Deleting your data or account removes your stored key.",
+      },
+    ];
+  }
+
   if (version === "2026-12-23-report-explainer") {
     return [
       {
@@ -151,6 +176,7 @@ export function OnboardingFlow({
   selections,
   careerProfiles,
   keyMetadata,
+  leaderboard,
 }: {
   initialOnboarding: OnboardingView;
   initialStep: OnboardingStep;
@@ -160,6 +186,8 @@ export function OnboardingFlow({
   selections: Selection[];
   careerProfiles: CareerProfileOption[];
   keyMetadata: GeminiKeyMetadata;
+  /** Null when the API has no leaderboard route. */
+  leaderboard: LeaderboardMe | null;
 }) {
   const [onboarding, setOnboarding] = useState(initialOnboarding);
   const [step, setStep] = useState<OnboardingStep>(initialStep);
@@ -185,6 +213,8 @@ export function OnboardingFlow({
     onboarding.steps.geminiKey.limitedModeAcknowledged ? "limited" : "key",
   );
   const notice = getNotice(onboarding.steps.consent.currentVersion);
+  const [leaderboardValue, setLeaderboardValue] = useState(() => (leaderboard ? choiceFrom(leaderboard) : null));
+  const [namePending, setNamePending] = useState(false);
 
   const stepComplete: Record<OnboardingStep, boolean> = {
     profile: onboarding.steps.profile.complete,
@@ -282,6 +312,8 @@ export function OnboardingFlow({
 
   const acceptConsent = () =>
     void run(async () => {
+      // Leaderboard choice first: if it fails, the user is not through onboarding yet and can correct it.
+      if (leaderboardValue) await saveLeaderboardMe(nameUpdate(leaderboardValue));
       await apiFetch("/api/v1/settings/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -958,6 +990,17 @@ export function OnboardingFlow({
                   Open the privacy page (new tab)
                   <ExternalLink aria-hidden className="size-3.5" />
                 </a>
+                {leaderboard && leaderboardValue && (
+                  <div className="flex flex-col gap-3 rounded-tile border border-border bg-background/40 p-3.5">
+                    <p className="text-sm leading-relaxed text-text-secondary">{leaderboardNotice}</p>
+                    <LeaderboardChoice
+                      me={leaderboard}
+                      value={leaderboardValue}
+                      onChange={setLeaderboardValue}
+                      onPendingChange={setNamePending}
+                    />
+                  </div>
+                )}
                 <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm leading-relaxed text-text-secondary">
                     {editMode
@@ -967,7 +1010,7 @@ export function OnboardingFlow({
                   <Button
                     type="button"
                     className="w-full sm:w-auto"
-                    disabled={busy || !notice}
+                    disabled={busy || !notice || namePending}
                     onClick={() => void acceptConsent()}
                   >
                     {busy ? "Saving…" : editMode ? "Save consent" : "Accept and finish"}

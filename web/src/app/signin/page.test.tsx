@@ -19,7 +19,9 @@ describe("SignInPage", () => {
       screen.getByRole("link", { name: "Continue with Google" }).getAttribute("href"),
     ).toBe("/auth/login?returnUrl=%2Fsettings%3Fx%3D1");
     expect(screen.getByText(/any verified Google account/)).toBeTruthy();
-    const accountCopy = screen.getByText(/isolated from other users/);
+    const accountCopy = screen.getByText(/content stays private to your account/);
+    expect(screen.getByText(/create your own private workspace/)).toBeTruthy();
+    expect(accountCopy.textContent).toContain("other signed-in users see your leaderboard name and results");
     expect(accountCopy.className).toContain("text-sm");
     expect(
       screen.getByText("Built for focused, private interview practice.").className,

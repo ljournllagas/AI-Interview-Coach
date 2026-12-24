@@ -52,6 +52,8 @@ public sealed class CsrfTests(ApiFactory factory)
     public static TheoryData<string, string, object?> StateChangingRequests => new()
     {
         { "PUT", "/api/v1/settings", new { theme = "dark" } },
+        { "PUT", "/api/v1/leaderboard/me", new { confirmNotice = true } },
+        { "POST", "/api/v1/leaderboard-members/00000000-0000-0000-0000-000000000001/report", new { name = "A Name" } },
         {
             "PUT", "/api/v1/developer-profile",
             new
@@ -90,7 +92,7 @@ public sealed class CsrfTests(ApiFactory factory)
                 channel = "text",
             }
         },
-        { "POST", "/api/v1/settings/consent", new { version = "2026-12-23-report-explainer" } },
+        { "POST", "/api/v1/settings/consent", new { version = "2026-12-24-leaderboards" } },
         { "DELETE", "/api/v1/settings/consent", null },
     };
 

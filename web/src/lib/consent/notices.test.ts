@@ -57,6 +57,15 @@ describe("consent notices", () => {
     expect(noticeUpdatedLabel("2026-12-23-report-explainer")).toBe("December 23, 2026");
   });
 
+  it("says who sees leaderboard results in the current notice", () => {
+    const notice = getNotice("2026-12-24-leaderboards")!;
+    const previous = getNotice("2026-12-23-report-explainer")!;
+    expect(notice.paragraphs[0]).toBe(previous.paragraphs[0].replace("Each account is isolated.", "Your content stays private to your account. If you show yourself on leaderboards, other signed-in users see your leaderboard name and results."));
+    expect(notice.paragraphs[0]).not.toContain("Each account is isolated");
+    expect(notice.paragraphs.slice(1)).toEqual(previous.paragraphs.slice(1));
+    expect(noticeUpdatedLabel("2026-12-24-leaderboards")).toBe("December 24, 2026");
+  });
+
   it("keeps older notice entries resolvable", () => {
     for (const version of ["2026-12-19-user-keys", "2026-12-19", "2026-12-10"]) {
       expect(getNotice(version)?.heading).toBe("AI Consent");

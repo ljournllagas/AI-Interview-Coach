@@ -8,6 +8,7 @@ import { TabletRail } from "@/components/app-shell/tablet-rail";
 import { UnsavedChangesGuard } from "@/components/app-shell/unsaved-changes-guard";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { GlossaryProvider } from "@/components/glossary/glossary-provider";
+import { LeaderboardNoticeDialog } from "@/components/leaderboards/notice-dialog";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { WhatsNewProvider } from "@/components/whats-new/whats-new-provider";
 import type { Bootstrap } from "@/lib/api/client";
@@ -15,6 +16,7 @@ import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { normalizeGlossaryEntries } from "@/lib/glossary/types";
 import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
+import type { LeaderboardMe } from "@/lib/leaderboards/types";
 import {
   sidebarCollapsedCookie,
   sidebarCollapsedFromCookie,
@@ -33,9 +35,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let bootstrap: Bootstrap | null = null;
   let searchProfiles: { key: string; displayName: string }[] = [];
   let glossaryEntries: ReturnType<typeof normalizeGlossaryEntries> = [];
+  let leaderboard: LeaderboardMe | null = null;
 
   try {
-    const [me, bootstrapValue, interviews, profiles, glossary] = await Promise.all([
+    const [me, bootstrapValue, interviews, profiles, glossary, leaderboardValue] = await Promise.all([
       serverApiJson<{ email: string }>("/auth/me"),
       serverApiJson<Bootstrap>("/api/v1/bootstrap"),
       // A failed list still renders the shell; the nav falls back to the New Interview route.
@@ -44,7 +47,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       serverApiJson<{ key: string; displayName: string }[]>("/api/v1/career-profiles").catch(() => []),
       // A missing glossary leaves Markdown output identical without error UI.
       serverApiJson<unknown>("/api/v1/glossary").catch(() => []),
+      // The notice can wait for the next page load.
+      serverApiJson<LeaderboardMe>("/api/v1/leaderboard/me").catch(() => null),
     ]);
+    leaderboard = leaderboardValue;
     bootstrap = bootstrapValue;
     email = me.email;
     openInterviewId =
@@ -67,6 +73,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect(`/onboarding?step=${encodeURIComponent(step)}&returnUrl=${encodeURIComponent(path)}`);
   }
 
+  const onboarded = bootstrap?.onboarding?.complete === true;
+  const noticeDue = onboarded && leaderboard?.noticeSeen === false;
+
   return (
     <AiAccessProvider
       initialAiAccess={bootstrap?.aiAccess}
@@ -74,9 +83,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     >
     <GlossaryProvider entries={glossaryEntries}>
     <WhatsNewProvider initialUnread={isLatestUnread(bootstrap ?? {})}>
-    <TourProvider
-      autoStart={bootstrap?.tourSeen === false && bootstrap.onboarding?.complete === true}
-    >
+    {/* The tour waits, so that it does not open over the leaderboard notice. */}
+    <TourProvider autoStart={onboarded && !noticeDue && bootstrap?.tourSeen === false}>
     <div className="flex min-h-screen">
       <a
         href="#main-content"
@@ -98,6 +106,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
       </div>
     </div>
+    {noticeDue && leaderboard && <LeaderboardNoticeDialog me={leaderboard} />}
     </TourProvider>
     </WhatsNewProvider>
     </GlossaryProvider>

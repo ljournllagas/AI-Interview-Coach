@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { useGlossaryEntries } from "@/components/glossary/glossary-provider";
+import { leaderboardMe } from "@/lib/leaderboards/test-data";
 
 import AppLayout from "./layout";
 
@@ -22,6 +23,16 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+
+const tourAutoStart = vi.hoisted(() => vi.fn());
+
+vi.mock("@/components/tour/tour-provider", async (original) => ({
+  ...(await original<typeof import("@/components/tour/tour-provider")>()),
+  TourProvider: ({ autoStart, children }: { autoStart: boolean; children: React.ReactNode }) => {
+    tourAutoStart(autoStart);
+    return children;
+  },
+}));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
 
@@ -146,6 +157,27 @@ describe("AppLayout", () => {
     expect([...((screen.getByLabelText("Career Profile") as HTMLSelectElement).options)].map(
       (option) => option.textContent,
     )).toEqual(["All profiles"]);
+  });
+
+  it.each([
+    ["shows the leaderboard notice to a user who did not confirm it", false, true, true],
+    ["hides the leaderboard notice after it is confirmed", true, true, false],
+    ["hides the leaderboard notice when onboarding is unknown", false, false, false],
+  ])("%s, and holds the tour while it is due", async (_, noticeSeen, complete, shown) => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada@example.com" };
+      if (path === "/api/v1/bootstrap") {
+        const onboarding = complete ? { onboarding: { complete: true, currentStep: null } } : {};
+        return { appVersion: "dev", tourSeen: false, ...onboarding };
+      }
+      if (path === "/api/v1/leaderboard/me") return leaderboardMe({ noticeSeen });
+      return [];
+    });
+
+    render(await AppLayout({ children: null }));
+
+    expect(screen.queryByRole("dialog", { name: "Leaderboards are here" }) !== null).toBe(shown);
+    expect(tourAutoStart).toHaveBeenLastCalledWith(complete && !shown);
   });
 
   function GlossaryProbe() {

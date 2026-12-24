@@ -35,6 +35,9 @@ vi.mock("@/lib/api/server-fetch", () => ({
   serverApiJsonOrNull: vi.fn(),
 }));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/lib/leaderboards/api", () => ({
+  getScoreEvents: vi.fn(async () => ({ items: [], nextCursor: null })),
+}));
 
 const serverApiJsonMock = vi.mocked(serverApiJson);
 const serverApiJsonOrNullMock = vi.mocked(serverApiJsonOrNull);
@@ -325,6 +328,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ProgressPage", () => {
+  it("lists_signal_points", async () => {
+    setupApi([dotnet, ai], {
+      [dotnet.key]: { overview: overview(), skills: skillsOverview(), recommendations: [] },
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByRole("heading", { name: "Signal Points" })).toBeTruthy();
+    expect(await screen.findByText("No Signal Points yet.")).toBeTruthy();
+  });
+
   it("loads_the_selected_profile_and_its_progress_endpoints", async () => {
     setupApi([dotnet, ai], {
       [dotnet.key]: {

@@ -322,6 +322,13 @@ WHERE interview.reservation_ledger_entry_id = ledger.id
 DELETE FROM practice_drills WHERE user_id = ${user};
 DELETE FROM prep_briefs WHERE user_id = ${user};
 DELETE FROM skill_assessments WHERE user_id = ${user};
+INSERT INTO coding_solution_views (user_id, career_profile_key, challenge_key, first_viewed_at)
+SELECT DISTINCT user_id, career_profile_key, challenge_key, now()
+FROM coding_attempts
+WHERE user_id = ${user} AND status = 'passed' AND passed_tests = total_tests
+ON CONFLICT DO NOTHING;
+DELETE FROM score_events WHERE user_id = ${user};
+DELETE FROM leaderboard_name_reports WHERE reporter_user_id = ${user};
 DELETE FROM coding_attempts WHERE user_id = ${user};
 DELETE FROM learning_recommendation_sources WHERE user_id = ${user};
 DELETE FROM learning_recommendations WHERE user_id = ${user};
@@ -338,6 +345,16 @@ DELETE FROM resumes WHERE user_id = ${user};
 DELETE FROM document_analysis_cache WHERE user_id = ${user};
 DELETE FROM user_career_profiles WHERE user_id = ${user};
 DELETE FROM user_gemini_api_keys WHERE user_id = ${user};
+
+UPDATE leaderboard_members
+SET name_option = 'generated',
+    nickname = NULL,
+    name_change_window_start = NULL,
+    notice_seen_at = NULL,
+    name_change_count = 0,
+    name_reset_pending = FALSE,
+    updated_at = now()
+WHERE user_id = ${user};
 
 UPDATE developer_profile
 SET display_name = NULL,

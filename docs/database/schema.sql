@@ -82,6 +82,7 @@ CREATE TABLE users (
     created_at timestamp with time zone NOT NULL,
     updated_at timestamp with time zone NOT NULL,
     last_signed_in_at timestamp with time zone,
+    google_name character varying(100),
     CONSTRAINT pk_users PRIMARY KEY (id),
     CONSTRAINT ck_users_app_managed_key_tier CHECK (app_managed_key_tier IN ('free','paid','unknown'))
 );
@@ -1190,3 +1191,95 @@ CREATE UNIQUE INDEX ix_users_google_subject ON users (google_subject);
 -- One open (ready/active/paused/interrupted) Interview per user at a time (D-040).
 CREATE UNIQUE INDEX ux_interviews_one_open ON interviews (user_id)
   WHERE status IN ('ready','active','paused','interrupted');
+
+-- Signal Points and leaderboards.
+CREATE TABLE coding_solution_views (
+    user_id uuid NOT NULL,
+    career_profile_key character varying(80) NOT NULL,
+    challenge_key character varying(80) NOT NULL,
+    first_viewed_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_coding_solution_views PRIMARY KEY (user_id, career_profile_key, challenge_key),
+    CONSTRAINT fk_coding_solution_views_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE leaderboard_members (
+    user_id uuid NOT NULL,
+    public_id uuid NOT NULL,
+    name_option character varying(20) NOT NULL,
+    generated_name character varying(24) NOT NULL,
+    nickname character varying(24),
+    visible boolean NOT NULL DEFAULT TRUE,
+    notice_seen_at timestamp with time zone,
+    name_change_count integer NOT NULL,
+    name_change_window_start timestamp with time zone,
+    blocked_nicknames text[] NOT NULL,
+    google_name_blocked boolean NOT NULL,
+    email_blocked boolean NOT NULL,
+    name_reset_pending boolean NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_leaderboard_members PRIMARY KEY (user_id),
+    CONSTRAINT ck_leaderboard_members_name_option CHECK (name_option IN ('generated','nickname','google_name','email')),
+    CONSTRAINT fk_leaderboard_members_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE leaderboard_name_reports (
+    reporter_user_id uuid NOT NULL,
+    reported_user_id uuid NOT NULL,
+    reported_name character varying(320) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_leaderboard_name_reports PRIMARY KEY (reporter_user_id, reported_user_id, reported_name),
+    CONSTRAINT fk_leaderboard_name_reports_users_reported_user_id FOREIGN KEY (reported_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_leaderboard_name_reports_users_reporter_user_id FOREIGN KEY (reporter_user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE leaderboard_profile_visibility (
+    user_id uuid NOT NULL,
+    career_profile_key character varying(80) NOT NULL,
+    visible boolean NOT NULL,
+    CONSTRAINT pk_leaderboard_profile_visibility PRIMARY KEY (user_id, career_profile_key),
+    CONSTRAINT fk_leaderboard_profile_visibility_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE score_events (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    career_profile_key character varying(80) NOT NULL,
+    source character varying(20) NOT NULL,
+    source_key character varying(200) NOT NULL,
+    interview_id uuid,
+    target_level character varying(20),
+    points integer NOT NULL,
+    week_start date NOT NULL,
+    earned_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_score_events PRIMARY KEY (id),
+    CONSTRAINT ck_score_events_interview CHECK ((source = 'interview_report' AND interview_id IS NOT NULL AND target_level IS NOT NULL) OR (source <> 'interview_report' AND interview_id IS NULL AND target_level IS NULL)),
+    CONSTRAINT ck_score_events_points CHECK (points > 0),
+    CONSTRAINT ck_score_events_source CHECK (source IN ('coding_pass','interview_report')),
+    CONSTRAINT fk_score_events_interviews_interview_id FOREIGN KEY (interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
+    CONSTRAINT fk_score_events_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_coding_solution_views_user_id ON coding_solution_views (user_id);
+
+CREATE UNIQUE INDEX ix_leaderboard_members_generated_name ON leaderboard_members (generated_name);
+
+CREATE UNIQUE INDEX ix_leaderboard_members_public_id ON leaderboard_members (public_id);
+
+CREATE INDEX ix_leaderboard_members_user_id ON leaderboard_members (user_id);
+
+CREATE INDEX ix_leaderboard_name_reports_reported_user_id ON leaderboard_name_reports (reported_user_id);
+
+CREATE INDEX ix_leaderboard_name_reports_reporter_user_id ON leaderboard_name_reports (reporter_user_id);
+
+CREATE INDEX ix_leaderboard_profile_visibility_user_id ON leaderboard_profile_visibility (user_id);
+
+CREATE INDEX ix_score_events_career_profile_key_week_start ON score_events (career_profile_key, week_start);
+
+CREATE INDEX ix_score_events_interview_id ON score_events (interview_id);
+
+CREATE INDEX ix_score_events_user_id ON score_events (user_id);
+
+CREATE UNIQUE INDEX ux_score_events_source ON score_events (user_id, career_profile_key, source, source_key);
+
+CREATE UNIQUE INDEX ux_leaderboard_members_nickname_normalized ON leaderboard_members (lower(nickname)) WHERE nickname IS NOT NULL;

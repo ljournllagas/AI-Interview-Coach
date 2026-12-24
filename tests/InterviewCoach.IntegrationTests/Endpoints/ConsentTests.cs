@@ -9,7 +9,7 @@ namespace InterviewCoach.IntegrationTests.Endpoints;
 [Collection("api")]
 public sealed class ConsentTests(ApiFactory factory)
 {
-    private const string Current = "2026-12-23-report-explainer";
+    private const string Current = "2026-12-24-leaderboards";
     private static readonly DateTimeOffset Older = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]

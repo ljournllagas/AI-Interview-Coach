@@ -3,9 +3,12 @@ using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
+using InterviewCoach.Application.Leaderboards;
 using InterviewCoach.Application.PrepBriefs;
 using InterviewCoach.Domain.Coding;
+using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.Domain.Settings;
+using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +20,7 @@ public sealed class CodingAttemptService(
     ICodeExecutionRunner runner,
     IGenerativeAIProvider ai,
     SettingsService settings,
+    ScoreEventWriter scoreEvents,
     TimeProvider clock)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -68,7 +72,6 @@ public sealed class CodingAttemptService(
                 timedOut = result.TimedOut,
             },
             JsonOptions);
-        var now = clock.GetUtcNow();
         var attempt = new CodingAttempt
         {
             Id = Guid.NewGuid(),
@@ -80,10 +83,32 @@ public sealed class CodingAttemptService(
             PassedTests = result.PassedTests,
             TotalTests = result.TotalTests,
             Result = storedResult,
-            CreatedAt = now,
         };
-        db.CodingAttempts.Add(attempt);
-        await db.SaveChangesAsync(ct);
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            await ScoreEventWriter.LockAsync(db, db.RequireUserId(), ct);
+            // Read after the lock, so that a view that delete data added is older than this pass.
+            attempt.CreatedAt = clock.GetUtcNow();
+            db.CodingAttempts.Add(attempt);
+            await db.SaveChangesAsync(ct);
+            if (PassedAllTests(attempt) && !await SolutionOpenedBeforeAsync(attempt, ct))
+            {
+                await scoreEvents.TryRecordAsync(
+                    transaction,
+                    new ScoreEvent
+                    {
+                        CareerProfileKey = attempt.CareerProfileKey,
+                        Source = ScoreSources.CodingPass,
+                        SourceKey = attempt.ChallengeKey,
+                        Points = LeaderboardRules.CodingPassPoints,
+                        WeekStart = LeaderboardRules.WeekStart(attempt.CreatedAt),
+                        EarnedAt = attempt.CreatedAt,
+                    },
+                    ct);
+            }
+
+            await transaction.CommitAsync(ct);
+        }
 
         return Ok(await ViewAsync(attempt, ct));
     }
@@ -176,6 +201,26 @@ public sealed class CodingAttemptService(
         if (!hasAttempt)
         {
             return Failed<CodingSolutionView>(CodingAttemptErrors.SolutionLocked);
+        }
+
+        var hasPassed = await db.CodingAttempts
+            .AsNoTracking()
+            .AnyAsync(
+                row => row.ChallengeKey == entry.Challenge.Key
+                    && row.CareerProfileKey == entry.Challenge.CareerProfileKey
+                    && row.Status == CodingStatus.ToWire(CodeExecutionStatus.Passed)
+                    && row.PassedTests == row.TotalTests,
+                ct);
+        if (!hasPassed)
+        {
+            // The first open is kept: a later pass of this challenge earns no points (R5).
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO coding_solution_views (user_id, career_profile_key, challenge_key, first_viewed_at)
+                VALUES ({db.RequireUserId()}, {entry.Challenge.CareerProfileKey}, {entry.Challenge.Key}, {clock.GetUtcNow()})
+                ON CONFLICT DO NOTHING
+                """,
+                ct);
         }
 
         var learning = CodingLearningCatalog.Get(entry.Challenge.Key);
@@ -338,7 +383,51 @@ public sealed class CodingAttemptService(
             result?.TimedOut ?? false,
             attempt.CreatedAt,
             previousView,
-            ParseFeedback(attempt));
+            ParseFeedback(attempt),
+            await SignalPointsAsync(attempt, ct));
+    }
+
+    private static bool PassedAllTests(CodingAttempt attempt) =>
+        attempt.Status == CodingStatus.ToWire(CodeExecutionStatus.Passed) && attempt.PassedTests == attempt.TotalTests;
+
+    private Task<bool> SolutionOpenedBeforeAsync(CodingAttempt attempt, CancellationToken ct) =>
+        db.CodingSolutionOpens.AnyAsync(
+            row => row.CareerProfileKey == attempt.CareerProfileKey
+                && row.ChallengeKey == attempt.ChallengeKey
+                && row.FirstViewedAt <= attempt.CreatedAt,
+            ct);
+
+    // The times are compared in the database, because Postgres keeps microseconds.
+    private async Task<SignalPointsView?> SignalPointsAsync(CodingAttempt attempt, CancellationToken ct)
+    {
+        if (!PassedAllTests(attempt))
+        {
+            return null;
+        }
+
+        var events = db.ScoreEvents
+            .AsNoTracking()
+            .Where(row => row.CareerProfileKey == attempt.CareerProfileKey);
+        var forChallenge = events
+            .Where(row => row.Source == ScoreSources.CodingPass && row.SourceKey == attempt.ChallengeKey);
+        var earnedId = await forChallenge
+            .Where(row => row.EarnedAt == attempt.CreatedAt)
+            .Select(row => (Guid?)row.Id)
+            .FirstOrDefaultAsync(ct);
+        if (earnedId is { } id)
+        {
+            var facts = await events
+                .Select(row => new ScoreFact(row.Id, row.Source, row.TargetLevel, row.Points, row.WeekStart, row.EarnedAt))
+                .ToListAsync(ct);
+            return new SignalPointsView(LeaderboardRules.CodingPassPoints, null, LeaderboardRules.TierReached(facts, id));
+        }
+
+        if (await SolutionOpenedBeforeAsync(attempt, ct))
+        {
+            return new SignalPointsView(0, "solution_opened", null);
+        }
+
+        return await forChallenge.AnyAsync(ct) ? new SignalPointsView(0, "already_earned", null) : null;
     }
 
     private static string BuildPrepBriefFocus(string? contentJson)

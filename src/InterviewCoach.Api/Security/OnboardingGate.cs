@@ -14,6 +14,7 @@ public static class OnboardingGate
         "/api/v1/career-profile-selections",
         "/api/v1/career-profiles",
         "/api/v1/settings/gemini-key",
+        "/api/v1/leaderboard/me",
     ];
 
     public static WebApplication UseOnboardingGate(this WebApplication app)
@@ -75,7 +76,8 @@ public static class OnboardingGate
             return (value is "/api/v1/developer-profile"
                     or "/api/v1/career-profile-selections"
                     or "/api/v1/settings/gemini-key"
-                    or "/api/v1/settings/gemini-key/app-managed")
+                    or "/api/v1/settings/gemini-key/app-managed"
+                    or "/api/v1/leaderboard/me")
                 || value.StartsWith("/api/v1/test-storage/", StringComparison.Ordinal);
         }
 

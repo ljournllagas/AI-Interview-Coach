@@ -1,4 +1,5 @@
 using System.Text.Json;
+using InterviewCoach.Application.Leaderboards;
 
 namespace InterviewCoach.Application.Interviews;
 
@@ -28,7 +29,8 @@ public sealed record ReportView(
     IReadOnlyList<ReportEvaluationView> Evaluations,
     IReadOnlyList<ComparableInterview> Comparable,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    ReportSignalPointsView? SignalPoints);
 
 // Only complete returns this shape; the other lifecycle routes keep InterviewEnvelope without a report status (R5).
 public sealed record CompleteInterviewResponse(

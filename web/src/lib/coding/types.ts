@@ -74,6 +74,12 @@ export type CodingAttemptView = {
   createdAt: string;
   previousAttempt: CodingAttemptPrevious | null;
   feedback: CodingFeedbackView | null;
+  /** On the response to a run only. */
+  signalPoints?: {
+    earned: number;
+    reason?: "solution_opened" | "already_earned" | null;
+    newTier?: string | null;
+  } | null;
 };
 
 export type CodingAttemptHistoryView = CodingAttemptView & {

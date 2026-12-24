@@ -266,7 +266,7 @@ public sealed class AllDataDeletionTests(ApiFactory factory) : DeletionTestBase(
             settings.MonthlyBudgetPhp = 500;
             settings.DefaultDurationMinutes = 45;
             settings.AiConsentAt = DateTimeOffset.UtcNow;
-            settings.AiConsentVersion = "2026-12-23-report-explainer";
+            settings.AiConsentVersion = "2026-12-24-leaderboards";
             settings.VoiceConsentAt = DateTimeOffset.UtcNow;
             settings.VoiceConsentVersion = "2026-12-19-user-keys";
             settings.VoiceConsentWithdrawnAt = DateTimeOffset.UtcNow;

@@ -6,6 +6,7 @@ import type { Bootstrap } from "@/lib/api/client";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
 import type { InterviewHistoryItem } from "@/lib/interviews/types";
+import { leaderboardBoard, leaderboardRow } from "@/lib/leaderboards/test-data";
 import type { ReviewQueueView } from "@/lib/review/types";
 
 import { WhatsNewProvider } from "@/components/whats-new/whats-new-provider";
@@ -1430,5 +1431,44 @@ describe("DashboardPage", () => {
     for (const link of resumeLinks) {
       expect(link.getAttribute("href")).toBe(`/interviews/${paused.id}`);
     }
+  });
+});
+
+describe("Dashboard rank card", () => {
+  function mockBoard(board: () => unknown) {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { displayName: null };
+      if (path === "/api/v1/interviews") return [];
+      if (path === "/api/v1/review") return emptyReviewQueue;
+      if (path.startsWith("/api/v1/leaderboards/")) return board();
+      return { ...bootstrap, primaryCareerProfileKey: "ai-engineer" };
+    });
+  }
+
+  it("shows the viewer's row on the board of the Primary Career Profile", async () => {
+    mockBoard(() =>
+      leaderboardBoard({
+        profileKey: "ai-engineer",
+        viewer: { row: leaderboardRow({ isViewer: true }), hidden: false, nextAbove: null },
+      }),
+    );
+
+    render(await DashboardPage());
+
+    expect(screen.getByText("90 points this week")).toBeTruthy();
+    expect(serverApiJsonMock).toHaveBeenCalledWith(
+      "/api/v1/leaderboards/ai-engineer?window=week&level=all",
+    );
+  });
+
+  it("keeps the page when the leaderboard fails", async () => {
+    mockBoard(() => {
+      throw new Error("leaderboard unavailable");
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "View leaderboard" })).toBeNull();
   });
 });

@@ -10,6 +10,7 @@ import type {
   CareerProfileSummary,
 } from "@/lib/career-profiles/types";
 import type { CodingChallenge } from "@/lib/coding/types";
+import { leaderboardBoard } from "@/lib/leaderboards/test-data";
 import type { SkillsProgressView } from "@/lib/progress/types";
 
 import CareerProfilesPage from "./page";
@@ -179,6 +180,7 @@ type ApiOptions = {
   failProgress?: boolean;
   failCodingChallenges?: boolean;
   failRubricStudy?: boolean;
+  failLeaderboard?: boolean;
   detailError?: Error;
 };
 
@@ -226,6 +228,11 @@ function setupApi(options: ApiOptions = {}) {
       const profile = list.find((entry) => entry.key === competenciesMatch[1]) ?? list[0];
       return competenciesFor(profile) as never;
     }
+    const boardMatch = path.match(/^\/api\/v1\/leaderboards\/([^/?]+)\?window=week&level=all$/);
+    if (boardMatch) {
+      if (options.failLeaderboard) throw new Error("leaderboard unavailable");
+      return leaderboardBoard({ profileKey: boardMatch[1] }) as never;
+    }
     throw new Error(`unexpected path: ${path}`);
   });
 }
@@ -249,6 +256,25 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CareerProfilesPage", () => {
+  it("shows_the_leaderboard_of_the_selected_profile", async () => {
+    setupApi();
+
+    await renderPage({ profile: "ai-engineer" });
+
+    expect(screen.getByRole("link", { name: "View leaderboard" }).getAttribute("href")).toBe(
+      "/career-profiles/ai-engineer/leaderboard",
+    );
+  });
+
+  it("keeps_the_page_when_the_leaderboard_fails", async () => {
+    setupApi({ failLeaderboard: true });
+
+    await renderPage();
+
+    expect(screen.getByText("The leaderboard could not load.")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Career Profile picker" })).toBeTruthy();
+  });
+
   it("redirects_unauthenticated_to_signin", async () => {
     serverApiJsonMock.mockRejectedValue(new UnauthorizedError());
 

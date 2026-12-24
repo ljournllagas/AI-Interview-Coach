@@ -222,7 +222,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                   Sign in or create an account
                 </h1>
                 <p className="text-sm leading-relaxed text-text-secondary">
-                  Use any verified Google account to create your own isolated workspace and keep your sessions and reports together.
+                  Use any verified Google account to create your own private workspace and keep your sessions and reports together.
                 </p>
               </div>
             </div>
@@ -267,7 +267,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
               </a>
 
               <p className="text-sm leading-relaxed text-text-muted">
-                Your account and data stay isolated from other users. Read the{" "}
+                Your content stays private to your account. If you show yourself on leaderboards, other signed-in users see your leaderboard name and results. Read the{" "}
                 <a
                   href="/privacy"
                   className="tap-link font-medium text-primary underline-offset-2 hover:underline"

@@ -64,7 +64,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["R2:SecretAccessKey"] = "test-secret",
         ["R2:Bucket"] = "test-bucket",
         ["VoiceConsent:CurrentVersion"] = "2026-12-19-user-keys",
-        ["AiConsent:CurrentVersion"] = "2026-12-23-report-explainer",
+        ["AiConsent:CurrentVersion"] = "2026-12-24-leaderboards",
         ["UserKeyEncryption:ActiveVersion"] = "1",
         ["UserKeyEncryption:Keys:1"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()),
         ["RateLimiting:Auth:PermitLimit"] = "10000",

@@ -1902,3 +1902,53 @@ describe("CodingLab", () => {
     expect(within(details).getByText("Example 3")).toBeTruthy();
   });
 });
+
+describe("CodingLab Signal Points", () => {
+  const seen = "Points are not available for this challenge because you have already seen its reference solution.";
+
+  async function runAndShow(signalPoints: CodingAttemptView["signalPoints"]) {
+    installApiMock(() => attempt({ signalPoints }));
+    render(<CodingLab challenges={challenges} />);
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await screen.findByRole("list", { name: "Test results" });
+  }
+
+  it("shows the points that a pass earned and the new tier", async () => {
+    await runAndShow({ earned: 10, newTier: "Silver" });
+
+    expect(screen.getByText("+10 Signal Points")).toBeTruthy();
+    expect(screen.getByText("You reached Silver on .NET Backend Engineer.")).toBeTruthy();
+  });
+
+  it("says why a pass after the reference solution earns nothing", async () => {
+    await runAndShow({ earned: 0, reason: "solution_opened" });
+
+    expect(screen.getByText(seen)).toBeTruthy();
+    expect(screen.queryByText(/Signal Points/)).toBeNull();
+  });
+
+  it.each([[null], [{ earned: 0, reason: "already_earned" as const }]])(
+    "shows no note for %o",
+    async (signalPoints) => {
+      await runAndShow(signalPoints);
+
+      expect(screen.queryByText(/Signal Points|Points are not available|You reached/)).toBeNull();
+    },
+  );
+
+  it("warns that opening the solution ends the points of the challenge", () => {
+    installApiMock(() => null);
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{ "distinct-in-order": [historyItem({ status: "failed" })] }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+
+    expect(
+      screen.getByText("Opening the solution means this challenge can no longer earn Signal Points."),
+    ).toBeTruthy();
+  });
+});

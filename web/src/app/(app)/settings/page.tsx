@@ -14,6 +14,7 @@ import {
 } from "@/components/settings/career-profiles-section";
 import { DeveloperProfileForm, type DeveloperProfile } from "@/components/settings/developer-profile-form";
 import { GeminiKeySection } from "@/components/settings/gemini-key-section";
+import { LeaderboardsSection } from "@/components/settings/leaderboards-section";
 import { PrivacySection, type AiConsent } from "@/components/settings/privacy-section";
 import { SettingsNav } from "@/components/settings/settings-nav";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +26,7 @@ import { aiAccessBlockers } from "@/lib/ai/key-state";
 import type { GeminiKeyMetadata, OnboardingView } from "@/lib/onboarding/types";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import type { LeaderboardMe } from "@/lib/leaderboards/types";
 
 type SettingsView = {
   theme: Theme;
@@ -38,6 +40,7 @@ const sections = [
   { id: "appearance", label: "Appearance" },
   { id: "developer-profile", label: "Developer Profile" },
   { id: "career-profiles", label: "Career Profiles" },
+  { id: "leaderboards", label: "Leaderboards" },
   { id: "gemini-key", label: "Gemini API key" },
   { id: "ai-budget", label: "AI Budget" },
   { id: "privacy", label: "Privacy" },
@@ -56,9 +59,10 @@ export default async function SettingsPage() {
   let email: string;
   let bootstrap: Bootstrap | null = null;
   let budget: { spentPhp: number; capPhp: number; remainingPhp: number } | null;
+  let leaderboard: LeaderboardMe | null;
 
   try {
-    const [settingsView, developerProfile, me, profileOptions, bootstrapValue, selectionView, key, onboardingView] =
+    const [settingsView, developerProfile, me, profileOptions, bootstrapValue, selectionView, key, onboardingView, leaderboardValue] =
       await Promise.all([
         serverApiJson<SettingsView>("/api/v1/settings"),
         serverApiJson<DeveloperProfile>("/api/v1/developer-profile"),
@@ -68,6 +72,7 @@ export default async function SettingsPage() {
         serverApiJson<{ profiles: SelectedProfileRow[] }>("/api/v1/career-profile-selections"),
         serverApiJson<GeminiKeyMetadata>("/api/v1/settings/gemini-key"),
         serverApiJson<OnboardingView>("/api/v1/onboarding"),
+        serverApiJson<LeaderboardMe>("/api/v1/leaderboard/me").catch(() => null),
       ]);
     bootstrap = bootstrapValue;
     settings = settingsView;
@@ -78,6 +83,7 @@ export default async function SettingsPage() {
     selections = selectionView;
     keyMetadata = key;
     onboarding = onboardingView;
+    leaderboard = leaderboardValue;
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
@@ -171,6 +177,17 @@ export default async function SettingsPage() {
             </CardHeader>
             <CardContent>
               <CareerProfilesSection initialProfiles={selections.profiles} allProfiles={careerProfiles} />
+            </CardContent>
+          </Card>
+
+          <Card id="leaderboards" className="scroll-mt-36 lg:scroll-mt-24">
+            <CardHeader>
+              <CardTitle>Leaderboards</CardTitle>
+              <CardDescription>Choose what other signed-in users see on the leaderboards.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {/* The key remounts the form when the notice dialog confirms the notice. */}
+              <LeaderboardsSection key={String(leaderboard?.noticeSeen)} initial={leaderboard} />
             </CardContent>
           </Card>
 

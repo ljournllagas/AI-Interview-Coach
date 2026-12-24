@@ -2,8 +2,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { leaderboardMe } from "@/lib/leaderboards/test-data";
 
 import OnboardingPage from "./page";
 
@@ -34,14 +35,19 @@ function onboarding(currentStep: string | null, completedAt: string | null = nul
         primaryProfileKey: currentStep === "career-profiles" || currentStep === "profile" ? null : "dotnet-backend-engineer",
       },
       geminiKey: { complete: currentStep === "consent" || currentStep === null, state: "missing", source: "none", limitedModeAcknowledged: false },
-      consent: { complete: currentStep === null, state: currentStep === null ? "current" : "never", currentVersion: "2026-12-23-report-explainer" },
+      consent: { complete: currentStep === null, state: currentStep === null ? "current" : "never", currentVersion: "2026-12-24-leaderboards" },
     },
   };
 }
 
-function mockPage(onboardingView: ReturnType<typeof onboarding>) {
+function mockPage(
+  onboardingView: ReturnType<typeof onboarding>,
+  leaderboard: () => unknown = () => leaderboardMe(),
+) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     switch (path) {
+      case "/api/v1/leaderboard/me":
+        return leaderboard() as never;
       case "/api/v1/onboarding":
         return onboardingView as never;
       case "/api/v1/developer-profile":
@@ -107,5 +113,33 @@ describe("OnboardingPage", () => {
     serverApiJsonMock.mockRejectedValue(new NotReadyError());
     render(await OnboardingPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+  const consentPage = () => OnboardingPage({ searchParams: Promise.resolve({ step: "consent" }) });
+
+  it("shows the leaderboard notice on the Privacy step", async () => {
+    mockPage(onboarding("consent"));
+
+    render(await consentPage());
+
+    expect(screen.getByRole("switch", { name: "Show me on leaderboards" })).toBeTruthy();
+  });
+
+  it.each([403, 404])("leaves out the leaderboard notice when the API answers %i", async (status) => {
+    mockPage(onboarding("consent"), () => {
+      throw new ApiError(status, "No leaderboard route.");
+    });
+
+    render(await consentPage());
+
+    expect(screen.queryByRole("switch", { name: "Show me on leaderboards" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Accept and finish" })).toBeTruthy();
+  });
+
+  it("does not hide another leaderboard error", async () => {
+    mockPage(onboarding("consent"), () => {
+      throw new ApiError(500, "Broken.");
+    });
+
+    await expect(consentPage()).rejects.toThrow("Broken.");
   });
 });

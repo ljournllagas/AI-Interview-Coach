@@ -2,11 +2,15 @@ using System.Text.Json;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
+using InterviewCoach.Application.Leaderboards;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.Infrastructure.Ai;
+using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.Progress;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace InterviewCoach.Infrastructure.Interviews;
@@ -19,6 +23,7 @@ public sealed class ReportService(
     InterviewSweep sweep,
     GeminiOptions gemini,
     LearningRecommendationWriter recommendationWriter,
+    ScoreEventWriter scoreEvents,
     TimeProvider clock)
 {
     private static readonly TimeSpan PendingRetryAfter = TimeSpan.FromMinutes(2);
@@ -414,6 +419,7 @@ public sealed class ReportService(
                         recommendations ?? [],
                         now,
                         ct);
+                    await RecordPointsAsync(transaction, interview.Id, reportJson, ct);
                 }
 
                 await transaction.CommitAsync(ct);
@@ -455,6 +461,65 @@ public sealed class ReportService(
         return latest;
     }
 
+    // Only the first completed report version reaches this: a completed report cannot be retried (R7).
+    private async Task RecordPointsAsync(
+        IDbContextTransaction transaction,
+        Guid interviewId,
+        string? reportJson,
+        CancellationToken ct)
+    {
+        // Read again: the caller's row can be older than the end of the Interview.
+        var interview = await db.Interviews.AsNoTracking().FirstOrDefaultAsync(row => row.Id == interviewId, ct);
+        if (interview is not { Mode: InterviewModes.Interview, Status: InterviewStatuses.Ended, EndedAt: { } endedAt }
+            || ReadOverall(reportJson) is not { } overall)
+        {
+            return;
+        }
+
+        var answered = await db.InterviewTurns
+            .CountAsync(turn => turn.InterviewId == interviewId && !string.IsNullOrWhiteSpace(turn.Answer), ct);
+        if (answered < LeaderboardRules.MinAnsweredTurns)
+        {
+            return;
+        }
+
+        await scoreEvents.TryRecordAsync(
+            transaction,
+            new ScoreEvent
+            {
+                CareerProfileKey = interview.CareerProfileKey,
+                Source = ScoreSources.InterviewReport,
+                SourceKey = interviewId.ToString(),
+                InterviewId = interviewId,
+                TargetLevel = interview.TargetLevel,
+                Points = LeaderboardRules.InterviewPoints(overall),
+                WeekStart = LeaderboardRules.WeekStart(endedAt),
+                EarnedAt = endedAt,
+            },
+            ct);
+    }
+
+    private async Task<ReportSignalPointsView?> SignalPointsAsync(Guid interviewId, CancellationToken ct)
+    {
+        var earned = await db.ScoreEvents
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.InterviewId == interviewId, ct);
+        if (earned is null)
+        {
+            return null;
+        }
+
+        var facts = await db.ScoreEvents
+            .AsNoTracking()
+            .Where(row => row.CareerProfileKey == earned.CareerProfileKey)
+            .Select(row => new ScoreFact(row.Id, row.Source, row.TargetLevel, row.Points, row.WeekStart, row.EarnedAt))
+            .ToListAsync(ct);
+        return new ReportSignalPointsView(
+            earned.Points,
+            LeaderboardRules.CountedIds(facts).Contains(earned.Id),
+            LeaderboardRules.TierReached(facts, earned.Id));
+    }
+
     private async Task<ReportView> ViewAsync(
         InterviewReport report,
         Interview interview,
@@ -478,7 +543,8 @@ public sealed class ReportService(
             await LoadEvaluationViewsAsync(report.InterviewId, ct),
             await ComparableAsync(interview, report, ct),
             report.CreatedAt,
-            report.UpdatedAt);
+            report.UpdatedAt,
+            await SignalPointsAsync(report.InterviewId, ct));
     }
 
     // Comparables are read-time only: same profile, level, rubric and mode, and each interview's

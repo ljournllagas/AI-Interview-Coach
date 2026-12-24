@@ -43,7 +43,8 @@ public sealed class TestAuthHandler(
             || !string.Equals(verifiedValue, "false", StringComparison.OrdinalIgnoreCase);
 
         var publicOrigin = AuthSetup.PublicOrigin(configuration);
-        var account = await SignInDecision.ApplyAsync(context, email, emailVerified, subject, context.RequestAborted);
+        var account = await SignInDecision.ApplyAsync(
+            context, email, emailVerified, subject, context.Request.Headers["X-Test-Google-Name"].ToString(), context.RequestAborted);
         if (account is null)
         {
             context.Response.Redirect($"{publicOrigin}/signin?error=1");

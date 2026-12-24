@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import LeaderboardPage from "@/app/(app)/career-profiles/[profileKey]/leaderboard/page";
+import { ApiError, UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson } from "@/lib/api/server-fetch";
+import { saveLeaderboardMe } from "@/lib/leaderboards/api";
+import { leaderboardBoard, leaderboardMe } from "@/lib/leaderboards/test-data";
+import type { LeaderboardMe } from "@/lib/leaderboards/types";
+
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+  notFound: () => {
+    throw new Error("notFound");
+  },
+}));
+vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
+vi.mock("@/lib/leaderboards/api", () => ({
+  getMemberCard: vi.fn(),
+  reportMemberName: vi.fn(),
+  saveLeaderboardMe: vi.fn(),
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+function mockApi(board: () => unknown, me: LeaderboardMe = leaderboardMe({ noticeSeen: true })) {
+  vi.mocked(serverApiJson).mockImplementation(async (path: string) =>
+    (path === "/api/v1/leaderboard/me" ? me : board()) as never,
+  );
+}
+
+async function open(search: Record<string, string> = {}) {
+  render(
+    await LeaderboardPage({
+      params: Promise.resolve({ profileKey: "dotnet-backend-engineer" }),
+      searchParams: Promise.resolve(search),
+    }),
+  );
+}
+
+const link = (name: string) => screen.getByRole("link", { name });
+const base = "/career-profiles/dotnet-backend-engineer/leaderboard";
+
+describe("leaderboard page", () => {
+  it("opens on this week and all levels, with the help text", async () => {
+    mockApi(() => leaderboardBoard());
+
+    await open();
+
+    expect(serverApiJson).toHaveBeenCalledWith(
+      "/api/v1/leaderboards/dotnet-backend-engineer?window=week&level=all",
+    );
+    expect(screen.getByRole("heading", { name: ".NET Backend Engineer leaderboard" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key. In Limited Mode, Engineering Manager earns nothing.",
+      ),
+    ).toBeTruthy();
+    expect(link("This week").getAttribute("aria-current")).toBe("page");
+    expect(link("All levels").getAttribute("aria-current")).toBe("page");
+    expect(link("All time").getAttribute("href")).toBe(`${base}?window=all&level=all`);
+    expect(link("All time").getAttribute("aria-current")).toBeNull();
+    expect(link("Senior").getAttribute("href")).toBe(`${base}?window=week&level=senior`);
+  });
+
+  it("asks for the window and tab of the link", async () => {
+    mockApi(() => leaderboardBoard({ window: "all", level: "mid" }));
+
+    await open({ window: "all", level: "mid" });
+
+    expect(serverApiJson).toHaveBeenCalledWith(
+      "/api/v1/leaderboards/dotnet-backend-engineer?window=all&level=mid",
+    );
+    expect(link("Mid-level").getAttribute("aria-current")).toBe("page");
+    expect(link("Junior").getAttribute("href")).toBe(`${base}?window=all&level=junior`);
+  });
+
+  it("ignores a window or tab that does not exist", async () => {
+    mockApi(() => leaderboardBoard());
+
+    await open({ window: "month", level: "staff" });
+
+    expect(serverApiJson).toHaveBeenCalledWith(
+      "/api/v1/leaderboards/dotnet-backend-engineer?window=week&level=all",
+    );
+  });
+
+  it("uses the not-found page for an unknown profile", async () => {
+    mockApi(() => {
+      throw new ApiError(404, "gone", "CAREER_PROFILE_NOT_FOUND");
+    });
+
+    await expect(open()).rejects.toThrow("notFound");
+  });
+
+  it("offers a retry when the board could not load, as with an older API", async () => {
+    mockApi(() => {
+      throw new ApiError(404, "Request failed with status 404");
+    });
+
+    await open({ window: "all" });
+
+    expect(screen.getByText("The leaderboard could not load.")).toBeTruthy();
+    expect(link("Retry").getAttribute("href")).toBe(`${base}?window=all&level=all`);
+  });
+
+  it("sends a dead session to sign in", async () => {
+    mockApi(() => {
+      throw new UnauthorizedError();
+    });
+
+    await expect(open()).rejects.toThrow(`redirect:/signin?returnUrl=${encodeURIComponent(base)}`);
+  });
+
+  it("shows the name reset message until it is dismissed", async () => {
+    mockApi(() => leaderboardBoard(), leaderboardMe({ noticeSeen: true, nameResetPending: true }));
+    vi.mocked(saveLeaderboardMe).mockResolvedValue(leaderboardMe({ noticeSeen: true }));
+    const message = "Your Leaderboard Name was reset because other users reported it.";
+
+    await open();
+    expect(screen.getByText(message)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+    expect(saveLeaderboardMe).toHaveBeenCalledWith({ dismissNameReset: true });
+    await waitFor(() => expect(screen.queryByText(message)).toBeNull());
+  });
+});

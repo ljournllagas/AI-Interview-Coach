@@ -1,6 +1,6 @@
 # Database Design
 
-**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.11 | **Application spec:** 2.1.0
+**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.12 | **Application spec:** 2.1.0
 
 ## 1. Design rules
 
@@ -38,6 +38,7 @@
 | Learning plan | `learning_plan_items` | Persisted per-profile learning plan membership; mastery, evidence and spaced-review dates are computed from existing persisted data |
 | Review queue | `review_completions` | Per-user Today's review completion timestamps and opaque canonical item keys; due items themselves stay derived from existing data |
 | Guided study | `study_workspaces`, `study_resources`, `study_lessons`, `study_reference_docs`, `study_learning_records`, `study_quiz_attempts`, `study_explain_back_attempts` | Per-user Markdown study workspaces optionally linked to a Career Profile/competency, resources, generated lessons/references, learning records, quiz attempts and Explain it back attempts |
+| Signal Points and leaderboards | `leaderboard_members`, `leaderboard_profile_visibility`, `score_events`, `coding_solution_views`, `leaderboard_name_reports` | Practice score events, opened reference solutions, leaderboard membership, profile switches and name reports |
 | Cost | `ai_usage_ledger` | Monthly cap spend, reservations and actual provider usage |
 | Operations | `audit_events`, `deletion_tombstones` | Minimal audit and deletion reconciliation |
 
@@ -112,9 +113,26 @@ The database enforces referential integrity and weight bounds. Application valid
 - A `deletion_tombstones` row is written before the deleted item's rows are removed and is never deleted with them; its `r2_ledger_key` points at the `deletion-ledger/YYYY/MM/<segment>/<id>.json` object a restore replays. The table has no foreign keys, so it holds ids for rows that no longer exist.
 - User-scoped unique keys replace global ones: `ai_usage_ledger (user_id, operation_id)`, `ux_interviews_one_open` on `(user_id) WHERE status IN ('ready','active','paused','interrupted')`, `learning_recommendations (user_id, career_profile_id, dedupe_key)`, `learning_plan_items (user_id, career_profile_id, competency_key)`, `document_analysis_cache (user_id, kind, text_hash, parser_version, prompt_version, model_id)`, `user_gemini_api_keys (user_id)` unique. `DELETE /data` is per user (deletes that user's content, selections and key row, clears consents/limited mode/onboarding completion, resets the owner/managed-key flag, keeps the `users` row); `DELETE /api/v1/account` deletes the user row and cascades their rows.
 
+### Signal Points and leaderboards (`AddLeaderboards`)
+
+All five tables cascade from `users`. Other users' rows are read only for boards, cards and name reports (`SECURITY_PRIVACY.md` section 5a). The migration has no backfill, and `Down` drops the tables and loses all points.
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `leaderboard_members` | `user_id` PK, `public_id` unique, `name_option` checked `generated`/`nickname`/`google_name`/`email`, `generated_name varchar(24)` unique, `nickname varchar(24)`, `visible` (default true), `notice_seen_at`, `name_change_count`, `name_change_window_start`, `blocked_nicknames text[]`, `google_name_blocked`, `email_blocked`, `name_reset_pending`, timestamps | One row for each user who confirmed the notice |
+| `leaderboard_profile_visibility` | `(user_id, career_profile_key)` PK, `visible` | A missing row means visible |
+| `score_events` | `id`, `user_id`, `career_profile_key`, `source` checked `coding_pass`/`interview_report`, `source_key`, `interview_id`, `target_level`, `points` (checked > 0), `week_start`, `earned_at` | `interview_id` and `target_level` are set only for `interview_report`; `interview_id` cascades from `interviews`. Whether an event counts is computed on read, never stored |
+| `coding_solution_views` | `(user_id, career_profile_key, challenge_key)` PK, `first_viewed_at` | A reference solution opened before a pass; kept by `DELETE /data` |
+| `leaderboard_name_reports` | `(reporter_user_id, reported_user_id, reported_name)` PK, `created_at` | Both user ids cascade |
+
+`users` gains nullable `google_name varchar(100)`, written at each verified Google sign-in.
+
+`DELETE /data` deletes `score_events` and the reports the user made, adds a `coding_solution_views` row for each passed challenge, keeps the solution views, the profile switches and the member row (generated name replaced, nickname, notice and change counters cleared). The all-data tombstone replay does the same, but keeps the generated name. Account deletion and interview deletion rely on the cascades. Test reset truncates all five tables.
+
 ## 6. Indexing
 
 - Enforce one open interview with the partial unique index `ux_interviews_one_open` on `interviews ((true)) WHERE status IN ('ready','active','paused','interrupted')`.
+- Enforce one Score Event per `(user_id, career_profile_key, source, source_key)` with `ux_score_events_source`, and index `score_events` on `(career_profile_key, week_start)` and `interview_id`. Nicknames are unique without regard to case (`ux_leaderboard_members_nickname_normalized` on `lower(nickname)`).
 - Index turns uniquely by `(interview_id, sequence)` and, where set, by `(interview_id, answer_id)`; that second index is partial (`answer_id IS NOT NULL`).
 - Index evaluations uniquely by `turn_id` (one row per Turn, re-evaluation upserts) and reports uniquely by `(interview_id, version)`.
 - Index `practice_drills` on `source_interview_id`, `source_turn_id` and `source_prep_brief_id` (plus the composite FK index on `(career_profile_version_id, career_profile_id)`). Deleting a Prep Brief cascades to its drills, and deleting a Job Description or Resume version cascades through Prep Briefs to their drills.

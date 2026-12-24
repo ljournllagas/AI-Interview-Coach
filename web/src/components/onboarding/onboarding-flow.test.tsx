@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { leaderboardMe } from "@/lib/leaderboards/test-data";
+import type { LeaderboardMe } from "@/lib/leaderboards/types";
 import type { GeminiKeyMetadata, OnboardingStep, OnboardingView } from "@/lib/onboarding/types";
 
 import { OnboardingFlow } from "./onboarding-flow";
@@ -74,7 +76,7 @@ function onboardingView(
       consent: {
         complete: currentStep === null,
         state: currentStep === null ? "current" : "never",
-        currentVersion: "2026-12-23-report-explainer",
+        currentVersion: "2026-12-24-leaderboards",
       },
       ...overrides,
     },
@@ -111,6 +113,7 @@ function renderFlow(
     }[];
     careerProfiles?: typeof careerProfiles;
     keyMetadata?: GeminiKeyMetadata;
+    leaderboard?: LeaderboardMe | null;
   } = {},
 ) {
   return render(
@@ -123,6 +126,7 @@ function renderFlow(
       selections={options.selections ?? []}
       careerProfiles={options.careerProfiles ?? careerProfiles}
       keyMetadata={options.keyMetadata ?? missingKey}
+      leaderboard={options.leaderboard ?? null}
     />,
   );
 }
@@ -211,14 +215,14 @@ describe("OnboardingFlow", () => {
       expect.objectContaining({ method: "POST", body: JSON.stringify({ acknowledge: true }) }),
     );
 
-    expect(screen.getByText("Updated December 23, 2026")).toBeTruthy();
+    expect(screen.getByText("Updated December 24, 2026")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Accept and finish" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/interviews/1"));
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/settings/consent",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ version: "2026-12-23-report-explainer" }),
+        body: JSON.stringify({ version: "2026-12-24-leaderboards" }),
       }),
     );
     expect(invalidateBootstrapMock).toHaveBeenCalled();
@@ -405,20 +409,21 @@ describe("OnboardingFlow", () => {
     expect(
       screen.getByRole("heading", { name: "What is sent to Gemini and what stays private" }),
     ).toBeTruthy();
-    expect(screen.getByText("Updated December 23, 2026")).toBeTruthy();
+    expect(screen.getByText("Updated December 24, 2026")).toBeTruthy();
     for (const lead of ["What is sent", "How Google uses it", "Your controls", "Withdrawing or deleting"]) {
       expect(screen.getByText(`${lead}:`)).toBeTruthy();
     }
     expect(screen.getByText("What is sent:").closest("li")?.textContent).toContain(
       "including any requested lesson focus or style, and the lesson section, reference document or Prep Bank content, or the interview report item, you choose to explain with its explanation type, go to Google Gemini using your own API key (the workspace owner may use the app-managed key).",
     );
+    expect(screen.getByText("Your content stays private to your account. If you show yourself on leaderboards, other signed-in users see your leaderboard name and results. Your key is stored encrypted at rest and never shown back.")).toBeTruthy();
     const details = container.querySelector("details");
     expect(details).toBeTruthy();
     expect(screen.getByText("Show full notice text")).toBeTruthy();
     expect(
       screen.getByText(/The data sent can include your Developer Profile fields/),
     ).toBeTruthy();
-    expect(screen.getByText("Notice updated December 23, 2026")).toBeTruthy();
+    expect(screen.getByText("Notice updated December 24, 2026")).toBeTruthy();
     expect(screen.queryByText(/Notice version/)).toBeNull();
     expect(screen.queryByText(/legacy owner/)).toBeNull();
     expect(screen.getAllByText(/the workspace owner may use the app-managed key/).length).toBeGreaterThan(0);
@@ -493,5 +498,80 @@ describe("OnboardingFlow", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save consent" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/settings"));
+  });
+
+  const consentCalls = () =>
+    apiFetchMock.mock.calls
+      .filter(([, init]) => init?.method === "PUT" || init?.method === "POST")
+      .map(([path, init]) => [path, init?.body]);
+
+  function mockConsent(leaderboardSave: () => Promise<unknown> = async () => undefined) {
+    apiFetchMock.mockImplementation(async (path, init) => {
+      const method = init?.method ?? "GET";
+      if (path === "/api/v1/leaderboard/me" && method === "PUT") return (await leaderboardSave()) as never;
+      if (path === "/api/v1/settings/consent" && method === "POST") return undefined as never;
+      if (path === "/api/v1/onboarding") return onboardingView(null, {}, "2026-12-19T00:00:00Z") as never;
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+  }
+
+  const leaderboardSwitch = () =>
+    screen.getByRole("switch", { name: "Show me on leaderboards" }) as HTMLInputElement;
+
+  it("saves the leaderboard choice before AI Consent", async () => {
+    mockConsent();
+    renderFlow(onboardingView("consent"), { initialStep: "consent", leaderboard: leaderboardMe() });
+
+    expect(leaderboardSwitch().checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Accept and finish" }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/interviews/1"));
+    expect(consentCalls()).toEqual([
+      ["/api/v1/leaderboard/me", JSON.stringify({ visible: true, nameOption: "generated", confirmNotice: true })],
+      ["/api/v1/settings/consent", JSON.stringify({ version: "2026-12-24-leaderboards" })],
+    ]);
+  });
+
+  it("shows the saved leaderboard choice of a member", () => {
+    renderFlow(onboardingView("consent"), {
+      initialStep: "consent",
+      leaderboard: leaderboardMe({ noticeSeen: true, visible: false, nameOption: "nickname", nickname: "Ada L" }),
+    });
+
+    expect(leaderboardSwitch().checked).toBe(false);
+    expect((screen.getByRole("radio", { name: "Nickname" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("textbox", { name: "Your nickname" }) as HTMLInputElement).value).toBe("Ada L");
+  });
+
+  it("does not save AI Consent when the leaderboard save fails", async () => {
+    mockConsent(async () => {
+      throw new ApiError(400, "This nickname is not allowed.", "NAME_INVALID");
+    });
+    renderFlow(onboardingView("consent"), { initialStep: "consent", leaderboard: leaderboardMe() });
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept and finish" }));
+
+    expect(await screen.findByText("This nickname is not allowed.")).toBeTruthy();
+    expect(consentCalls()).toHaveLength(1);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("hides the leaderboard notice and saves only AI Consent without leaderboard data", async () => {
+    mockConsent();
+    renderFlow(onboardingView("consent"), { initialStep: "consent", leaderboard: null });
+
+    expect(screen.queryByRole("switch", { name: "Show me on leaderboards" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Accept and finish" }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/interviews/1"));
+    expect(consentCalls()).toHaveLength(1);
+  });
+
+  it("waits for the name warning before it saves consent", () => {
+    renderFlow(onboardingView("consent"), { initialStep: "consent", leaderboard: leaderboardMe() });
+
+    fireEvent.click(screen.getByRole("radio", { name: "Email address" }));
+
+    expect((screen.getByRole("button", { name: "Accept and finish" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

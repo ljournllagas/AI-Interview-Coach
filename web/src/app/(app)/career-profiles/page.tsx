@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { CareerProfileExplorer } from "@/components/career-profiles/career-profile-explorer";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { LeaderboardPreview } from "@/components/leaderboards/leaderboard-preview";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Bootstrap } from "@/lib/api/client";
@@ -18,6 +19,7 @@ import type {
   LearningLevel,
 } from "@/lib/career-profiles/types";
 import type { CodingChallenge } from "@/lib/coding/types";
+import type { LeaderboardBoard } from "@/lib/leaderboards/types";
 import type { SkillsProgressView } from "@/lib/progress/types";
 
 type DeveloperProfile = {
@@ -82,10 +84,11 @@ export default async function CareerProfilesPage(props?: {
   let skillsProgress: SkillsProgressView | null;
   let codingChallenges: CodingChallenge[];
   let rubricStudy: CareerProfileRubricStudy | null;
+  let board: LeaderboardBoard | null;
 
   try {
     const key = encodeURIComponent(selected.key);
-    [detail, competencies, skillsProgress, codingChallenges, rubricStudy] = await Promise.all([
+    [detail, competencies, skillsProgress, codingChallenges, rubricStudy, board] = await Promise.all([
       serverApiJson<CareerProfileDetail>(`/api/v1/career-profiles/${key}`),
       serverApiJson<CareerProfileCompetencies>(`/api/v1/career-profiles/${key}/competencies`),
       serverApiJson<SkillsProgressView>(
@@ -93,6 +96,9 @@ export default async function CareerProfilesPage(props?: {
       ).catch(() => null),
       serverApiJson<CodingChallenge[]>("/api/v1/coding-challenges").catch(() => []),
       serverApiJson<CareerProfileRubricStudy>(`/api/v1/career-profiles/${key}/rubric`).catch(
+        () => null,
+      ),
+      serverApiJson<LeaderboardBoard>(`/api/v1/leaderboards/${key}?window=week&level=all`).catch(
         () => null,
       ),
     ]);
@@ -120,6 +126,7 @@ export default async function CareerProfilesPage(props?: {
         codingChallenges={codingChallenges}
         rubricStudy={rubricStudy}
       />
+      <LeaderboardPreview key={selected.key} board={board} />
     </div>
   );
 }

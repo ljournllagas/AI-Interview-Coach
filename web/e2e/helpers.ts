@@ -31,6 +31,7 @@ async function apiJson<T>(page: Page, path: string, init?: { method?: string; da
 /**
  * Completes the mandatory onboarding steps through the API for a signed-in account.
  * It also marks the tour as seen, because the tour covers the page. Pass `tourSeen: false` to keep it.
+ * It confirms the leaderboard notice for the same reason. Pass `leaderboardNotice: false` to skip that.
  */
 export async function completeOnboardingViaApi(
   page: Page,
@@ -39,15 +40,16 @@ export async function completeOnboardingViaApi(
     currentRole: "Senior .NET Engineer",
     defaultTargetLevel: "senior",
   },
-  { tourSeen = true }: { tourSeen?: boolean } = {},
+  { tourSeen = true, leaderboardNotice = true }: { tourSeen?: boolean; leaderboardNotice?: boolean } = {},
 ): Promise<void> {
-  await completeSteps(page, profile);
+  await completeSteps(page, profile, leaderboardNotice);
   if (tourSeen) await apiJson(page, "/api/v1/settings", { method: "PUT", data: { tourSeen: true } });
 }
 
 async function completeSteps(
   page: Page,
   profile: { displayName: string; currentRole: string; defaultTargetLevel?: string },
+  leaderboardNotice: boolean,
 ): Promise<void> {
   const onboarding = await page.request.get("/api/v1/onboarding").then((response) => response.json() as Promise<OnboardingView>);
   if (onboarding.completedAt) return;
@@ -74,6 +76,10 @@ async function completeSteps(
       method: "POST",
       data: { acknowledge: true },
     });
+  }
+  // Before consent, as the app does it. Without it the notice dialog covers the first page.
+  if (leaderboardNotice) {
+    await apiJson(page, "/api/v1/leaderboard/me", { method: "PUT", data: { confirmNotice: true } });
   }
   if (!onboarding.steps.consent.complete) {
     await apiJson(page, "/api/v1/settings/consent", {

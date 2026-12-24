@@ -14,10 +14,12 @@ public static class SignInDecision
         string? email,
         bool emailVerified,
         string? googleSubject,
+        string? googleName,
         CancellationToken ct) =>
         ctx.RequestServices.GetRequiredService<UserAccountService>().SignInAsync(
             email,
             googleSubject,
             emailVerified,
+            googleName,
             ct);
 }
