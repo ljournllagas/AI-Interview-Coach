@@ -272,7 +272,7 @@ public Task TakeBackKudosAsync(Guid publicId, string profileKey, CancellationTok
 
 `DELETE` removes only the caller's row for the current week.
 
-- [ ] **Step 1: Write the failing tests** `KudosTests : LeaderboardTestData`.
+- [x] **Step 1: Write the failing tests** `KudosTests : LeaderboardTestData`.
 
 ```csharp
 Send_twice_stores_one_row();
@@ -285,9 +285,9 @@ The_31st_kudos_of_a_Manila_day_returns_429("KUDOS_LIMIT");  // seed 30 rows; a r
 Take_back_removes_only_the_own_row_and_returns_204_twice();
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KudosTests"`. Expected: FAIL with 404 for the route.
-- [ ] **Step 3: Implement.** Compute Manila midnight with `ProgressActivityRules.ManilaOffset`.
-- [ ] **Step 4: See it pass.** Run the same command. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KudosTests"`. Expected: FAIL with 404 for the route.
+- [x] **Step 3: Implement.** Compute Manila midnight with `ProgressActivityRules.ManilaOffset`.
+- [x] **Step 4: See it pass.** Run the same command. Expected: PASS.
 
 ### Task 5: Board and player card reads
 
