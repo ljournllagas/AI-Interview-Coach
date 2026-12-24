@@ -168,6 +168,22 @@ _Avoid_: Readiness score, skill score, XP
 Bronze, Silver, Gold, Platinum or Diamond, computed on read from a member's counted all-time Signal Points on one Career Profile. It shows how much graded practice the member did there, never a skill level.
 _Avoid_: Level, rank, Proficiency
 
+**Kudos**:
+An anonymous cheer for one member on one Career Profile leaderboard, at most one each week. It earns no points.
+_Avoid_: Like, vote
+
+**Follow**:
+A private mark on a member that puts them in the user's Following filter. The member is never told.
+_Avoid_: Friend, subscribe
+
+**Block**:
+A user's choice that hides the user and one member from each other and stops all actions between them. The member is never told.
+_Avoid_: Mute, ban
+
+**Rival Challenge**:
+A request from one member to another to pass a Coding Lab challenge that the sender passed. A pass within 7 days gives both a bonus of 5 Signal Points.
+_Avoid_: Duel, match, competition
+
 **Proficiency**:
 A user's level in one skill within one Career Profile: Beginner, Basic, Intermediate, Advanced or Expert; independent of Target Level and of rubric scores.
 _Avoid_: Skill level, readiness, score

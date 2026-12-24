@@ -61,7 +61,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - AI-generated learning recommendations based on recurring gaps.
 - Manual deletion of individual interviews, resumes, job descriptions, and all application data.
 - Monthly AI budget control and usage ledger.
-- Signal Points (a practice score that only server-graded Coding Lab passes and Interview Mode reports earn) and one leaderboard for each Career Profile, with This week and All time windows, a tab for each Target Level, Player Tiers, a player card with `Report name`, a Dashboard rank card and a Signal Points list on Progress. A user is listed only after they confirm the leaderboard notice, and can hide at any time. Other signed-in users see only the public fields listed in `SECURITY_PRIVACY.md`. Signal Points never change mastery, Proficiency, Learning Plan evidence, Prep Briefs, Today's Review or Learning Activity and are never a readiness, hiring or skill score (design: `docs/superpowers/specs/2026-12-24-leaderboards-design.md`).
+- Signal Points (a practice score that only server-graded Coding Lab passes and Interview Mode reports earn) and one leaderboard for each Career Profile, with This week and All time windows, a tab for each Target Level, Player Tiers, a player card with kudos, Follow, Coding Lab Rival Challenges, Block and `Report name`, a Following filter, blocked and followed lists in Settings, a Dashboard rank card and a Signal Points list on Progress. A user is listed only after they confirm the leaderboard notice, and can hide at any time. Other signed-in users see only the public fields listed in `SECURITY_PRIVACY.md`. Signal Points never change mastery, Proficiency, Learning Plan evidence, Prep Briefs, Today's Review or Learning Activity and are never a readiness, hiring or skill score (design: `docs/superpowers/specs/2026-12-24-leaderboards-design.md`).
 
 ### Not included in MVP
 
@@ -72,7 +72,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Redis, queue service, vector database, dedicated background worker, SignalR, or microservices.
 - Full learning-content library or automatic generation of large courses.
 - Hardened multi-tenant sandboxing or candidate dependency installation.
-- Predictive hiring claims, social features (kudos, follows, challenges, blocking), or complex analytics.
+- Predictive hiring claims, free text between users (messages, comments, bios), or complex analytics.
 - Malware scanning service.
 - (Account data export is included: `GET /api/v1/account/export` JSON download.)
 

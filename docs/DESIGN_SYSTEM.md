@@ -193,6 +193,8 @@ No user management, invitations, role management, team settings, or admin dashbo
 - Show 90-minute warning and 120-minute maximum.
 - Interview Mode must not display scores or evaluation coaching.
 - Voice must never be the only path; allow text fallback.
+- Player card actions (not on your own card): each profile section has `Send kudos`/`Take back kudos` and, when a challenge can be sent, a labelled `select` with `Challenge`; the card foot has `Follow`/`Unfollow`, `Block` and `Report name`, all outline buttons. `Block` shows its consequence and a destructive `Block member` before it acts.
+- Leaderboard `Challenges` list: a card above the board tabs, shown only when a challenge is open; each row has the sentence, the profile, `Open in Coding Lab` and `Decline`, or the reason it cannot count with `Decline` only.
 - Monaco Editor appears only when a coding exercise is active; use C#/Python syntax highlighting. Editor themes are defined from Signal Studio tokens (`studio-light`/`studio-dark`): light background `#FFFFFF`, dark background `#0B1310`, accessible comments (`#5C6E68` light 5.40:1; `#8FA59E` dark 7.21:1) and AA syntax colors. The loader stays self-hosted under `/monaco/vs` for the self-only CSP.
 
 ### Interview results

@@ -1255,7 +1255,7 @@ CREATE TABLE score_events (
     CONSTRAINT pk_score_events PRIMARY KEY (id),
     CONSTRAINT ck_score_events_interview CHECK ((source = 'interview_report' AND interview_id IS NOT NULL AND target_level IS NOT NULL) OR (source <> 'interview_report' AND interview_id IS NULL AND target_level IS NULL)),
     CONSTRAINT ck_score_events_points CHECK (points > 0),
-    CONSTRAINT ck_score_events_source CHECK (source IN ('coding_pass','interview_report')),
+    CONSTRAINT ck_score_events_source CHECK (source IN ('coding_pass','interview_report','rival_bonus')),
     CONSTRAINT fk_score_events_interviews_interview_id FOREIGN KEY (interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
     CONSTRAINT fk_score_events_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
@@ -1283,3 +1283,69 @@ CREATE INDEX ix_score_events_user_id ON score_events (user_id);
 CREATE UNIQUE INDEX ux_score_events_source ON score_events (user_id, career_profile_key, source, source_key);
 
 CREATE UNIQUE INDEX ux_leaderboard_members_nickname_normalized ON leaderboard_members (lower(nickname)) WHERE nickname IS NOT NULL;
+
+-- Kudos, follows, blocks and Rival Challenges.
+CREATE TABLE leaderboard_blocks (
+    blocker_user_id uuid NOT NULL,
+    blocked_user_id uuid NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_leaderboard_blocks PRIMARY KEY (blocker_user_id, blocked_user_id),
+    CONSTRAINT fk_leaderboard_blocks_users_blocked_user_id FOREIGN KEY (blocked_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_leaderboard_blocks_users_blocker_user_id FOREIGN KEY (blocker_user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE leaderboard_follows (
+    follower_user_id uuid NOT NULL,
+    followed_user_id uuid NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_leaderboard_follows PRIMARY KEY (follower_user_id, followed_user_id),
+    CONSTRAINT fk_leaderboard_follows_users_followed_user_id FOREIGN KEY (followed_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_leaderboard_follows_users_follower_user_id FOREIGN KEY (follower_user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE leaderboard_kudos (
+    giver_user_id uuid NOT NULL,
+    receiver_user_id uuid NOT NULL,
+    career_profile_key character varying(80) NOT NULL,
+    week_start date NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_leaderboard_kudos PRIMARY KEY (giver_user_id, receiver_user_id, career_profile_key, week_start),
+    CONSTRAINT fk_leaderboard_kudos_users_giver_user_id FOREIGN KEY (giver_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_leaderboard_kudos_users_receiver_user_id FOREIGN KEY (receiver_user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE rival_challenges (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    sender_user_id uuid NOT NULL,
+    receiver_user_id uuid NOT NULL,
+    career_profile_key character varying(80) NOT NULL,
+    challenge_key character varying(80) NOT NULL,
+    status character varying(20) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    resolved_at timestamp with time zone,
+    CONSTRAINT pk_rival_challenges PRIMARY KEY (id),
+    CONSTRAINT ck_rival_challenges_status CHECK (status IN ('open','completed','declined','expired')),
+    CONSTRAINT fk_rival_challenges_users_receiver_user_id FOREIGN KEY (receiver_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_rival_challenges_users_sender_user_id FOREIGN KEY (sender_user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_leaderboard_blocks_blocked_user_id ON leaderboard_blocks (blocked_user_id);
+
+CREATE INDEX ix_leaderboard_blocks_blocker_user_id ON leaderboard_blocks (blocker_user_id);
+
+CREATE INDEX ix_leaderboard_follows_followed_user_id ON leaderboard_follows (followed_user_id);
+
+CREATE INDEX ix_leaderboard_follows_follower_user_id ON leaderboard_follows (follower_user_id);
+
+CREATE INDEX ix_leaderboard_kudos_giver_user_id ON leaderboard_kudos (giver_user_id);
+
+CREATE INDEX ix_leaderboard_kudos_giver_user_id_created_at ON leaderboard_kudos (giver_user_id, created_at);
+
+CREATE INDEX ix_leaderboard_kudos_receiver_user_id_career_profile_key_week_ ON leaderboard_kudos (receiver_user_id, career_profile_key, week_start);
+
+CREATE INDEX ix_rival_challenges_receiver_user_id_status ON rival_challenges (receiver_user_id, status);
+
+CREATE INDEX ix_rival_challenges_sender_user_id ON rival_challenges (sender_user_id);
+
+CREATE UNIQUE INDEX ux_rival_challenges_once ON rival_challenges (sender_user_id, receiver_user_id, challenge_key);

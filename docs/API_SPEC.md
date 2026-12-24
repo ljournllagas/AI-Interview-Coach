@@ -484,16 +484,24 @@ All routes need sign-in and finished onboarding (401, 403 `ONBOARDING_REQUIRED`;
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/leaderboards/{profileKey}?window=week\|all&level=all\|junior\|mid\|senior\|architect` | `{ profileKey, profileName, window, level, rows, viewer, viewerState }`. A row is `{ rank, memberId, name, tier, points, isViewer }`, at most 50. `viewer` is `{ row, hidden, nextAbove: { points, name } \| null } \| null`. `viewerState` is `listed`, `hidden`, `not_selected` or `no_member`. Defaults are `week` and `all`. Unknown query keys or values: 400 `INVALID_QUERY`. Unknown profile: 404 `CAREER_PROFILE_NOT_FOUND` |
-| GET | `/leaderboard-members/{publicId}` | Player card `{ memberId, name, joinedMonth, isViewer, profiles }`; each profile has `{ profileKey, displayName, tier, nextTier, pointsToNextTier, codingPasses, interviews, week: { points, rank }, all: { points, rank } }`; `nextTier` and `pointsToNextTier` are set on the owner's card only. Hidden or unknown: 404 `MEMBER_NOT_FOUND` |
+| GET | `/leaderboards/{profileKey}?window=week\|all&level=all\|junior\|mid\|senior\|architect&filter=all\|following` | `{ profileKey, profileName, window, level, rows, viewer, viewerState }`. A row is `{ rank, memberId, name, tier, points, isViewer, kudos }`, at most 50; `filter=following` also lists followed members below rank 50. `viewer` is `{ row, hidden, nextAbove: { points, name } \| null, openChallenges } \| null`. `viewerState` is `listed`, `hidden`, `not_selected` or `no_member`. Defaults are `week` and `all`. Unknown query keys or values: 400 `INVALID_QUERY`. Unknown profile: 404 `CAREER_PROFILE_NOT_FOUND` |
+| GET | `/leaderboard-members/{publicId}` | Player card `{ memberId, name, joinedMonth, isViewer, profiles, following }`; each profile has `{ profileKey, displayName, tier, nextTier, pointsToNextTier, codingPasses, interviews, week: { points, rank }, all: { points, rank }, kudos, kudosSent, challenges: [{ key, title }] }`; `nextTier` and `pointsToNextTier` are set on the owner's card only. Hidden, blocked or unknown: 404 `MEMBER_NOT_FOUND` |
 | POST | `/leaderboard-members/{publicId}/report` | Body `{ name }`, the name the reporter saw. 204, also for a repeat. Own name: 400. Changed name: 409 `NAME_CHANGED` |
-| GET | `/leaderboard/me` | Own notice state, visibility, name option and values, name reset message, and each Selected Career Profile with its switch, week points, all-time points and tier |
+| GET | `/leaderboard/me` | Own notice state, visibility, name option and values, name reset message, each Selected Career Profile with its switch, week points, all-time points and tier, and the `blocked` and `following` lists (`[{ memberId, name }]`) |
 | PUT | `/leaderboard/me` | Changes only the fields sent: `{ visible?, profileVisibility?, nameOption?, nickname?, confirmNotice?, dismissNameReset? }`. Before the notice is confirmed, a save without `confirmNotice: true` returns 409 `NOTICE_REQUIRED`. Errors: `NAME_TAKEN`, `NAME_INVALID`, `NAME_CHANGE_LIMIT` (3 name changes in 7 days) |
 | GET | `/leaderboard/me/score-events?cursor=` | `{ items: [{ id, source, careerProfileKey, careerProfileName, points, counted, earnedAt }], nextCursor }`, newest first, 20 at a time |
+| POST / DELETE | `/leaderboard-members/{publicId}/kudos?profile=` | Sends or takes back this week's kudos on one profile. 204, also for a repeat. 30 each Manila day: 429 `KUDOS_LIMIT`. Sender not visible on the profile: 409 `SENDER_NOT_VISIBLE` |
+| PUT / DELETE | `/leaderboard-members/{publicId}/follow` | 204, also for a repeat. 100 follows: 409 `FOLLOW_LIMIT` |
+| PUT / DELETE | `/leaderboard-members/{publicId}/block` | 204. Works on a hidden member |
+| GET | `/rival-challenges` | `{ received: [{ id, from, profileName, challengeKey, challengeTitle, expiresAt, cannotCount }], sent: [{ id, to, profileName, challengeTitle, status, expiresAt }] }`. `cannotCount` is null, `already_passed` or `solution_opened`; `status` is `open`, `completed`, `declined` or `expired` |
+| POST | `/rival-challenges` | Body `{ memberId, profileKey, challengeKey }`. 204. Errors: 400 `CHALLENGE_NOT_PASSED`, 409 `CHALLENGE_ALREADY_SENT`, 409 `CHALLENGE_LIMIT` (5 open), 409 `SENDER_NOT_VISIBLE` |
+| POST | `/rival-challenges/{id}/decline` | Receiver only. 204, else 404 `CHALLENGE_NOT_FOUND` |
 
-`nameOption` is `generated`, `nickname`, `google_name` or `email`. Score Event `source` is `coding_pass` or `interview_report`. A Coding Lab challenge pays 10 points once; an Interview Mode report with at least 3 answered Turns pays `round(overall × 10)`. In each Learning Activity Week only the 3 highest Interview events of a Career Profile count; the server computes this on read.
+An action on your own member id returns 400 `CANNOT_TARGET_SELF`. A challenge is open for 7 days. When the receiver passes it, both users get a `rival_bonus` Score Event of 5 points; only the first 3 of each Learning Activity Week count.
 
-`GET /account/export` adds `leaderboardMember`, `leaderboardProfileVisibility`, `scoreEvents`, `codingSolutionViews` and the name reports the user made.
+`nameOption` is `generated`, `nickname`, `google_name` or `email`. Score Event `source` is `coding_pass`, `interview_report` or `rival_bonus`. A Coding Lab challenge pays 10 points once; an Interview Mode report with at least 3 answered Turns pays `round(overall × 10)`. In each Learning Activity Week only the 3 highest Interview events of a Career Profile count; the server computes this on read.
+
+`GET /account/export` adds `leaderboardMember`, `leaderboardProfileVisibility`, `scoreEvents`, `codingSolutionViews`, the name reports the user made, `leaderboardKudosSent`, `leaderboardFollows`, `leaderboardBlocks` and `rivalChallenges`.
 
 ## 14. Error codes
 
@@ -545,6 +553,14 @@ Use standard HTTP status and Problem Details. Global search validation uses stan
 - `NAME_INVALID`
 - `NAME_CHANGE_LIMIT`
 - `NAME_CHANGED`
+- `CANNOT_TARGET_SELF`
+- `SENDER_NOT_VISIBLE`
+- `KUDOS_LIMIT`
+- `FOLLOW_LIMIT`
+- `CHALLENGE_NOT_PASSED`
+- `CHALLENGE_ALREADY_SENT`
+- `CHALLENGE_LIMIT`
+- `CHALLENGE_NOT_FOUND`
 - `DELETION_TOMBSTONE_FAILED`
 - `DELETION_STORAGE_FAILED`
 - `CAREER_PROFILE_NOT_FOUND`

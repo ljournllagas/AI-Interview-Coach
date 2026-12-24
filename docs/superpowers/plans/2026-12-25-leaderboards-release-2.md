@@ -614,7 +614,7 @@ In `delete-all-data.test.tsx`, the expected string holds two sentences. Change o
 **Files:**
 - Modify: `docs/PRODUCT_SPEC.md`, `docs/SECURITY_PRIVACY.md`, `docs/API_SPEC.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `docs/DECISION_LOG.md`, `docs/DESIGN_SYSTEM.md`, `GLOSSARY.md`, `web/e2e/leaderboards.spec.ts`
 
-- [ ] **Step 1: Update the documents.**
+- [x] **Step 1: Update the documents.**
   - `PRODUCT_SPEC.md` §4: remove the social features of R31 to R42b from "Not included in MVP".
   - `SECURITY_PRIVACY.md`: record the cross-user writes, the kudos count and the other member's name in exports.
   - `API_SPEC.md`: the routes, fields and error codes of Tasks 3 to 6.
@@ -622,7 +622,7 @@ In `delete-all-data.test.tsx`, the expected string holds two sentences. Change o
   - `DECISION_LOG.md`: add one row with the next free `D-` number.
   - `GLOSSARY.md`: add **Kudos**, **Follow**, **Block** and **Rival Challenge**.
   - `DESIGN_SYSTEM.md`: the card actions and the Challenges list.
-- [ ] **Step 2: Write the browser test** `two members can follow, cheer, challenge and block`. The second user is a new context with the header `X-Test-Email: rival@example.test`.
+- [x] **Step 2: Write the browser test** `two members can follow, cheer, challenge and block`. The second user is a new context with the header `X-Test-Email: rival@example.test`.
 
 ```ts
 // 1. The first user passes "distinct-in-order". The second user joins and passes another .NET challenge.
@@ -634,5 +634,5 @@ In `delete-all-data.test.tsx`, the expected string holds two sentences. Change o
 // 7. The first user blocks the second user. The second row is gone. Settings shows Unblock.
 ```
 
-- [ ] **Step 3: Run it.** Start the API with `scripts/e2e-up.ps1`. Run `rtk npm --prefix web run e2e -- leaderboards`. Expected: PASS. Fix the product code if it fails.
-- [ ] **Step 4: Check the web build.** Run `rtk npm --prefix web run lint` and `rtk npm --prefix web run build`. Expected: PASS.
+- [x] **Step 3: Run it.** Start the API with `scripts/e2e-up.ps1`. Run `rtk npm --prefix web run e2e -- leaderboards`. Expected: PASS. Fix the product code if it fails.
+- [x] **Step 4: Check the web build.** Run `rtk npm --prefix web run lint` and `rtk npm --prefix web run build`. Expected: PASS.

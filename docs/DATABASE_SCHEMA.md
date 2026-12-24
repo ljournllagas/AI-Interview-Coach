@@ -1,6 +1,6 @@
 # Database Design
 
-**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.12 | **Application spec:** 2.1.0
+**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.13 | **Application spec:** 2.1.0
 
 ## 1. Design rules
 
@@ -38,7 +38,7 @@
 | Learning plan | `learning_plan_items` | Persisted per-profile learning plan membership; mastery, evidence and spaced-review dates are computed from existing persisted data |
 | Review queue | `review_completions` | Per-user Today's review completion timestamps and opaque canonical item keys; due items themselves stay derived from existing data |
 | Guided study | `study_workspaces`, `study_resources`, `study_lessons`, `study_reference_docs`, `study_learning_records`, `study_quiz_attempts`, `study_explain_back_attempts` | Per-user Markdown study workspaces optionally linked to a Career Profile/competency, resources, generated lessons/references, learning records, quiz attempts and Explain it back attempts |
-| Signal Points and leaderboards | `leaderboard_members`, `leaderboard_profile_visibility`, `score_events`, `coding_solution_views`, `leaderboard_name_reports` | Practice score events, opened reference solutions, leaderboard membership, profile switches and name reports |
+| Signal Points and leaderboards | `leaderboard_members`, `leaderboard_profile_visibility`, `score_events`, `coding_solution_views`, `leaderboard_name_reports`, `leaderboard_kudos`, `leaderboard_follows`, `leaderboard_blocks`, `rival_challenges` | Practice score events, opened reference solutions, leaderboard membership, profile switches, name reports, kudos, follows, blocks and Rival Challenges |
 | Cost | `ai_usage_ledger` | Monthly cap spend, reservations and actual provider usage |
 | Operations | `audit_events`, `deletion_tombstones` | Minimal audit and deletion reconciliation |
 
@@ -121,13 +121,26 @@ All five tables cascade from `users`. Other users' rows are read only for boards
 |---|---|---|
 | `leaderboard_members` | `user_id` PK, `public_id` unique, `name_option` checked `generated`/`nickname`/`google_name`/`email`, `generated_name varchar(24)` unique, `nickname varchar(24)`, `visible` (default true), `notice_seen_at`, `name_change_count`, `name_change_window_start`, `blocked_nicknames text[]`, `google_name_blocked`, `email_blocked`, `name_reset_pending`, timestamps | One row for each user who confirmed the notice |
 | `leaderboard_profile_visibility` | `(user_id, career_profile_key)` PK, `visible` | A missing row means visible |
-| `score_events` | `id`, `user_id`, `career_profile_key`, `source` checked `coding_pass`/`interview_report`, `source_key`, `interview_id`, `target_level`, `points` (checked > 0), `week_start`, `earned_at` | `interview_id` and `target_level` are set only for `interview_report`; `interview_id` cascades from `interviews`. Whether an event counts is computed on read, never stored |
+| `score_events` | `id`, `user_id`, `career_profile_key`, `source` checked `coding_pass`/`interview_report`/`rival_bonus`, `source_key`, `interview_id`, `target_level`, `points` (checked > 0), `week_start`, `earned_at` | `interview_id` and `target_level` are set only for `interview_report`; `interview_id` cascades from `interviews`. Whether an event counts is computed on read, never stored |
 | `coding_solution_views` | `(user_id, career_profile_key, challenge_key)` PK, `first_viewed_at` | A reference solution opened before a pass; kept by `DELETE /data` |
 | `leaderboard_name_reports` | `(reporter_user_id, reported_user_id, reported_name)` PK, `created_at` | Both user ids cascade |
 
 `users` gains nullable `google_name varchar(100)`, written at each verified Google sign-in.
 
 `DELETE /data` deletes `score_events` and the reports the user made, adds a `coding_solution_views` row for each passed challenge, keeps the solution views, the profile switches and the member row (generated name replaced, nickname, notice and change counters cleared). The all-data tombstone replay does the same, but keeps the generated name. Account deletion and interview deletion rely on the cascades. Test reset truncates all five tables.
+
+### Kudos, follows, blocks and Rival Challenges (`AddLeaderboardSocial`)
+
+Both user columns of each table cascade from `users`. `Down` drops the four tables and deletes the `rival_bonus` events.
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `leaderboard_kudos` | `(giver_user_id, receiver_user_id, career_profile_key, week_start)` PK, `created_at` | Taking back kudos deletes the row |
+| `leaderboard_follows` | `(follower_user_id, followed_user_id)` PK, `created_at` | At most 100 for each follower |
+| `leaderboard_blocks` | `(blocker_user_id, blocked_user_id)` PK, `created_at` | A block applies in both directions |
+| `rival_challenges` | `id`, `sender_user_id`, `receiver_user_id`, `career_profile_key`, `challenge_key`, `status` checked `open`/`completed`/`declined`/`expired`, `created_at`, `expires_at`, `resolved_at` | `ux_rival_challenges_once`: one for each sender, receiver and challenge |
+
+`DELETE /data` also deletes the kudos the user sent, the user's follows and blocks, and each Rival Challenge the user sent or received. The all-data tombstone replay does the same.
 
 ## 6. Indexing
 
