@@ -159,7 +159,7 @@ This spec changes earlier decisions on purpose. The build must update each docum
 - **R42b:** Unblock and Unfollow work even when the other member is hidden.
 - **R49:** A user can send kudos (R31) or a Rival Challenge (R37) only while they are visible on that Career Profile (R21). Otherwise the API returns 409 `SENDER_NOT_VISIBLE`, and the app shows "Show yourself on this leaderboard to send kudos and challenges." Following (R34) and blocking (R42) need no member row.
 - **R50:** For each Career Profile and Learning Activity Week, only a user's first 3 `rival_bonus` events count, by `earned_at`. The server computes this on read, as in R8.
-- **R51:** When another member is hidden, the export and the challenge lists must show "Hidden member" instead of their name.
+- **R51:** When another member is hidden, the export and the challenge lists must show "Hidden member" instead of their name. A name report keeps the name that the reporter filed.
 
 ### Where scores appear
 
@@ -274,7 +274,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(user)** Release 1 was built and deployed on 2026-12-24. Release 2 is built on `feat/leaderboards-release-2`.
 - **(user)** Only a user who is visible on a profile can send kudos or a challenge there (R49).
 - **(user)** The limit of 3 Rival Challenge bonuses is for each profile and week (R50).
-- **(user)** A hidden member's name leaves other users' exports and challenge lists (R51).
+- **(user)** A hidden member's name leaves other users' exports and challenge lists (R51). A filed name report keeps its name.
 - **(default)** When the only points on a board are those of the hidden viewer, the board and the top 5 show the viewer's row and no "No one has earned" text, which would be false (R26).
 
 ## Open items for review
