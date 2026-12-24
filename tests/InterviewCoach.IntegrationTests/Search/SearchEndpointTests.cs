@@ -860,8 +860,14 @@ public sealed class SearchEndpointTests(ApiFactory factory)
         Assert.Equal(workspaceB.ToString("D"), otherItem.GetProperty("id").GetString());
         Assert.Equal($"/study/{workspaceB:D}", otherItem.GetProperty("deepLink").GetString());
 
+        // The shared drill catalog can match "other user" (for example a drill about one user's chat
+        // reaching another user's answer), so assert that no study content of user B comes back,
+        // not that the whole result is empty.
         var notShared = await SearchAsync(clientA, "?q=Other+user");
-        Assert.Empty(notShared.Body.GetProperty("items").EnumerateArray());
+        Assert.DoesNotContain(
+            notShared.Body.GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("type").GetString()!.StartsWith("study_", StringComparison.Ordinal)
+                || item.GetProperty("id").GetString() == workspaceB.ToString("D"));
     }
 
     [Fact]

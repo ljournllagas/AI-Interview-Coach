@@ -221,7 +221,7 @@ public static class PrepBriefCodingPlan
         new(
             "parse-sse-events",
             "full-stack-product-engineer",
-            ["streaming", "server-sent events", "sse", "ai", "parsing"],
+            ["streaming", "server-sent events", "event stream", "ai feature", "ai response", "parsing"],
             "Practice parsing incremental streaming response frames for an AI feature in the browser."),
         new(
             "merge-offline-edits",
@@ -336,7 +336,7 @@ public static class PrepBriefCodingPlan
         new(
             "consumer-lag",
             "data-engineer",
-            ["kafka", "consumer lag", "streaming ingestion"],
+            ["consumer lag", "consumer group lag", "kafka lag", "partition lag"],
             "Practice computing consumer group lag across Kafka partitions."),
         new(
             "execution-waves",
@@ -371,12 +371,12 @@ public static class PrepBriefCodingPlan
         new(
             "deployment-rollout-limits",
             "platform-sre-engineer",
-            ["kubernetes", "deployment", "rolling update"],
+            ["rolling update", "maxsurge", "max surge", "maxunavailable", "max unavailable"],
             "Practice resolving Kubernetes rolling update limits from integers and percentages."),
         new(
             "circuit-breaker-events",
             "platform-sre-engineer",
-            ["circuit breaker", "reliability", "resilience"],
+            ["circuit breaker", "circuit breaking", "fail fast", "resilience"],
             "Practice simulating circuit breaker state transitions over call attempts and cooldowns."),
         new(
             "route-table-lookup",

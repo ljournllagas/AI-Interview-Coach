@@ -124,14 +124,14 @@ public sealed class PrepBriefCodingPlanTests
         ["cloud-solutions-architect", "network security", "inbound-rule-match", "Practice evaluating prioritized inbound allow and deny rules for segmented workloads."],
         ["cloud-solutions-architect", "ai failover", "ai-failover-capacity", "Practice planning priority-based AI failover traffic with region capacity and residency limits."],
         ["data-engineer", "slowly changing dimension", "scd2-lookup", "Practice resolving historical dimension versions for point-in-time reporting."],
-        ["data-engineer", "kafka", "consumer-lag", "Practice computing consumer group lag across Kafka partitions."],
+        ["data-engineer", "consumer lag", "consumer-lag", "Practice computing consumer group lag across Kafka partitions."],
         ["data-engineer", "pipeline orchestration", "execution-waves", "Practice grouping dependency-bound pipeline tasks into deterministic execution waves."],
         ["data-engineer", "point in time join", "point-in-time-features", "Practice building leak-free feature snapshots for machine learning events."],
         ["ml-platform-engineer", "softmax", "temperature-softmax", "Practice numerically stable softmax with temperature scaling."],
         ["ml-platform-engineer", "token budget", "trim-chat-history", "Practice trimming chat history to a token budget."],
         ["ml-platform-engineer", "gpu scheduling", "schedule-gpu-jobs", "Practice prioritizing and placing GPU jobs on nodes."],
         ["ml-platform-engineer", "continuous batching", "continuous-batch-plan", "Practice planning continuous batching under KV cache and batch limits."],
-        ["platform-sre-engineer", "kubernetes", "deployment-rollout-limits", "Practice resolving Kubernetes rolling update limits from integers and percentages."],
+        ["platform-sre-engineer", "rolling update", "deployment-rollout-limits", "Practice resolving Kubernetes rolling update limits from integers and percentages."],
         ["platform-sre-engineer", "circuit breaker", "circuit-breaker-events", "Practice simulating circuit breaker state transitions over call attempts and cooldowns."],
         ["platform-sre-engineer", "cloud networking", "route-table-lookup", "Practice choosing the longest prefix match in an IPv4 route table."],
         ["platform-sre-engineer", "network policy", "network-policy-allows", "Practice evaluating Kubernetes NetworkPolicy isolation and additive allow rules."],
@@ -248,6 +248,15 @@ public sealed class PrepBriefCodingPlanTests
     [Theory]
     [InlineData("dotnet-backend-engineer", "Take ownership of retry and backoff", "retry-delays")]
     [InlineData("ai-engineer", "Emerging evaluation metrics", "token-f1")]
+    // Realistic gap text that also contains a broad word of an earlier challenge ("ai" inside "explain",
+    // "detail" or "fail", "sse" inside "assess", or the profile-wide words "reliability", "kubernetes" and "kafka").
+    [InlineData("full-stack-product-engineer", "Explain how you check WCAG accessibility contrast", "wcag-contrast-ratio")]
+    [InlineData("full-stack-product-engineer", "Improve LCP performance on the product detail page", "rate-core-web-vitals")]
+    [InlineData("full-stack-product-engineer", "Assess accessibility contrast in the design system", "wcag-contrast-ratio")]
+    [InlineData("platform-sre-engineer", "Site reliability: define SLOs and an error budget in minutes", "error-budget-minutes")]
+    [InlineData("platform-sre-engineer", "Improve reliability with burn rate alerts", "slo-window-burn")]
+    [InlineData("platform-sre-engineer", "Kubernetes canary rollout decision", "rollout-canary-decision")]
+    [InlineData("data-engineer", "Handle late events with watermarks in Kafka", "partition-late-events")]
     public void Tightened_keywords_avoid_false_positive_challenge(
         string profileKey,
         string phrase,
