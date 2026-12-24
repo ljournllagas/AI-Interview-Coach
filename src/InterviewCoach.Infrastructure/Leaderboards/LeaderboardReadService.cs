@@ -37,8 +37,9 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
 
     /// <param name="window">week or all.</param>
     /// <param name="level">all, or one target level.</param>
+    /// <param name="filter">all or following.</param>
     public async Task<DocumentOutcome<LeaderboardView>> BoardAsync(
-        string profileKey, string window, string level, CancellationToken ct)
+        string profileKey, string window, string level, string filter, CancellationToken ct)
     {
         var viewerId = db.RequireUserId();
         var profile = await ActiveProfiles().SingleOrDefaultAsync(row => row.ProfileKey == profileKey, ct);
@@ -56,6 +57,13 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
         var selected = await db.UserCareerProfiles
             .AnyAsync(row => row.UserId == viewerId && row.CareerProfileId == profile.Id, ct);
         var mine = confirmed && selected ? ranked.Single(row => row.Member.UserId == viewerId) : null;
+        var blocked = await BlockedPairsAsync(viewerId, ct);
+        var thisWeek = LeaderboardRules.WeekStart(clock.GetUtcNow());
+        var kudos = await db.LeaderboardKudos.IgnoreQueryFilters()
+            .Where(row => row.CareerProfileKey == profile.ProfileKey && row.WeekStart == thisWeek)
+            .GroupBy(row => row.ReceiverUserId)
+            .Select(rows => new { UserId = rows.Key, Count = rows.Count() })
+            .ToDictionaryAsync(row => row.UserId, row => row.Count, ct);
 
         LeaderboardRowView Row(RankedMember row) => new(
             row.Rank,
@@ -63,9 +71,20 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
             row.Member.Name,
             LeaderboardRules.Tier(row.Member.AllTimePoints),
             row.Member.Points,
-            row.Member.UserId == viewerId);
+            row.Member.UserId == viewerId,
+            kudos.GetValueOrDefault(row.Member.UserId));
 
-        var listed = ranked.Where(row => row.Member.Listed && row.Member.Points > 0).ToList();
+        // Ranks are set before blocked members leave, so a row keeps its board rank (R19).
+        var listed = ranked
+            .Where(row => row.Member.Listed && row.Member.Points > 0 && !blocked.Contains(row.Member.UserId))
+            .ToList();
+        IEnumerable<RankedMember> rows = listed.Take(LeaderboardRules.BoardSize);
+        if (filter == "following")
+        {
+            var followed = await db.LeaderboardFollows.Select(row => row.FollowedUserId).ToListAsync(ct);
+            rows = listed.Where(row => row.Member.UserId == viewerId || followed.Contains(row.Member.UserId));
+        }
+
         LeaderboardViewerView? viewer = null;
         if (mine is not null)
         {
@@ -88,7 +107,7 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
             profile.DisplayName,
             window,
             level,
-            listed.Take(LeaderboardRules.BoardSize).Select(Row).ToList(),
+            rows.Select(Row).ToList(),
             viewer,
             state));
     }
@@ -101,13 +120,19 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
             .SingleOrDefaultAsync(row => row.PublicId == publicId, ct);
         var own = member?.UserId == viewerId;
         var profiles = member is null ? [] : await ProfilesOfAsync(member, own, ct);
-        if (member is null || (!own && profiles.Count == 0))
+        if (member is null
+            || (!own && (profiles.Count == 0 || (await BlockedPairsAsync(viewerId, ct)).Contains(member.UserId))))
         {
             return new DocumentOutcome<MemberCardView>.Failed(
                 404, "MEMBER_NOT_FOUND", MemberNotFound);
         }
 
         var thisWeek = LeaderboardRules.WeekStart(clock.GetUtcNow());
+        var kudos = await db.LeaderboardKudos.IgnoreQueryFilters()
+            .Where(row => row.ReceiverUserId == member.UserId && row.WeekStart == thisWeek)
+            .Select(row => new { row.CareerProfileKey, row.UserId })
+            .ToListAsync(ct);
+        var following = await db.LeaderboardFollows.AnyAsync(row => row.FollowedUserId == member.UserId, ct);
         var cards = new List<MemberCardProfile>(profiles.Count);
         foreach (var profile in profiles)
         {
@@ -123,7 +148,9 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
                 row.CodingPasses,
                 row.Interviews,
                 week,
-                all));
+                all,
+                kudos.Count(row => row.CareerProfileKey == profile.ProfileKey),
+                kudos.Any(row => row.CareerProfileKey == profile.ProfileKey && row.UserId == viewerId)));
         }
 
         if (await ShownNameAsync(member, ct) is not { } name)
@@ -136,7 +163,8 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
             name,
             member.CreatedAt.ToOffset(ProgressActivityRules.ManilaOffset).ToString("yyyy-MM", CultureInfo.InvariantCulture),
             own,
-            cards));
+            cards,
+            following));
     }
 
     /// <summary>

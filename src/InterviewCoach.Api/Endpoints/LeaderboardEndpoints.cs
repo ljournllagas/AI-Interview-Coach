@@ -67,7 +67,9 @@ public static class LeaderboardEndpoints
         // A repeated key reads as "week,all", which is not a valid value.
         var window = request.Query.TryGetValue("window", out var windows) ? windows.ToString() : "week";
         var level = request.Query.TryGetValue("level", out var levels) ? levels.ToString() : "all";
-        if (request.Query.Keys.Any(key => key is not ("window" or "level"))
+        var filter = request.Query.TryGetValue("filter", out var filters) ? filters.ToString() : "all";
+        if (request.Query.Keys.Any(key => key is not ("window" or "level" or "filter"))
+            || filter is not ("all" or "following")
             || window is not ("week" or "all")
             || level is not ("all" or "junior" or "mid" or "senior" or "architect"))
         {
@@ -75,7 +77,7 @@ public static class LeaderboardEndpoints
         }
 
         return DocumentResults.ToHttp(
-            await service.BoardAsync(profileKey, window, level, cancellationToken),
+            await service.BoardAsync(profileKey, window, level, filter, cancellationToken),
             view => Results.Ok(view));
     }
 

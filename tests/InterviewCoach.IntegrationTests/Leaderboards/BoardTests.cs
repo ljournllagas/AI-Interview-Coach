@@ -420,7 +420,7 @@ public sealed class BoardTests(ApiFactory factory) : LeaderboardTestData(factory
     {
         var viewer = await SignInAsync();
 
-        foreach (var query in new[] { "?filter=following", "?window=month", "?level=ai_assessed", "?window=week&window=all" })
+        foreach (var query in new[] { "?filter=friends", "?sort=name", "?window=month", "?level=ai_assessed", "?window=week&window=all" })
         {
             await AssertProblemAsync(
                 viewer, $"/api/v1/leaderboards/{Backend}{query}", HttpStatusCode.BadRequest, "INVALID_QUERY");

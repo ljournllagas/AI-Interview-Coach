@@ -40,7 +40,9 @@ public sealed record LeaderboardView(
     LeaderboardViewerView? Viewer,
     string ViewerState); // listed|hidden|not_selected|no_member
 
-public sealed record LeaderboardRowView(int? Rank, Guid MemberId, string Name, string Tier, int Points, bool IsViewer);
+/// <summary><paramref name="Kudos"/> counts the kudos of this week on the board's profile.</summary>
+public sealed record LeaderboardRowView(
+    int? Rank, Guid MemberId, string Name, string Tier, int Points, bool IsViewer, int Kudos);
 
 public sealed record LeaderboardViewerView(LeaderboardRowView Row, bool Hidden, LeaderboardNextAbove? NextAbove);
 
@@ -48,7 +50,12 @@ public sealed record LeaderboardNextAbove(int Points, string Name);
 
 /// <summary><paramref name="JoinedMonth"/> is yyyy-MM in Manila time.</summary>
 public sealed record MemberCardView(
-    Guid MemberId, string Name, string JoinedMonth, bool IsViewer, IReadOnlyList<MemberCardProfile> Profiles);
+    Guid MemberId,
+    string Name,
+    string JoinedMonth,
+    bool IsViewer,
+    IReadOnlyList<MemberCardProfile> Profiles,
+    bool Following);
 
 /// <summary><paramref name="NextTier"/> and <paramref name="PointsToNextTier"/> are set on the owner's card only.</summary>
 public sealed record MemberCardProfile(
@@ -60,7 +67,9 @@ public sealed record MemberCardProfile(
     int CodingPasses,
     int Interviews,
     MemberCardWindow Week,
-    MemberCardWindow All);
+    MemberCardWindow All,
+    int Kudos,
+    bool KudosSent);
 
 public sealed record MemberCardWindow(int Points, int? Rank);
 
