@@ -22,7 +22,7 @@ This spec changes earlier decisions on purpose. The build must update each docum
 - `docs/PRODUCT_SPEC.md` §4 "Not included in MVP" lists "leaderboards, social features" and "Collaboration, friend sharing". This spec removes leaderboards and the social features in R30 to R44 from that list. Collaboration on content, sharing of answers and roles stay out of scope.
 - Every user-owned table is isolated today (multi-user spec 2026-12-19, R1 and R13). This spec adds the first data that other users can read. Only the public fields in R24 cross that line. No other user-owned table becomes readable by another user.
 - `2026-12-21-coding-lab-learning-design.md` says that `GET /api/v1/coding-challenges/{challengeKey}/solution` writes no rows. R5 makes it write one row the first time a user opens a reference solution.
-- The glossary avoids "learning score" and "streak" for Learning Activity, and "readiness score" for Mastery. Signal Points is a new term. It is not Mastery, Proficiency, a Learning Activity count or a hiring prediction (R48).
+- The glossary avoids "learning score" and "streak" for Learning Activity, and "readiness score" for Mastery. Signal Points and Player Tier are new terms for `GLOSSARY.md`. It is not Mastery, Proficiency, a Learning Activity count or a hiring prediction (R48).
 - The build must add a `docs/DECISION_LOG.md` row and a schema version bump, as for other features.
 
 ## Requirements
