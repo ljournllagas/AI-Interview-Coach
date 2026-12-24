@@ -298,7 +298,7 @@ function buildAllTombstoneSql(tombstone, newId) {
 ${auditInsert(tombstone, newId)};`;
 }
 
-function buildAllResetSql(userId) {
+export function buildAllResetSql(userId) {
   const user = sqlLiteral(userId);
   return `UPDATE ai_usage_ledger AS ledger
 SET reservation_status = 'released',
@@ -328,7 +328,7 @@ FROM coding_attempts
 WHERE user_id = ${user} AND status = 'passed' AND passed_tests = total_tests
 ON CONFLICT DO NOTHING;
 DELETE FROM rival_challenges WHERE sender_user_id = ${user} OR receiver_user_id = ${user};
-DELETE FROM leaderboard_kudos WHERE sender_user_id = ${user};
+DELETE FROM leaderboard_kudos WHERE giver_user_id = ${user};
 DELETE FROM leaderboard_follows WHERE follower_user_id = ${user};
 DELETE FROM leaderboard_blocks WHERE blocker_user_id = ${user};
 DELETE FROM score_events WHERE user_id = ${user};

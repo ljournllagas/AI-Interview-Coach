@@ -304,7 +304,7 @@ test('buildReplaySql resets all data with exact reservation accounting and retai
   const challenges = sql.indexOf(`DELETE FROM rival_challenges WHERE sender_user_id = '${legacy}' OR receiver_user_id = '${legacy}';`);
   assert.notEqual(challenges, -1);
   assert.ok(challenges < sql.indexOf('DELETE FROM score_events'), 'challenges before score events');
-  assert.ok(sql.includes(`DELETE FROM leaderboard_kudos WHERE sender_user_id = '${legacy}';`));
+  assert.ok(sql.includes(`DELETE FROM leaderboard_kudos WHERE giver_user_id = '${legacy}';`));
   assert.ok(sql.includes(`DELETE FROM leaderboard_follows WHERE follower_user_id = '${legacy}';`));
   assert.ok(sql.includes(`DELETE FROM leaderboard_blocks WHERE blocker_user_id = '${legacy}';`));
   const member = sql.match(/UPDATE leaderboard_members\s+SET([\s\S]*?)WHERE user_id = '00000000-0000-0000-0000-000000000001';/);

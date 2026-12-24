@@ -485,6 +485,8 @@ In the export, add the four keys after `leaderboardNameReports` and before `usag
 
 `name` is the other member's name from `OtherMembersAsync`. A received challenge of a blocked pair has the name "Hidden member".
 
+**Ruling:** every kudos and challenge of a blocked pair has the name "Hidden member", not only a received challenge — a real name on a sent one tells the user about the block (R42). The export also reads an open challenge past its time as `expired` (R39).
+
 `DeleteAllAsync` takes `SocialLocks.LockAsync` after the `signal-points` lock. It deletes challenges (sent and received), kudos sent, follows and blocks. The challenge delete must run **before** the Score Event delete, so that a completion in progress cannot leave a bonus. It keeps kudos received, follows of the user and blocks against the user. `buildAllResetSql` deletes the same rows in the same order. Account deletion needs no code: the cascades cover it.
 
 - [ ] **Step 1: Write the failing tests.** Add to `LeaderboardDataTests`:

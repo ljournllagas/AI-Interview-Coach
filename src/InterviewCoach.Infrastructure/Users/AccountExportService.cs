@@ -317,23 +317,24 @@ public sealed class AccountExportService(
                 .. challenges.Select(row => row.UserId == userId ? row.ReceiverUserId : row.UserId),
             ], ct);
         var blockedPairs = await leaderboards.BlockedPairsAsync(userId, ct);
-        string NameOf(Guid id) => others.GetValueOrDefault(id)?.Name ?? LeaderboardReadService.HiddenMember;
+        string Shown(Guid id) => others.GetValueOrDefault(id)?.Name ?? LeaderboardReadService.HiddenMember;
+        // The other member of a block is never told (R42), so only the user's own block list names a blocked pair.
+        string NameOf(Guid id) => blockedPairs.Contains(id) ? LeaderboardReadService.HiddenMember : Shown(id);
+        var now = clock.GetUtcNow();
         var leaderboardKudosSent = kudosSent.Select(row =>
             new { row.CareerProfileKey, row.WeekStart, row.CreatedAt, Name = NameOf(row.ReceiverUserId) });
         var leaderboardFollows = follows.Select(row => new { row.CreatedAt, Name = NameOf(row.FollowedUserId) });
-        var leaderboardBlocks = blocks.Select(row => new { row.CreatedAt, Name = NameOf(row.BlockedUserId) });
+        var leaderboardBlocks = blocks.Select(row => new { row.CreatedAt, Name = Shown(row.BlockedUserId) });
         var rivalChallenges = challenges.Select(row =>
         {
             var sent = row.UserId == userId;
-            var other = sent ? row.ReceiverUserId : row.UserId;
             return new
             {
                 Direction = sent ? "sent" : "received",
-                // A received challenge of a blocked pair names nobody.
-                Name = !sent && blockedPairs.Contains(other) ? LeaderboardReadService.HiddenMember : NameOf(other),
+                Name = NameOf(sent ? row.ReceiverUserId : row.UserId),
                 row.CareerProfileKey,
                 row.ChallengeKey,
-                row.Status,
+                Status = RivalChallengeService.StatusAt(row, now),
                 row.CreatedAt,
                 row.ExpiresAt,
                 row.ResolvedAt,

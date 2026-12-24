@@ -36,7 +36,7 @@ public sealed class RivalChallengeService(AppDbContext db, LeaderboardReadServic
             : LeaderboardReadService.HiddenMember;
         string Profile(string key) => profiles.GetValueOrDefault(key, key);
         static string Title(string key) => CodingChallengeCatalog.Find(key)?.Challenge.Title ?? key;
-        string Status(RivalChallenge row) => row.Status == "open" && row.ExpiresAt <= now ? "expired" : row.Status;
+        string Status(RivalChallenge row) => StatusAt(row, now);
 
         return new RivalChallengesView(
             rows.Where(row => row.ReceiverUserId == userId && Status(row) == "open")
@@ -61,6 +61,10 @@ public sealed class RivalChallengeService(AppDbContext db, LeaderboardReadServic
                     row.ExpiresAt))
                 .ToList());
     }
+
+    /// <summary>No job writes "expired": an open challenge past its time reads as expired (R39).</summary>
+    internal static string StatusAt(RivalChallenge row, DateTimeOffset now) =>
+        row.Status == "open" && row.ExpiresAt <= now ? "expired" : row.Status;
 
     /// <summary>Never reads what the receiver passed or opened, so the answer cannot tell it.</summary>
     public async Task<DocumentOutcome<bool>> SendAsync(RivalChallengeInput input, CancellationToken ct)

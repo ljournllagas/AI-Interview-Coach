@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using InterviewCoach.Application.Coding;
@@ -303,6 +304,91 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
         }
 
         Assert.DoesNotContain("Hidden Person", text);
+    }
+
+    [Fact]
+    public async Task Export_does_not_tell_the_owner_about_a_block()
+    {
+        var owner = await OwnerAsync();
+        var other = await SeedMemberAsync("Other Person");
+        await SeedSocialAsync(owner.UserId, other.UserId);
+        await BlockAsync(other.UserId, owner.UserId);
+
+        var (export, _) = await ExportAsync(owner);
+
+        // The challenge list reads "Hidden member" too, so a real name here would give the block away.
+        foreach (var key in new[] { "leaderboardKudosSent", "rivalChallenges" })
+        {
+            Assert.Equal("Hidden member", Assert.Single(Items(export, key)).GetProperty("name").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Export_shows_a_challenge_past_its_time_as_expired()
+    {
+        var owner = await OwnerAsync();
+        var other = await SeedMemberAsync("Other Person");
+        await SeedSocialAsync(owner.UserId, other.UserId);
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.RivalChallenges.IgnoreQueryFilters().Where(row => row.UserId == owner.UserId)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(row => row.CreatedAt, DateTimeOffset.UtcNow.AddDays(-8))
+                    .SetProperty(row => row.ExpiresAt, DateTimeOffset.UtcNow.AddDays(-1)), Ct);
+        }
+
+        var (export, _) = await ExportAsync(owner);
+
+        Assert.Equal(
+            "expired", Assert.Single(Items(export, "rivalChallenges")).GetProperty("status").GetString());
+    }
+
+    /// <summary>The "Delete data" statements of scripts/replay-tombstones.mjs.</summary>
+    private static async Task<string> ReplaySqlAsync(Guid userId)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory.FullName, "InterviewCoach.slnx")))
+        {
+            directory = directory.Parent!;
+        }
+
+        var script = new Uri(Path.Combine(directory.FullName, "scripts", "replay-tombstones.mjs")).AbsoluteUri;
+        var start = new ProcessStartInfo("node") { RedirectStandardOutput = true };
+        foreach (var argument in new[]
+        {
+            "--input-type=module", "-e",
+            $"import {{ buildAllResetSql }} from '{script}'; process.stdout.write(buildAllResetSql(process.argv[1]));",
+            userId.ToString(),
+        })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var node = Process.Start(start)!;
+        var sql = await node.StandardOutput.ReadToEndAsync(Ct);
+        await node.WaitForExitAsync(Ct);
+        Assert.Equal(0, node.ExitCode);
+        return sql;
+    }
+
+    [Fact]
+    public async Task The_replay_SQL_of_Delete_data_runs_on_the_schema()
+    {
+        var user = await SeedMemberAsync("Replayed", points: 10);
+        var other = await SeedMemberAsync("Other Person");
+        await SeedSocialAsync(user.UserId, other.UserId);
+        await SeedSocialAsync(other.UserId, user.UserId);
+        await BlockAsync(user.UserId, other.UserId);
+        var sql = await ReplaySqlAsync(user.UserId);
+        await using var db = Factory.CreateDbContext();
+        await db.Database.OpenConnectionAsync(Ct);
+
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync(Ct);
+
+        Assert.Equal((0, 0, 0, 0), await SocialAsync(user.UserId, other.UserId));
+        Assert.Equal((1, 1, 0, 0), await SocialAsync(other.UserId, user.UserId));
     }
 
     [Fact]
