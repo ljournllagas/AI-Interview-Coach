@@ -275,6 +275,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(user)** Only a user who is visible on a profile can send kudos or a challenge there (R49).
 - **(user)** The limit of 3 Rival Challenge bonuses is for each profile and week (R50).
 - **(user)** A hidden member's name leaves other users' exports and challenge lists (R51). A filed name report keeps its name.
+- **(default)** A name report between the two users of a block returns 404 `MEMBER_NOT_FOUND`, as the player card does (R42).
 - **(default)** When the only points on a board are those of the hidden viewer, the board and the top 5 show the viewer's row and no "No one has earned" text, which would be false (R26).
 
 ## Open items for review
