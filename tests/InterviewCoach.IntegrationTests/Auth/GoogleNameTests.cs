@@ -78,6 +78,8 @@ public sealed class GoogleNameTests(ApiFactory factory)
                 new Claim("sub", "sub-" + email),
                 new Claim("name", new string('a', 99) + "\U0001F600"),
                 new Claim("picture", "https://example.test/picture.png"),
+                new Claim("profile", "https://example.test/profile"),
+                new Claim("locale", "en"),
             ],
             "test");
 
@@ -90,6 +92,8 @@ public sealed class GoogleNameTests(ApiFactory factory)
 
         Assert.Null(identity.FindFirst("name"));
         Assert.Null(identity.FindFirst("picture"));
+        Assert.Null(identity.FindFirst("profile"));
+        Assert.Null(identity.FindFirst("locale"));
         await using var db = factory.CreateDbContext();
         // The cut does not keep half of the surrogate pair at position 100.
         Assert.Equal(
