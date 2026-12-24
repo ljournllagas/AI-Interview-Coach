@@ -34,6 +34,12 @@ public sealed class LeaderboardSocialMigrationTests(ApiFactory factory) : Interv
         var giver = await AddUserAsync();
         var receiver = await AddUserAsync();
         await AddAsync(giver, Kudos(receiver));
+        var nextWeek = Kudos(receiver);
+        nextWeek.WeekStart = nextWeek.WeekStart.AddDays(7);
+        await AddAsync(giver, nextWeek);
+        var otherProfile = Kudos(receiver);
+        otherProfile.CareerProfileKey = "software-architect";
+        await AddAsync(giver, otherProfile);
 
         await AssertSqlStateAsync("23505", AddAsync(giver, Kudos(receiver)));
     }
@@ -44,6 +50,9 @@ public sealed class LeaderboardSocialMigrationTests(ApiFactory factory) : Interv
         var sender = await AddUserAsync();
         var receiver = await AddUserAsync();
         await AddAsync(sender, Challenge(receiver));
+        var otherKey = Challenge(receiver);
+        otherKey.ChallengeKey = "another-challenge";
+        await AddAsync(sender, otherKey);
 
         await AssertSqlStateAsync("23505", AddAsync(sender, Challenge(receiver)));
     }
@@ -102,13 +111,17 @@ public sealed class LeaderboardSocialMigrationTests(ApiFactory factory) : Interv
             $"""
             INSERT INTO users (id, created_at, updated_at) VALUES ({userId}, now(), now());
             INSERT INTO score_events (user_id, career_profile_key, source, source_key, points, week_start, earned_at)
-            VALUES ({userId}, 'ai-engineer', 'rival_bonus', 'challenge-1', 5, DATE '2026-12-21', now());
+            VALUES ({userId}, 'ai-engineer', 'rival_bonus', 'challenge-1', 5, DATE '2026-12-21', now()),
+              ({userId}, 'ai-engineer', 'coding_pass', 'distinct-in-order', 10, DATE '2026-12-21', now());
             """,
             Ct);
 
         await db.GetService<IMigrator>().MigrateAsync("20261224094010_AddLeaderboards", Ct);
 
         Assert.Empty(await ExistingTablesAsync(db.Database));
+        Assert.Equal(
+            ["coding_pass"],
+            await db.Database.SqlQuery<string>($"""SELECT source AS "Value" FROM score_events""").ToListAsync(Ct));
     }
 
     private static async Task<List<string>> ExistingTablesAsync(DatabaseFacade database)

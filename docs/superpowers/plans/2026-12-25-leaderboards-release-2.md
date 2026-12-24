@@ -117,7 +117,7 @@ The `Down` method must delete `rival_bonus` rows before it restores the old chec
 DELETE FROM score_events WHERE source = 'rival_bonus';
 ```
 
-- [ ] **Step 1: Write the failing test** `LeaderboardSocialMigrationTests`. Follow `LeaderboardsMigrationTests`.
+- [x] **Step 1: Write the failing test** `LeaderboardSocialMigrationTests`. Follow `LeaderboardsMigrationTests`.
 
 ```csharp
 // one fact each:
@@ -132,9 +132,9 @@ Migrating_down_with_a_rival_bonus_row_succeeds();   // target "20261224094010_Ad
 
 Add the four table names to the sorted list in `InitialMigrationTests.Creates_exactly_expected_tables`.
 
-- [ ] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*LeaderboardSocialMigrationTests"`. Expected: FAIL, the types do not exist.
-- [ ] **Step 3: Implement.** Run `rtk dotnet ef migrations add AddLeaderboardSocial --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. Add the four tables to the `TRUNCATE` list and to `InterviewTestBase.InitializeAsync`.
-- [ ] **Step 4: See it pass.** Run the same command, then with `"*InitialMigrationTests"`, `"*LeaderboardsMigrationTests"` and `"*TestResetEndpointTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*LeaderboardSocialMigrationTests"`. Expected: FAIL, the types do not exist.
+- [x] **Step 3: Implement.** Run `rtk dotnet ef migrations add AddLeaderboardSocial --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. Add the four tables to the `TRUNCATE` list and to `InterviewTestBase.InitializeAsync`.
+- [x] **Step 4: See it pass.** Run the same command, then with `"*InitialMigrationTests"`, `"*LeaderboardsMigrationTests"` and `"*TestResetEndpointTests"`. Expected: PASS.
 
 ### Task 2: Rival bonus counting
 
