@@ -263,6 +263,21 @@ describe("OnboardingFlow", () => {
     expect(screen.getByRole("alert").textContent).toContain("Google rejected this Gemini API key.");
   });
 
+  it("left panel lists one expectation per step and matches the promised count", () => {
+    const { container } = renderFlow(onboardingView("profile"));
+
+    expect(screen.getByText(/Four short steps before your first rehearsal/)).toBeTruthy();
+    const aside = container.querySelector("aside") as HTMLElement;
+    const items = within(aside).getAllByRole("listitem");
+    expect(items).toHaveLength(4);
+    expect(items.map((item) => item.textContent)).toEqual([
+      "1Tell us your name, role and target level",
+      "2Pick your Career Profiles and a primary one",
+      "3Add a Gemini API key, or continue in limited mode",
+      "4Review what is sent to Gemini and accept the notice",
+    ]);
+  });
+
   it("explains required profile fields and uses helpful autocomplete and input modes", () => {
     renderFlow(onboardingView("profile"));
 

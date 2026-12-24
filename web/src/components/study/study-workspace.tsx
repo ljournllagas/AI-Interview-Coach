@@ -1250,7 +1250,13 @@ export function StudyWorkspace({
                   </div>
                 ) : (
                   <p className="text-sm text-text-secondary">
-                    No lessons yet. Add a resource, then generate your first lesson.
+                    {noResources
+                      ? "No lessons yet. Add a resource, then generate your first lesson."
+                      : `No lessons yet. Generate your first lesson from ${
+                          workspace.resources.length === 1
+                            ? "this resource"
+                            : `these ${workspace.resources.length} resources`
+                        }.`}
                   </p>
                 )}
               </>

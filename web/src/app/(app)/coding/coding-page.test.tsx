@@ -160,7 +160,7 @@ describe("CodingPage", () => {
     expect(profileSelect.value).toBe("ai-engineer");
     expect(profileSelect.selectedOptions[0]?.textContent).toContain("AI Engineer");
     expect(await screen.findByTestId("monaco-coding/top-k-tokens.py")).toBeTruthy();
-    expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
+    expect(screen.getByText("Change the starter code and run the tests to unlock the reference solution.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
   });
 
@@ -179,7 +179,7 @@ describe("CodingPage", () => {
     expect(rendered.container.querySelector(".ring-focus-ring")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Attempt history" })).toBeNull();
     expect(
-      screen.queryByText("Run tests at least once to unlock the reference solution."),
+      screen.queryByText("Change the starter code and run the tests to unlock the reference solution."),
     ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
     expect(

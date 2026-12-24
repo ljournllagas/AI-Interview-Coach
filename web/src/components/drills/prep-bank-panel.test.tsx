@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api/errors";
 import type { AnswerCoachEvaluation } from "@/lib/answer-coach/types";
 import type { PrepBank, PrepBankProgressRow } from "@/lib/prep-bank/types";
 
-import { PrepBankPanel } from "./prep-bank-panel";
+import { PrepBankPanel, rubricSignalParts } from "./prep-bank-panel";
 
 vi.mock("@/lib/api/client", () => ({
   apiFetch: vi.fn(),
@@ -231,6 +231,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -1976,5 +1977,129 @@ describe("PrepBankPanel", () => {
       }),
     ).toBeTruthy();
     expect(explainerCalls()).toHaveLength(1);
+  });
+  it("starts the level filter at the learner's default target level with all levels one click away", async () => {
+    renderPanel({ defaultLevel: "senior" });
+    await waitReady();
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("senior");
+    expect(
+      screen.getByText(
+        "Showing 1 of 3 questions for AI Engineer, starting at your target level: Senior.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Design a chunking evaluation for a production RAG pipeline.",
+      }),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all levels" }));
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByText("Showing 3 of 3 questions for AI Engineer.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show all levels" })).toBeNull();
+  });
+
+  it("keeps all levels when the default level has no questions or is not a learning level", async () => {
+    const { unmount } = renderPanel({ defaultLevel: "architect" });
+    await waitReady();
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
+    unmount();
+    renderPanel({ defaultLevel: "ai_assessed" });
+    await waitReady();
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
+    expect(screen.queryByRole("button", { name: "Show all levels" })).toBeNull();
+  });
+
+  it("remembers an explicit level choice for the account in this tab", async () => {
+    const { unmount } = renderPanel({ defaultLevel: "senior", accountKey: "acct1" });
+    await waitReady();
+    chooseLevel("mid");
+    unmount();
+
+    const second = renderPanel({ defaultLevel: "senior", accountKey: "acct1" });
+    await waitReady();
+    await waitFor(() =>
+      expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("mid"),
+    );
+    second.unmount();
+
+    renderPanel({ defaultLevel: "senior", accountKey: "acct2" });
+    await waitReady();
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("senior");
+  });
+
+  it("lets a deep link show its question at any level", async () => {
+    renderPanel({
+      defaultLevel: "senior",
+      initialCompetencyKey: "ai.llm-mechanics",
+      initialQuestionId: bank.items[0].id,
+    });
+    await waitReady();
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Explain how tokens shape model behaviour." }),
+    ).toBeTruthy();
+  });
+
+  it("splits a rubric signal into its dimensions and checklist points", () => {
+    expect(
+      rubricSignalParts(
+        "Technical Accuracy and Depth of Knowledge: The interviewer checks that you define `List<T>`. You should describe boxing. You should link generics.",
+      ),
+    ).toEqual({
+      dimensions: "Technical Accuracy and Depth of Knowledge",
+      points: [
+        "The interviewer checks that you define `List<T>`.",
+        "You should describe boxing.",
+        "You should link generics.",
+      ],
+    });
+    expect(rubricSignalParts("No dimension label here.")).toEqual({
+      dimensions: null,
+      points: ["No dimension label here."],
+    });
+  });
+
+  it("turns the revealed rubric signal into a checklist that suggests a rating without saving it", async () => {
+    const twoPoint: PrepBank = {
+      ...bank,
+      items: [
+        {
+          ...bank.items[0],
+          rubricSignal: "Technical Accuracy: You should define tokens. You should give an example.",
+        },
+      ],
+    };
+    renderPanel({}, twoPoint);
+    await waitReady();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    const signal = screen.getByRole("region", { name: "Rubric signal" });
+    expect(within(signal).getByText("Technical Accuracy")).toBeTruthy();
+    const boxes = within(signal).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(2);
+
+    fireEvent.click(boxes[0]);
+    const needs = screen.getByRole("button", { name: "Needs practice" });
+    expect(needs.getAttribute("aria-describedby")).toBe(
+      `prep-suggested-rating-${twoPoint.items[0].id}`,
+    );
+    expect(screen.getByText("Suggested from your ticks: Needs practice.")).toBeTruthy();
+
+    fireEvent.click(boxes[1]);
+    expect(screen.getByText("Suggested from your ticks: Got it.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Got it" }).getAttribute("aria-describedby")).toBe(
+      `prep-suggested-rating-${twoPoint.items[0].id}`,
+    );
+    expect(screen.getByRole("button", { name: "Needs practice" }).getAttribute("aria-describedby")).toBeNull();
+    expect(putCalls()).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide answer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    expect(
+      within(screen.getByRole("region", { name: "Rubric signal" }))
+        .getAllByRole("checkbox")
+        .every((box) => !(box as HTMLInputElement).checked),
+    ).toBe(true);
   });
 });

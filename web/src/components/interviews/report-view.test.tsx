@@ -18,7 +18,7 @@ import type {
   TurnView,
 } from "@/lib/interviews/types";
 
-import { ReportView } from "./report-view";
+import { ReportView, readableCompetencyKey } from "./report-view";
 
 const push = vi.fn();
 
@@ -510,7 +510,8 @@ describe("ReportView", () => {
 
     expect(screen.getByText("Overall score: 7.4")).toBeTruthy();
     expect(screen.getByText("Assessed level: Senior")).toBeTruthy();
-    expect(screen.getByText("System design")).toBeTruthy();
+    // The dimension and the covered skill (named from its key when the plan lacks it).
+    expect(screen.getAllByText("System design").length).toBeGreaterThan(0);
     expect(screen.getByText("8.0")).toBeTruthy();
     expect(screen.getByText("Weight 25%")).toBeTruthy();
     expect(screen.getByText("Explains trade-offs clearly")).toBeTruthy();
@@ -518,7 +519,25 @@ describe("ReportView", () => {
     expect(screen.getByText("Mention the read replica lag.")).toBeTruthy();
     expect(screen.getByText("Practice failure-mode walkthroughs.")).toBeTruthy();
     expect(screen.getAllByText("Walk me through a recent design decision.").length).toBeGreaterThan(0);
-    expect(screen.getByText("system-design")).toBeTruthy();
+    // A covered skill outside the plan never shows its raw key.
+    expect(screen.queryByText("system-design")).toBeNull();
+  });
+
+  it("names_skills_outside_the_plan_with_a_readable_label", () => {
+    expect(readableCompetencyKey("dotnet.secure-coding")).toBe("Secure coding");
+    expect(readableCompetencyKey("system_design")).toBe("System design");
+    expect(readableCompetencyKey("caching")).toBe("Caching");
+    expect(readableCompetencyKey("")).toBe("");
+
+    renderReport(
+      report({
+        report: document({
+          coverage: { coveredCompetencies: [], missedCompetencies: ["dotnet.secure-coding"] },
+        }),
+      }),
+    );
+    expect(screen.getByText("Secure coding")).toBeTruthy();
+    expect(screen.queryByText("dotnet.secure-coding")).toBeNull();
   });
 
   it("printing_the_report_switches_to_the_light_theme_and_restores_it", () => {
@@ -965,9 +984,9 @@ describe("ReportView", () => {
     );
     expect(explainerSection?.textContent).toContain("Band 7-8: Strong anchor.");
     expect(explainerSection?.textContent).toContain("To reach band 9-10: Exceptional anchor.");
-    const explainerDetails = explainerSection?.closest("details") as HTMLDetailsElement;
-    expect(explainerDetails.open).toBe(false);
-    expect(within(explainerDetails).getByText(/Rubric band guidance/)).toBeTruthy();
+    // The weakest dimension shows its guidance open, with no disclosure to press.
+    expect(explainerSection?.closest("details")).toBeNull();
+    expect(within(explainerSection as HTMLElement).getByText("Rubric band guidance")).toBeTruthy();
 
     const scores = screen.getByRole("list", { name: "Dimension scores" });
     expect(within(scores).getByText("Band 7-8: Strong anchor.")).toBeTruthy();
@@ -979,6 +998,41 @@ describe("ReportView", () => {
           .closest("details") as HTMLDetailsElement
       ).open,
     ).toBe(false);
+  });
+
+  it("opens_rubric_guidance_only_for_the_two_weakest_dimensions", () => {
+    const { container } = renderReport(
+      report({
+        report: document({
+          dimensions: [
+            dimension({ key: "a", displayName: "Alpha", score: 9 }),
+            dimension({ key: "b", displayName: "Bravo", score: 5 }),
+            dimension({ key: "c", displayName: "Charlie", score: 7 }),
+            dimension({ key: "d", displayName: "Delta", score: 6 }),
+          ],
+        }),
+        evaluations: [],
+      }),
+      {
+        rubric: rubricFor([
+          { key: "a", displayName: "Alpha" },
+          { key: "b", displayName: "Bravo" },
+          { key: "c", displayName: "Charlie" },
+          { key: "d", displayName: "Delta" },
+        ]),
+      },
+    );
+
+    const dimensions = container.querySelector("#report-dimensions") as HTMLElement;
+    const open = [...dimensions.querySelectorAll("[data-rubric-open]")].map((section) =>
+      section.getAttribute("aria-label"),
+    );
+    expect(open).toEqual(["Rubric guidance for Bravo", "Rubric guidance for Delta"]);
+    // The others stay reachable behind a closed disclosure.
+    for (const name of ["Alpha", "Charlie"]) {
+      const section = dimensions.querySelector(`section[aria-label="Rubric guidance for ${name}"]`);
+      expect((section?.closest("details") as HTMLDetailsElement).open).toBe(false);
+    }
   });
 
   it("explains_language_dimensions_in_both_responsive_evidence_cells", () => {
@@ -1282,7 +1336,8 @@ describe("ReportView", () => {
     const dimensionGuard = viewEvidence.closest("p")?.nextElementSibling as HTMLElement;
     expect(dimensionGuard.className).toContain("empty:hidden");
     expect(dimensionGuard.className).toContain("pt-2.5");
-    expect(dimensionGuard.querySelector("details")).not.toBeNull();
+    // The only assessed dimension is the weakest, so its guidance is shown open.
+    expect(dimensionGuard.querySelector("[data-rubric-open]")).not.toBeNull();
 
     const language = container.querySelector("#report-language") as HTMLElement;
     const languageLinks = within(language).getAllByRole("link", { name: "View questions" });
@@ -1696,31 +1751,53 @@ describe("ReportView", () => {
   it("renders_report_item_explainer_toggles_for_the_completed_report_items", () => {
     renderReport(placementReport());
 
+    // One toggle per section; a section with one item keeps that item's name.
     expect(
       screen.getAllByRole("button", { name: "Explain this (System design evidence)" }),
     ).toHaveLength(1);
     expect(
       screen.getAllByRole("button", { name: "Explain this (Communication clarity evidence)" }),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(
       screen.getAllByRole("button", { name: "Explain this (priority improvement 1)" }),
     ).toHaveLength(1);
     expect(
       screen.queryByRole("button", { name: "Explain this (priority improvement 2)" }),
     ).toBeNull();
+    // Question 1 has an improvement and a stronger answer, so it shows one section toggle.
+    expect(screen.getAllByRole("button", { name: "Explain this (question 1)" })).toHaveLength(1);
     expect(
-      screen.getAllByRole("button", { name: "Explain this (question 1, improvement 1)" }),
-    ).toHaveLength(1);
-    expect(
-      screen.queryByRole("button", { name: "Explain this (question 1, improvement 2)" }),
+      screen.queryByRole("button", { name: "Explain this (question 1, improvement 1)" }),
     ).toBeNull();
     expect(
-      screen.getAllByRole("button", { name: "Explain this (question 1, stronger answer)" }),
-    ).toHaveLength(1);
-    expect(
-      screen.queryByRole("button", { name: "Explain this (question 2, stronger answer)" }),
+      screen.queryByRole("button", { name: "Explain this (question 1, stronger answer)" }),
     ).toBeNull();
+    // Question 2 has nothing to explain.
+    expect(screen.queryByRole("button", { name: /^Explain this \(question 2/ })).toBeNull();
     expect(requestReportItemExplainerMock).not.toHaveBeenCalled();
+  });
+
+  it("section_explainer_asks_what_to_explain_and_sends_the_chosen_item", async () => {
+    renderReport(placementReport());
+
+    fireEvent.click(screen.getByRole("button", { name: "Explain this (question 1)" }));
+    const select = screen.getByLabelText("What to explain") as HTMLSelectElement;
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      "Improvement 1",
+      "Stronger answer",
+    ]);
+    fireEvent.change(select, { target: { value: "stronger-answer" } });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Explain this simply for question 1, stronger answer",
+      }),
+    );
+
+    await waitFor(() => expect(requestReportItemExplainerMock).toHaveBeenCalledTimes(1));
+    expect(requestReportItemExplainerMock).toHaveBeenCalledWith("interview-1", "simpler", {
+      itemKind: "stronger_answer",
+      turnId: "turn-1",
+    });
   });
 
   it("omits_report_item_toggles_for_unassessed_or_blank_dimensions", () => {

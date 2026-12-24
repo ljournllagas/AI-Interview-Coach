@@ -20,7 +20,19 @@ import { hasUnsavedChanges, requestLeave } from "@/lib/use-unsaved-changes";
 const itemClass =
   "flex min-h-11 w-full items-center gap-3 rounded-field px-3 text-left text-sm font-medium text-text-primary outline-none hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] aria-disabled:cursor-default aria-disabled:text-text-muted aria-disabled:hover:bg-transparent [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-text-secondary";
 
-function initials(email: string): string {
+/**
+ * Two letters for the avatar: first and last word of the Developer Profile display name,
+ * else the email's local part. The avatar's accessible name starts with them (WCAG 2.5.3).
+ */
+export function accountInitials(email: string, displayName?: string | null): string {
+  const words = (displayName ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length > 0) {
+    const first = Array.from(words[0]);
+    const last = Array.from(words[words.length - 1]);
+    const letters = words.length > 1 ? first[0] + last[0] : first.slice(0, 2).join("");
+    return letters.toUpperCase();
+  }
+
   const local = email.split("@")[0] ?? email;
   const parts = local.split(/[._-]+/).filter(Boolean);
   const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : local.slice(0, 2);
@@ -28,7 +40,8 @@ function initials(email: string): string {
   return letters.toUpperCase();
 }
 
-export function AccountMenu({ email }: { email: string }) {
+export function AccountMenu({ email, displayName }: { email: string; displayName?: string | null }) {
+  const avatarInitials = accountInitials(email, displayName);
   const [open, setOpen] = useState(false);
   const { status, signOut, reset } = useSignOut();
   const { unread } = useWhatsNew();
@@ -97,14 +110,14 @@ export function AccountMenu({ email }: { email: string }) {
       <PopoverTrigger
         type="button"
         data-tour="account-menu"
-        aria-label={unread ? "Account menu, new updates" : "Account menu"}
+        aria-label={`${avatarInitials}, ${unread ? "Account menu, new updates" : "Account menu"}`}
         className="group relative grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
       >
         <span
           aria-hidden
           className="grid size-9 place-items-center rounded-full border border-primary/25 bg-primary-subtle text-xs font-semibold text-primary group-hover:border-primary/60 group-data-[popup-open]:border-primary"
         >
-          {initials(email)}
+          {avatarInitials}
         </span>
         {unread && (
           <span

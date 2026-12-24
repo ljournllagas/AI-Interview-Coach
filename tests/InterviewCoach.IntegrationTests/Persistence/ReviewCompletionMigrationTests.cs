@@ -41,6 +41,7 @@ public sealed class ReviewCompletionMigrationTests(ApiFactory factory) : IAsyncL
                 "item_key",
                 "next_review_at",
                 "source",
+                "step",
                 "user_id",
             ],
             columns.Order(StringComparer.Ordinal));
@@ -168,6 +169,41 @@ public sealed class ReviewCompletionMigrationTests(ApiFactory factory) : IAsyncL
             Assert.Equal(itemKey, row.ItemKey);
             Assert.Equal(completedAt, row.CompletedAt);
             Assert.Equal(nextReviewAt, row.NextReviewAt);
+        }
+    }
+
+    [Fact]
+    public async Task Step_defaults_to_zero_for_rows_written_without_it_and_rejects_out_of_range_steps()
+    {
+        var id = Guid.NewGuid();
+        var userId = AppDbContext.LegacyOwnerId;
+        var completedAt = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var nextReviewAt = completedAt.AddDays(2);
+        await using (var db = factory.CreateDbContextForUser(userId))
+        {
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO review_completions (id, user_id, source, item_key, completed_at, next_review_at)
+                VALUES ({id}, {userId}, 'drill', 'ai-engineer:ai-rag-retrieval-quality', {completedAt}, {nextReviewAt})
+                """, Ct);
+        }
+
+        await using (var db = factory.CreateDbContextForUser(userId))
+        {
+            var row = await db.ReviewCompletions.SingleAsync(Ct);
+            Assert.Equal(id, row.Id);
+            Assert.Equal(0, row.Step);
+            Assert.Equal(nextReviewAt, row.NextReviewAt);
+            row.Step = 4;
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using (var db = factory.CreateDbContextForUser(userId))
+        {
+            var row = await db.ReviewCompletions.SingleAsync(Ct);
+            Assert.Equal(4, row.Step);
+            row.Step = 5;
+            var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
+            Assert.Equal("23514", Assert.IsType<PostgresException>(exception.InnerException).SqlState);
         }
     }
 

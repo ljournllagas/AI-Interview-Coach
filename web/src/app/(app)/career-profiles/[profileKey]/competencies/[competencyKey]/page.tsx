@@ -23,13 +23,16 @@ export default async function CompetencyHubPage({
   let hub: CompetencyHubView;
   let developerProfile: { defaultTargetLevel?: string | null } | null;
   let bootstrap: Bootstrap | null;
+  let me: { email?: string } | null;
   try {
-    [hub, developerProfile, bootstrap] = await Promise.all([
+    [hub, developerProfile, bootstrap, me] = await Promise.all([
       serverApiJson<CompetencyHubView>(
         `/api/v1/career-profiles/${encodeURIComponent(profileKey)}/competencies/${encodeURIComponent(competencyKey)}/hub`,
       ),
       serverApiJsonOrNull<{ defaultTargetLevel?: string | null }>("/api/v1/developer-profile"),
       serverApiJsonOrNull<Bootstrap>("/api/v1/bootstrap"),
+      // Scopes the saved "Start here" checks to this account; without it they stay on the page.
+      serverApiJsonOrNull<{ email?: string }>("/auth/me"),
     ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
@@ -54,6 +57,7 @@ export default async function CompetencyHubPage({
       learningLevel={learningLevel}
       aiBlocked={aiBlocked}
       blockers={blockers}
+      account={me?.email ?? null}
     />
   );
 }

@@ -48,11 +48,13 @@ type KeyChoice = "key" | "limited";
 
 const levels = ["junior", "mid", "senior", "architect", "ai_assessed"];
 
-const stageExpectations = [
-  "Set your profile and pick your Career Profiles",
-  "Add a Gemini API key, or continue in limited mode",
-  "Review what is sent to Gemini and accept the notice",
-];
+/** One line per onboarding step, so the left panel lists the same steps the stepper counts. */
+const stageExpectations: Record<OnboardingStep, string> = {
+  profile: "Tell us your name, role and target level",
+  "career-profiles": "Pick your Career Profiles and a primary one",
+  "gemini-key": "Add a Gemini API key, or continue in limited mode",
+  consent: "Review what is sent to Gemini and accept the notice",
+};
 
 function consentHighlights(version: string, paragraphs: string[]) {
   if (version === "2026-12-24-leaderboards") {
@@ -429,15 +431,15 @@ export function OnboardingFlow({
               <SignalWave count={32} seed={23} />
             </div>
             <ol className="hidden flex-col gap-3 text-sm text-stage-secondary lg:flex">
-              {stageExpectations.map((item, index) => (
-                <li key={item} className="flex items-start gap-2.5">
+              {stepOrder.map((stepKey, index) => (
+                <li key={stepKey} className="flex items-start gap-2.5">
                   <span
                     aria-hidden
                     className="metric mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-xs font-semibold text-stage-mint"
                   >
                     {index + 1}
                   </span>
-                  <span>{item}</span>
+                  <span>{stageExpectations[stepKey]}</span>
                 </li>
               ))}
             </ol>

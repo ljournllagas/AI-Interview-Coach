@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  estimateReviewMinutes,
   formatReviewBreakdown,
   formatReviewDueLabel,
   normalizeReviewQueue,
@@ -55,6 +56,7 @@ describe("normalizeReviewQueue recall content", () => {
       ...baseItem(),
       quizQuestion: { prompt: "Pick one", options: ["A", "B"] },
       prepBankContent: null,
+      glossaryContent: null,
     });
   });
 
@@ -93,6 +95,7 @@ describe("normalizeReviewQueue recall content", () => {
           url: "https://www.rfc-editor.org/rfc/rfc9110",
         },
       },
+      glossaryContent: null,
     });
   });
 
@@ -150,6 +153,7 @@ describe("normalizeReviewQueue recall content", () => {
       counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, codingAttempt: 0, practiceDrill: 0, total: 0 },
       nextReviewAt: null,
       items: [],
+      hasReviewHistory: false,
     });
     const empty = normalizeReviewQueue({
       today: "2026-12-21",
@@ -166,7 +170,7 @@ describe("normalizeReviewQueue recall content", () => {
     expect(parsed.items[0].quizQuestion).toEqual({ prompt: "Pick", options: ["A", "B"] });
   });
 
-  it("normalizes glossary counts, label, breakdown and Rated due label", () => {
+  it("normalizes glossary counts, label, breakdown and Due label", () => {
     const glossaryItem = baseItem({
       source: "glossary",
       itemKey: "async-await",
@@ -199,7 +203,7 @@ describe("normalizeReviewQueue recall content", () => {
     expect(normalized.totalCount).toBe(3);
     expect(normalized.counts.glossary).toBe(2);
     expect(reviewSourceLabel("glossary")).toBe("Glossary");
-    expect(formatReviewDueLabel(glossaryItem)).toBe("Rated Dec 20, 2026");
+    expect(formatReviewDueLabel(glossaryItem)).toBe("Due Dec 20, 2026");
     expect(formatReviewBreakdown(normalized.counts)).toBe(
       "1 Prep Bank question · 2 glossary terms",
     );
@@ -392,5 +396,40 @@ describe("normalizeReviewQueue recall content", () => {
         total: 3,
       }),
     ).toBe("1 explanation · 1 coding challenge · 1 practice drill");
+  });
+});
+
+describe("review history, glossary content and estimates", () => {
+  it("reads hasReviewHistory and falls back to a scheduled next review for older payloads", () => {
+    const base = { today: "2026-12-21", totalCount: 0, counts: {}, items: [] };
+    expect(normalizeReviewQueue({ ...base, nextReviewAt: null, hasReviewHistory: false }).hasReviewHistory).toBe(false);
+    expect(normalizeReviewQueue({ ...base, nextReviewAt: null, hasReviewHistory: true }).hasReviewHistory).toBe(true);
+    expect(normalizeReviewQueue({ ...base, nextReviewAt: "2026-12-24T16:00:00Z" }).hasReviewHistory).toBe(true);
+    expect(normalizeReviewQueue({ ...base, nextReviewAt: null }).hasReviewHistory).toBe(false);
+    expect(normalizeReviewQueue(rawQueue(baseItem())).hasReviewHistory).toBe(true);
+  });
+
+  it("trims glossary content and drops it when the definition is blank", () => {
+    const valid = normalizeReviewQueue(
+      rawQueue(baseItem({ glossaryContent: { definition: " Waits without blocking. ", example: " " } })),
+    );
+    expect(valid.items[0].glossaryContent).toEqual({ definition: "Waits without blocking.", example: null });
+    const blank = normalizeReviewQueue(rawQueue(baseItem({ glossaryContent: { definition: " " } })));
+    expect(blank.items[0].glossaryContent).toBeNull();
+  });
+
+  it("estimates minutes only for in-place recall items", () => {
+    expect(estimateReviewMinutes([])).toBeNull();
+    expect(
+      estimateReviewMinutes([
+        { source: "drill" },
+        { source: "prep_bank" },
+        { source: "explain_back" },
+        { source: "quiz_miss" },
+        { source: "glossary" },
+      ]),
+    ).toBe(10);
+    expect(estimateReviewMinutes([{ source: "drill" }, { source: "learning_plan" }])).toBeNull();
+    expect(estimateReviewMinutes([{ source: "coding_attempt" }])).toBeNull();
   });
 });

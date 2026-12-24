@@ -329,6 +329,13 @@ describe("CareerProfileExplorer", () => {
 
     const picker = screen.getByRole("region", { name: "Career Profile picker" });
     expect(within(picker).getAllByRole("button", { name: "Add to my profiles" })).toHaveLength(1);
+    // The action sits inside its tile, pinned to the tile's bottom edge.
+    const addButton = within(picker).getByRole("button", { name: "Add to my profiles" });
+    const tile = addButton.closest("[data-profile-tile]") as HTMLElement;
+    expect(tile.className).toContain("rounded-tile");
+    expect(tile.className).toContain("border");
+    expect(within(tile).getByRole("link", { name: /AI Engineer/ })).toBeTruthy();
+    expect(addButton.className).toContain("mt-auto");
     fireEvent.click(within(picker).getByRole("button", { name: "Add to my profiles" }));
 
     await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());

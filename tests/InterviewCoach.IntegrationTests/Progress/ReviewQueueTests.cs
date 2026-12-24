@@ -2065,6 +2065,172 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
             items.Select(item => item.GetProperty("source").GetString()).ToList());
     }
 
+    [Fact]
+    public async Task Drill_ratings_in_review_climb_the_ladder_reset_on_a_miss_and_skip_keeps_the_step()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-ladder-drill");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        const string key = "ai-engineer:ai-rag-retrieval-quality";
+        await SeedDrillRowAsync(userId, Ai, "ai-rag-retrieval-quality", "ai.retrieval-search", InterviewDrillRatings.NeedsPractice, Base.AddHours(-2));
+        Assert.Equal(1, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+
+        // Base is 17:00 on 21 Dec in Manila; due dates fall on Manila midnights.
+        var dec24 = new DateTimeOffset(2026, 12, 23, 16, 0, 0, TimeSpan.Zero);
+        var solid = await ReviewActionAsync(client, token, new { source = "drill", itemKey = key, rating = "solid" });
+        Assert.Equal(Base, solid.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal(dec24, solid.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.Equal(1, solid.GetProperty("step").GetInt32());
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.InterviewDrillProgress.SingleAsync(Ct);
+            Assert.Equal(InterviewDrillRatings.Solid, row.Rating);
+            Assert.Equal(Base, row.UpdatedAt);
+            return true;
+        });
+
+        var afterSolid = await GetReviewAsync(client);
+        Assert.Equal(0, afterSolid.GetProperty("totalCount").GetInt32());
+        Assert.Equal(dec24, afterSolid.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.True(afterSolid.GetProperty("hasReviewHistory").GetBoolean());
+
+        var replay = await ReviewActionAsync(client, token, new { source = "drill", itemKey = key, rating = "solid" });
+        Assert.Equal(1, replay.GetProperty("step").GetInt32());
+        Assert.Equal(dec24, replay.GetProperty("nextReviewAt").GetDateTimeOffset());
+        await AssertReviewNotFoundAsync(await ApiClient.SendAsync(
+            client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "drill", itemKey = key, rating = "strong" }));
+
+        clock.Now = dec24;
+        var dueSolid = Assert.Single((await GetReviewAsync(client)).GetProperty("items").EnumerateArray());
+        Assert.Equal("Rated Solid. Recall it again to keep it fresh.", dueSolid.GetProperty("description").GetString());
+        Assert.Equal(dec24, dueSolid.GetProperty("dueAt").GetDateTimeOffset());
+
+        var dec31 = new DateTimeOffset(2026, 12, 30, 16, 0, 0, TimeSpan.Zero);
+        var strong = await ReviewActionAsync(client, token, new { source = "drill", itemKey = key, rating = "strong" });
+        Assert.Equal(2, strong.GetProperty("step").GetInt32());
+        Assert.Equal(dec31, strong.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = dec31;
+        var jan1 = new DateTimeOffset(2026, 12, 31, 16, 0, 0, TimeSpan.Zero);
+        var missed = await ReviewActionAsync(client, token, new { source = "drill", itemKey = key, rating = "needs-practice" });
+        Assert.Equal(0, missed.GetProperty("step").GetInt32());
+        Assert.Equal(jan1, missed.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.Equal(0, (await GetReviewAsync(client)).GetProperty("totalCount").GetInt32());
+
+        clock.Now = jan1;
+        var skipped = await ReviewActionAsync(client, token, new { source = "drill", itemKey = key, outcome = "skip" });
+        Assert.Equal(0, skipped.GetProperty("step").GetInt32());
+        Assert.Equal(jan1.AddDays(1), skipped.GetProperty("nextReviewAt").GetDateTimeOffset());
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.InterviewDrillProgress.SingleAsync(Ct);
+            Assert.Equal(InterviewDrillRatings.NeedsPractice, row.Rating);
+            Assert.Equal(dec31, row.UpdatedAt);
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Got_it_ratings_outside_review_come_back_on_the_ladder_with_glossary_content()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-ladder-glossary");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        const string termId = "ai-llm-mechanics";
+        await SeedGlossaryRowAsync(userId, termId, GlossaryTermRatings.GotIt, Base.AddHours(-1));
+
+        var dec24 = new DateTimeOffset(2026, 12, 23, 16, 0, 0, TimeSpan.Zero);
+        var notYet = await GetReviewAsync(client);
+        Assert.Equal(0, notYet.GetProperty("totalCount").GetInt32());
+        Assert.Equal(dec24, notYet.GetProperty("nextReviewAt").GetDateTimeOffset());
+
+        clock.Now = dec24;
+        var due = Assert.Single((await GetReviewAsync(client)).GetProperty("items").EnumerateArray());
+        Assert.Equal("Rated Got it. Recall it again to keep it fresh.", due.GetProperty("description").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(due.GetProperty("glossaryContent").GetProperty("definition").GetString()));
+
+        var gotIt = await ReviewActionAsync(client, token, new { source = "glossary", itemKey = termId, rating = "got-it" });
+        Assert.Equal(2, gotIt.GetProperty("step").GetInt32());
+        Assert.Equal(new DateTimeOffset(2026, 12, 30, 16, 0, 0, TimeSpan.Zero), gotIt.GetProperty("nextReviewAt").GetDateTimeOffset());
+        await WithUserDbAsync(userId, async db =>
+        {
+            var row = await db.GlossaryTermProgresses.SingleAsync(Ct);
+            Assert.Equal(GlossaryTermRatings.GotIt, row.Rating);
+            Assert.Equal(Base.AddHours(-1), row.RatedAt);
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Quiz_outcomes_use_the_ladder_and_new_learners_have_no_review_history()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var email = UniqueEmail("review-ladder-quiz");
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        Assert.False((await GetReviewAsync(client)).GetProperty("hasReviewHistory").GetBoolean());
+
+        var (_, lessonId) = await SeedWorkspaceAndLessonAsync(userId, Dotnet, "dotnet.async-concurrency", "Lesson A");
+        await SeedAttemptAsync(userId, lessonId, Base.AddHours(-1), AnswersJson("q1"));
+        var key = $"{lessonId.ToString("D").ToLowerInvariant()}:q1";
+
+        var recalled = await ReviewActionAsync(client, token, new { source = "quiz_miss", itemKey = key, outcome = "recalled" });
+        Assert.Equal(1, recalled.GetProperty("step").GetInt32());
+        Assert.Equal(new DateTimeOffset(2026, 12, 23, 16, 0, 0, TimeSpan.Zero), recalled.GetProperty("nextReviewAt").GetDateTimeOffset());
+        var replay = await ReviewActionAsync(client, token, new { source = "quiz_miss", itemKey = key, outcome = "missed" });
+        Assert.Equal(1, replay.GetProperty("step").GetInt32());
+        Assert.True((await GetReviewAsync(client)).GetProperty("hasReviewHistory").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Review_actions_validate_outcomes_and_ratings_per_source()
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var (client, token) = await ApiClient.SignedInAsync(host, email: UniqueEmail("review-ladder-validation"));
+        const string drillKey = "ai-engineer:ai-rag-retrieval-quality";
+        var quizKey = $"{Guid.NewGuid():D}:q1";
+        var planKey = Guid.NewGuid().ToString("D");
+
+        await AssertValidationErrorsAsync(
+            await PostRawAsync(client, token, JsonSerializer.Serialize(new { source = "drill", itemKey = drillKey, outcome = "done" })),
+            ("outcome", "Choose skip, recalled or missed."));
+        await AssertValidationErrorsAsync(
+            await PostRawAsync(client, token, JsonSerializer.Serialize(new { source = "drill", itemKey = drillKey, outcome = "recalled" })),
+            ("outcome", "This review item can't take that outcome."));
+        await AssertValidationErrorsAsync(
+            await PostRawAsync(client, token, JsonSerializer.Serialize(new { source = "learning_plan", itemKey = planKey, outcome = "skip" })),
+            ("outcome", "This review item can't take that outcome."));
+        await AssertValidationErrorsAsync(
+            await PostRawAsync(client, token, JsonSerializer.Serialize(new { source = "coding_attempt", itemKey = "dotnet-backend-engineer:x", outcome = "missed" })),
+            ("outcome", "This review item can't take that outcome."));
+        await AssertValidationErrorsAsync(
+            await PostRawAsync(client, token, JsonSerializer.Serialize(new { source = "quiz_miss", itemKey = quizKey, rating = "got-it" })),
+            ("rating", "Choose a rating for this review item."));
+        await AssertValidationErrorsAsync(
+            await PostRawAsync(client, token, JsonSerializer.Serialize(new { source = "drill", itemKey = drillKey, rating = "got-it" })),
+            ("rating", "Choose a rating for this review item."));
+        await AssertValidationErrorsAsync(
+            await PostRawAsync(client, token, JsonSerializer.Serialize(new { source = "drill", itemKey = drillKey, rating = "solid", outcome = "skip" })),
+            ("rating", "Send a rating or an outcome, not both."));
+        await AssertReviewNotFoundAsync(await ApiClient.SendAsync(
+            client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "drill", itemKey = drillKey, rating = "solid" }));
+        await AssertReviewNotFoundAsync(await ApiClient.SendAsync(
+            client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "drill", itemKey = drillKey, outcome = "skip" }));
+    }
+
+    private static async Task<JsonElement> ReviewActionAsync(HttpClient client, string token, object body)
+    {
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/review/complete", token, body);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ApiClient.ReadJson(response);
+    }
+
     private WebApplicationFactory<Program> HostWithClockAndDocumentFakes(TimeProvider clock) =>
         factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage())
             .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>

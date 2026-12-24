@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
+import { explainRubricBand } from "@/lib/interviews/rubric-band";
 import type {
   PracticeDrillDimension,
   PracticeDrillEvaluation,
@@ -82,6 +83,102 @@ function compareDimensions(
     original: originalDimensions.find((dimension) => dimension.key === key),
     next: nextDimensions.find((dimension) => dimension.key === key),
   }));
+}
+
+/** The weakest assessed dimensions of the first answer: what the re-answer should lift. */
+function rubricFocus(evaluation: PracticeDrillEvaluation | null | undefined, limit = 2) {
+  return (evaluation?.dimensions ?? [])
+    .filter(
+      (dimension): dimension is PracticeDrillDimension & { score: number } =>
+        dimension.assessed && typeof dimension.score === "number",
+    )
+    .map((dimension, order) => ({ dimension, order }))
+    .sort((left, right) => left.dimension.score - right.dimension.score || left.order - right.order)
+    .slice(0, limit)
+    .map(({ dimension }) => dimension);
+}
+
+function FirstAnswerReview({
+  original,
+  rubric,
+}: {
+  original: NonNullable<PracticeDrillView["original"]>;
+  rubric?: CareerProfileRubricStudy | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const focus = rubricFocus(original.evaluation);
+  const weaknesses = original.evaluation?.weaknesses ?? [];
+
+  return (
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="group/first-answer rounded-tile border border-border bg-background/50 px-3"
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+        <ChevronRight
+          aria-hidden
+          className="size-4 shrink-0 transition-transform group-open/first-answer:rotate-90"
+        />
+        Your first answer and what to improve
+      </summary>
+      {open && (
+        <div className="flex flex-col gap-4 pt-1 pb-3">
+          {hasSubstance(original.answer) && (
+            <section className="flex flex-col gap-1.5">
+              <h3 className="font-heading text-sm font-semibold text-text-primary">First answer</h3>
+              <p className="whitespace-pre-wrap rounded-tile border border-border bg-surface px-3 py-2.5 text-sm leading-relaxed text-pretty text-text-secondary">
+                {original.answer}
+              </p>
+            </section>
+          )}
+          {weaknesses.length > 0 && (
+            <section className="flex flex-col gap-1.5">
+              <h3 className="font-heading text-sm font-semibold text-warning">What to improve</h3>
+              <ul className="flex flex-col gap-1 text-sm text-text-secondary">
+                {weaknesses.map((weakness) => (
+                  <li key={weakness} className="flex gap-2">
+                    <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />
+                    <span className="text-pretty">{weakness}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {focus.length > 0 && (
+            <section className="flex flex-col gap-1.5">
+              <h3 className="font-heading text-sm font-semibold text-text-primary">Rubric focus</h3>
+              <ul className="flex flex-col gap-2 text-sm text-text-secondary">
+                {focus.map((dimension) => {
+                  const { next } = explainRubricBand(rubric, dimension.key, dimension.score);
+                  return (
+                    <li key={dimension.key} className="flex flex-col gap-0.5">
+                      <span>
+                        <span className="font-medium text-text-primary">{dimension.displayName}</span>
+                        <span className="tabular-nums">{` · first score ${dimension.score.toFixed(1)}`}</span>
+                      </span>
+                      {next !== null && (
+                        <span className="text-pretty">{`To reach band ${next.band}: ${next.description}`}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+    </details>
+  );
+}
+
+function hasFirstAnswerReview(original: PracticeDrillView["original"]): boolean {
+  if (!original) return false;
+  return (
+    hasSubstance(original.answer) ||
+    (original.evaluation?.weaknesses ?? []).length > 0 ||
+    rubricFocus(original.evaluation).length > 0
+  );
 }
 
 type Busy = "answer" | "evaluate" | "again" | null;
@@ -229,7 +326,6 @@ export function PracticeDrillRoom({
       </div>
 
       {aiBlocked && <AiUnavailableNotice feature="practice" compact />}
-      {!aiBlocked && <AiTierNotice />}
 
       {error && (
         <div
@@ -252,7 +348,10 @@ export function PracticeDrillRoom({
         <>
           <Card>
             <CardContent className="pt-5">
-              <p className="text-base leading-relaxed text-pretty text-text-primary">
+              <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                Interview question
+              </p>
+              <p className="mt-1.5 text-base leading-relaxed text-pretty text-text-primary">
                 {renderInlineCode(drill.question)}
               </p>
             </CardContent>
@@ -260,13 +359,17 @@ export function PracticeDrillRoom({
 
           {drill.status === "ready" && (
             <Card>
-              <CardContent className="pt-5">
+              <CardContent className="flex flex-col gap-4 pt-5">
+                {drill.original && hasFirstAnswerReview(drill.original) && (
+                  <FirstAnswerReview original={drill.original} rubric={rubric} />
+                )}
                 <AnswerForm
                   value={draft}
                   onChange={setDraft}
                   onSubmit={() => void submit()}
                   busy={busy === "answer"}
                 />
+                {!aiBlocked && <AiTierNotice />}
               </CardContent>
             </Card>
           )}
@@ -297,6 +400,7 @@ export function PracticeDrillRoom({
                     )}
                   </Button>
                 </div>
+                {!aiBlocked && <AiTierNotice />}
               </CardContent>
             </Card>
           )}
@@ -511,6 +615,11 @@ export function PracticeDrillRoom({
                   )}
                 </Button>
               </div>
+              {!aiBlocked && (
+                <div className="print:hidden">
+                  <AiTierNotice />
+                </div>
+              )}
             </>
           )}
         </>

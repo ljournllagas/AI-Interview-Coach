@@ -10,6 +10,7 @@ import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { resolveCareerProfile } from "@/lib/career-profiles/defaults";
+import { accountStorageKey } from "@/lib/drills/drafts";
 import type { CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { PrepBank } from "@/lib/prep-bank/types";
 
@@ -61,14 +62,24 @@ export default async function DrillsPage(props?: {
   let bootstrap: Bootstrap | null = null;
   let selected: CareerProfileSummary | null = null;
   let initialPrepBank: PrepBank | null = null;
+  let defaultLevel: string | null = null;
+  let accountKey: string | null = null;
 
   try {
-    const [loadedProfiles, loadedBootstrap] = await Promise.all([
+    const [loadedProfiles, loadedBootstrap, developerProfile, me] = await Promise.all([
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles"),
       serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
+      // Without a default level the Prep Bank opens on all levels.
+      serverApiJson<{ defaultTargetLevel?: string | null }>("/api/v1/developer-profile").catch(
+        () => null,
+      ),
+      // Without an account key drafts stay in page memory only.
+      serverApiJson<{ email?: string | null }>("/auth/me").catch(() => null),
     ]);
     profiles = Array.isArray(loadedProfiles) ? loadedProfiles : [];
     bootstrap = loadedBootstrap;
+    defaultLevel = developerProfile?.defaultTargetLevel ?? null;
+    accountKey = accountStorageKey(me?.email);
     selected =
       resolveCareerProfile(
         profiles,
@@ -122,6 +133,8 @@ export default async function DrillsPage(props?: {
           initialDrillId={initialDrillId}
           initialCompetencyKey={initialCompetencyKey}
           initialQuestionId={initialQuestionId}
+          defaultLevel={defaultLevel}
+          accountKey={accountKey}
         />
       )}
     </div>

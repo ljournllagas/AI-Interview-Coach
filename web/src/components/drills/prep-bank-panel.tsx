@@ -4,6 +4,12 @@ import { ChevronRight, ExternalLink, Lightbulb } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
+import {
+  checklistSuggestion,
+  KeyPointsChecklist,
+  toggleChecklist,
+  type ChecklistState,
+} from "@/components/drills/key-points-checklist";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { GroundedExplainer } from "@/components/explainer/grounded-explainer";
 import { MarkdownView } from "@/components/markdown/markdown-view";
@@ -36,12 +42,39 @@ import {
   type PrepBankStatus,
 } from "@/lib/prep-bank/types";
 import { isLearningLevel } from "@/lib/career-profiles/types";
+import { readDraft, writeDraft } from "@/lib/unsaved-drafts";
 import { cn } from "@/lib/utils";
 
 import { useWideLayout } from "./use-wide-layout";
 
 const levelFilters = ["all", "junior", "mid", "senior", "architect"] as const;
 type LevelFilter = (typeof levelFilters)[number];
+
+function isLevelFilter(value: unknown): value is LevelFilter {
+  return typeof value === "string" && (levelFilters as readonly string[]).includes(value);
+}
+
+function levelChoiceKey(accountKey: string): string {
+  return `prep-bank-level:${accountKey}`;
+}
+
+const prepRatingLabels = ["Needs practice", "Got it"] as const;
+const prepRatingValues: readonly PrepBankRating[] = ["needs-practice", "got-it"];
+
+/**
+ * Splits "Dimension names: sentence. Sentence." into the dimension label and the
+ * sentences the interviewer listens for, which become the "I covered this" checklist.
+ */
+export function rubricSignalParts(signal: string): { dimensions: string | null; points: string[] } {
+  const colon = signal.indexOf(":");
+  const dimensions = colon > 0 ? signal.slice(0, colon).trim() : null;
+  const body = (colon > 0 ? signal.slice(colon + 1) : signal).trim();
+  const points = body
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9`"(])/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length > 0);
+  return { dimensions: dimensions || null, points };
+}
 
 const statusFilters: readonly ("all" | PrepBankStatus)[] = [
   "all",
@@ -105,6 +138,8 @@ export function PrepBankPanel({
   initialCompetencyKey = null,
   initialQuestionId = null,
   onInitialPrefillApplied,
+  defaultLevel = null,
+  accountKey = null,
 }: {
   profileName: string;
   bank: PrepBank | null;
@@ -114,6 +149,10 @@ export function PrepBankPanel({
   initialCompetencyKey?: string | null;
   initialQuestionId?: string | null;
   onInitialPrefillApplied?: () => void;
+  /** The learner's default target level; the level filter starts there when it has questions. */
+  defaultLevel?: string | null;
+  /** Scopes the remembered level choice to the signed-in account for this tab. */
+  accountKey?: string | null;
 }) {
   const initialPending =
     initialCompetencyKey || initialQuestionId
@@ -131,7 +170,11 @@ export function PrepBankPanel({
   const wideLayout = useWideLayout();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
-  const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
+  // null until the learner (or a deep link) picks a level; the default level applies until then.
+  const [levelChoice, setLevelChoice] = useState<LevelFilter | null>(() =>
+    initialResolved ? "all" : null,
+  );
+  const [checklists, setChecklists] = useState<Record<string, ChecklistState>>({});
   const [competencyFilter, setCompetencyFilter] = useState(initialResolved?.competency ?? "all");
   const [statusFilter, setStatusFilter] = useState<"all" | PrepBankStatus>("all");
   const [savedOnly, setSavedOnly] = useState(false);
@@ -141,6 +184,7 @@ export function PrepBankPanel({
     initialResolved || !initialPending ? null : initialPending,
   );
   const [mountPrefillResolved] = useState(initialResolved !== null);
+  const [openedFromDeepLink] = useState(initialPending !== null);
   const notifiedMountPrefill = useRef(false);
   const [progress, setProgress] = useState<PrepBankProgress>({});
   const [progressState, setProgressState] = useState<ProgressState>("loading");
@@ -164,6 +208,20 @@ export function PrepBankPanel({
 
   const items = bank?.items ?? [];
   const ready = progressState === "ready";
+  const levelHasItems = (level: LevelFilter) =>
+    level === "all" || items.some((item) => item.level === level);
+  const normalizedDefaultLevel = defaultLevel?.trim().toLowerCase() ?? null;
+  const defaultLevelFilter: LevelFilter | null =
+    isLevelFilter(normalizedDefaultLevel) &&
+    normalizedDefaultLevel !== "all" &&
+    levelHasItems(normalizedDefaultLevel)
+      ? normalizedDefaultLevel
+      : null;
+  const levelFilter: LevelFilter =
+    levelChoice !== null && levelHasItems(levelChoice)
+      ? levelChoice
+      : (defaultLevelFilter ?? "all");
+  const levelFromDefault = levelChoice === null && defaultLevelFilter !== null;
 
   const entryFor = (questionId: string): PrepBankProgressEntry =>
     (bank ? (progress[bank.profileKey]?.[questionId] ?? EMPTY_PREP_BANK_PROGRESS_ENTRY) : EMPTY_PREP_BANK_PROGRESS_ENTRY);
@@ -174,6 +232,21 @@ export function PrepBankPanel({
       mountedRef.current = false;
     };
   }, []);
+
+  // An explicit level choice from earlier in this tab wins over the default level, unless a
+  // deep link opened the panel on a specific competency or question.
+  useEffect(() => {
+    if (!accountKey || openedFromDeepLink) return;
+    const stored = readDraft<unknown>(levelChoiceKey(accountKey));
+    if (!isLevelFilter(stored)) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setLevelChoice((current) => current ?? stored);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountKey, openedFromDeepLink]);
 
   useEffect(() => {
     if (prefillTargetKey === lastPrefillTargetRef.current) return;
@@ -201,7 +274,7 @@ export function PrepBankPanel({
         pendingPrefill.competencyKey,
         pendingPrefill.questionId,
       );
-      setLevelFilter("all");
+      setLevelChoice("all");
       setCompetencyFilter(resolved.competency);
       setSelectedId(resolved.selectedId);
       setRevealedId(null);
@@ -283,6 +356,15 @@ export function PrepBankPanel({
         null)
       : null;
   const savedDraft = selected ? (selectedEntry.answerDraft?.trim() ?? "") : "";
+  const signalParts = selected ? rubricSignalParts(selected.rubricSignal) : { dimensions: null, points: [] };
+  const selectedChecklist = selected ? checklists[selected.id] : undefined;
+  const suggestedPrepIndex = checklistSuggestion(
+    selectedChecklist,
+    signalParts.points.length,
+    prepRatingValues.length,
+  );
+  const suggestedPrepRating = suggestedPrepIndex === null ? null : prepRatingValues[suggestedPrepIndex];
+  const suggestedPrepRatingId = selected ? `prep-suggested-rating-${selected.id}` : undefined;
   const draftReady = savedDraft.length > 0 && draftUnchanged;
   const coachPending = selectedCoachKey !== null && coachPendingKey === selectedCoachKey;
   const coachRequestDisabled =
@@ -493,6 +575,12 @@ export function PrepBankPanel({
   const filtersLabel =
     activeFilterCount > 0 ? `Filters (${activeFilterCount} active)` : "Filters";
 
+  const chooseLevel = (level: LevelFilter) => {
+    setLevelChoice(level);
+    if (accountKey) writeDraft(levelChoiceKey(accountKey), level);
+    resetSelection();
+  };
+
   const pickQuestion = (itemId: string) => {
     pendingRevealFocusRef.current = null;
     if (!wideLayout) {
@@ -516,10 +604,7 @@ export function PrepBankPanel({
         <select
           id={`prep-level-${bank?.profileKey ?? ""}`}
           value={levelFilter}
-          onChange={(event) => {
-            setLevelFilter(event.target.value as LevelFilter);
-            resetSelection();
-          }}
+          onChange={(event) => chooseLevel(event.target.value as LevelFilter)}
           className="field-input min-h-11 text-sm"
         >
           {levelFilters.map((level) => {
@@ -770,9 +855,17 @@ export function PrepBankPanel({
             </details>
           )}
 
-          <p className="text-sm text-text-secondary max-sm:sr-only">
-            Showing {filteredItems.length} of {items.length} questions for {profileName}.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-2">
+            <p className="text-sm text-text-secondary max-sm:sr-only">
+              Showing {filteredItems.length} of {items.length} questions for {profileName}
+              {levelFromDefault ? `, starting at your target level: ${levelLabel(levelFilter)}.` : "."}
+            </p>
+            {levelFromDefault && (
+              <Button type="button" variant="link" size="sm" onClick={() => chooseLevel("all")}>
+                Show all levels
+              </Button>
+            )}
+          </div>
 
           {selected ? (
             <div className="grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start">
@@ -952,9 +1045,32 @@ export function PrepBankPanel({
                         <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                           Rubric signal
                         </h4>
-                        <p className="text-sm leading-relaxed text-text-secondary">
-                          {renderInlineCode(selected.rubricSignal)}
-                        </p>
+                        {signalParts.points.length > 0 ? (
+                          <>
+                            {signalParts.dimensions && (
+                              <p className="text-sm leading-relaxed text-text-secondary">
+                                {renderInlineCode(signalParts.dimensions)}
+                              </p>
+                            )}
+                            <KeyPointsChecklist
+                              idPrefix={`prep-${selected.id}`}
+                              points={signalParts.points.map((point) => renderInlineCode(point))}
+                              checked={selectedChecklist?.checked ?? []}
+                              touched={selectedChecklist?.touched ?? false}
+                              ratingLabels={prepRatingLabels}
+                              onCheckedChange={(index, value) =>
+                                setChecklists((previous) => ({
+                                  ...previous,
+                                  [selected.id]: toggleChecklist(previous[selected.id], index, value),
+                                }))
+                              }
+                            />
+                          </>
+                        ) : (
+                          <p className="text-sm leading-relaxed text-text-secondary">
+                            {renderInlineCode(selected.rubricSignal)}
+                          </p>
+                        )}
                       </section>
 
                       {bankProfileKey !== null ? (
@@ -992,26 +1108,51 @@ export function PrepBankPanel({
                         <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                           How did your answer compare?
                         </h4>
+                        {suggestedPrepRating !== null && (
+                          <p id={suggestedPrepRatingId} className="text-sm text-text-muted">
+                            {`Suggested from your ticks: ${prepRatingLabels[prepRatingValues.indexOf(suggestedPrepRating)]}.`}
+                          </p>
+                        )}
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             type="button"
                             variant="outline"
                             className="min-h-11"
                             aria-pressed={selectedEntry.rating === "needs-practice"}
+                            aria-describedby={
+                              suggestedPrepRating === "needs-practice" ? suggestedPrepRatingId : undefined
+                            }
                             disabled={!ready || selectedPending}
                             onClick={() => handleRating("needs-practice")}
                           >
                             Needs practice
+                            {suggestedPrepRating === "needs-practice" && (
+                              <span aria-hidden>
+                                <StatusPill tone="primary" className="ml-0.5">
+                                  Suggested
+                                </StatusPill>
+                              </span>
+                            )}
                           </Button>
                           <Button
                             type="button"
                             variant="outline"
                             className="min-h-11"
                             aria-pressed={selectedEntry.rating === "got-it"}
+                            aria-describedby={
+                              suggestedPrepRating === "got-it" ? suggestedPrepRatingId : undefined
+                            }
                             disabled={!ready || selectedPending}
                             onClick={() => handleRating("got-it")}
                           >
                             Got it
+                            {suggestedPrepRating === "got-it" && (
+                              <span aria-hidden>
+                                <StatusPill tone="primary" className="ml-0.5">
+                                  Suggested
+                                </StatusPill>
+                              </span>
+                            )}
                           </Button>
                           {selectedEntry.rating !== null && (
                             <Button
@@ -1040,6 +1181,12 @@ export function PrepBankPanel({
                             pendingRevealFocusRef.current = "reveal-button";
                             setRevealedId(null);
                             setActionError(null);
+                            setChecklists((previous) => {
+                              if (!(selected.id in previous)) return previous;
+                              const next = { ...previous };
+                              delete next[selected.id];
+                              return next;
+                            });
                           }}
                         >
                           Hide answer

@@ -1230,7 +1230,7 @@ describe("CodingLab", () => {
     });
     render(<CodingLab challenges={challenges} />);
     expect(screen.getByRole("heading", { name: "Reference solution", level: 3 })).toBeTruthy();
-    expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
+    expect(screen.getByText("Change the starter code and run the tests to unlock the reference solution.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
     expect(apiFetchMock).not.toHaveBeenCalled();
     cleanup();
@@ -1285,6 +1285,70 @@ describe("CodingLab", () => {
       "/api/v1/coding-challenges/distinct-in-order/solution",
     );
     expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
+  });
+
+  it("keeps the solution locked after runs of the unchanged starter code until the learner is stuck after the hints", async () => {
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
+    const challenge = challenges.find((item) => item.key === "distinct-in-order")!;
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{
+          "distinct-in-order": [
+            historyItem({ status: "failed", code: `  ${challenge.starterCode}\n` }),
+          ],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(/Change the starter code and run the tests to unlock the reference solution\./),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reveal reference solution" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /I'm stuck/ })).toBeNull();
+    expect(screen.getByText("Still stuck? Work through the hints first.")).toBeTruthy();
+
+    for (let index = 0; index < challenge.hints.length; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: `Show hint ${index + 1}` }));
+    }
+    const stuck = screen.getByRole("button", { name: "I'm stuck, show the reference solution" });
+    expect(stuck.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(stuck);
+    expect(stuck.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Trying it yourself first helps you learn and remember it.")).toBeTruthy();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Trying it yourself first helps you learn and remember it.")).toBeNull();
+    expect(screen.getByRole("button", { name: "I'm stuck, show the reference solution" })).toBe(stuck);
+  });
+
+  it("offers the reference solution after a run of changed code", async () => {
+    installApiMock(() => {
+      throw new Error("unexpected request");
+    });
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{
+          "distinct-in-order": [historyItem({ status: "failed", code: "my own attempt" })],
+        }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Reveal reference solution" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /I'm stuck/ })).toBeNull();
+  });
+
+  it("offers a skip link past the editor to Run tests and explains how to leave the editor", async () => {
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} />);
+    const skip = screen.getByRole("link", { name: "Skip to Run tests" });
+    const run = screen.getByRole("button", { name: "Run tests for Distinct values in order" });
+    const editor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    expect(skip.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(/To leave the editor, press Ctrl\+M/)).toBeTruthy();
+    fireEvent.click(skip);
+    expect(document.activeElement).toBe(run);
   });
 
   it("auto-loads the reference solution after a passing run and from passed initial history", async () => {
@@ -1487,7 +1551,7 @@ describe("CodingLab", () => {
     await waitFor(() => expect(solutionCalls).toBe(1));
     chooseProfile("ai-engineer");
     await screen.findByTestId("editor-coding/top-k-tokens.py");
-    expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
+    expect(screen.getByText("Change the starter code and run the tests to unlock the reference solution.")).toBeTruthy();
     expect(solutionCalls).toBe(1);
 
     await act(async () => {
@@ -1495,7 +1559,7 @@ describe("CodingLab", () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByText("Run tests at least once to unlock the reference solution.")).toBeTruthy();
+    expect(screen.getByText("Change the starter code and run the tests to unlock the reference solution.")).toBeTruthy();
     expect(screen.queryByText("Time complexity")).toBeNull();
     expect(solutionCalls).toBe(1);
 

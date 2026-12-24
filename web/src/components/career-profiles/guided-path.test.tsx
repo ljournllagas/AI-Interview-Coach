@@ -71,11 +71,13 @@ function renderPath({
   learningLevel = "mid",
   aiBlocked = false,
   blockers = { needsKey: false, needsConsent: false },
+  account = null,
 }: {
   view?: CompetencyHubView;
   learningLevel?: LearningLevel;
   aiBlocked?: boolean;
   blockers?: { needsKey: boolean; needsConsent: boolean };
+  account?: string | null;
 } = {}) {
   return render(
     <GuidedPath
@@ -83,6 +85,7 @@ function renderPath({
       learningLevel={learningLevel}
       aiBlocked={aiBlocked}
       blockers={blockers}
+      account={account}
     />,
   );
 }
@@ -94,7 +97,10 @@ function stepTitles(): string[] {
     .map((item) => within(item).getByRole("checkbox").nextElementSibling?.textContent ?? "");
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 describe("GuidedPath", () => {
   it("shows the first three steps for the default 10-minute session", () => {
@@ -104,7 +110,7 @@ describe("GuidedPath", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Start here" })).toBeTruthy();
     expect(
       screen.getByText(
-        "Follow this short path at your own pace. Your checklist stays in this tab only: it is not saved and is not mastery, Proficiency, Prep Bank progress or review evidence.",
+        "Follow this short path at your own pace. Practice steps check themselves when you have drill, Coding Lab, interview or study evidence. Steps you check stay on this page only. The checklist is not mastery, Proficiency, Prep Bank progress or review evidence.",
       ),
     ).toBeTruthy();
 
@@ -118,6 +124,78 @@ describe("GuidedPath", () => {
     expect(screen.queryByText("Prove it")).toBeNull();
     expect(screen.getByRole("status").textContent).toBe("Next step: Know the target");
     expect(screen.getByText("Read the Mid-level expectation for this competency.")).toBeTruthy();
+  });
+
+  it("saves_checked_steps_per_account_and_competency_and_restores_them", () => {
+    const first = renderPath({ account: "ada@example.com" });
+    expect(screen.getByText(/Steps you check are saved in this browser for your account\./)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Know the target" }));
+    expect(screen.getByRole("status").textContent).toBe("Next step: Learn");
+    first.unmount();
+
+    renderPath({ account: "ada@example.com" });
+    expect(
+      (screen.getByRole("checkbox", { name: "Know the target" }) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("Next step: Learn");
+    cleanup();
+
+    // Another account, or another competency, starts with a clean checklist.
+    renderPath({ account: "grace@example.com" });
+    expect(
+      (screen.getByRole("checkbox", { name: "Know the target" }) as HTMLInputElement).checked,
+    ).toBe(false);
+    cleanup();
+    renderPath({
+      account: "ada@example.com",
+      view: hub({ competency: { ...hub().competency, key: "dotnet.async" } }),
+    });
+    expect(
+      (screen.getByRole("checkbox", { name: "Know the target" }) as HTMLInputElement).checked,
+    ).toBe(false);
+  });
+
+  it("does_not_store_the_account_email_in_plain_text", () => {
+    renderPath({ account: "ada@example.com" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Learn" }));
+
+    const keys = Object.keys(window.localStorage);
+    expect(keys).toHaveLength(1);
+    expect(keys[0]).toMatch(/^guided-path-v1:/);
+    expect(keys[0]).not.toContain("ada");
+    expect(keys[0]).toContain("dotnet-backend-engineer:dotnet.efcore-data-access");
+  });
+
+  it("without_an_account_keeps_checks_on_the_page_only", () => {
+    renderPath();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Learn" }));
+
+    expect(Object.keys(window.localStorage)).toHaveLength(0);
+  });
+
+  it("checks_practice_steps_from_real_evidence", () => {
+    renderPath({
+      view: hub({
+        mastery: { ...hub().mastery, drillEvidenceCount: 1 },
+        studyWorkspaces: [{ id: "w1", topic: "EF Core", updatedAt: "2026-12-20T00:00:00Z" }],
+      }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    for (const title of ["Recall and practice", "Prove it"]) {
+      const checkbox = screen.getByRole("checkbox", { name: title }) as HTMLInputElement;
+      expect(checkbox.checked).toBe(true);
+      expect(checkbox.disabled).toBe(true);
+      expect(checkbox.getAttribute("aria-describedby")).toBeTruthy();
+      expect(document.getElementById(checkbox.getAttribute("aria-describedby")!)?.textContent).toBe(
+        "Done from your practice history",
+      );
+    }
+    expect(
+      (screen.getByRole("checkbox", { name: "Know the target" }) as HTMLInputElement).disabled,
+    ).toBe(false);
+    expect(screen.getByRole("status").textContent).toBe("Next step: Know the target");
   });
 
   it("makes each checkbox and title a 44px label target", () => {

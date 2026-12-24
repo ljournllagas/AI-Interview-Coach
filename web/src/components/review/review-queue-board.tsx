@@ -1,11 +1,13 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, ListChecks } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ScoreBar } from "@/components/ui/score-bar";
+import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
 import type { LearningLevel } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
@@ -14,6 +16,7 @@ import {
   stripInlineCodeDelimiters,
 } from "@/lib/glossary/inline-code";
 import {
+  estimateReviewMinutes,
   formatReviewBreakdown,
   formatReviewDueLabel,
   formatReviewEmptyCopy,
@@ -24,8 +27,19 @@ import {
   type ReviewPracticeAccess,
   type ReviewQueueView,
 } from "@/lib/review/types";
+import { cn } from "@/lib/utils";
 
-import { ReviewRecallCard } from "./review-recall-card";
+import { ReviewRecallCard, reviewRecallAvailable, type ReviewRecallResult } from "./review-recall-card";
+
+const focusRing =
+  "outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+const actionClassName = "min-h-11 w-full justify-center sm:w-auto";
+
+type DoneState = {
+  kind: "reviewed" | "skipped" | "marked";
+  message: string;
+};
 
 function itemId(item: ReviewItemView): string {
   return `${item.source}:${item.itemKey}`;
@@ -49,6 +63,310 @@ function itemMeta(item: ReviewItemView): string {
     .join(" · ");
 }
 
+/** Links that take the learner to the full tool for this item, in their existing order. */
+function itemLinks(
+  item: ReviewItemView,
+  suffix: string,
+  learningLevel: LearningLevel,
+  practiceAccess: ReviewPracticeAccess,
+  firstVariant: "default" | "outline",
+): ReactNode[] {
+  const links: ReactNode[] = [];
+  const variant = () => (links.length === 0 ? firstVariant : "outline");
+  if (item.source === "learning_plan" && item.profileKey && item.competencyKey) {
+    links.push(
+      practiceAccess.available ? (
+        <LinkButton
+          key="practice"
+          href={`/interviews/new?profile=${encodeURIComponent(item.profileKey)}&level=${learningLevel}&mode=learning&competency=${encodeURIComponent(item.competencyKey)}`}
+          variant={variant()}
+          size="sm"
+          className={actionClassName}
+          aria-label={`Practice ${suffix}`}
+        >
+          Practice
+        </LinkButton>
+      ) : (
+        <LinkButton
+          key="practice"
+          href={`/drills?view=prep-bank&profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
+          variant={variant()}
+          size="sm"
+          className={actionClassName}
+          aria-label={`Practice questions ${suffix}`}
+        >
+          Practice questions
+        </LinkButton>
+      ),
+    );
+    links.push(
+      <LinkButton
+        key="study"
+        href={`/study?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
+        variant="outline"
+        size="sm"
+        className={actionClassName}
+        aria-label={`Study ${suffix}`}
+      >
+        Study
+      </LinkButton>,
+    );
+  }
+  if (
+    (item.source === "quiz_miss" || item.source === "explain_back") &&
+    item.studyWorkspaceId &&
+    item.studyLessonId
+  ) {
+    links.push(
+      <LinkButton
+        key="lesson"
+        href={`/study/${item.studyWorkspaceId}#study-lesson-${item.studyLessonId}`}
+        variant={variant()}
+        size="sm"
+        className={actionClassName}
+        aria-label={`Open lesson ${suffix}`}
+      >
+        Open lesson
+      </LinkButton>,
+    );
+  }
+  if (item.source === "prep_bank" && item.profileKey && item.competencyKey) {
+    links.push(
+      <LinkButton
+        key="prep-bank"
+        href={`/drills?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}&question=${encodeURIComponent(item.itemKey)}#prep-bank`}
+        variant={variant()}
+        size="sm"
+        className={actionClassName}
+        aria-label={`Open question ${suffix}`}
+      >
+        Open question
+      </LinkButton>,
+    );
+  }
+  if (item.source === "drill" && item.profileKey && item.drillId) {
+    links.push(
+      <LinkButton
+        key="drill"
+        href={`/drills?profile=${encodeURIComponent(item.profileKey)}&drill=${encodeURIComponent(item.drillId)}`}
+        variant={variant()}
+        size="sm"
+        className={actionClassName}
+        aria-label={`Open drill ${suffix}`}
+      >
+        Open drill
+      </LinkButton>,
+    );
+  }
+  if (item.source === "glossary") {
+    links.push(
+      <LinkButton
+        key="glossary"
+        href={`/glossary?practice=${encodeURIComponent(item.itemKey)}`}
+        variant={variant()}
+        size="sm"
+        className={actionClassName}
+        aria-label={`Practice term ${suffix}`}
+      >
+        Practice term
+      </LinkButton>,
+    );
+  }
+  if (item.source === "coding_attempt" && item.codingChallengeKey) {
+    links.push(
+      <LinkButton
+        key="coding"
+        href={`/coding?challenge=${encodeURIComponent(item.codingChallengeKey)}`}
+        variant={variant()}
+        size="sm"
+        className={actionClassName}
+        aria-label={`Open challenge ${suffix}`}
+      >
+        Open challenge
+      </LinkButton>,
+    );
+  }
+  if (item.source === "practice_drill") {
+    if (item.practiceDrillId) {
+      links.push(
+        <LinkButton
+          key="practice-drill"
+          href={`/practice/${item.practiceDrillId}`}
+          variant={variant()}
+          size="sm"
+          className={actionClassName}
+          aria-label={`Open practice drill ${suffix}`}
+        >
+          Open practice drill
+        </LinkButton>,
+      );
+    }
+    if (item.practiceDrillSourceInterviewId) {
+      links.push(
+        <LinkButton
+          key="report"
+          href={`/interviews/${item.practiceDrillSourceInterviewId}#report-questions`}
+          variant={variant()}
+          size="sm"
+          className={actionClassName}
+          aria-label={`Open report ${suffix}`}
+        >
+          Open report
+        </LinkButton>,
+      );
+    }
+    if (item.practiceDrillSourceJobDescriptionId) {
+      links.push(
+        <LinkButton
+          key="prep-brief"
+          href={`/job-descriptions/${item.practiceDrillSourceJobDescriptionId}#prep-brief`}
+          variant={variant()}
+          size="sm"
+          className={actionClassName}
+          aria-label={`Open prep brief ${suffix}`}
+        >
+          Open prep brief
+        </LinkButton>,
+      );
+    }
+  }
+  return links;
+}
+
+function ReviewItemCard({
+  item,
+  current,
+  done,
+  learningLevel,
+  practiceAccess,
+  actionBusy,
+  onSkip,
+  onMarkReviewed,
+  onReviewed,
+  onAnnounce,
+}: {
+  item: ReviewItemView;
+  current: boolean;
+  done: DoneState | undefined;
+  learningLevel: LearningLevel;
+  practiceAccess: ReviewPracticeAccess;
+  actionBusy: string | null;
+  onSkip: () => void;
+  onMarkReviewed: () => void;
+  onReviewed: (result: ReviewRecallResult) => void;
+  onAnnounce: (message: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const suffix = itemAriaSuffix(item);
+  const key = itemId(item);
+  const hasRecall = reviewRecallAvailable(item);
+  const skipped = done?.kind === "skipped";
+  const firstVariant = current && !done ? "default" : "outline";
+  const saving = actionBusy === key;
+  const busy = actionBusy !== null;
+
+  const actions: ReactNode[] = [];
+  if (hasRecall && !skipped) {
+    actions.push(
+      <Button
+        key="practice-question"
+        type="button"
+        variant={firstVariant}
+        size="sm"
+        className={actionClassName}
+        aria-label={`${open ? "Hide practice" : "Practice question"} ${suffix}`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? "Hide practice" : "Practice question"}
+      </Button>,
+    );
+  }
+  if (!skipped) {
+    actions.push(
+      ...itemLinks(item, suffix, learningLevel, practiceAccess, hasRecall ? "outline" : firstVariant),
+    );
+  }
+  if (!done) {
+    const isPlan = item.source === "learning_plan";
+    const label = isPlan ? "Mark reviewed" : "Skip for today";
+    actions.push(
+      <Button
+        key="secondary"
+        type="button"
+        variant="outline"
+        size="sm"
+        className={cn(actionClassName, "aria-disabled:cursor-not-allowed")}
+        aria-disabled={busy || undefined}
+        onClick={() => {
+          if (busy) return;
+          if (isPlan) onMarkReviewed();
+          else onSkip();
+        }}
+        aria-label={`${label} ${suffix}`}
+      >
+        {saving ? "Saving…" : label}
+      </Button>,
+    );
+  }
+
+  return (
+    <li
+      className={cn(
+        "flex flex-col gap-3 rounded-tile border bg-surface p-4",
+        current && !done ? "border-primary/40" : "border-border",
+      )}
+    >
+      <div className="flex flex-col gap-1">
+        <h2
+          tabIndex={-1}
+          className={cn(
+            "rounded-field font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary",
+            item.source === "prep_bank" && "line-clamp-2",
+            focusRing,
+          )}
+        >
+          {renderInlineCode(item.title)}
+        </h2>
+        {!skipped && (
+          <p className="text-sm leading-relaxed text-text-secondary">
+            {renderInlineCode(item.description)}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+          <span className="rounded-full border border-border bg-background px-2 py-0.5 font-medium text-text-secondary">
+            {reviewSourceLabel(item.source)}
+          </span>
+          {done && (
+            <StatusPill tone={skipped ? "neutral" : "success"}>
+              {skipped ? "Skipped" : "Done"}
+            </StatusPill>
+          )}
+          <span>{itemMeta(item)}</span>
+        </div>
+        {done && done.kind !== "reviewed" && (
+          <p className="text-sm text-text-secondary">{done.message}</p>
+        )}
+      </div>
+      {actions.length > 0 && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {hasRecall && !skipped && (
+        <div id={panelId} hidden={!open}>
+          {open && (
+            <ReviewRecallCard
+              item={item}
+              ariaSuffix={suffix}
+              onReviewed={onReviewed}
+              onAnnounce={onAnnounce}
+            />
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function ReviewQueueBoard({
   initialQueue,
   loadFailed,
@@ -64,24 +382,28 @@ export function ReviewQueueBoard({
     loadFailed || !initialQueue ? null : normalizeReviewQueue(initialQueue),
   );
   const [loading, setLoading] = useState(false);
-  const [completingKey, setCompletingKey] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [done, setDone] = useState<Record<string, DoneState>>({});
   const loadRequestRef = useRef(0);
-  const completionRequestRef = useRef(0);
+  const actionRequestRef = useRef(0);
   const mountedRef = useRef(true);
   const listRef = useRef<HTMLUListElement | null>(null);
   const emptyRef = useRef<HTMLHeadingElement | null>(null);
   const alertRef = useRef<HTMLDivElement | null>(null);
+  const completeRef = useRef<HTMLHeadingElement | null>(null);
   const actionErrorRef = useRef<HTMLParagraphElement | null>(null);
-  const pendingFocusRef = useRef<{ itemIndex: number; failed: boolean } | null>(null);
+  const pendingFocusRef = useRef<
+    { kind: "item"; index: number } | { kind: "complete" } | { kind: "reload"; failed: boolean } | null
+  >(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       loadRequestRef.current += 1;
-      completionRequestRef.current += 1;
+      actionRequestRef.current += 1;
     };
   }, []);
 
@@ -95,98 +417,108 @@ export function ReviewQueueBoard({
     const pending = pendingFocusRef.current;
     if (!pending) return;
     pendingFocusRef.current = null;
-    const currentItems = queue?.items ?? [];
+    if (pending.kind === "complete") {
+      completeRef.current?.focus();
+      return;
+    }
+    if (pending.kind === "item") {
+      listRef.current?.querySelectorAll<HTMLElement>("h2")[pending.index]?.focus();
+      return;
+    }
     if (pending.failed || queue === null) {
       alertRef.current?.focus();
-    } else if (currentItems.length === 0) {
+    } else if ((queue.items ?? []).length === 0) {
       emptyRef.current?.focus();
     } else {
-      const index = Math.min(pending.itemIndex, currentItems.length - 1);
-      listRef.current?.querySelectorAll<HTMLElement>("h2")[index]?.focus();
+      listRef.current?.querySelectorAll<HTMLElement>("h2")[0]?.focus();
     }
-  }, [loading, queue]);
+  }, [loading, queue, done]);
 
-  const retry = async () => {
+  const reload = async () => {
     const requestId = ++loadRequestRef.current;
+    actionRequestRef.current += 1;
     setLoading(true);
     setActionError(null);
+    setActionBusy(null);
     try {
       const next = await apiFetch<ReviewQueueView>("/api/v1/review");
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
-      pendingFocusRef.current = { itemIndex: 0, failed: false };
+      pendingFocusRef.current = { kind: "reload", failed: false };
+      setDone({});
       setQueue(normalizeReviewQueue(next));
     } catch {
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
-      pendingFocusRef.current = { itemIndex: 0, failed: true };
+      pendingFocusRef.current = { kind: "reload", failed: true };
+      setDone({});
       setQueue(null);
     } finally {
       if (mountedRef.current && loadRequestRef.current === requestId) setLoading(false);
     }
   };
 
-  const refreshQueue = async (removedIndex: number) => {
-    const requestId = ++loadRequestRef.current;
-    try {
-      const next = await apiFetch<ReviewQueueView>("/api/v1/review");
-      if (!mountedRef.current || loadRequestRef.current !== requestId) return;
-      pendingFocusRef.current = { itemIndex: removedIndex, failed: false };
-      setQueue(normalizeReviewQueue(next));
-    } catch {
-      if (!mountedRef.current || loadRequestRef.current !== requestId) return;
-      pendingFocusRef.current = { itemIndex: removedIndex, failed: true };
-      setQueue(null);
+  const items = queue?.items ?? [];
+
+  /** Index of the next item still to do after `fromIndex`, wrapping to earlier items. */
+  const nextPendingIndex = (doneAfter: Record<string, DoneState>, fromIndex: number): number | null => {
+    for (let offset = 1; offset <= items.length; offset += 1) {
+      const index = (fromIndex + offset) % items.length;
+      if (!doneAfter[itemId(items[index])]) return index;
     }
+    return null;
   };
 
-  const markReviewed = async (item: ReviewItemView, removedIndex: number) => {
+  const markDone = (item: ReviewItemView, index: number, state: DoneState, moveFocus: boolean) => {
+    setDone((previous) => {
+      const nextDone = { ...previous, [itemId(item)]: state };
+      if (moveFocus) {
+        const nextIndex = nextPendingIndex(nextDone, index);
+        pendingFocusRef.current =
+          nextIndex === null ? { kind: "complete" } : { kind: "item", index: nextIndex };
+      }
+      return nextDone;
+    });
+  };
+
+  const postAction = async (
+    item: ReviewItemView,
+    index: number,
+    body: Record<string, string>,
+    kind: "skipped" | "marked",
+  ) => {
     const key = itemId(item);
-    const completionId = ++completionRequestRef.current;
-    setCompletingKey(key);
+    const requestId = ++actionRequestRef.current;
+    setActionBusy(key);
     setActionError(null);
     try {
       const completion = await apiFetch<ReviewCompletionView>("/api/v1/review/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: item.source, itemKey: item.itemKey }),
+        body: JSON.stringify({ source: item.source, itemKey: item.itemKey, ...body }),
       });
-      if (!mountedRef.current || completionRequestRef.current !== completionId) return;
-      setAnnouncement(
-        `Marked reviewed. Next review on ${formatManilaDate(completion.nextReviewAt)}.`,
-      );
-      const loadId = ++loadRequestRef.current;
-      try {
-        const next = await apiFetch<ReviewQueueView>("/api/v1/review");
-        if (
-          !mountedRef.current ||
-          loadRequestRef.current !== loadId ||
-          completionRequestRef.current !== completionId
-        ) {
-          return;
-        }
-        pendingFocusRef.current = { itemIndex: removedIndex, failed: false };
-        setQueue(normalizeReviewQueue(next));
-      } catch {
-        if (
-          !mountedRef.current ||
-          loadRequestRef.current !== loadId ||
-          completionRequestRef.current !== completionId
-        ) {
-          return;
-        }
-        pendingFocusRef.current = { itemIndex: removedIndex, failed: true };
-        setQueue(null);
-      }
+      if (!mountedRef.current || actionRequestRef.current !== requestId) return;
+      const date = formatManilaDate(completion.nextReviewAt);
+      const message =
+        kind === "skipped"
+          ? `Skipped for today. Back on ${date}.`
+          : `Marked reviewed. Next review on ${date}.`;
+      setAnnouncement(message);
+      markDone(item, index, { kind, message }, true);
     } catch {
-      if (!mountedRef.current || completionRequestRef.current !== completionId) return;
+      if (!mountedRef.current || actionRequestRef.current !== requestId) return;
       setActionError("Couldn't update this review item. Try again.");
     } finally {
-      if (mountedRef.current && completionRequestRef.current === completionId) {
-        setCompletingKey(null);
-      }
+      if (mountedRef.current && actionRequestRef.current === requestId) setActionBusy(null);
     }
   };
 
-  const items = queue?.items ?? [];
+  const doneCount = items.filter((item) => done[itemId(item)]).length;
+  const allDone = items.length > 0 && doneCount === items.length;
+  const currentIndex = items.findIndex((item) => !done[itemId(item)]);
+  const pendingItems = items.filter((item) => !done[itemId(item)]);
+  const estimate = pendingItems.every(reviewRecallAvailable)
+    ? estimateReviewMinutes(pendingItems)
+    : null;
+  const remainingDue = queue ? Math.max(queue.totalCount - items.length, 0) : 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -202,7 +534,7 @@ export function ReviewQueueBoard({
           ref={alertRef}
           role="alert"
           tabIndex={-1}
-          className="flex flex-col items-start gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className={cn("flex flex-col items-start gap-3 rounded-field", focusRing)}
         >
           <p className="text-sm text-text-secondary">
             {"Couldn't load today's review. Try again."}
@@ -212,48 +544,79 @@ export function ReviewQueueBoard({
             variant="outline"
             size="sm"
             className="min-h-11"
-            onClick={retry}
+            onClick={reload}
           >
             Retry
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={CheckCircle2}
-          title={formatReviewEmptyCopy(queue.nextReviewAt)}
-          description="You're caught up for now. Keep the loop going with a drill or a study session."
-          titleRef={emptyRef}
-          titleTabIndex={-1}
-          titleClassName="rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          action={
-            <>
+        queue.hasReviewHistory === false ? (
+          <EmptyState
+            icon={ListChecks}
+            title="Start your review queue"
+            description="Rate a drill, Prep Bank question or term to start your review queue. Items come back here on a spaced schedule."
+            titleRef={emptyRef}
+            titleTabIndex={-1}
+            titleClassName={cn("rounded-field", focusRing)}
+            action={
               <LinkButton
                 href="/drills"
-                variant="outline"
                 size="sm"
                 className="min-h-11 w-full justify-center sm:w-auto"
               >
                 Open Interview Drills
               </LinkButton>
-              <LinkButton
-                href="/study"
-                variant="outline"
-                size="sm"
-                className="min-h-11 w-full justify-center sm:w-auto"
-              >
-                Study next topic
-              </LinkButton>
-            </>
-          }
-        />
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={CheckCircle2}
+            title={formatReviewEmptyCopy(queue.nextReviewAt)}
+            description="You're caught up for now. Keep the loop going with a drill or a study session."
+            titleRef={emptyRef}
+            titleTabIndex={-1}
+            titleClassName={cn("rounded-field", focusRing)}
+            action={
+              <>
+                <LinkButton
+                  href="/drills"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11 w-full justify-center sm:w-auto"
+                >
+                  Open Interview Drills
+                </LinkButton>
+                <LinkButton
+                  href="/study"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11 w-full justify-center sm:w-auto"
+                >
+                  Study next topic
+                </LinkButton>
+              </>
+            }
+          />
+        )
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <p className="font-medium text-text-primary">
-              {items.length < queue.totalCount
-                ? `${items.length} of ${queue.totalCount} due items shown`
-                : `${queue.totalCount} due today`}
-            </p>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p className="font-medium text-text-primary">
+                {allDone
+                  ? `All ${items.length} ${items.length === 1 ? "item" : "items"} done`
+                  : `Item ${currentIndex + 1} of ${items.length}`}
+                {!allDone && estimate !== null && (
+                  <span className="font-normal text-text-secondary">{` · about ${estimate} min left`}</span>
+                )}
+              </p>
+              <p className="text-sm text-text-secondary">
+                {remainingDue > 0
+                  ? `${queue.totalCount} due today · showing ${items.length}`
+                  : `${queue.totalCount} due today`}
+              </p>
+            </div>
+            <ScoreBar value={doneCount} max={items.length} />
             <p className="text-sm text-text-secondary">{formatReviewBreakdown(queue.counts)}</p>
           </div>
           {!practiceAccess.available && (
@@ -269,221 +632,66 @@ export function ReviewQueueBoard({
               ref={actionErrorRef}
               role="alert"
               tabIndex={-1}
-              className="rounded-field text-sm font-medium text-danger outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className={cn("rounded-field text-sm font-medium text-danger", focusRing)}
             >
               {actionError}
             </p>
           )}
+          {allDone && (
+            <section
+              aria-labelledby="review-session-complete"
+              className="flex flex-col items-start gap-3 rounded-tile border border-success/30 bg-success/10 p-4"
+            >
+              <h2
+                id="review-session-complete"
+                ref={completeRef}
+                tabIndex={-1}
+                className={cn(
+                  "rounded-field font-heading text-lg font-semibold tracking-[-0.02em] text-text-primary",
+                  focusRing,
+                )}
+              >
+                Review session done
+              </h2>
+              <p className="text-sm text-text-secondary">
+                {remainingDue > 0
+                  ? `${remainingDue} more ${remainingDue === 1 ? "item is" : "items are"} due today.`
+                  : "Nothing else is due today. Rated items come back on their next review date."}
+              </p>
+              {remainingDue > 0 ? (
+                <Button type="button" size="sm" className="min-h-11" onClick={reload}>
+                  Load next items
+                </Button>
+              ) : (
+                <LinkButton href="/drills" variant="outline" size="sm" className="min-h-11">
+                  Open Interview Drills
+                </LinkButton>
+              )}
+            </section>
+          )}
           <ul ref={listRef} aria-label="Due review items" className="flex flex-col gap-3">
             {items.map((item, index) => {
               const key = itemId(item);
-              const saving = completingKey === key;
-              const suffix = itemAriaSuffix(item);
-              const actionVariant = index === 0 ? "default" : "outline";
-              const actions: ReactNode[] = [];
-              if (item.source === "learning_plan" && item.profileKey && item.competencyKey) {
-                actions.push(
-                  practiceAccess.available ? (
-                    <LinkButton
-                      key="practice"
-                      href={`/interviews/new?profile=${encodeURIComponent(item.profileKey)}&level=${learningLevel}&mode=learning&competency=${encodeURIComponent(item.competencyKey)}`}
-                      variant={actionVariant}
-                      size="sm"
-                      className="min-h-11 w-full justify-center sm:w-auto"
-                      aria-label={`Practice ${suffix}`}
-                    >
-                      Practice
-                    </LinkButton>
-                  ) : (
-                    <LinkButton
-                      key="practice"
-                      href={`/drills?view=prep-bank&profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
-                      variant={actionVariant}
-                      size="sm"
-                      className="min-h-11 w-full justify-center sm:w-auto"
-                      aria-label={`Practice questions ${suffix}`}
-                    >
-                      Practice questions
-                    </LinkButton>
-                  ),
-                );
-                actions.push(
-                  <LinkButton
-                    key="study"
-                    href={`/study?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
-                    variant="outline"
-                    size="sm"
-                    className="min-h-11 w-full justify-center sm:w-auto"
-                    aria-label={`Study ${suffix}`}
-                  >
-                    Study
-                  </LinkButton>,
-                );
-              }
-              if (
-                (item.source === "quiz_miss" || item.source === "explain_back") &&
-                item.studyWorkspaceId &&
-                item.studyLessonId
-              ) {
-                actions.push(
-                  <LinkButton
-                    key="lesson"
-                    href={`/study/${item.studyWorkspaceId}#study-lesson-${item.studyLessonId}`}
-                    variant={actionVariant}
-                    size="sm"
-                    className="min-h-11 w-full justify-center sm:w-auto"
-                    aria-label={`Open lesson ${suffix}`}
-                  >
-                    Open lesson
-                  </LinkButton>,
-                );
-              }
-              if (item.source === "prep_bank" && item.profileKey && item.competencyKey) {
-                actions.push(
-                  <LinkButton
-                    key="prep-bank"
-                    href={`/drills?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}&question=${encodeURIComponent(item.itemKey)}#prep-bank`}
-                    variant={actionVariant}
-                    size="sm"
-                    className="min-h-11 w-full justify-center sm:w-auto"
-                    aria-label={`Open question ${suffix}`}
-                  >
-                    Open question
-                  </LinkButton>,
-                );
-              }
-              if (item.source === "drill" && item.profileKey && item.drillId) {
-                actions.push(
-                  <LinkButton
-                    key="drill"
-                    href={`/drills?profile=${encodeURIComponent(item.profileKey)}&drill=${encodeURIComponent(item.drillId)}`}
-                    variant={actionVariant}
-                    size="sm"
-                    className="min-h-11 w-full justify-center sm:w-auto"
-                    aria-label={`Open drill ${suffix}`}
-                  >
-                    Open drill
-                  </LinkButton>,
-                );
-              }
-              if (item.source === "glossary") {
-                actions.push(
-                  <LinkButton
-                    key="glossary"
-                    href={`/glossary?practice=${encodeURIComponent(item.itemKey)}`}
-                    variant={actionVariant}
-                    size="sm"
-                    className="min-h-11 w-full justify-center sm:w-auto"
-                    aria-label={`Practice term ${suffix}`}
-                  >
-                    Practice term
-                  </LinkButton>,
-                );
-              }
-              if (item.source === "coding_attempt" && item.codingChallengeKey) {
-                actions.push(
-                  <LinkButton
-                    key="coding"
-                    href={`/coding?challenge=${encodeURIComponent(item.codingChallengeKey)}`}
-                    variant={actionVariant}
-                    size="sm"
-                    className="min-h-11 w-full justify-center sm:w-auto"
-                    aria-label={`Open challenge ${suffix}`}
-                  >
-                    Open challenge
-                  </LinkButton>,
-                );
-              }
-              if (item.source === "practice_drill") {
-                if (item.practiceDrillId) {
-                  actions.push(
-                    <LinkButton
-                      key="practice-drill"
-                      href={`/practice/${item.practiceDrillId}`}
-                      variant={actions.length === 0 ? actionVariant : "outline"}
-                      size="sm"
-                      className="min-h-11 w-full justify-center sm:w-auto"
-                      aria-label={`Open practice drill ${suffix}`}
-                    >
-                      Open practice drill
-                    </LinkButton>,
-                  );
-                }
-                if (item.practiceDrillSourceInterviewId) {
-                  actions.push(
-                    <LinkButton
-                      key="report"
-                      href={`/interviews/${item.practiceDrillSourceInterviewId}#report-questions`}
-                      variant={actions.length === 0 ? actionVariant : "outline"}
-                      size="sm"
-                      className="min-h-11 w-full justify-center sm:w-auto"
-                      aria-label={`Open report ${suffix}`}
-                    >
-                      Open report
-                    </LinkButton>,
-                  );
-                }
-                if (item.practiceDrillSourceJobDescriptionId) {
-                  actions.push(
-                    <LinkButton
-                      key="prep-brief"
-                      href={`/job-descriptions/${item.practiceDrillSourceJobDescriptionId}#prep-brief`}
-                      variant={actions.length === 0 ? actionVariant : "outline"}
-                      size="sm"
-                      className="min-h-11 w-full justify-center sm:w-auto"
-                      aria-label={`Open prep brief ${suffix}`}
-                    >
-                      Open prep brief
-                    </LinkButton>,
-                  );
-                }
-              }
               return (
-                <li
+                <ReviewItemCard
                   key={key}
-                  className="flex flex-col gap-3 rounded-tile border border-border bg-surface p-4"
-                >
-                  <div className="flex flex-col gap-1">
-                    <h2
-                      tabIndex={-1}
-                      className="rounded-field font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                    >
-                      {renderInlineCode(item.title)}
-                    </h2>
-                    <p className="text-sm leading-relaxed text-text-secondary">
-                      {renderInlineCode(item.description)}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
-                      <span className="rounded-full border border-border bg-background px-2 py-0.5 font-medium text-text-secondary">
-                        {reviewSourceLabel(item.source)}
-                      </span>
-                      <span>{itemMeta(item)}</span>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {actions}
-                    <Button
-                      type="button"
-                      variant={index === 0 && actions.length === 0 ? "default" : "outline"}
-                      size="sm"
-                      className="min-h-11 w-full justify-center sm:w-auto"
-                      disabled={completingKey !== null}
-                      onClick={() => markReviewed(item, index)}
-                      aria-label={`Mark reviewed ${suffix}`}
-                    >
-                      {saving ? "Saving…" : "Mark reviewed"}
-                    </Button>
-                  </div>
-                  <ReviewRecallCard
-                    key={`${key}:recall`}
-                    item={item}
-                    ariaSuffix={suffix}
-                    onAnnounce={(message) => setAnnouncement(message)}
-                    onItemChanged={() => {
-                      void refreshQueue(index);
-                    }}
-                  />
-                </li>
+                  item={item}
+                  current={index === currentIndex}
+                  done={done[key]}
+                  learningLevel={learningLevel}
+                  practiceAccess={practiceAccess}
+                  actionBusy={actionBusy}
+                  onSkip={() => {
+                    void postAction(item, index, { outcome: "skip" }, "skipped");
+                  }}
+                  onMarkReviewed={() => {
+                    void postAction(item, index, {}, "marked");
+                  }}
+                  onReviewed={(result) => {
+                    markDone(item, index, { kind: "reviewed", message: result.message }, false);
+                  }}
+                  onAnnounce={setAnnouncement}
+                />
               );
             })}
           </ul>

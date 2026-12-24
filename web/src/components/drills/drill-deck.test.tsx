@@ -243,6 +243,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   window.history.pushState = originalPushState;
   window.history.replaceState = originalReplaceState;
   window.localStorage.clear();
@@ -1010,7 +1011,7 @@ describe("DrillDeck", () => {
     expect(progressGets).toHaveLength(1);
   });
 
-  it("saves a rating optimistically, disables the drill while saving and announces success", async () => {
+  it("saves a rating optimistically, marks the drill busy while saving and announces success", async () => {
     const save = deferred<ProgressRow>();
     overrideApiFetch((path, init) => {
       if (init?.method === "PUT") return save.promise;
@@ -1021,12 +1022,18 @@ describe("DrillDeck", () => {
     const ratingGroup = screen.getByRole("group", { name: "How did that answer compare?" });
     const strongRadio = within(ratingGroup).getByRole("radio", { name: "Strong" }) as HTMLInputElement;
 
+    strongRadio.focus();
     fireEvent.click(strongRadio);
 
     expect(strongRadio.checked).toBe(true);
     expect(screen.getByText(`1 of ${aiDrills.length} drilled`)).toBeTruthy();
     expect(ratingGroup.getAttribute("aria-busy")).toBe("true");
-    expect(strongRadio.disabled).toBe(true);
+    // Browsers move focus to <body> when a focused control becomes disabled, so saving
+    // marks the radios aria-disabled and keeps them focusable.
+    expect(strongRadio.disabled).toBe(false);
+    expect((ratingGroup as HTMLFieldSetElement).disabled).toBe(false);
+    expect(strongRadio.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(strongRadio);
     expect((screen.getByRole("button", { name: /Reset progress/ }) as HTMLButtonElement).disabled).toBe(
       true,
     );
@@ -1053,6 +1060,8 @@ describe("DrillDeck", () => {
       "spaced review",
     );
     expect((screen.getByRole("radio", { name: "Strong" }) as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByRole("radio", { name: "Strong" }).getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Strong" }));
     expect(screen.getByRole("group", { name: "How did that answer compare?" }).getAttribute("aria-busy")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -2344,5 +2353,147 @@ describe("DrillDeck", () => {
     );
     expect(screen.getByRole("heading", { level: 2, name: firstUnrated.title })).toBeTruthy();
     expect(drillAnswerTextarea().value).toBe("Keep during refresh");
+  });
+  it("turns revealed key points into a checklist that suggests, but never saves, a rating", async () => {
+    await renderReadyDeck("ai-engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const keyPoints = screen.getByRole("region", { name: "Key points" });
+    const boxes = within(keyPoints).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(aiDrills[0].keyPoints.length);
+    const ratingGroup = screen.getByRole("group", { name: "How did that answer compare?" });
+    expect(within(ratingGroup).queryByText("Suggested")).toBeNull();
+
+    fireEvent.click(boxes[0]);
+    const needsMore = within(ratingGroup).getByRole("radio", { name: "Needs more practice" });
+    expect(within(keyPoints).getByRole("status").textContent).toContain(
+      "Suggested rating: Needs more practice.",
+    );
+    expect(needsMore.getAttribute("aria-describedby")).toContain("-suggested");
+    expect(within(ratingGroup).getByText("Suggested")).toBeTruthy();
+
+    for (const box of boxes.slice(1)) fireEvent.click(box);
+    expect(within(keyPoints).getByRole("status").textContent).toContain("Suggested rating: Strong.");
+    const strong = within(ratingGroup).getByRole("radio", { name: "Strong" }) as HTMLInputElement;
+    expect(strong.getAttribute("aria-describedby")).toContain("-suggested");
+    expect(strong.checked).toBe(false);
+    expect(saveCalls()).toHaveLength(0);
+
+    fireEvent.click(within(ratingGroup).getByRole("radio", { name: "Solid" }));
+    await waitFor(() => expect(saveCalls()).toHaveLength(1));
+    expect(requestBody(saveCalls()[0])).toEqual({ rating: "solid" });
+  });
+
+  it("clears checklist ticks when the drill is replayed", async () => {
+    await renderReadyDeck("ai-engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Key points" })).getAllByRole("checkbox")[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Replay drill/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const boxes = within(screen.getByRole("region", { name: "Key points" })).getAllByRole("checkbox");
+    expect(boxes.every((box) => !(box as HTMLInputElement).checked)).toBe(true);
+  });
+
+  it("ignores another rating while a save is pending", async () => {
+    const save = deferred<ProgressRow>();
+    overrideApiFetch((path, init) => (init?.method === "PUT" ? save.promise : undefined));
+    await renderReadyDeck("ai-engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const ratingGroup = screen.getByRole("group", { name: "How did that answer compare?" });
+    fireEvent.click(within(ratingGroup).getByRole("radio", { name: "Strong" }));
+    fireEvent.click(within(ratingGroup).getByRole("radio", { name: "Solid" }));
+    expect(saveCalls()).toHaveLength(1);
+    expect((within(ratingGroup).getByRole("radio", { name: "Strong" }) as HTMLInputElement).checked).toBe(true);
+    await act(async () => {
+      save.resolve(progressRow("ai-engineer", aiDrills[0].id, "strong"));
+    });
+  });
+
+  it("offers a skip link on wide layouts that moves focus to the current drill", async () => {
+    mockWideLayout(true);
+    await renderReadyDeck("ai-engineer");
+    const skip = screen.getByRole("link", { name: "Skip to current drill" });
+    const list = screen.getByRole("complementary", { name: "Drill list" });
+    expect(skip.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(skip);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: aiDrills[0].title }),
+    );
+    expect(window.location.hash).toBe("");
+  });
+
+  it("omits the skip link when the drill list is a closed phone disclosure", async () => {
+    mockWideLayout(false);
+    await renderReadyDeck("ai-engineer");
+    expect(screen.queryByRole("link", { name: "Skip to current drill" })).toBeNull();
+  });
+
+  it("keeps an account-scoped drill draft in this tab across a remount and clears it after AI feedback", async () => {
+    const view = render(
+      <AiAccessProvider initialAiAccess={activeAiAccess}>
+        <DrillDeck
+          profiles={profiles}
+          initialProfileKey="ai-engineer"
+          initialPrepBank={prepBankFor("ai-engineer")}
+          accountKey="acct1"
+        />
+      </AiAccessProvider>,
+    );
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+    await waitForCoachReady();
+    expect(screen.getByText(/Your draft stays in this browser tab until you request AI feedback or sign out\./)).toBeTruthy();
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Draft kept in the tab" } });
+    expect(Object.keys(window.sessionStorage).some((key) => key.includes("acct1"))).toBe(true);
+    view.unmount();
+
+    render(
+      <AiAccessProvider initialAiAccess={activeAiAccess}>
+        <DrillDeck
+          profiles={profiles}
+          initialProfileKey="ai-engineer"
+          initialPrepBank={prepBankFor("ai-engineer")}
+          accountKey="acct1"
+        />
+      </AiAccessProvider>,
+    );
+    await waitFor(() => expect(drillAnswerTextarea().value).toBe("Draft kept in the tab"));
+    await waitForCoachReady();
+
+    overrideApiFetch((path, init) => {
+      if (!(path.startsWith(coachPostPrefix) && init?.method === "POST")) return undefined;
+      const { answerId } = JSON.parse(String(init.body)) as { answerId: string };
+      return Promise.resolve(
+        coachEvaluation({ sourceItemId: aiDrills[0].id, answer: "Draft kept in the tab", answerId }),
+      );
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Get AI feedback" }));
+    await waitFor(() => expect(coachPostCalls()).toHaveLength(1));
+    expect(await screen.findByLabelText("AI answer feedback")).toBeTruthy();
+    await waitFor(() =>
+      expect(Object.keys(window.sessionStorage).some((key) => key.includes("acct1"))).toBe(false),
+    );
+  });
+
+  it("does not read another account's drill draft", async () => {
+    render(
+      <DrillDeck
+        profiles={profiles}
+        initialProfileKey="ai-engineer"
+        initialPrepBank={prepBankFor("ai-engineer")}
+        accountKey="acct1"
+      />,
+    );
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Account one draft" } });
+    cleanup();
+    render(
+      <DrillDeck
+        profiles={profiles}
+        initialProfileKey="ai-engineer"
+        initialPrepBank={prepBankFor("ai-engineer")}
+        accountKey="acct2"
+      />,
+    );
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+    expect(drillAnswerTextarea().value).toBe("");
   });
 });

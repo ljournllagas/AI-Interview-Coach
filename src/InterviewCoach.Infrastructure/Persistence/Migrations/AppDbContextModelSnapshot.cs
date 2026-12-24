@@ -2929,6 +2929,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("source");
 
+                    b.Property<int>("Step")
+                        .HasColumnType("integer")
+                        .HasColumnName("step");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
@@ -2946,6 +2950,8 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.ToTable("review_completions", null, t =>
                         {
                             t.HasCheckConstraint("ck_review_completions_source", "source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary','explain_back','coding_attempt','practice_drill')");
+
+                            t.HasCheckConstraint("ck_review_completions_step", "step BETWEEN 0 AND 4");
                         });
                 });
 

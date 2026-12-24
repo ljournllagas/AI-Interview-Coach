@@ -286,6 +286,29 @@ describe("DrillsPage", () => {
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interview-prep/ai-engineer");
   });
 
+  it("opens the Prep Bank on the learner's default target level", async () => {
+    mockApi("engineering-manager");
+    const base = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { defaultTargetLevel: "senior" } as never;
+      if (path === "/auth/me") return { email: "learner@example.com" } as never;
+      return base(path);
+    });
+
+    render(
+      await DrillsPage({
+        searchParams: Promise.resolve({ profile: "ai-engineer", view: "prep-bank" }),
+      }),
+    );
+
+    await screen.findByRole("combobox", { name: "Status" });
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("senior");
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Other competency question?" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show all levels" })).toBeTruthy();
+  });
+
   it("prefills the prep bank from the competency and question query values", async () => {
     mockApi("engineering-manager");
 

@@ -1432,10 +1432,30 @@ describe("StudyWorkspace", () => {
     );
 
     const generate = screen.getByRole("button", { name: "Generate lesson" });
-    const empty = screen.getByText("No lessons yet. Add a resource, then generate your first lesson.");
+    const resourceCount = workspace().resources.length;
+    const empty = screen.getByText(
+      resourceCount === 1
+        ? "No lessons yet. Generate your first lesson from this resource."
+        : `No lessons yet. Generate your first lesson from these ${resourceCount} resources.`,
+    );
+    expect(screen.queryByText(/Add a resource, then generate/)).toBeNull();
     expect(generate.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(generate.classList.contains("bg-primary")).toBe(true);
     expect(screen.queryByRole("navigation", { name: "Lesson outline" })).toBeNull();
+  });
+
+  it("asks_for_a_resource_first_when_there_are_no_lessons_and_no_resources", () => {
+    render(
+      <StudyWorkspace
+        initial={workspace({ lessons: [], resources: [] })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    expect(
+      screen.getByText("No lessons yet. Add a resource, then generate your first lesson."),
+    ).toBeTruthy();
   });
 
   it("updates the lesson outline after completing a lesson and reloading quiz attempts", async () => {

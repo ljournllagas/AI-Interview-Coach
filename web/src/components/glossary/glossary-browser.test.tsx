@@ -992,6 +992,74 @@ describe("GlossaryBrowser practice mode", () => {
     await waitFor(() => expect(finishButton().className.split(/\s+/)).toContain("bg-primary"));
   });
 
+  it("keeps one solid primary when a term was rated in an earlier session", () => {
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{
+          "source-entry": {
+            rating: "got-it",
+            ratedAt: "2026-12-19T10:00:00Z",
+            saved: false,
+            updatedAt: "2026-12-19T10:00:00Z",
+          },
+          "target-entry": {
+            rating: "got-it",
+            ratedAt: "2026-12-19T10:00:00Z",
+            saved: false,
+            updatedAt: "2026-12-19T10:00:00Z",
+          },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    const solid = within(panel)
+      .getAllByRole("button")
+      .filter((button) => button.className.split(/\s+/).includes("bg-primary"));
+    expect(solid.map((button) => button.textContent)).toEqual(["Reveal definition"]);
+    const firstTerm = within(panel).getByRole("heading", { level: 3 }).textContent;
+    fireEvent.click(within(panel).getByRole("button", { name: `Reveal definition for ${firstTerm}` }));
+    expect(
+      within(panel).getByRole("button", { name: "Next term" }).className.split(/\s+/),
+    ).not.toContain("bg-primary");
+  });
+
+  it("suggests a practice rating from recall ticks without saving it", async () => {
+    mockSaveSuccess();
+    render(
+      <GlossaryBrowser
+        initialEntries={[source]}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Reveal definition for Alpha Source" }));
+    const recall = within(panel).getByRole("group", { name: "Tick what you recalled" });
+    const boxes = within(recall).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(2);
+
+    fireEvent.click(boxes[0]);
+    const needs = within(panel).getByRole("button", { name: "Needs practice for Alpha Source" });
+    expect(needs.getAttribute("aria-describedby")).toBe("glossary-practice-suggested-source-entry");
+    expect(document.getElementById("glossary-practice-suggested-source-entry")?.textContent).toBe(
+      "Suggested from your ticks: Needs practice.",
+    );
+    fireEvent.click(boxes[1]);
+    expect(
+      within(panel).getByRole("button", { name: "Got it for Alpha Source" }).getAttribute("aria-describedby"),
+    ).toBe("glossary-practice-suggested-source-entry");
+    expect(saveGlossaryProgressMock).not.toHaveBeenCalled();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Got it for Alpha Source" }));
+    await waitFor(() => expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1));
+  });
+
   it("toggles practice bookmarks preserving rating and scopes practice errors", async () => {
     mockSaveSuccess();
     render(

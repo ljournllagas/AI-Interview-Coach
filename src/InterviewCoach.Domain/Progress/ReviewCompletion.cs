@@ -15,4 +15,7 @@ public sealed class ReviewCompletion : IUserOwned
     public DateTimeOffset CompletedAt { get; set; }
 
     public DateTimeOffset NextReviewAt { get; set; }
+
+    /// <summary>Spaced-review ladder step (index into <c>ReviewQueueRules.LadderDays</c>); 0 for rows written before the ladder.</summary>
+    public int Step { get; set; }
 }

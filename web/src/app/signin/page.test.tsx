@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import SignInPage from "./page";
@@ -44,6 +46,19 @@ describe("SignInPage", () => {
     expect(report.className).toContain("whitespace-nowrap");
     expect(report.parentElement?.className).toContain("flex-wrap");
     expect(report.querySelector("[aria-hidden]")?.textContent).toBe("·");
+  });
+
+  it("feature_list_names_the_real_breadth_of_career_profiles", async () => {
+    render(await SignInPage({ searchParams: Promise.resolve({}) }));
+
+    const profileDirs = readdirSync(path.resolve(__dirname, "../../../../content/career-profiles"), {
+      withFileTypes: true,
+    }).filter((entry) => entry.isDirectory());
+    expect(screen.getByText(`${profileDirs.length} Career Profiles`)).toBeTruthy();
+    expect(
+      screen.getByText(/Engineering, data, AI, cloud, security and engineering management roles/),
+    ).toBeTruthy();
+    expect(screen.queryByText(".NET and AI roles")).toBeNull();
   });
 
   it("shows_error_message_on_error_param", async () => {

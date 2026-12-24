@@ -850,7 +850,7 @@ describe("InterviewRoom", () => {
       />,
     );
 
-    const link = await screen.findByRole("link", { name: "Study this gap: system-design" });
+    const link = await screen.findByRole("link", { name: "Study this gap: System design" });
     expect(link.getAttribute("href")).toBe(
       "/career-profiles/dotnet-backend-engineer/competencies/system-design",
     );

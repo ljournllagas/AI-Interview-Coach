@@ -1,8 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
 using InterviewCoach.Application.Interviews;
+using InterviewCoach.Domain.Drills;
+using InterviewCoach.Domain.Glossary;
+using InterviewCoach.Domain.PrepBank;
 
 namespace InterviewCoach.Application.Progress;
+
+public sealed record ReviewSchedule(DateTimeOffset DueAt, int Step);
 
 public static class ReviewQueueRules
 {
@@ -26,10 +31,121 @@ public static class ReviewQueueRules
 
     public const int MaxSessionItems = 5;
 
+    public const string OutcomeSkip = "skip";
+
+    public const string OutcomeRecalled = "recalled";
+
+    public const string OutcomeMissed = "missed";
+
+    /// <summary>
+    /// Expanding spaced-review ladder in Manila calendar days (D-152). A recalled item moves one step up,
+    /// a missed item resets to step 0 and a skip keeps its step.
+    /// </summary>
+    public static readonly IReadOnlyList<int> LadderDays = [1, 3, 7, 16, 35];
+
+    public const int SkipDays = 1;
+
+    public static int MaxStep => LadderDays.Count - 1;
+
+    /// <summary>The legacy fixed "Mark reviewed" interval, kept for requests that send no outcome or rating.</summary>
     public static TimeSpan WeakReviewInterval => LearningPlanRules.ReviewInterval(2, null);
 
+    private static readonly TimeSpan ManilaOffset = TimeSpan.FromHours(8);
+
     public static string ManilaToday(DateTimeOffset now) =>
-        now.ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        now.ToOffset(ManilaOffset).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public static int ClampStep(int step) => Math.Clamp(step, 0, MaxStep);
+
+    public static int NextStep(int baseStep, bool recalled) =>
+        recalled ? Math.Min(ClampStep(baseStep) + 1, MaxStep) : 0;
+
+    /// <summary>Start (00:00 Manila, returned in UTC) of the Manila calendar day <paramref name="days"/> after <paramref name="from"/>'s day.</summary>
+    public static DateTimeOffset ManilaDayStartAfter(DateTimeOffset from, int days)
+    {
+        var local = from.ToOffset(ManilaOffset);
+        var dayStart = new DateTimeOffset(local.Year, local.Month, local.Day, 0, 0, 0, ManilaOffset);
+        return dayStart.AddDays(days).ToUniversalTime();
+    }
+
+    public static DateTimeOffset LadderDueAt(DateTimeOffset from, int step) =>
+        ManilaDayStartAfter(from, LadderDays[ClampStep(step)]);
+
+    public static DateTimeOffset SkipUntil(DateTimeOffset now) => ManilaDayStartAfter(now, SkipDays);
+
+    /// <summary>
+    /// Schedules a self-rated recall item (Interview Drill, Prep Bank question or Glossary term) from its
+    /// latest rating and its review completion, if any. A completion at or after the rating already holds
+    /// the item's schedule. A newer rating made outside Today's review is a fresh outcome: a miss is due at
+    /// once, as before the ladder; a recall is due one step above the completion's step. Ratings outside
+    /// Today's review never store a step, so only reviews in Today's review climb the ladder.
+    /// </summary>
+    public static ReviewSchedule ScheduleRated(
+        bool recalled,
+        DateTimeOffset ratedAt,
+        DateTimeOffset? completedAt,
+        DateTimeOffset? completionNextReviewAt,
+        int completionStep)
+    {
+        if (completedAt is { } completed
+            && completionNextReviewAt is { } next
+            && completed >= ratedAt)
+        {
+            return new ReviewSchedule(next, ClampStep(completionStep));
+        }
+
+        if (!recalled)
+        {
+            return new ReviewSchedule(ratedAt, 0);
+        }
+
+        var step = NextStep(completedAt is null ? 0 : completionStep, recalled: true);
+        return new ReviewSchedule(LadderDueAt(ratedAt, step), step);
+    }
+
+    /// <summary>
+    /// The step an attempt-based item (quiz miss, Explain It Back) starts from: the completion's step when
+    /// the completion covers the latest attempt, otherwise 0 because a newer failed attempt is a fresh miss.
+    /// </summary>
+    public static int AttemptBaseStep(DateTimeOffset latestAttemptAt, DateTimeOffset? completedAt, int completionStep) =>
+        completedAt is { } completed && completed >= latestAttemptAt ? ClampStep(completionStep) : 0;
+
+    public static string? CanonicalizeOutcome(string? outcome)
+    {
+        var trimmed = outcome?.Trim();
+        return trimmed is OutcomeSkip or OutcomeRecalled or OutcomeMissed ? trimmed : null;
+    }
+
+    /// <summary>Sources whose review rating is a stored self-rating rather than an outcome.</summary>
+    public static bool IsRatedSource(string source) =>
+        source is SourceDrill or SourcePrepBank or SourceGlossary;
+
+    /// <summary>Sources that take a recalled or missed outcome from in-place recall in Today's review.</summary>
+    public static bool IsOutcomeSource(string source) =>
+        source is SourceQuizMiss or SourceExplainBack;
+
+    /// <summary>Sources that can be skipped for today.</summary>
+    public static bool IsSkippableSource(string source) =>
+        source is not SourceLearningPlan && CanonicalizeSource(source) is not null;
+
+    /// <summary>True when the rating is a successful recall for its source (anything but Needs practice).</summary>
+    public static bool IsRecalledRating(string source, string? rating) =>
+        source switch
+        {
+            SourceDrill => rating is InterviewDrillRatings.Solid or InterviewDrillRatings.Strong,
+            SourcePrepBank => rating is PrepBankRatings.GotIt,
+            SourceGlossary => rating is GlossaryTermRatings.GotIt,
+            _ => false,
+        };
+
+    public static bool IsValidRating(string source, string? rating) =>
+        source switch
+        {
+            SourceDrill => InterviewDrillRatings.IsValid(rating),
+            SourcePrepBank => PrepBankRatings.IsValid(rating),
+            SourceGlossary => rating is GlossaryTermRatings.NeedsPractice or GlossaryTermRatings.GotIt,
+            _ => false,
+        };
 
     public static bool IsFixedIntervalSuppressed(
         DateTimeOffset completedAt,

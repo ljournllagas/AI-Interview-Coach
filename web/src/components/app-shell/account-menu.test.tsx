@@ -6,7 +6,7 @@ import { tourError } from "@/components/tour/tour-provider";
 import { signOutError } from "@/lib/sign-out";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
-import { AccountMenu } from "./account-menu";
+import { AccountMenu, accountInitials } from "./account-menu";
 import { UnsavedChangesGuard } from "./unsaved-changes-guard";
 
 const push = vi.fn();
@@ -47,7 +47,7 @@ function Page({ dirty = false }: { dirty?: boolean }) {
   );
 }
 
-const avatar = () => screen.getByRole("button", { name: /^Account menu/ });
+const avatar = () => screen.getByRole("button", { name: /Account menu/ });
 const menu = () => screen.findByRole("dialog", { name: "Account" });
 
 async function openMenu() {
@@ -77,6 +77,21 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("AccountMenu", () => {
+  it("accessible_name_starts_with_the_visible_initials", () => {
+    render(<AccountMenu email="ada@example.com" displayName="Ada Lovelace" />);
+
+    const button = screen.getByRole("button", { name: "AL, Account menu" });
+    expect(button.textContent).toBe("AL");
+  });
+
+  it("initials_use_the_display_name_then_the_email", () => {
+    expect(accountInitials("x@example.com", "Ada King Lovelace")).toBe("AL");
+    expect(accountInitials("x@example.com", "  ada  ")).toBe("AD");
+    expect(accountInitials("ada.lovelace@example.com", null)).toBe("AL");
+    expect(accountInitials("ada.lovelace@example.com", "   ")).toBe("AL");
+    expect(accountInitials("ada@example.com")).toBe("AD");
+  });
+
   it("opens_from_the_avatar_with_items_in_order", async () => {
     render(<Page />);
     expect(avatar().getAttribute("data-tour")).toBe("account-menu");
@@ -123,7 +138,7 @@ describe("AccountMenu", () => {
     whatsNew.unread = true;
     render(<Page />);
 
-    const button = screen.getByRole("button", { name: "Account menu, new updates" });
+    const button = screen.getByRole("button", { name: "AD, Account menu, new updates" });
     expect(button.querySelector("[data-unread-dot]")).toBeTruthy();
     const items = await openMenu();
     expect(

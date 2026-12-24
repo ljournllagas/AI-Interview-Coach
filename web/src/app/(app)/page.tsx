@@ -549,8 +549,6 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <RankCard board={board} />
-
       {learningProfile && learningPresentation && LearningIcon && (
         <section aria-label="Your next step" data-tour="next-step" className="scroll-mt-24">
           <Card
@@ -747,6 +745,9 @@ export default async function DashboardPage() {
           <ReviewQueueCard initialQueue={reviewQueue} />
         </section>
       )}
+
+      {/* Points come after the learning track, the next step and today's review. */}
+      <RankCard board={board} />
 
       {(completed.length > 0 || latestReport !== undefined) && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">

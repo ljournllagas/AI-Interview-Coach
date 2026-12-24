@@ -78,10 +78,12 @@ export function ThemeToggle({ localOnly = false }: { localOnly?: boolean }) {
 
 export function Header({
   email,
+  displayName,
   openInterviewId,
   searchProfiles = [],
 }: {
   email: string;
+  displayName?: string | null;
   openInterviewId?: string | null;
   searchProfiles?: readonly SearchProfileOption[];
 }) {
@@ -136,7 +138,7 @@ export function Header({
         </span>
         <GlobalSearch profiles={searchProfiles} />
         <ThemeToggle />
-        <AccountMenu email={email} />
+        <AccountMenu email={email} displayName={displayName} />
       </div>
 
       <MobileDrawer

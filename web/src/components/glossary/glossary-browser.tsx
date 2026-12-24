@@ -4,7 +4,14 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import {
+  checklistSuggestion,
+  KeyPointsChecklist,
+  toggleChecklist,
+  type ChecklistState,
+} from "@/components/drills/key-points-checklist";
 import { Button } from "@/components/ui/button";
+import { StatusPill } from "@/components/ui/status-pill";
 import { loadGlossary } from "@/lib/glossary/client";
 import {
   filterGlossaryEntries,
@@ -33,7 +40,20 @@ type PracticeState = {
   revealed: boolean;
   pending: boolean;
   error: string | null;
+  /** True once the learner rated the current term in this session. */
+  rated?: boolean;
+  /** "I recalled this" ticks for the current term. */
+  checklist?: ChecklistState;
 };
+
+const glossaryRatingLabels = ["Needs practice", "Got it"] as const;
+const glossaryRatingValues: readonly GlossaryProgressRating[] = ["needs-practice", "got-it"];
+
+function recallPoints(term: GlossaryEntryView): string[] {
+  return term.example
+    ? ["I explained what it means in my own words", "I gave an example of it in use"]
+    : ["I explained what it means in my own words"];
+}
 
 function hashEntryId(): string {
   const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
@@ -289,6 +309,9 @@ export function GlossaryBrowser({
       });
       if (!mountedRef.current || epoch !== practiceActionRef.current) return;
       setProgress((previous) => ({ ...(previous ?? {}), [term.id]: updated }));
+      setPractice((previous) =>
+        previous ? { ...previous, rated: updated.rating !== null } : previous,
+      );
     } catch {
       if (!mountedRef.current || epoch !== practiceActionRef.current) return;
       setPractice((previous) =>
@@ -345,7 +368,14 @@ export function GlossaryBrowser({
     setPractice((current) => {
       if (!current) return current;
       if (current.index >= current.session.length - 1) return null;
-      return { ...current, index: current.index + 1, revealed: false, error: null };
+      return {
+        ...current,
+        index: current.index + 1,
+        revealed: false,
+        error: null,
+        rated: false,
+        checklist: undefined,
+      };
     });
   };
 
@@ -436,6 +466,14 @@ export function GlossaryBrowser({
     practice && practice.session.length > 0 ? practice.session[practice.index] : null;
   const practiceEntryProgress = practiceTerm ? progress?.[practiceTerm.id] : undefined;
   const practiceBusy = practice !== null && (practice.pending || pendingTermId !== null);
+  const practicePoints = practiceTerm ? recallPoints(practiceTerm) : [];
+  const practiceSuggestionIndex =
+    practice && practiceTerm
+      ? checklistSuggestion(practice.checklist, practicePoints.length, glossaryRatingValues.length)
+      : null;
+  const practiceSuggestion =
+    practiceSuggestionIndex === null ? null : glossaryRatingValues[practiceSuggestionIndex];
+  const practiceSuggestionId = practiceTerm ? `glossary-practice-suggested-${practiceTerm.id}` : undefined;
   const articleBusy = pendingTermId !== null || practice?.pending === true;
 
   return (
@@ -650,9 +688,29 @@ export function GlossaryBrowser({
                       </p>
                     </div>
                   )}
+                  <KeyPointsChecklist
+                    idPrefix={`glossary-practice-${practiceTerm.id}`}
+                    legend="Tick what you recalled"
+                    points={practicePoints}
+                    checked={practice.checklist?.checked ?? []}
+                    touched={practice.checklist?.touched ?? false}
+                    ratingLabels={glossaryRatingLabels}
+                    onCheckedChange={(index, value) =>
+                      setPractice((current) =>
+                        current
+                          ? { ...current, checklist: toggleChecklist(current.checklist, index, value) }
+                          : current,
+                      )
+                    }
+                  />
                 </>
               )}
               <div className="flex flex-wrap items-center gap-2">
+                {practice.revealed && practiceSuggestion !== null && (
+                  <p id={practiceSuggestionId} className="sr-only">
+                    {`Suggested from your ticks: ${glossaryRatingLabels[glossaryRatingValues.indexOf(practiceSuggestion)]}.`}
+                  </p>
+                )}
                 {practice.revealed && (
                   <div
                     role="group"
@@ -666,12 +724,22 @@ export function GlossaryBrowser({
                       className="min-h-11"
                       aria-pressed={practiceEntryProgress?.rating === "needs-practice"}
                       aria-label={`Needs practice for ${practiceTerm.term}`}
+                      aria-describedby={
+                        practiceSuggestion === "needs-practice" ? practiceSuggestionId : undefined
+                      }
                       disabled={!practice.revealed || progressState !== "ready" || practiceBusy}
                       onClick={() => {
                         void ratePractice("needs-practice");
                       }}
                     >
                       Needs practice
+                      {practiceSuggestion === "needs-practice" && (
+                        <span aria-hidden>
+                          <StatusPill tone="primary" className="ml-0.5">
+                            Suggested
+                          </StatusPill>
+                        </span>
+                      )}
                     </Button>
                     <Button
                       type="button"
@@ -680,12 +748,22 @@ export function GlossaryBrowser({
                       className="min-h-11"
                       aria-pressed={practiceEntryProgress?.rating === "got-it"}
                       aria-label={`Got it for ${practiceTerm.term}`}
+                      aria-describedby={
+                        practiceSuggestion === "got-it" ? practiceSuggestionId : undefined
+                      }
                       disabled={!practice.revealed || progressState !== "ready" || practiceBusy}
                       onClick={() => {
                         void ratePractice("got-it");
                       }}
                     >
                       Got it
+                      {practiceSuggestion === "got-it" && (
+                        <span aria-hidden>
+                          <StatusPill tone="primary" className="ml-0.5">
+                            Suggested
+                          </StatusPill>
+                        </span>
+                      )}
                     </Button>
                   </div>
                 )}
@@ -705,7 +783,7 @@ export function GlossaryBrowser({
                 </Button>
                 <Button
                   type="button"
-                  variant={practiceEntryProgress?.rating ? "default" : "outline"}
+                  variant={practice.revealed && practice.rated ? "default" : "outline"}
                   size="sm"
                   className="min-h-11"
                   disabled={practiceBusy}

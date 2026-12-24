@@ -5,7 +5,8 @@ public sealed record ReviewQueueView(
     int TotalCount,
     IReadOnlyList<ReviewItemView> Items,
     ReviewSourceCounts Counts,
-    DateTimeOffset? NextReviewAt);
+    DateTimeOffset? NextReviewAt,
+    bool HasReviewHistory = false);
 
 public sealed record ReviewSourceCounts(
     int LearningPlan,
@@ -39,11 +40,14 @@ public sealed record ReviewItemView(
     string? CodingChallengeKey = null,
     Guid? PracticeDrillId = null,
     Guid? PracticeDrillSourceInterviewId = null,
-    Guid? PracticeDrillSourceJobDescriptionId = null);
+    Guid? PracticeDrillSourceJobDescriptionId = null,
+    ReviewGlossaryContentView? GlossaryContent = null);
 
 public sealed record ReviewQuizQuestionView(string Prompt, IReadOnlyList<string> Options);
 
 public sealed record ReviewExplainBackContentView(string Prompt, IReadOnlyList<string> KeyPoints, string ModelAnswer);
+
+public sealed record ReviewGlossaryContentView(string Definition, string? Example);
 
 public sealed record ReviewPrepBankSourceView(string Title, string Publisher, string Url);
 
@@ -52,13 +56,20 @@ public sealed record ReviewPrepBankContentView(
     string RubricSignal,
     ReviewPrepBankSourceView Source);
 
-public sealed record ReviewCompletionInput(string? Source, string? ItemKey);
+/// <summary>
+/// Records one Today's review action. With no <paramref name="Outcome"/> and no <paramref name="Rating"/> it is the
+/// legacy fixed-interval "Mark reviewed". <paramref name="Outcome"/> is <c>skip</c> (any source but learning plan),
+/// or <c>recalled</c>/<c>missed</c> (quiz miss, Explain It Back). <paramref name="Rating"/> is the self-rating for
+/// an Interview Drill, Prep Bank question or Glossary term and also saves that rating.
+/// </summary>
+public sealed record ReviewCompletionInput(string? Source, string? ItemKey, string? Outcome = null, string? Rating = null);
 
 public sealed record ReviewCompletionView(
     string Source,
     string ItemKey,
     DateTimeOffset CompletedAt,
-    DateTimeOffset NextReviewAt);
+    DateTimeOffset NextReviewAt,
+    int Step = 0);
 
 public static class ReviewQueueErrors
 {

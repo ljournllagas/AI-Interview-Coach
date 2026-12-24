@@ -19,7 +19,7 @@ import { ScoreRing } from "@/components/ui/score-ring";
 
 import { AnswerDiffView } from "./answer-diff";
 import { HintExchange } from "./learning-hints";
-import { ReportItemExplainer } from "./report-item-explainer";
+import { ReportSectionExplainer, type ReportExplainerChoice } from "./report-item-explainer";
 import { ReportNav, revealSection } from "./report-nav";
 import { Fragment, useEffect, useState } from "react";
 
@@ -35,13 +35,19 @@ import { competencyHubHref } from "@/lib/career-profiles/links";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
+import { explainRubricBand } from "@/lib/interviews/rubric-band";
 import { scoreBand } from "@/lib/interviews/score-band";
 import {
   buildStudyPrompt,
   targetScoreForLevel,
   type StudyCompetencyGuidance,
 } from "@/lib/interviews/study-prompt";
-import type { InterviewDetail, InterviewReportView, TurnView } from "@/lib/interviews/types";
+import type {
+  InterviewDetail,
+  InterviewReportDocument,
+  InterviewReportView,
+  TurnView,
+} from "@/lib/interviews/types";
 import type { PracticeDrillView } from "@/lib/practice/types";
 
 const pollIntervalMs = 5_000;
@@ -68,6 +74,88 @@ function hasSubstance(value: string | null | undefined): boolean {
 }
 
 /** The ended-room report (R10): scores, coverage, per-question evaluations, and the retry states. */
+/** Items in one question that can be explained: each substantive improvement, then the stronger answer. */
+function questionExplainerChoices(
+  evaluation: InterviewReportView["evaluations"][number],
+): ReportExplainerChoice[] {
+  const choices: ReportExplainerChoice[] = evaluation.weaknesses.flatMap((weakness, index) =>
+    hasSubstance(weakness)
+      ? [
+          {
+            key: `improvement-${index}`,
+            label: `Improvement ${index + 1}`,
+            item: { itemKind: "turn_improvement" as const, turnId: evaluation.turnId, itemIndex: index },
+            sourceLabel: `question ${evaluation.sequence}, improvement ${index + 1}`,
+          },
+        ]
+      : [],
+  );
+  if (hasSubstance(evaluation.improvedAnswer)) {
+    choices.push({
+      key: "stronger-answer",
+      label: "Stronger answer",
+      item: { itemKind: "stronger_answer", turnId: evaluation.turnId },
+      sourceLabel: `question ${evaluation.sequence}, stronger answer`,
+    });
+  }
+
+  return choices;
+}
+
+/** Each assessed dimension with evidence can be explained. */
+function dimensionExplainerChoices(
+  dimensions: readonly InterviewReportDocument["dimensions"][number][],
+): ReportExplainerChoice[] {
+  return dimensions
+    .filter((dimension) => dimension.assessed && hasSubstance(dimension.evidence))
+    .map((dimension) => ({
+      key: dimension.key,
+      label: dimension.displayName,
+      item: { itemKind: "report_dimension" as const, dimensionKey: dimension.key },
+      sourceLabel: `${dimension.displayName} evidence`,
+    }));
+}
+
+/** The rubric band and the next band, shown open for the weakest dimensions. */
+function RubricBandGuidance({
+  rubric,
+  dimensionKey,
+  displayName,
+  score,
+}: {
+  rubric: Pick<CareerProfileRubricStudy, "dimensions"> | null | undefined;
+  dimensionKey: string;
+  displayName: string;
+  score: number;
+}) {
+  const { current, next } = explainRubricBand(rubric, dimensionKey, score);
+  if (current === null && next === null) return null;
+
+  return (
+    <section
+      aria-label={`Rubric guidance for ${displayName}`}
+      data-rubric-open
+      className="flex flex-col gap-1 rounded-field border border-border bg-background/60 px-3 py-2.5 text-sm leading-relaxed text-text-secondary"
+    >
+      <p className="text-xs font-medium text-text-muted">Rubric band guidance</p>
+      {current !== null && <p>{`Band ${current.band}: ${current.description}`}</p>}
+      {next !== null && <p>{`To reach band ${next.band}: ${next.description}`}</p>}
+    </section>
+  );
+}
+
+/**
+ * A readable label for a competency the interview plan does not name, so a raw key such as
+ * `dotnet.secure-coding` never shows: the last segment, with words in sentence case.
+ */
+export function readableCompetencyKey(key: string): string {
+  const segment = key.split(".").filter(Boolean).pop() ?? key;
+  const words = segment.replace(/[-_]+/g, " ").trim();
+  if (words === "") return key;
+
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function ReportView({
   interview,
   turns = [],
@@ -182,8 +270,17 @@ export function ReportView({
       evaluation.dimensions.some((dimension) => dimension.key === dimensionKey),
     )?.turnId;
 
+  // Rubric band guidance stays open only for the one or two weakest assessed dimensions.
+  const weakestDimensionKeys = new Set(
+    [...ranked]
+      .reverse()
+      .slice(0, ranked.length >= 3 ? 2 : 1)
+      .map((dimension) => dimension.key),
+  );
+
   const competencyName = (key: string) =>
-    interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
+    interview.coverage.find((item) => item.competencyKey === key)?.displayName ??
+    readableCompetencyKey(key);
   const studyHubKeys = studyHubCompetencyKeys ? new Set(studyHubCompetencyKeys) : null;
   const canStudyHub = (key: string) => studyHubKeys?.has(key) ?? false;
   let weakestEvaluation: { turnId: string; mean: number; sequence: number; index: number } | null =
@@ -578,23 +675,34 @@ export function ReportView({
                     <li key={`${index}-${weakness}`} className="flex gap-2">
                       <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />
                       {hasSubstance(weakness) ? (
-                        <div className="flex min-w-0 flex-col gap-2">
-                          <span className="text-pretty">{weakness}</span>
-                          {report?.status === "completed" && (
-                            <ReportItemExplainer
-                              key={`${report.id}-priority-${index}`}
-                              interviewId={interview.id}
-                              item={{ itemKind: "priority_improvement", itemIndex: index }}
-                              sourceLabel={`priority improvement ${index + 1}`}
-                            />
-                          )}
-                        </div>
+                        <span className="text-pretty">{weakness}</span>
                       ) : (
                         weakness
                       )}
                     </li>
                   ))}
                 </ul>
+                {report?.status === "completed" && (
+                  <div className="pt-2">
+                    <ReportSectionExplainer
+                      key={`${report.id}-priority`}
+                      interviewId={interview.id}
+                      sectionLabel="priority improvements"
+                      choices={reportDocument.weaknesses.flatMap((weakness, index) =>
+                        hasSubstance(weakness)
+                          ? [
+                              {
+                                key: `priority-${index}`,
+                                label: `Priority improvement ${index + 1}`,
+                                item: { itemKind: "priority_improvement" as const, itemIndex: index },
+                                sourceLabel: `priority improvement ${index + 1}`,
+                              },
+                            ]
+                          : [],
+                      )}
+                    />
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -727,25 +835,7 @@ export function ReportView({
                                           aria-hidden
                                           className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
                                         />
-                                        {hasSubstance(weakness) ? (
-                                          <div className="flex min-w-0 flex-col gap-2">
-                                            <span className="text-pretty">{weakness}</span>
-                                            {report?.status === "completed" && (
-                                              <ReportItemExplainer
-                                                key={`${report.id}-turn-${evaluation.turnId}-improvement-${index}`}
-                                                interviewId={interview.id}
-                                                item={{
-                                                  itemKind: "turn_improvement",
-                                                  turnId: evaluation.turnId,
-                                                  itemIndex: index,
-                                                }}
-                                                sourceLabel={`question ${evaluation.sequence}, improvement ${index + 1}`}
-                                              />
-                                            )}
-                                          </div>
-                                        ) : (
-                                          <span className="text-pretty">{weakness}</span>
-                                        )}
+                                        <span className="text-pretty">{weakness}</span>
                                       </li>
                                     ))}
                                   </ul>
@@ -760,17 +850,6 @@ export function ReportView({
                                     <p className="text-sm leading-relaxed text-pretty text-text-primary">
                                       {evaluation.improvedAnswer}
                                     </p>
-                                    {report?.status === "completed" && (
-                                      <ReportItemExplainer
-                                        key={`${report.id}-turn-${evaluation.turnId}-stronger`}
-                                        interviewId={interview.id}
-                                        item={{
-                                          itemKind: "stronger_answer",
-                                          turnId: evaluation.turnId,
-                                        }}
-                                        sourceLabel={`question ${evaluation.sequence}, stronger answer`}
-                                      />
-                                    )}
                                   </section>
                                   {hasSubstance(answer) && (
                                     <AnswerDiffView
@@ -779,6 +858,14 @@ export function ReportView({
                                     />
                                   )}
                                 </>
+                              )}
+                              {report?.status === "completed" && (
+                                <ReportSectionExplainer
+                                  key={`${report.id}-turn-${evaluation.turnId}`}
+                                  interviewId={interview.id}
+                                  sectionLabel={`question ${evaluation.sequence}`}
+                                  choices={questionExplainerChoices(evaluation)}
+                                />
                               )}
                             </div>
                           </div>
@@ -916,28 +1003,35 @@ export function ReportView({
                       )}
                     </p>
                     <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
-                      {dimension.assessed && dimension.score !== null && (
-                        <RubricBandExplainer
-                          rubric={rubric}
-                          dimensionKey={dimension.key}
-                          displayName={dimension.displayName}
-                          score={dimension.score}
-                        />
-                      )}
-                      {report?.status === "completed" &&
-                        dimension.assessed &&
-                        hasSubstance(dimension.evidence) && (
-                          <ReportItemExplainer
-                            key={`${report.id}-dimension-${dimension.key}`}
-                            interviewId={interview.id}
-                            item={{ itemKind: "report_dimension", dimensionKey: dimension.key }}
-                            sourceLabel={`${dimension.displayName} evidence`}
+                      {dimension.assessed &&
+                        dimension.score !== null &&
+                        (weakestDimensionKeys.has(dimension.key) ? (
+                          <RubricBandGuidance
+                            rubric={rubric}
+                            dimensionKey={dimension.key}
+                            displayName={dimension.displayName}
+                            score={dimension.score}
                           />
-                        )}
+                        ) : (
+                          <RubricBandExplainer
+                            rubric={rubric}
+                            dimensionKey={dimension.key}
+                            displayName={dimension.displayName}
+                            score={dimension.score}
+                          />
+                        ))}
                     </div>
                   </div>
                 ))}
               </div>
+              {report?.status === "completed" && (
+                <ReportSectionExplainer
+                  key={`${report.id}-dimensions`}
+                  interviewId={interview.id}
+                  sectionLabel="dimensions"
+                  choices={dimensionExplainerChoices(technicalDimensions)}
+                />
+              )}
               <p className="pt-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                 Technical subtotal:{" "}
                 {Math.round(
@@ -997,19 +1091,6 @@ export function ReportView({
                                   score={dimension.score}
                                 />
                               )}
-                              {report?.status === "completed" &&
-                                dimension.assessed &&
-                                hasSubstance(dimension.evidence) && (
-                                  <ReportItemExplainer
-                                    key={`${report.id}-language-desktop-${dimension.key}`}
-                                    interviewId={interview.id}
-                                    item={{
-                                      itemKind: "report_dimension",
-                                      dimensionKey: dimension.key,
-                                    }}
-                                    sourceLabel={`${dimension.displayName} evidence`}
-                                  />
-                                )}
                             </div>
                           </td>
                         </tr>
@@ -1031,19 +1112,6 @@ export function ReportView({
                                   score={dimension.score}
                                 />
                               )}
-                              {report?.status === "completed" &&
-                                dimension.assessed &&
-                                hasSubstance(dimension.evidence) && (
-                                  <ReportItemExplainer
-                                    key={`${report.id}-language-mobile-${dimension.key}`}
-                                    interviewId={interview.id}
-                                    item={{
-                                      itemKind: "report_dimension",
-                                      dimensionKey: dimension.key,
-                                    }}
-                                    sourceLabel={`${dimension.displayName} evidence`}
-                                  />
-                                )}
                             </div>
                           </td>
                         </tr>
@@ -1060,6 +1128,14 @@ export function ReportView({
                     </tr>
                   </tbody>
                 </table>
+                {report?.status === "completed" && (
+                  <ReportSectionExplainer
+                    key={`${report.id}-language`}
+                    interviewId={interview.id}
+                    sectionLabel="language and delivery"
+                    choices={dimensionExplainerChoices(languageDimensions)}
+                  />
+                )}
               </CardContent>
             </Card>
           )}

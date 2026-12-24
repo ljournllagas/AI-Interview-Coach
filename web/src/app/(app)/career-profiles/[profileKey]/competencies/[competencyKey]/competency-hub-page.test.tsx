@@ -135,12 +135,15 @@ describe("CompetencyHubPage", () => {
     serverApiJsonOrNullMock.mockImplementation((async (path: string) => {
       if (path === "/api/v1/developer-profile") return { defaultTargetLevel: "senior" };
       if (path === "/api/v1/bootstrap") return bootstrapFixture();
+      if (path === "/auth/me") return { email: "ada@example.com" };
       throw new Error(`unexpected ${path}`);
     }) as typeof serverApiJsonOrNull);
 
     render(await CompetencyHubPage({ params: Promise.resolve(params) }));
 
     expect(screen.getByRole("heading", { level: 1, name: "EF Core data access" })).toBeTruthy();
+    // The account scopes the saved "Start here" checks.
+    expect(screen.getByText(/Steps you check are saved in this browser for your account\./)).toBeTruthy();
     expect(screen.getAllByText("Senior").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Senior expectation.").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Practice" }).getAttribute("href")).toBe(
@@ -151,6 +154,7 @@ describe("CompetencyHubPage", () => {
     );
     expect(serverApiJsonOrNullMock).toHaveBeenCalledWith("/api/v1/developer-profile");
     expect(serverApiJsonOrNullMock).toHaveBeenCalledWith("/api/v1/bootstrap");
+    expect(serverApiJsonOrNullMock).toHaveBeenCalledWith("/auth/me");
   });
 
   it("falls back to Mid-level and not-blocked AI when secondary fetches return null", async () => {

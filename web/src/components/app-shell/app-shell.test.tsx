@@ -116,7 +116,7 @@ describe("AppShell", () => {
       expect(titleSpans[0]?.className).toContain("max-[400px]:inline");
       expect(header.className).toContain("max-[400px]:px-3");
       expect(header.className).toContain("max-[400px]:gap-1");
-      const avatar = screen.getByRole("button", { name: "Account menu" });
+      const avatar = screen.getByRole("button", { name: /, Account menu$/ });
       expect(avatar.className).toContain("size-11");
       expect(avatar.className).not.toContain("max-[400px]:hidden");
       expect(screen.getByRole("button", { name: "Open menu" })).toBeTruthy();

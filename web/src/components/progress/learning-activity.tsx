@@ -3,7 +3,61 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatManilaDate } from "@/lib/dates";
 import { progressActivityLabels, progressActivityWeekLabel } from "@/lib/progress/activity";
-import type { ProgressActivityView } from "@/lib/progress/types";
+import type {
+  ProgressActivityEvent,
+  ProgressActivityType,
+  ProgressActivityView,
+} from "@/lib/progress/types";
+
+const groupedActivityLabels: Record<ProgressActivityType, (count: number) => string> = {
+  review_completed: (count) => `Completed ${count} review items`,
+  lesson_completed: (count) => `Completed ${count} study lessons`,
+  quiz_attempt: (count) => `Took ${count} lesson quizzes`,
+  drill_rated: (count) => `Rated ${count} Interview Drills`,
+  prep_bank_rated: (count) => `Rated ${count} Prep Bank questions`,
+  glossary_rated: (count) => `Rated ${count} glossary terms`,
+  coding_attempt: (count) => `Made ${count} Coding Lab attempts`,
+  practice_drill_started: (count) => `Started ${count} practice drills`,
+  interview_ended: (count) => `Finished ${count} interviews`,
+};
+
+export type ActivityRow = {
+  id: string;
+  label: string;
+  href: string;
+  occurredAt: string;
+  count: number;
+};
+
+/**
+ * One row per kind of activity and day, newest first, so four glossary ratings on one day read
+ * "Rated 4 glossary terms". The row links to the newest event of its group.
+ */
+export function groupActivityRows(timeline: readonly ProgressActivityEvent[]): ActivityRow[] {
+  const rows: ActivityRow[] = [];
+  const byKey = new Map<string, ActivityRow & { type: ProgressActivityType }>();
+  for (const event of timeline) {
+    const key = `${event.type}|${formatManilaDate(event.occurredAt)}`;
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.count += 1;
+      existing.label = groupedActivityLabels[existing.type](existing.count);
+      continue;
+    }
+    const row = {
+      id: event.id,
+      type: event.type,
+      label: progressActivityLabels[event.type],
+      href: event.href,
+      occurredAt: event.occurredAt,
+      count: 1,
+    };
+    byKey.set(key, row);
+    rows.push(row);
+  }
+
+  return rows.map(({ id, label, href, occurredAt, count }) => ({ id, label, href, occurredAt, count }));
+}
 
 export function LearningActivity({ activity }: { activity: ProgressActivityView | null }) {
   const countLines = activity
@@ -110,20 +164,20 @@ export function LearningActivity({ activity }: { activity: ProgressActivityView 
                 </p>
               ) : (
                 <ul aria-label="Recent learning activity" className="flex flex-col">
-                  {activity.timeline.map((event) => (
+                  {groupActivityRows(activity.timeline).map((row) => (
                     <li
-                      key={event.id}
+                      key={row.id}
                       className="border-t border-border py-1.5 first:border-t-0 first:pt-0"
                     >
                       <Link
-                        href={event.href}
+                        href={row.href}
                         className="tap-link flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-field px-2 text-sm hover:bg-primary-subtle/60 hover:text-primary"
                       >
                         <span className="min-w-0 break-words text-text-secondary">
-                          {progressActivityLabels[event.type]}
+                          {row.label}
                         </span>
                         <span className="whitespace-nowrap text-xs text-text-muted">
-                          {formatManilaDate(event.occurredAt)}
+                          {formatManilaDate(row.occurredAt)}
                         </span>
                       </Link>
                     </li>
