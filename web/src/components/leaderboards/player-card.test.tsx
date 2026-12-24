@@ -195,6 +195,8 @@ describe("PlayerCard", () => {
       ),
     ).toBeTruthy();
     expect(block).not.toHaveBeenCalled();
+    // The button stays, so keyboard focus is not lost.
+    expect(button("Block").getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(button("Block member"));
 
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());

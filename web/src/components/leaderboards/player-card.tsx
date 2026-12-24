@@ -231,11 +231,15 @@ export function PlayerCard({
             >
               {card.following ? "Unfollow" : "Follow"}
             </Button>
-            {!blocking && (
-              <Button type="button" variant="outline" disabled={busy} onClick={() => setBlocking(true)}>
-                Block
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={blocking}
+              disabled={busy}
+              onClick={() => setBlocking(!blocking)}
+            >
+              Block
+            </Button>
             {!reported && (
               <Button type="button" variant="outline" disabled={busy} onClick={() => void report(card)}>
                 Report name

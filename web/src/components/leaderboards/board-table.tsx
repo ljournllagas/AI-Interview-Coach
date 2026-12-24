@@ -45,11 +45,11 @@ export function BoardTable({ board, following = false }: { board: LeaderboardBoa
 
   const line = (row: LeaderboardRow) => (
     <tr key={row.memberId} className={cn("border-t border-border", row.isViewer && "bg-primary/5")}>
-      <td className="py-2 pr-4 tabular-nums">{row.rank ?? "—"}</td>
-      <td className="py-2 pr-4">
+      <td className="py-2 pr-2 tabular-nums sm:pr-4">{row.rank ?? "—"}</td>
+      <td className="py-2 pr-2 sm:pr-4">
         <button
           type="button"
-          className="min-h-11 cursor-pointer text-left font-medium break-all text-text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary"
+          className="min-h-11 min-w-16 cursor-pointer text-left font-medium wrap-anywhere text-text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary"
           onClick={() => setOpenMember(row.memberId)}
         >
           {row.name}
@@ -67,8 +67,8 @@ export function BoardTable({ board, following = false }: { board: LeaderboardBoa
           <span className="block text-xs text-text-muted">{cheerText(row.kudos)}</span>
         )}
       </td>
-      <td className="py-2 pr-4">{row.tier}</td>
-      <td className="py-2 pr-4 tabular-nums">{row.kudos ?? 0}</td>
+      <td className="py-2 pr-2 sm:pr-4">{row.tier}</td>
+      <td className="py-2 pr-2 tabular-nums sm:pr-4">{row.kudos ?? 0}</td>
       <td className="py-2 tabular-nums">{row.points}</td>
     </tr>
   );
@@ -86,7 +86,7 @@ export function BoardTable({ board, following = false }: { board: LeaderboardBoa
             <thead className="text-xs tracking-wide text-text-muted uppercase">
               <tr>
                 {["Rank", "Name", "Tier", "Kudos", "Points"].map((header) => (
-                  <th key={header} scope="col" className="py-2 pr-4 font-medium">
+                  <th key={header} scope="col" className="py-2 pr-2 font-medium sm:pr-4">
                     {header}
                   </th>
                 ))}
