@@ -1,5 +1,9 @@
+using System.Security.Claims;
+using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -40,6 +44,58 @@ public sealed class GoogleNameTests(ApiFactory factory)
     [Fact]
     public async Task Long_name_is_cut_to_100() =>
         Assert.Equal(new string('a', 100), await SignInAsync(NewEmail(), new string('a', 130)));
+
+    // The placeholder has its email already, or has none yet.
+    [Theory]
+    [InlineData("owner@example.test")]
+    [InlineData(null)]
+    public async Task Legacy_owner_claim_stores_the_name(string? storedEmail)
+    {
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Users.Where(user => user.Id == AppDbContext.LegacyOwnerId).ExecuteUpdateAsync(
+                set => set.SetProperty(user => user.GoogleSubject, (string?)null)
+                    .SetProperty(user => user.Email, storedEmail)
+                    .SetProperty(user => user.GoogleName, (string?)null),
+                Ct);
+        }
+
+        Assert.Equal("Owner Name", await SignInAsync("owner@example.test", "Owner Name"));
+    }
+
+    // The test sign-in does not run this event, which real Google sign-in does.
+    [Fact]
+    public async Task Token_validation_stores_the_name_claim_and_drops_profile_claims()
+    {
+        using var host = factory.WithConfig();
+        using var scope = host.Services.CreateScope();
+        var options = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get("Google");
+        var email = NewEmail();
+        var identity = new ClaimsIdentity(
+            [
+                new Claim("email", email),
+                new Claim("email_verified", "true"),
+                new Claim("sub", "sub-" + email),
+                new Claim("name", new string('a', 99) + "\U0001F600"),
+                new Claim("picture", "https://example.test/picture.png"),
+            ],
+            "test");
+
+        await options.Events.TokenValidated(new TokenValidatedContext(
+            new DefaultHttpContext { RequestServices = scope.ServiceProvider },
+            new AuthenticationScheme("Google", null, typeof(OpenIdConnectHandler)),
+            options,
+            new ClaimsPrincipal(identity),
+            new AuthenticationProperties()));
+
+        Assert.Null(identity.FindFirst("name"));
+        Assert.Null(identity.FindFirst("picture"));
+        await using var db = factory.CreateDbContext();
+        // The cut does not keep half of the surrogate pair at position 100.
+        Assert.Equal(
+            new string('a', 99),
+            (await db.Users.AsNoTracking().SingleAsync(user => user.Email == email, Ct)).GoogleName);
+    }
 
     [Fact]
     public void Scopes_include_profile()

@@ -149,6 +149,12 @@ public static class AuthSetup
 
                 if (context.Principal?.Identity is ClaimsIdentity identity)
                 {
+                    // The profile scope adds these. The name is stored above, so the cookie does not carry them.
+                    foreach (var claim in identity.FindAll(claim => claim.Type is "name" or "picture" or "given_name" or "family_name").ToList())
+                    {
+                        identity.RemoveClaim(claim);
+                    }
+
                     var now = context.HttpContext.RequestServices.GetService<TimeProvider>()?.GetUtcNow()
                         ?? DateTimeOffset.UtcNow;
                     identity.AddClaim(new Claim(
