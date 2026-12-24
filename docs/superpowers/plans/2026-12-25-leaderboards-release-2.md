@@ -441,7 +441,7 @@ public Task CompleteRivalChallengesAsync(IDbContextTransaction transaction, Codi
 
 On `DbException`, roll back to the savepoint and log only `SqlState`.
 
-- [ ] **Step 1: Write the failing tests** `RivalCompletionTests : LeaderboardTestData`. Submit a real passing attempt, as `CodingPointsTests` does.
+- [x] **Step 1: Write the failing tests** `RivalCompletionTests : LeaderboardTestData`. Submit a real passing attempt, as `CodingPointsTests` does.
 
 ```csharp
 Passing_completes_the_challenge_and_gives_both_users_5_points();
@@ -456,9 +456,9 @@ Failed_bonus_write_keeps_the_attempt_and_the_coding_pass_event();
 
 For the last test, add a trigger that raises on a `rival_bonus` insert. Drop it at the end of the test.
 
-- [ ] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*RivalCompletionTests"`. Expected: FAIL, the challenge stays `open`.
-- [ ] **Step 3: Implement** both signatures.
-- [ ] **Step 4: See it pass.** Run the same command, then with `"*CodingPointsTests"` and `"*InterviewPointsTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*RivalCompletionTests"`. Expected: FAIL, the challenge stays `open`.
+- [x] **Step 3: Implement** both signatures.
+- [x] **Step 4: See it pass.** Run the same command, then with `"*CodingPointsTests"` and `"*InterviewPointsTests"`. Expected: PASS.
 
 ### Task 8: Account data
 
