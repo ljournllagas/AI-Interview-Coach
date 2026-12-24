@@ -22,7 +22,7 @@ public sealed class PrepBankTests(ApiFactory factory)
         var (client, _) = await ApiClient.SignedInAsync(host);
         (string Key, int Version, int Count)[] expected =
         [
-            ("ai-engineer", 2, 66),
+            ("ai-engineer", 2, 88),
             ("cloud-solutions-architect", 6, 88),
             ("data-engineer", 6, 66),
             ("dotnet-backend-engineer", 3, 57),
@@ -66,7 +66,7 @@ public sealed class PrepBankTests(ApiFactory factory)
             }
         }
 
-        Assert.Equal(742, totalItems);
+        Assert.Equal(764, totalItems);
 
         var missing = await client.GetAsync("/api/v1/interview-prep/missing-profile", Ct);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);

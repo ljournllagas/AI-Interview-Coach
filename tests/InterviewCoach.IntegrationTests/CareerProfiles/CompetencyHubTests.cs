@@ -419,7 +419,7 @@ public sealed class CompetencyHubTests(ApiFactory factory) : InterviewTestBase(f
             var currentResponse = await client.GetAsync(HubPath(Ai, "ai.retrieval-search"), Ct);
             Assert.Equal(HttpStatusCode.OK, currentResponse.StatusCode);
             var current = await ApiClient.ReadJson(currentResponse);
-            Assert.Equal(3, current.GetProperty("prepQuestions").GetArrayLength());
+            Assert.Equal(4, current.GetProperty("prepQuestions").GetArrayLength());
             Assert.Equal(
                 "ai-engineer:ai.retrieval-search:junior:1",
                 current.GetProperty("prepQuestions")[0].GetProperty("id").GetString());

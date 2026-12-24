@@ -1546,6 +1546,422 @@ for age in (None, 30, 90, 300):
       followUp:
         "The author fixes everything but leaves the next review comments unanswered for three days. What do you do?",
     },
+    {
+      id: "dotnet-container-apps-port-and-user",
+      title: "Fix a .NET 10 container that never gets traffic",
+      competencyKey: "dotnet.cloud-deployment",
+      competencyName: "Cloud deployment and delivery",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Breaking change: Default ASP.NET Core port changed from 80 to 8080 - .NET | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/core/compatibility/containers/8.0/aspnet-port",
+        },
+        {
+          title: "Secure your .NET cloud apps with rootless Linux Containers - .NET Blog",
+          publisher: "Microsoft",
+          url: "https://devblogs.microsoft.com/dotnet/securing-containers-with-rootless/",
+        },
+        {
+          title: "Health probes in Azure Container Apps | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/container-apps/health-probes",
+        },
+        {
+          title: "Update and deploy changes in Azure Container Apps | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/container-apps/revisions",
+        },
+        {
+          title: "Use storage mounts in Azure Container Apps | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/container-apps/storage-mounts",
+        },
+      ],
+      prompt:
+        "A team moves an ASP.NET Core service from .NET 7 to .NET 10 images on Azure Container Apps. The same change adds `USER $APP_UID` to the Dockerfile. The app uses single revision mode, target port 80, and the default probes from the Azure portal. After the deployment, customers still get the old version, and the new revision never becomes ready. A teammate sets the target port to 8080, and traffic moves to the new revision. Now each report export fails with `Permission denied`. The service writes reports to `/app/reports` and customers download them later. Before the upgrade, exports worked, but older reports sometimes disappeared. Explain each fact. How do you fix it and prevent the next surprise?",
+      keyPoints: [
+        "Since .NET 8, the ASP.NET Core container images listen on port 8080, not 80.",
+        "The default probes check the target port, so the new revision failed. Single revision mode kept the old one in service.",
+        "The `app` user cannot write to a folder that `root` owns.",
+        "The container file system is temporary. Reports need storage outside the container.",
+        "Test the real image in the pipeline, with the same port, the same user and one export.",
+      ],
+      modelAnswer: `**Summary.** The upgrade changed the port, and the Dockerfile changed the user. The lost reports are an older fault that a restart always caused. I move the reports to durable storage and test the real image before the next release.
+
+- **Why the new revision failed:** Since .NET 8, the ASP.NET Core images listen on port 8080 by default. The platform still called port 80, where nothing listened.
+- **Why customers saw the old version:** The portal adds default probes on the target port. The new revision could not pass them. In single revision mode, the old revision keeps all traffic until the new one is ready.
+- **Why port 8080 helped:** The probes and the traffic now reach the port that the app uses. The setting belongs to the whole app, not to one revision. A revision on port 80 no longer matches it, so a rollback must also change the port.
+- **Why the export fails:** The files that the Dockerfile copies belong to \`root\`. The line \`USER $APP_UID\` runs the service as the \`app\` user, who cannot write there.
+- **Why it worked before:** The old image ran as \`root\`, which can write everywhere.
+- **Why old reports disappeared:** The file system of a container is temporary. A restart or a new revision deletes the files. A second replica also cannot see them.
+- **Quick repair:** I do not go back to \`root\`. I mount an Azure Files share at \`/mnt/reports\`, with write access, and point the export setting to it. Then I test a write as the \`app\` user.
+- **Access to the share:** The mount can use the storage account key. Access with a managed identity is in preview for these mounts, so I check that before I choose it.
+- **Later:** Blob Storage suits downloads better, because the service then needs no shared folder. That needs a code change, so it is a second step.
+- **Customers with a failed export:** I find the failed jobs in the log and run them again. Customers get a message when the report is ready. The service creates lost reports again from the data, if the data still exists.
+- **Pipeline test:** The pipeline starts the final image with its normal user. It calls the health address on port 8080, exports one report, restarts the container, and downloads the report.
+- **Port in one place:** I set \`ASPNETCORE_HTTP_PORTS\` and the target port in the same deployment file. A reviewer sees both values together.
+- **Next upgrade:** We read the list of breaking changes for each version between the old and the new one. We change the runtime and the user in two releases, so a failure has one cause.
+
+\`\`\`mermaid
+flowchart TD
+    Image["New image listens on 8080"] --> Probe{"Target port is 8080?"}
+    Probe -->|"no"| Old["Old revision keeps the traffic"]
+    Probe -->|"yes"| Ready["New revision is ready"]
+    Ready --> Export["Export runs as the app user"]
+    Export -->|"folder in the image"| Denied["Permission denied"]
+    Export -->|"mounted share"| Kept["Report survives a restart"]
+\`\`\`
+
+The programs below check a deployment plan for these three faults before a release.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+List<string> Check(int dotnetVersion, int targetPort, string user, string reportPath)
+{
+    var problems = new List<string>();
+    var listens = dotnetVersion >= 8 ? 8080 : 80;
+    var inImage = reportPath.StartsWith("/app/");
+    if (targetPort != listens) problems.Add($"target port {targetPort}, app listens on {listens}");
+    if (inImage && user != "root") problems.Add($"{user} cannot write to {reportPath}");
+    if (inImage) problems.Add("a restart deletes the reports");
+    return problems;
+}
+
+void Show(string name, List<string> problems) =>
+    Console.WriteLine($"{name}: {(problems.Count == 0 ? "ok" : string.Join(", ", problems))}");
+
+Show("Before", Check(7, 80, "root", "/app/reports"));
+Show("First try", Check(10, 80, "app", "/app/reports"));
+Show("Fixed", Check(10, 8080, "app", "/mnt/reports"));
+\`\`\`
+
+\`\`\`python
+def check(dotnet_version: int, target_port: int, user: str, report_path: str) -> list[str]:
+    problems: list[str] = []
+    listens = 8080 if dotnet_version >= 8 else 80
+    in_image = report_path.startswith("/app/")
+    if target_port != listens:
+        problems.append(f"target port {target_port}, app listens on {listens}")
+    if in_image and user != "root":
+        problems.append(f"{user} cannot write to {report_path}")
+    if in_image:
+        problems.append("a restart deletes the reports")
+    return problems
+
+def show(name: str, problems: list[str]) -> None:
+    print(f"{name}: {', '.join(problems) if problems else 'ok'}")
+
+show("Before", check(7, 80, "root", "/app/reports"))
+show("First try", check(10, 80, "app", "/app/reports"))
+show("Fixed", check(10, 8080, "app", "/mnt/reports"))
+\`\`\``,
+      followUp:
+        "The new revision has a wrong calculation, and customers already use it. How do you go back, and what happens to the reports from today?",
+    },
+    {
+      id: "dotnet-load-balancer-502-silent-app",
+      title: "Find 502 errors that the service never logs",
+      competencyKey: "dotnet.observability-operations",
+      competencyName: "Observability and operations",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Troubleshoot your Application Load Balancers - Elastic Load Balancing",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html",
+        },
+        {
+          title: "Access logs for your Application Load Balancer - Elastic Load Balancing",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html",
+        },
+        {
+          title: "CloudWatch metrics for your Application Load Balancer - Elastic Load Balancing",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html",
+        },
+        {
+          title: "Edit attributes for your Application Load Balancer - Elastic Load Balancing",
+          publisher: "Amazon Web Services",
+          url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html",
+        },
+        {
+          title: "KestrelServerLimits.KeepAliveTimeout Property | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.server.kestrel.core.kestrelserverlimits.keepalivetimeout?view=aspnetcore-10.0",
+        },
+        {
+          title: "RFC 9110: HTTP Semantics",
+          publisher: "IETF",
+          url: "https://www.rfc-editor.org/rfc/rfc9110.html",
+        },
+      ],
+      prompt:
+        "A payment service on .NET 10 runs on Kestrel behind an Application Load Balancer from Amazon Web Services (AWS). Customers report a few 502 errors each night, when traffic is low. The service has no log line, no trace and no exception for those requests. Its error alert stays silent. The load balancer access log shows `elb_status_code` 502 and `target_status_code` `-` for them. There were no deployments at those times. Last month, a colleague raised the idle timeout of the load balancer from 60 to 300 seconds. A slow export needed that time. The Kestrel settings are the defaults. Some of the failed requests are `POST /payments`. What is the most likely cause? What do you change, what do you tell the affected customers, and how do you see this earlier next time?",
+      keyPoints: [
+        "The load balancer keeps an idle connection for 300 seconds, but Kestrel closes it after 130 seconds.",
+        "A request that arrives at that moment gets a 502 from the load balancer. The service never handles it.",
+        "Make the Kestrel keep-alive timeout longer than the idle timeout of the load balancer.",
+        "Alert on the errors that the load balancer creates. The service cannot count requests that it never sees.",
+        "Do not repeat a failed payment blindly. Look up its result first.",
+      ],
+      modelAnswer: `**Summary.** The most likely cause is a race on idle connections. Kestrel now closes a connection before the load balancer does, and sometimes a request arrives at that moment. I raise the Kestrel timeout above 300 seconds and put an alert on the load balancer.
+
+- **What the log says:** The 502 comes from the load balancer. The value \`-\` means that no response came from the service. So I look at the connection between them.
+- **What changed last month:** Before, the load balancer closed idle connections after 60 seconds. Kestrel waits 130 seconds by default, so the load balancer always closed first. Now it waits 300 seconds, and Kestrel closes first.
+- **Why this gives a 502:** The load balancer can send a request while the close is on its way. It then reports a 502, because the target closed the connection during an open request.
+- **Why only at night:** With low traffic, a connection stays idle for 130 seconds more often. During the day, requests keep it busy.
+- **Why the service is silent:** The request does not reach our code. No middleware runs, so there is no log line, trace or error count.
+- **How I test the idea:** I check \`target_processing_time\` for these requests. The value -1 fits a target that closed the connection. In a test environment, I repeat requests with pauses near 130 seconds.
+- **The fix:** I set \`serverOptions.Limits.KeepAliveTimeout\` to 310 seconds in Kestrel. Amazon Web Services (AWS) recommends a longer idle timeout in the application than in the load balancer.
+- **Why I do not go back to 60 seconds first:** That stops the race, but the slow export fails again. After the fix, I move the export to a background job. Then both timeouts can become short again.
+- **Other causes:** A malformed response header and a target that leaves the group can also give a 502. No deployment ran, and the pattern is idle time, so I test the race first.
+- **The payments:** A missing log line is not proof that no payment exists. For each failed \`POST\`, I search the payment records and the provider by order number and time.
+- **What customers hear:** If the payment exists, we confirm it. If not, we say that we took no money and ask them to pay again. Support contacts them before they try twice.
+- **Automatic retries:** The Hypertext Transfer Protocol (HTTP) standard warns against automatic retries of a request that is not idempotent. A client can repeat a \`POST\` safely only if our server recognizes an idempotency key.
+- **The alert:** I alert on \`HTTPCode_ELB_502_Count\`. The target metric, \`HTTPCode_Target_5XX_Count\`, does not include errors that the load balancer creates.
+- **The missing link:** I log the \`X-Amzn-Trace-Id\` header in the service. The load balancer writes the same value to its access log. A value that exists only there shows a request that we never saw.
+- **After the release:** The 502 count must stay near zero for several quiet nights. Access logs are off by default, so I make sure that each environment has them.
+
+\`\`\`mermaid
+flowchart TD
+    Idle["Connection is idle for 130 seconds"] --> Close["Kestrel starts to close it"]
+    Request["New payment request"] --> Balancer["Load balancer reuses the connection"]
+    Close --> Race{"Close arrives first?"}
+    Balancer --> Race
+    Race -->|"yes"| New["Load balancer opens a new connection"]
+    Race -->|"no"| Bad["502, and the service sees nothing"]
+    Bad --> Alert["Alert on the load balancer metric"]
+\`\`\`
+
+The programs below show which side closes an idle connection first for each pair of settings.
+
+\`\`\`csharp
+using System;
+
+string Check(int balancerIdle, int kestrelKeepAlive) =>
+    kestrelKeepAlive > balancerIdle
+        ? "load balancer closes first, no race"
+        : "Kestrel closes first, 502 is possible";
+
+foreach (var (name, idle, keepAlive) in new[] { ("Before", 60, 130), ("Last month", 300, 130), ("Fixed", 300, 310) })
+    Console.WriteLine($"{name} ({idle} and {keepAlive} seconds): {Check(idle, keepAlive)}");
+\`\`\`
+
+\`\`\`python
+def check(balancer_idle: int, kestrel_keep_alive: int) -> str:
+    if kestrel_keep_alive > balancer_idle:
+        return "load balancer closes first, no race"
+    return "Kestrel closes first, 502 is possible"
+
+for name, idle, keep_alive in [("Before", 60, 130), ("Last month", 300, 130), ("Fixed", 300, 310)]:
+    print(f"{name} ({idle} and {keep_alive} seconds): {check(idle, keep_alive)}")
+\`\`\``,
+      followUp:
+        "After your fix, a few 502 errors still appear, but only during deployments. What do you examine next?",
+    },
+    {
+      id: "dotnet-stopwatch-three-times-faster",
+      title: "Review a claim that new code is three times faster",
+      competencyKey: "dotnet.performance-reliability",
+      competencyName: "Performance, scalability and reliability",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "Good Practices | BenchmarkDotNet",
+          publisher: "BenchmarkDotNet",
+          url: "https://benchmarkdotnet.org/articles/guides/good-practices.html",
+        },
+        {
+          title: "How it works | BenchmarkDotNet",
+          publisher: "BenchmarkDotNet",
+          url: "https://benchmarkdotnet.org/articles/guides/how-it-works.html",
+        },
+        {
+          title: "Overview | BenchmarkDotNet",
+          publisher: "BenchmarkDotNet",
+          url: "https://benchmarkdotnet.org/articles/overview.html",
+        },
+        {
+          title: "Compilation config settings - .NET | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/core/runtime-config/compilation",
+        },
+      ],
+      prompt:
+        "Customers complain that `GET /quotes` is slow. It takes 900 milliseconds. A teammate opens a pull request that rewrites the price formatting and says that it is three times faster. They ran each version once with `Stopwatch`, in a Debug build on a laptop. The old version ran first and took 6 milliseconds. The new one took 2 milliseconds. The request formats prices once. A trace of the request shows 850 milliseconds in one database query. The new code is longer and harder to read. The teammate wants to merge it today, to help the customers. What is wrong with the measurement? What do you decide, and how do you say it?",
+      keyPoints: [
+        "One run in a Debug build does not prove a difference. The first version also pays for the start of the code.",
+        "Use a Release build and BenchmarkDotNet, with the old method as the baseline.",
+        "Even if the numbers are right, the request saves 4 of 900 milliseconds.",
+        "The query takes 850 milliseconds, so it is the correct target for the customers.",
+        "Do not merge now. Give a clear reason, thank the teammate, and offer the next step.",
+      ],
+      modelAnswer: `**Summary.** The measurement does not prove that the new code is faster. Even if it is, customers save 4 of 900 milliseconds. I do not merge it today, and I ask the teammate to work on the query with me.
+
+- **Debug build:** A Debug build has no full optimization. BenchmarkDotNet warns that such code can be 10 to 100 times slower. The order of two methods can also change in a Release build.
+- **The old code ran first:** .NET compiles a method when it first runs. The first test also loads types and fills caches. So part of the 6 milliseconds can be start cost, not formatting.
+- **More than one compile step:** Since .NET Core 3.0, tiered compilation is on by default. The runtime first compiles quickly and later improves the methods that run often. One run never reaches that state.
+- **One run each:** A laptop has other programs and changes its speed to save power. A single result can be luck.
+- **A fair test:** We use BenchmarkDotNet in a Release build without a debugger. Both methods get the same realistic prices. The old method has \`Baseline = true\`, so the result shows a ratio.
+- **What the tool adds:** It starts a separate process, warms the code up, and repeats the measurement many times. \`MemoryDiagnoser\` also shows the allocated memory.
+- **Use the result:** Each benchmark returns its text. If not, the compiler can remove the work, and we measure nothing.
+- **What it means for customers:** The request needs 900 milliseconds. Without 4 milliseconds, it needs 896. Nobody notices that.
+- **The real cost:** The query takes 850 milliseconds. If we halve that time, the request needs 475 milliseconds.
+- **My decision:** I request changes and do not merge today. The new code is harder to read, and we have no proof of a benefit. If a fair test later shows a real need, we can open the pull request again.
+- **What I say:** "Thank you for the work on this complaint. The trace shows that formatting is not the slow part. Can we look at the query plan together this afternoon?"
+- **What happens to the complaint:** I link it to a new task for the query. Support tells the customers that we found the slow step and when we give the next update.
+- **How we prove the query fix:** We compare response times of the real endpoint before and after the change. A small benchmark cannot show that.
+
+\`\`\`mermaid
+flowchart TD
+    Claim["Claim: three times faster"] --> Trace{"Is this step slow in the trace?"}
+    Trace -->|"no"| Leave["Keep the readable code"]
+    Trace -->|"yes"| Bench["Fair benchmark in a Release build"]
+    Bench --> Proof{"Clear gain?"}
+    Proof -->|"no"| Leave
+    Proof -->|"yes"| Merge["Merge and measure the endpoint"]
+    Leave --> Query["Work on the slow query"]
+\`\`\`
+
+The programs below compare what a customer gains from each change.
+
+\`\`\`csharp
+using System;
+
+const int Request = 900;
+
+void Show(string change, int savedMs)
+{
+    var tenths = savedMs * 1000 / Request;
+    Console.WriteLine($"{change}: {Request - savedMs} ms, saves {tenths / 10}.{tenths % 10} percent");
+}
+
+Show("Faster formatting", 6 - 2);
+Show("Query in half the time", 850 / 2);
+\`\`\`
+
+\`\`\`python
+REQUEST = 900
+
+def show(change: str, saved_ms: int) -> None:
+    tenths = saved_ms * 1000 // REQUEST
+    print(f"{change}: {REQUEST - saved_ms} ms, saves {tenths // 10}.{tenths % 10} percent")
+
+show("Faster formatting", 6 - 2)
+show("Query in half the time", 850 // 2)
+\`\`\``,
+      followUp:
+        "In another service, the same method runs two million times in each nightly job. Does your decision change?",
+    },
+    {
+      id: "dotnet-blob-links-signed-with-account-key",
+      title: "Replace year-long file links that use the account key",
+      competencyKey: "dotnet.azure-services",
+      competencyName: "Azure services for .NET workloads",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Grant limited access to data with shared access signatures (SAS) - Azure Storage | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/storage/common/storage-sas-overview",
+        },
+        {
+          title: "Create a user delegation SAS - Azure Storage | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/rest/api/storageservices/create-user-delegation-sas",
+        },
+        {
+          title: "Create a user delegation SAS for Azure Blob, Azure Files, and Azure Queue with .NET - Azure Storage | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-user-delegation-sas-create-dotnet",
+        },
+        {
+          title: "Authorize Blob Access with Microsoft Entra ID - Azure Storage | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-access-azure-active-directory",
+        },
+        {
+          title: "Prevent authorization with Shared Key - Azure Storage | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/storage/common/shared-key-authorization-prevent",
+        },
+      ],
+      prompt:
+        "An insurance portal keeps claim documents in Azure Blob Storage. The ASP.NET Core service creates a link for each requested document. It signs the link with the storage account key. Each link works for one year. The key is in the app settings. A customer posted a link in a public forum, and strangers opened the file. You turn on a managed identity for the service and give it a role that can manage the storage account. The service now gets a 403 when it reads a blob. How do you stop the leak today? Why does the 403 appear? What design replaces the old links, and what happens to customers who still have one?",
+      keyPoints: [
+        "A signed link works for anybody who has it, until it expires or loses its key.",
+        "Copy the leaked file to a new name and delete the old blob first. Then change the account key to stop all old links.",
+        "A role that manages the account does not give access to the data. The identity needs a data role.",
+        "Sign short links with a user delegation key, for one blob, with read access and encrypted connections only.",
+        "Check the owner of the document before each new link. Send customers with an old link back to the portal.",
+      ],
+      modelAnswer: `**Summary.** Each old link is a password for one file, and it works for a year. I remove the leaked file from its address today and then replace the signing method. New links live for minutes, and the service signs them without the account key.
+
+- **Why strangers could read it:** The link has a shared access signature (SAS). Azure checks the signature, not the person. Anybody with the link can use it until it expires.
+- **Today, the leaked file:** I copy the blob to a new random name and update the database. Then I delete the old blob, so the link finds nothing. I also remove old versions of that blob.
+- **Who read it:** If storage logs were on, I list each read of that blob. The privacy team gets the facts and decides about the notice to the customer. If logs were off, I say that we do not know.
+- **Why the 403 appears:** My role manages the account, but it does not open the data. Azure needs a role with data access, such as Storage Blob Data Reader.
+- **Two roles:** First I remove the management role, because it can also read the account keys. I assign the data role on the documents container only. The identity then needs Storage Blob Delegator on the storage account, because it must request a signing key. A new role can need up to 10 minutes to work.
+- **New signing:** The service uses \`DefaultAzureCredential\` and calls \`GetUserDelegationKeyAsync\`. It signs with that key, so the account key leaves the app settings. A user delegation key can live for at most seven days.
+- **New links:** Each link opens one blob, only for reading, for 15 minutes. I allow only encrypted connections, because the default also permits plain ones. I leave the start time empty, because server clocks can differ.
+- **Ownership check:** The customer signs in and asks for the document. The service checks that the claim belongs to them and then creates the link. A leaked link then stops after minutes.
+- **All other old links:** After the new version is live, I regenerate the account key. Each link with that signature stops at once. First I find other programs that use the key, because they stop too.
+- **Customers with an old link:** Azure shows them a plain 403 error. So we send a message before the change and ask them to open documents in the portal. Support gets the same text.
+- **Close the door:** The metrics must show no more account key requests. They count all signed links together, so I also check that no other program signs links with the key. Then I set \`AllowSharedKeyAccess\` to \`false\`. Azure then rejects account key signatures. A user delegation SAS for blobs still works.
+- **What remains:** A customer can still share a link for 15 minutes. For very sensitive files, the service can send the bytes itself and check each request. That costs more capacity.
+- **How I check:** An old link must fail. A new link must work, and it must fail after 15 minutes. One customer must not get a link for the claim of another.
+
+\`\`\`mermaid
+flowchart TD
+    Customer["Customer signs in and asks for a document"] --> Owner{"Does the claim belong to them?"}
+    Owner -->|"no"| Refuse["Refuse"]
+    Owner -->|"yes"| Key["Managed identity gets a delegation key"]
+    Key --> Link["Sign a link for one blob, 15 minutes"]
+    Link --> Blob["Browser reads the blob directly"]
+    Old["Old link with the account key"] -->|"after the key change"| Denied["403, return to the portal"]
+\`\`\`
+
+The programs below decide if the service creates a link and when that link ends.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var owners = new Dictionary<string, string> { ["claim-17.pdf"] = "ana", ["claim-18.pdf"] = "ben" };
+
+string CreateLink(string customer, string blob, int nowMinute, int keyEndsMinute)
+{
+    if (!owners.TryGetValue(blob, out var owner) || owner != customer) return "refused";
+    var ends = Math.Min(nowMinute + 15, keyEndsMinute);
+    return $"read {blob} until minute {ends}";
+}
+
+Console.WriteLine(CreateLink("ana", "claim-17.pdf", 100, 600));
+Console.WriteLine(CreateLink("ana", "claim-17.pdf", 590, 600));
+Console.WriteLine(CreateLink("ana", "claim-18.pdf", 100, 600));
+\`\`\`
+
+\`\`\`python
+owners = {"claim-17.pdf": "ana", "claim-18.pdf": "ben"}
+
+def create_link(customer: str, blob: str, now_minute: int, key_ends_minute: int) -> str:
+    if owners.get(blob) != customer:
+        return "refused"
+    ends = min(now_minute + 15, key_ends_minute)
+    return f"read {blob} until minute {ends}"
+
+print(create_link("ana", "claim-17.pdf", 100, 600))
+print(create_link("ana", "claim-17.pdf", 590, 600))
+print(create_link("ana", "claim-18.pdf", 100, 600))
+\`\`\``,
+      followUp:
+        "Customers must now upload videos of up to 2 gigabytes. How do you change this design for uploads?",
+    },
   ],
   "ai-engineer": [
     {
@@ -2478,6 +2894,440 @@ flowchart TD
 `,
       followUp:
         "After your change, the assistant says \"I don't know\" even for normal Saturday hours. How do you find out why?",
+    },
+    {
+      id: "ai-half-updated-config",
+      title: "A new prompt meets the old model",
+      competencyKey: "ai.llmops-deployment",
+      competencyName: "Deploying and releasing AI systems",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "ConfigMaps | Kubernetes",
+          publisher: "Kubernetes",
+          url: "https://kubernetes.io/docs/concepts/configuration/configmap/",
+        },
+        {
+          title: "Deployments | Kubernetes",
+          publisher: "Kubernetes",
+          url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        },
+        {
+          title: "Declarative Management of Kubernetes Objects Using Kustomize | Kubernetes",
+          publisher: "Kubernetes",
+          url: "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        },
+      ],
+      prompt:
+        "A support assistant runs as six pods on Kubernetes. One `ConfigMap` holds the prompt and the model name. Each pod reads the prompt from a mounted file on every request. It reads the model name from an environment variable. On Tuesday at 14:00 a teammate edits both values in place, for a move to a new model. No pod restarts. Minutes later, answers have broken formatting. At night the cluster replaces two pods, and those two answer well. On Wednesday the person on call runs `kubectl rollout undo`. The command reports success. All six pods now use the new prompt and the new model, which nobody has tested together at scale. A bug that last week's app release fixed is also back. Explain each fact. Then say how you restore service, and how you release prompts and models from now on.",
+      keyPoints: [
+        "Explain the split. A mounted file updates in a running pod, but an environment variable stays old until the pod restarts.",
+        "Explain the undo. It restores the pod template only, so it brought back the older app image and left the `ConfigMap` alone.",
+        "Restore with a complete pair. Put the old prompt and model name in a `ConfigMap` with a new name, and point the Deployment to it.",
+        "Make each release one unit. A new `ConfigMap` name for each change starts a rollout, and an undo then restores the old pair.",
+        "Find the answers that customers got from the mixed state, and correct the wrong ones.",
+      ],
+      modelAnswer: `**Summary.** One edit reached the pods at two different times, so the new prompt went to the old model. The undo then changed the app version, not the configuration. I restore a complete old pair first, and then I give every prompt and model pair its own version.
+
+- **Why answers broke:** Kubernetes updates a mounted \`ConfigMap\` file in a running pod after a short delay. It does not update environment variables. All six pods soon had the new prompt, but they still called the old model.
+- **Why two pods recovered:** The replacement pods started after the edit. They read both new values at start, so their prompt and model matched.
+- **What the undo did:** An undo restores an earlier pod template. The template holds the app image and the name of the \`ConfigMap\`, but not its content. So last week's bug came back with the older image. The restart also gave every pod the new model name.
+- **Restore service:** I do not edit the shared \`ConfigMap\` again, because that repeats the mix in the other direction. I take the old prompt and model name from Git. I put them in a new \`ConfigMap\`, for example \`assistant-config-v41\`. One change to the Deployment then points to that name and to last week's image.
+- **Check it:** I wait for the rollout to finish. Then I read the prompt version and model name from each pod and send a few known questions.
+- **Customers:** I list the conversations since Tuesday 14:00. A log of pod start times tells me which pods had the mixed state. The support team reviews those answers first and sends a correction where one was wrong.
+- **One version per release:** Kustomize can generate a \`ConfigMap\` with a hash of its content in the name. A changed prompt gives a new name, which changes the pod template and starts a rollout. New pods get both values together.
+- **Block edits in place:** I set \`immutable: true\` on each \`ConfigMap\`. This field is stable since Kubernetes 1.21. Nobody can then change the data, only create a new version.
+- **Test and trace:** The build runs our evaluation questions against the exact pair before release. Each request logs the release name, the prompt version, and the model name.
+
+**Trade-off:** Every small prompt change now needs a rollout, which is slower than an edit in place. I accept that, because an undo then brings back the right prompt. I keep old \`ConfigMap\`s for as long as we may need to go back to them.
+
+\`\`\`mermaid
+flowchart TD
+    Edit["Edit prompt and model in place"] --> File["Mounted file changes in running pods"]
+    Edit --> Env["Environment variable stays old until restart"]
+    File --> Mix["New prompt with old model"]
+    Env --> Mix
+    Mix --> Fix["New configuration name with the old pair"]
+    Fix --> Roll["Rollout gives each pod one complete pair"]
+    Roll --> Next["Each later change gets its own name"]
+\`\`\`
+`,
+      followUp:
+        "Product managers want to change the prompt ten times a day without a rollout. What do you build, and how do you keep the prompt and the model in step?",
+    },
+    {
+      id: "ai-metric-overflow",
+      title: "Tenant charts fall while the total stays right",
+      competencyKey: "ai.ai-observability",
+      competencyName: "Observability for AI systems",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Metrics SDK | OpenTelemetry",
+          publisher: "OpenTelemetry",
+          url: "https://opentelemetry.io/docs/specs/otel/metrics/sdk/",
+        },
+        {
+          title: "Best practices | OpenTelemetry",
+          publisher: "OpenTelemetry",
+          url: "https://opentelemetry.io/docs/languages/dotnet/metrics/best-practices/",
+        },
+        {
+          title: "opentelemetry-dotnet/docs/metrics/customizing-the-sdk/README.md at main · open-telemetry/opentelemetry-dotnet · GitHub",
+          publisher: "OpenTelemetry",
+          url: "https://github.com/open-telemetry/opentelemetry-dotnet/blob/main/docs/metrics/customizing-the-sdk/README.md",
+        },
+        {
+          title: "opentelemetry-dotnet/docs/metrics/exemplars/README.md at main · open-telemetry/opentelemetry-dotnet · GitHub",
+          publisher: "OpenTelemetry",
+          url: "https://github.com/open-telemetry/opentelemetry-dotnet/blob/main/docs/metrics/exemplars/README.md",
+        },
+      ],
+      prompt:
+        "A .NET service counts tokens with an OpenTelemetry counter and exports cumulative values to Prometheus. The service restarts every night at 03:00. The library version is 1.12. The counter has three attributes: 40 tenants, 2 models, and 3 features. On Monday a release added `conversation_id` as a fourth attribute. Since then the total still matches the provider's bill. The chart for each tenant looks right in the morning and falls through the day. One tenant used twice its daily budget, and its alert stayed silent. An extra restart at noon also repairs the charts for a few hours. A series with `otel.metric.overflow=true` grows all day. The app also writes one log line per model call, with the tenant and the tokens. Explain every symptom, and say what you fix and what you tell the tenant.",
+      keyPoints: [
+        "Name the cause. The conversation attribute creates a new attribute set per conversation, and the library keeps 2,000 sets per metric by default.",
+        "Explain the split view. New sets go to one overflow series without a tenant. The total stays right, but the tenant charts do not.",
+        "Explain the restarts. Each one empties the memory of the library, so there is room again until the next 2,000 sets.",
+        "Remove the conversation from the metric and keep it on traces and logs. A higher limit only delays the problem.",
+        "Alert on the overflow series, rebuild the tenant numbers from the logs, and tell the tenant about the missed alert.",
+      ],
+      modelAnswer: `**Summary.** The new attribute creates a new time series for each conversation, and the metric reached its limit. Later conversations land in one overflow series that has no tenant name. I remove the conversation identifier (ID) from the metric, rebuild the tenant numbers from the logs, and alert on overflow.
+
+- **The numbers:** Before Monday there were at most 40 × 2 × 3, so 240 attribute sets. Now each conversation adds at least one more. The default limit is 2,000 sets for each metric.
+- **Why the total stays right:** From version 1.10.0, the .NET library does not drop measurements above the limit. It adds them to one series with \`otel.metric.overflow=true\`. A sum over all series still includes them.
+- **Why the tenant charts fall:** The overflow series has no tenant attribute. Conversations from before the limit still count under their tenant. As they end and new ones start, more tokens go to overflow.
+- **Why the alert stayed silent:** It filters by tenant, so it saw only a part of the use. It had no rule for the overflow series.
+- **Why a restart helps:** With cumulative export, the library keeps each set that it has seen. A restart clears that memory, and the first 2,000 sets fit again. The nightly restart does the same, so each morning looks right.
+- **The fix:** I remove \`conversation_id\` from the counter in code and release today. If I cannot change that code, a metric view with \`TagKeys\` can keep only tenant, model, and feature. The view filters before the limit applies.
+- **Find one conversation:** The ID belongs on the trace and the log line. Exemplars can link a chart point to a trace. They are off by default in .NET, so I set the trace-based filter. Prometheus also needs its \`exemplar-storage\` feature flag.
+- **Repair the history:** I cannot split the overflow series by tenant afterwards. The log line has the tenant and the tokens, so I sum the logs since Monday. I compare that sum with the provider's bill before I publish it.
+- **The tenant:** I check every tenant against its budget with the rebuilt numbers. I tell the affected tenant the real use, the reason for the missing alert, and the date of the fix. Our account team decides who pays for the excess.
+- **Prevent a repeat:** An alert fires when any overflow series appears. A code review rule lists the allowed metric attributes and blocks user, request, and conversation IDs.
+
+**Trade-off:** I could raise the limit with \`CardinalityLimit\` on the view. That costs more memory in the service and more series in Prometheus. The number of conversations has no upper bound, so a higher limit only moves the failure to a later hour.
+
+\`\`\`mermaid
+flowchart TD
+    Call["Model call with tokens"] --> Known{"Attribute set already known?"}
+    Known -- Yes --> Tenant["Count under its tenant"]
+    Known -- No --> Room{"Fewer than 2,000 sets?"}
+    Room -- Yes --> Tenant
+    Room -- No --> Over["Count in overflow without a tenant"]
+    Tenant --> Total["Total stays right"]
+    Over --> Total
+    Over --> Alert["New alert on overflow"]
+\`\`\`
+`,
+      followUp:
+        "The business grows to 3,000 tenants, and each one needs its own budget alert. Does this counter still work, and what do you change?",
+    },
+    {
+      id: "ai-unused-output",
+      title: "Half the prompt, almost the same wait",
+      competencyKey: "ai.latency-cost-scaling",
+      competencyName: "Latency, cost and scaling",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Latency optimization | OpenAI API",
+          publisher: "OpenAI",
+          url: "https://developers.openai.com/api/docs/guides/latency-optimization",
+        },
+        {
+          title: "Reducing latency - Claude Platform Docs",
+          publisher: "Anthropic",
+          url: "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency",
+        },
+      ],
+      prompt:
+        "A help desk tool labels each new ticket. It makes three model calls, one after another: category, urgency, and language. Each call returns a structured answer with a label, a summary, and an explanation, about 500 tokens in total. The app reads only the label. Each call takes about 2.1 seconds, and the first token arrives after 0.4 seconds. A teammate cut each prompt from 900 to 450 tokens. The full wait only fell from 6.3 to 6.1 seconds. Output tokens cost five times as much as input tokens. Why did the shorter prompt help so little? What do you change, and how do you prove that labels stay correct?",
+      keyPoints: [
+        "Read the timing. The model starts after 0.4 seconds and then writes for about 1.7 seconds, so output takes most of the time.",
+        "Ask only for the fields that the app uses. The summary and the explanation cost time and money, and nobody reads them.",
+        "Combine the three calls into one, or run them at the same time. No call needs the result of another.",
+        "Compare old and new labels on tickets with known answers before the release.",
+      ],
+      modelAnswer: `**Summary.** The model spends most of its time on text that nobody reads. A shorter prompt cannot fix that. I ask for three labels only, in one call, and check them against labelled tickets.
+
+- **Where the time goes:** The first token arrives after 0.4 seconds. The other 1.7 seconds are output. That is about 80 percent of each call.
+- **Why the shorter prompt did little:** Prompt length mostly affects the wait for the first token. That part was already small. Three calls saved about 0.2 seconds together.
+- **First change, less output:** The app uses only the label. I remove the summary and the explanation from the schema. I also say in the prompt that the answer holds labels only.
+- **Second change, one call:** The three questions use the same ticket, and none depends on another. One request can return category, urgency, and language. We then wait once instead of three times.
+- **Expected result:** One call with about 30 output tokens has little left to write. I expect well under one second, but I measure it at the median and at the slow end.
+- **Cost:** In units of one input token, each call now costs 450 plus 500 × 5, so 2,950. Three calls cost 8,850. One call with 850 input and 30 output tokens costs 1,000, about one ninth.
+- **Risk to quality:** Some models label better when they write their reasoning first. One prompt with three questions can also confuse them. I test this and do not assume it.
+- **The test:** I take 300 past tickets with labels that staff have checked. I run the old and new versions and compare each label type. I look at urgent tickets on their own, because a missed urgent ticket hurts most.
+- **Output limit:** I keep a token limit as a safety net, with room above 30 tokens. A limit does not make the model brief. It only cuts the text off. If the answer is incomplete, the app retries once and then sends the ticket to manual sorting.
+
+**Trade-off:** Three parallel calls are the other option. They keep each prompt simple, but they send the ticket three times. I start with one call. I split out a label only if its accuracy falls in the test.
+
+\`\`\`mermaid
+flowchart LR
+    Ticket["New ticket"] --> One["One call, three labels, no explanation"]
+    One --> Valid{"Complete and valid?"}
+    Valid -- Yes --> Save["Save the labels"]
+    Valid -- No --> Retry["Retry once"]
+    Retry --> Again{"Valid now?"}
+    Again -- Yes --> Save
+    Again -- No --> Person["Manual sorting"]
+\`\`\`
+`,
+      followUp:
+        "The test shows that urgency is worse without the explanation, while the other two labels are as good as before. What do you do?",
+    },
+    {
+      id: "ai-mcp-token-audience",
+      title: "A calendar server accepts the wrong token",
+      competencyKey: "ai.mcp-agent-protocols",
+      competencyName: "MCP and agent tool protocols",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Authorization - Model Context Protocol",
+          publisher: "Model Context Protocol",
+          url: "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+        },
+        {
+          title: "Security Best Practices - Model Context Protocol",
+          publisher: "Model Context Protocol",
+          url: "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices",
+        },
+        {
+          title: "RFC 8693: OAuth 2.0 Token Exchange",
+          publisher: "RFC Editor",
+          url: "https://www.rfc-editor.org/rfc/rfc8693.html",
+        },
+      ],
+      prompt:
+        "Your team runs a remote calendar server for agents, built on the Model Context Protocol. All company apps use one login service. The server checks that an access token has a valid signature and has not expired. Then it sends the same token on to the calendar backend. In a test, someone used a token that the login service issued for the holiday booking app. It could read calendars through your server. The logs of the calendar backend show the holiday app as the caller, never your server. Twelve internal agents use the server today. What is wrong, how do you fix it, and what happens to the twelve agents?",
+      keyPoints: [
+        "Name both faults. The server does not check that a token is for itself, and it passes a token on to another service.",
+        "Explain the logs. The calendar backend sees the app named in the token, so the caller name hides the calendar server.",
+        "Accept only tokens with the calendar server as audience. Answer 401 for other tokens and 403 for a missing scope.",
+        "Get a separate token for the calendar backend, for example with token exchange, and keep the user's identity in it.",
+        "Move the twelve agents with a plan, and check the calendar backend logs for past calls by unexpected apps.",
+      ],
+      modelAnswer: `**Summary.** The server accepts any valid company token, even one for another app, and then forwards it. A token that leaks from any app can therefore read calendars. I make the server accept only its own tokens, and I give it a separate token for the calendar backend.
+
+- **Fault one, no audience check:** A valid signature says who issued the token. The audience says which service the token is for. The Model Context Protocol (MCP) specification of 2026-07-28 requires the server to check that the token is for itself.
+- **Fault two, the token goes on:** The protocol calls this token passthrough and forbids it. The calendar backend gets a token that it cannot connect to our server. Our own limits and checks lose their value, because the same token may work directly.
+- **Why the logs mislead:** The calendar backend records the app in the token. That is the holiday app. After an incident, the caller name does not show that the call came through our server.
+- **The check:** For each request, the server checks the signature, the expiry, and the audience. A wrong or expired token gets status 401. A correct token without the needed scope gets 403 with \`insufficient_scope\`.
+- **Help the client recover:** The 401 answer has a \`WWW-Authenticate\` header that points to our metadata. The agent reads there which login service to use. It then asks for a new token and names our server in the \`resource\` parameter.
+- **The calendar backend:** The server swaps the user's token at the login service for a new one. Token exchange, in Request for Comments (RFC) 8693, defines this request. The new token has the calendar backend as audience, and it can name both the user and our server. I first confirm that our login service supports it.
+- **Two sides:** I ask the calendar backend team to check the audience too. Otherwise the holiday token still works there without us.
+- **The twelve agents:** First I log the audience of every call for a few days, without the token itself. That shows which agents send a foreign token. Their owners add the \`resource\` parameter and test. Then I turn on the block on a date that all owners know.
+- **The past:** Our old logs may not hold the audience. The calendar backend logs name the calling app. I ask that team for calls by apps outside our twelve agents. I compare the times with our request logs to see which calls came through us. If no owner can explain a call, I treat it as a security incident and tell the security team.
+
+**Trade-off:** A few days of logging leaves the hole open. I accept that only if the server is internal and the security team agrees. If the server is open to the internet, I block at once. Some agents then stop until they get a new token.
+
+\`\`\`mermaid
+flowchart TD
+    Agent["Agent sends a token"] --> Aud{"Token issued for this server?"}
+    Aud -- No --> Deny["401 with a link to the metadata"]
+    Deny --> New["Agent asks for a token for this server"]
+    New --> Agent
+    Aud -- Yes --> Scope{"Scope allows the tool?"}
+    Scope -- No --> Forbid["403 insufficient scope"]
+    Scope -- Yes --> Swap["Swap for a calendar backend token"]
+    Swap --> Cal["calendar backend sees user and server"]
+\`\`\`
+`,
+      followUp:
+        "The login service does not support token exchange. How does your server call the calendar backend, and how do you still limit each user to their own calendar?",
+    },
+    {
+      id: "ai-shared-sandbox-eval",
+      title: "The agent learns from its own leftovers",
+      competencyKey: "ai.agent-evaluation",
+      competencyName: "Agent and trajectory evaluation",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Demystifying evals for AI agents \\ Anthropic",
+          publisher: "Anthropic",
+          url: "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+        },
+        {
+          title: "Sandboxing – Inspect",
+          publisher: "UK AI Security Institute",
+          url: "https://inspect.aisi.org.uk/sandboxing.html",
+        },
+        {
+          title: "[2406.12045] $τ$-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2406.12045",
+        },
+      ],
+      prompt:
+        "You test an agent that fixes customer orders. The test set has 40 tasks. The old version ran each task once and passed 24, so 60 percent. For the new version, the team ran each task three times. It passed 25, 36, and 37 tasks in the three rounds, so 82 percent on average. The team announced a jump of 22 points and released it. Two weeks later, the share of orders fixed in production has not moved. Each version started in a new sandbox. Between the three rounds, nobody reset its files or its order database. Two tasks fail in every round because the agent calls its tools in another order than the script expects. In both, the final order is correct. What do you conclude, and what do you do now?",
+      keyPoints: [
+        "Compare like with like. The only clean round gives 25 of 40 against 24 of 40, so the test shows no real gain.",
+        "Explain the jump. Rounds two and three start with the files and database changes that round one left behind.",
+        "Give every trial a clean environment, and run both versions in the same way.",
+        "Grade the final state of the order, not one fixed sequence of tool calls.",
+        "Withdraw the claim, and decide separately whether the released version stays.",
+      ],
+      modelAnswer: `**Summary.** The 22-point gain is an effect of the test, not of the agent. Only the first round started clean, and there the two versions are almost equal. I withdraw the number, reset the environment for each trial, and test both versions again.
+
+- **The fair comparison:** The new version passed 25 tasks in its first round, and the old one passed 24. One task of 40 is 2.5 points. One lucky run can explain that. This also fits the flat production result.
+- **Why later rounds look better:** Round one left files and changed orders in the sandbox. The agent can read an earlier solution. Some orders may also be correct before it starts. The trials are then not independent.
+- **How I prove it:** I read transcripts of tasks that failed in round one and passed in round two. I look for reads of old files and for orders that needed no change. Then I run some of those tasks in a clean sandbox.
+- **Clean trials:** Each trial gets a new sandbox, with its own files and a fresh copy of the database. Tools such as Inspect create a sandbox for each sample. A check at the start stops the trial if the state is not the expected one.
+- **The two false failures:** The script demands one order of tool calls. The agent found another valid path. I grade the final database state against the goal state, as the τ-bench benchmark does. I also check for harmful side effects, such as a second refund.
+- **Keep some path rules:** A few steps do matter, for example an identity check before a refund. I test those as separate rules, not as one full sequence.
+- **Report two numbers:** I run each version at least three times per task. I report the average pass rate. I also report how often all three trials of a task pass. Customers need an agent that works every time, not once in three.
+- **The released version:** Production did not get worse, so I keep it running while we test again. If the clean test shows a loss, we go back to the old version.
+- **The announcement:** I tell everyone who got the 82 percent that the number is wrong, and why. I give a date for the new result. I also check older results from the same sandbox.
+
+**Trade-off:** A clean sandbox for each trial takes more time and money than a shared one. I can run trials in parallel to save time. I do not save money through shared state, because then the result has no meaning.
+
+\`\`\`mermaid
+flowchart TD
+    Task["Task"] --> Fresh["New sandbox and fresh database"]
+    Fresh --> Run["Agent runs"]
+    Run --> State{"Final order matches the goal?"}
+    State -- No --> Fail["Fail, read the transcript"]
+    State -- Yes --> Rules{"Required rules kept?"}
+    Rules -- No --> Fail
+    Rules -- Yes --> Pass["Pass"]
+    Pass --> Drop["Delete the sandbox"]
+    Fail --> Drop
+    Drop --> Task
+\`\`\`
+`,
+      followUp:
+        "In the clean test, the average pass rate rises to 70 percent. But fewer tasks pass all three trials. Do you release that version?",
+    },
+    {
+      id: "ai-bounding-box-scale",
+      title: "All the boxes sit in the corner",
+      competencyKey: "ai.multimodal-systems",
+      competencyName: "Multimodal AI systems",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Image understanding - Gemini API | Google AI Studio",
+          publisher: "Google",
+          url: "https://ai.google.dev/gemini-api/docs/image-understanding",
+        },
+        {
+          title: "Bounding box detection | Gemini platform | Google Cloud Documentation",
+          publisher: "Google Cloud",
+          url: "https://docs.cloud.google.com/gemini/platform/models/bounding-box-detection",
+        },
+      ],
+      prompt:
+        "A warehouse app asks a Gemini model to find damaged boxes in photos. Each photo is 4,000 pixels wide and 3,000 pixels high. For one damaged box the model returns `[250, 100, 750, 400]`. Your teammate reads this as left, top, right, bottom in pixels and draws it. Every rectangle in the app lands in the top left part of the photo. Its shape is wrong too: tall boxes look wide. The teammate says the model cannot see well. The app has already stored 1,200 raw results. Explain what the numbers mean, and give the correct pixels for this example. What do you do with the stored results?",
+      keyPoints: [
+        "State the order. The model returns top, left, bottom, right, so the vertical value comes first.",
+        "State the scale. The values run from 0 to 1,000 for every image, whatever its size in pixels.",
+        "Do the calculation. The box runs from 400 to 1,600 across and from 750 to 2,250 down.",
+        "Convert the stored results again without new model calls, then check the model on photos with known boxes.",
+      ],
+      modelAnswer: `**Summary.** The model's answer may be fine, but our code reads it wrongly. The numbers are not pixels, and the vertical value comes first. I convert them with the photo size, repair the stored results, and only then judge the model.
+
+- **The order:** Gemini returns \`[y_min, x_min, y_max, x_max]\`. That means top, left, bottom, right. Our code swaps the two directions, so a tall box looks wide.
+- **The scale:** Each value runs from 0 to 1,000, relative to the image. The value 500 means the middle, for a small image and for a large one.
+- **Why the corner:** Our code draws no point beyond pixel 1,000. The photo is 4,000 by 3,000 pixels. So every rectangle stays in the first quarter of the width and the first third of the height.
+- **The correct pixels:** For this example, left is 100 × 4,000 / 1,000, so 400. Right is 1,600. Top is 250 × 3,000 / 1,000, so 750. Bottom is 2,250. The box is 1,200 wide and 1,500 high, so it is tall.
+
+\`\`\`csharp
+using System;
+
+int[] box = [250, 100, 750, 400];
+int width = 4000, height = 3000;
+int top = box[0] * height / 1000, left = box[1] * width / 1000;
+int bottom = box[2] * height / 1000, right = box[3] * width / 1000;
+Console.WriteLine($"left {left}, top {top}, right {right}, bottom {bottom}");
+\`\`\`
+
+\`\`\`python
+box = [250, 100, 750, 400]
+width, height = 4000, 3000
+top, left = box[0] * height // 1000, box[1] * width // 1000
+bottom, right = box[2] * height // 1000, box[3] * width // 1000
+print(f"left {left}, top {top}, right {right}, bottom {bottom}")
+\`\`\`
+
+- **One place for it:** I put this conversion in one function, with a test that uses the example above. The prompt also states the format that we expect.
+- **Bad values:** The function rejects a value outside 0 to 1,000, or a top below its bottom. The app then shows the photo without a rectangle and asks a person to look.
+- **The stored results:** We kept the raw numbers, so I need no new model calls. A script reads each photo's size and writes the corrected pixels next to the raw values. I look at 20 of them by eye before staff use the rest.
+- **Decisions already made:** Staff may have judged damage by a wrong rectangle. I give them a list of those photos to check again.
+- **Then judge the model:** I draw correct boxes by hand on 50 photos and compare. Google calls this feature an experimental launch on its cloud page, so I test again after a model change.
+
+**Trade-off:** I could ask the model for pixels in the prompt. That moves arithmetic into the model and works against its documented format. A small function is cheaper and gives the same result each time.
+
+\`\`\`mermaid
+flowchart LR
+    Raw["Raw values from 0 to 1,000"] --> Valid{"Values in range and in order?"}
+    Valid -- No --> Person["Show no box, ask a person"]
+    Valid -- Yes --> Scale["Multiply by photo height or width, divide by 1,000"]
+    Scale --> Draw["Draw left, top, right, bottom"]
+    Draw --> Compare["Compare with hand-drawn boxes"]
+\`\`\`
+`,
+      followUp:
+        "The app now cuts each photo into four tiles and sends every tile on its own. How do you place the boxes on the full photo?",
+    },
+    {
+      id: "ai-two-kinds-of-429",
+      title: "Two kinds of 429, one wrong fix",
+      competencyKey: "ai.cloud-ai-platforms",
+      competencyName: "Cloud AI platforms and gateways",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Manage Azure OpenAI in Microsoft Foundry Models quota - Microsoft Foundry | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota",
+        },
+        {
+          title: "Azure OpenAI in Microsoft Foundry Models Quotas and Limits - Microsoft Foundry | Microsoft Learn",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/foundry/openai/quotas-limits",
+        },
+      ],
+      prompt:
+        "A job summarizes support tickets with an Azure OpenAI Standard deployment. The limit is 300 requests per minute, and token use stays below 20 percent of its limit. At second 0 of every minute, the job sends up to 150 requests at once. Many return status 429. Each failed request waits exactly one second and tries again, up to three times. Then the job drops the ticket. Last Tuesday afternoon was different. For two hours, the job worked through a backlog and started one new ticket per second, without a burst. Still, 429 errors came all through the minute. The header `x-ratelimit-limit-tokens` showed a lower limit than the one you configured. A teammate wants to ask for more quota. Explain both patterns, judge the teammate's plan, and fix the job.",
+      keyPoints: [
+        "Explain the daily pattern. The service checks the rate over 1 or 10 seconds. A burst of 150 breaks a limit of 300 per minute.",
+        "Explain why retries fail. All failed requests wait the same second, so they collide again, and failed requests count too.",
+        "Explain Tuesday. A Standard deployment shares capacity, and Azure lowered its effective limit for a time.",
+        "Spread the requests, honor `retry-after-ms`, and add random delay to retries.",
+        "Keep failed tickets in a queue, and process the tickets that the job already dropped.",
+      ],
+      modelAnswer: `**Summary.** The daily errors come from our own burst, and Tuesday's errors came from limited shared capacity. More quota is the wrong first step for both. I spread the requests, retry with care, and stop the loss of tickets.
+
+- **The daily pattern:** 300 requests per minute sounds like enough for 150. But Azure checks the rate over a short window, typically 1 or 10 seconds. That allows about 5 requests in one second, or 50 in ten. We send 150 in one second.
+- **Why low token use does not help:** Requests and tokens have separate limits. We break the request limit while the token limit is almost idle.
+- **Why the retries fail:** Every failed request waits exactly one second. They all return together and collide again. Failed requests also count toward the limit, so fast retries make it worse.
+- **Tuesday:** We started only one ticket per second. Even if every request failed and used its three retries, that is about 4 requests per second. Our limit allows about 5, so our own rate does not explain the errors. The header showed a token limit below our configured value. Azure does this on Standard deployments when shared demand is high. It typically ends within a few hours, as it did here.
+- **The quota plan:** With a one-second window, 150 requests at once need a limit near 9,000 per minute. That is 30 times our limit, for a job that can wait. More quota also adds no guaranteed capacity on a day like Tuesday.
+- **Spread the load:** The job puts tickets in a queue. A sender takes about 3 per second, so 150 tickets need 50 seconds. That stays below 5 per second and leaves room for retries.
+- **Better retries:** The sender reads \`retry-after-ms\` and waits that long. Without the header, it doubles the wait each time and adds a random part. I keep retries in one place. The OpenAI Python library from version 1.0 already retries twice, so I count those too.
+- **No lost tickets:** After the last retry, the ticket goes back to the queue with a later time. I find the dropped tickets by comparing all tickets with the saved summaries. Then I send them through the new queue at a slow rate.
+- **Know which case it is:** I log the error message and the limit headers with each 429. One alert covers a burst, and another covers a header limit below the configured value.
+- **If shared capacity stays short:** I add a deployment in another region, if our data rules allow it. If the work cannot wait, I compare the price of provisioned throughput, which reserves capacity.
+
+**Trade-off:** The queue adds up to a minute before a summary is ready. For support tickets I accept that. A live chat cannot wait that long, so it gets its own deployment and does not share this queue.
+
+\`\`\`mermaid
+flowchart TD
+    Err["Status 429"] --> Head{"Header limit below the configured limit?"}
+    Head -- Yes --> Shared["Shared capacity is short"]
+    Head -- No --> Burst{"Errors at the start of the minute?"}
+    Burst -- Yes --> Spread["Our burst, spread the requests"]
+    Burst -- No --> Read["Read the message and check the quota"]
+    Shared --> Wait["Wait as retry-after-ms says, keep the ticket"]
+    Spread --> Wait
+    Wait --> Long{"Lasts for days?"}
+    Long -- Yes --> More["Second region or provisioned throughput"]
+\`\`\`
+`,
+      followUp:
+        "The job grows to 400 tickets each minute, every minute. What changes in your answer about quota?",
     },
   ],
   "cloud-solutions-architect": [
@@ -3507,6 +4357,319 @@ flowchart TD
 \`\`\``,
       followUp:
         "The payment provider does not allow load tests against its system. How do you test checkout, and what do you tell management about the remaining risk?",
+    },
+    {
+      id: "cloud-ai-pull-request-new-package",
+      title: "A package that nobody knows",
+      competencyKey: "cloud.ai-assisted-engineering",
+      competencyName: "AI-assisted engineering and governance",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "[2406.10279] We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2406.10279",
+        },
+        {
+          title: "Review AI-generated code - GitHub Docs",
+          publisher: "GitHub",
+          url: "https://docs.github.com/en/copilot/tutorials/review-ai-generated-code",
+        },
+        {
+          title: "Dependency review - GitHub Docs",
+          publisher: "GitHub",
+          url: "https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/about-dependency-review",
+        },
+        {
+          title: "Best practices for a secure software supply chain | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/nuget/concepts/security-best-practices",
+        },
+        {
+          title: "Package Source Mapping | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/nuget/consume-packages/package-source-mapping",
+        },
+      ],
+      prompt:
+        "A developer opens a pull request that an Artificial Intelligence (AI) assistant wrote. It adds a package from nuget.org that nobody in your .NET team knows. The name looks like an add-on for a popular library. A new owner published it nine days ago, and it has 140 downloads. The build and all tests are green, and the dependency review check shows no problem. The developer says: \"The assistant suggested it, and the pipeline passed\". The release is tomorrow. What do you do with this pull request, and which rules do you add for the team?",
+      keyPoints: [
+        "A green check proves that no known vulnerability exists, not that the package is honest.",
+        "Code assistants can suggest package names that do not exist, and an attacker can publish such a name.",
+        "Block the merge, and find out where the package already ran, because the build and tests used it.",
+        "Release without the package by using a known library or a small amount of own code.",
+        "Add rules for new packages: human approval, source mapping, lock files and a required check.",
+      ],
+      modelAnswer: `**Summary.** I block the merge, because nobody can say where this package comes from. The green checks do not answer that question. I also check the build agent and the developer's machine, because the package already ran there.
+
+- **Why the checks are green:** The tests show that the code works. The dependency review looks for known vulnerabilities. A package that is nine days old may be harmful before anyone has reported it. So no alert is weak evidence here.
+- **Why the name worries me:** Code assistants sometimes invent package names. A 2024 study tested 16 models. On average, at least 5.2 percent of the packages from commercial models did not exist. For open-source models, it was 21.7 percent. The study covered Python and JavaScript, not .NET. An attacker can publish such an invented name and wait.
+- **Check the package:** I look at the owner, the source repository, the licence and the release history. I compare the name with the add-ons that the real library documents. If the real authors do not know it, I treat the package as hostile.
+- **Check what already happened:** The build and the tests loaded this package. If it is hostile, its code may have read secrets on the build agent. In that case, I tell the security team at once. We replace the secrets that this job could read, and we rebuild the agent and check the developer's machine.
+- **Save the release:** The developer removes the package and updates the lock file. We use a library that we already trust, or we write the small function ourselves. If neither works by tomorrow, this one feature waits. The rest of the release can go out.
+- **Rule for new packages:** The author names the purpose, owner and licence of each new package in the pull request. A second person approves it. The same rule applies to code from people and from assistants. The author stays responsible for every line.
+- **Technical limits:** Package Source Mapping in \`nuget.config\` fixes which source may deliver which package. A private feed with approved packages makes that stronger. Lock files store a hash of the content, so a changed package is visible. Neither one tells us whether the first choice was good.
+- **Keep the scans:** Since .NET 8, the restore step can warn about packages with known vulnerabilities. The dependency review action blocks a merge only if we make the check required. Private repositories need GitHub Code Security or GitHub Advanced Security for it.
+- **Work with the developer:** I explain the risk without blame, because the package looked normal. We use this case as a short example for the team. Each month, I look at how many new packages we added and how many we refused.
+
+\`\`\`mermaid
+flowchart TD
+    PR["Pull request adds a package"] --> Known{"Known and approved?"}
+    Known -->|Yes| Scan["Scan for known problems"]
+    Known -->|No| Check["Check owner, source, licence and age"]
+    Check --> Trust{"Origin clear?"}
+    Trust -->|Yes| Approve["Second person approves"]
+    Trust -->|No| Block["Block and look where it ran"]
+    Approve --> Scan
+    Scan --> Merge["Merge"]
+    Block --> Replace["Use a trusted library or own code"]
+\`\`\``,
+      followUp:
+        "The package turns out to be harmless, and the developer says that your check cost half a day. Which part of the rules do you keep, and which do you make faster?",
+    },
+    {
+      id: "cloud-agent-search-leaves-network",
+      title: "The private agent that searches the public web",
+      competencyKey: "cloud.ai-agent-landing-zone",
+      competencyName: "AI agent landing zones and guardrails",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Use Grounding with Bing Search tools with the agents API - Microsoft Foundry | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/bing-tools",
+        },
+        {
+          title: "Use web search tool in Foundry Agent Service - Microsoft Foundry | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/web-search",
+        },
+        {
+          title: "How to configure network isolation for Microsoft Foundry - Microsoft Foundry | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
+        },
+        {
+          title: "Govern MCP Tools by Using a Gateway - Microsoft Foundry | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/governance",
+        },
+      ],
+      prompt:
+        "Your platform team built a Microsoft Foundry landing zone for agents. It uses private endpoints, a virtual network and a firewall that blocks unknown internet addresses. In a review of agent responses, an auditor finds a link to a Bing search. The query contains a customer's name and the text of a complaint. The firewall log shows no such traffic. The team says: \"The project is private, so the data cannot have left\". Eight product teams share this subscription, and two of them really need web search. Explain what happened, stop the leak, and change the landing zone.",
+      keyPoints: [
+        "The search tool runs outside your virtual network, so your firewall never sees the request.",
+        "The agent writes the search query itself, so it can copy customer data into it.",
+        "Turn the tools off for the subscription now, and tell the two teams that their searches fail until they move.",
+        "Bing grounding and the web search tool are separate, so you must control both.",
+        "Offer web search only in a separate subscription without customer data, and test the block with a real agent.",
+      ],
+      modelAnswer: `**Summary.** Private networking protects the path to the project, but it does not cover every tool. The search tool uses a public service, and the agent put customer data into the query. I turn both search tools off for this subscription, then I offer them in a separate one.
+
+- **What happened:** The agent decides that it needs information from the web, and it writes the query itself. It took the name and the complaint from the conversation. The search service then received this text. The response keeps a link to the query, and the auditor found that link.
+- **Why the firewall is silent:** Microsoft lists Bing grounding and web search as tools with a public endpoint. They work in an isolated project, but they do not use your private path. So the request never crosses our virtual network, and our firewall has nothing to log.
+- **Stop web search:** An administrator registers the feature \`OpenAI.BlockedTools.web_search\` for the subscription. It turns the web search tool off for all accounts there. I warn all eight teams first, because agent requests that use this tool then fail.
+- **Stop Bing grounding:** This is a separate tool with its own Azure resource. The order matters. We delete all Bing grounding resources in the subscription, then unregister the \`Microsoft.Bing\` provider. After that, an Azure Policy blocks new ones. The administrator takes the needed role only for this task.
+- **Handle the leak:** I report the case to the privacy and security teams today. We search the stored responses for query links, and we list which customers and which data appear. The privacy team decides whether we must inform customers or an authority. We keep the evidence until they agree.
+- **A place for the two teams:** They get a separate subscription where web search works. Their agents have no access to customer records there. If an agent needs both, one agent searches with a cleaned question and another works with the customer data. A person or a filter checks what passes between them.
+- **Control the tools centrally:** Azure Policy can limit the approved tools. It evaluates toolboxes and prompt agents that use the Responses Application Programming Interface (API). A hosted agent must get web search through a toolbox, or the policy does not apply. For Model Context Protocol (MCP) tools, a gateway adds limits and logs. We must enter the gateway address in the tool ourselves.
+- **Change the landing zone documents:** The catalog now says where each tool runs and which network path it uses. It also says which data the tool may see. "Private project" is no longer enough. A new tool needs this entry before a team can use it.
+- **Prove it:** In a test project, an agent tries both search tools, and both must fail. We repeat this test each week and after platform changes. I also check the usage bill for search transactions, because the firewall log cannot show them.
+
+\`\`\`mermaid
+flowchart LR
+    User["Customer message"] --> Agent["Agent in the private project"]
+    Agent -->|private path| Data["Internal data and tools"]
+    Agent -->|writes a query| Search["Search tool with a public endpoint"]
+    Search --> Web["Public search service"]
+    Firewall["Your firewall"] -.->|sees only this path| Data
+    Policy["Subscription block and policy"] -->|turns off| Search
+\`\`\``,
+      followUp:
+        "One of the two teams says that its agent needs the customer's city to find local rules on the web. Do you allow it, and under which conditions?",
+    },
+    {
+      id: "cloud-ai-failover-quota-too-small",
+      title: "The backup region answers with 429",
+      competencyKey: "cloud.multi-region-ai-resilience",
+      competencyName: "Multi-region AI resilience and failover",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Manage Azure OpenAI in Microsoft Foundry Models quota - Microsoft Foundry | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota",
+        },
+        {
+          title: "Architecture strategies for disaster recovery - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/well-architected/reliability/disaster-recovery",
+        },
+        {
+          title: "Azure API Management Backends | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/api-management/backends",
+        },
+      ],
+      prompt:
+        "Your chat application uses a regional Standard deployment of a model in Azure OpenAI. At peak, it needs 90,000 Tokens per Minute (TPM). About 60,000 come from customer chats and 30,000 from background summaries. The backup deployment in a second region has a limit of 30,000 TPM. In a failover drill, the traffic moved correctly in two minutes. Then most users saw errors with status code 429, and the retries of the application made it worse. A colleague says that the second region was broken. What happened, and what do you change before the next drill?",
+      keyPoints: [
+        "The backup region worked, but its rate limit covers only one third of the peak.",
+        "Quota counts per subscription, region, model and deployment type, so the first region does not lend its quota.",
+        "Check the free quota in the second region first, then raise the limit or request more.",
+        "Until the capacity is there, stop the background work and give customer chats a clear fallback.",
+        "Retry slowly and only a few times, and repeat the drill with realistic load.",
+      ],
+      modelAnswer: `**Summary.** The second region was healthy, but it was too small. It allows 30,000 Tokens per Minute (TPM), and the peak needs 90,000. I raise its limit, turn off background work during a failover and fix the retries.
+
+- **What status code 429 means here:** The deployment has a token limit for each minute. When the traffic reaches it, more requests get status code 429 until capacity is free again. The service is not down. The error message and the response headers confirm which limit we reached.
+- **Why nobody noticed before:** For a regional Standard deployment, quota belongs to one subscription, region, model and deployment type. Our 90,000 in the first region does not move with the traffic. Our plan checked that the backup exists, but not how large it is.
+- **Why it became worse:** Each failed request came back as a new request. So the small deployment got even more traffic than 90,000 TPM. The users waited longer and still saw errors.
+- **First fix, the capacity:** I look at the quota page of the second region. If quota is free there, I raise the deployment to 90,000 now. If not, I request more. The request form in the Foundry portal is in public preview, and Microsoft does not guarantee approval. A change can take up to 15 minutes to show. So I do it now and not during an outage.
+- **Second fix, the priority:** In a failover, the summaries stop and wait in a queue. That removes 30,000 TPM. The chats still need 60,000, so this alone is not enough with a limit of 30,000. Until we have more quota, some users get a clear message and can leave their question for later.
+- **Third fix, the retries:** The application reads the wait time in the response headers. It waits that long, adds a small random delay and tries at most twice more. After that, it shows a friendly message and keeps the user's text.
+- **The gateway:** An Application Programming Interface (API) gateway such as Azure API Management can sit in front of both deployments. The first region gets the higher priority. A circuit breaker stops traffic to a failing backend for a time, except in the Consumption tier. This moves the traffic, but it does not create capacity in the second region.
+- **The next drill:** We first test outside production with the real peak load, including the summaries. We measure the share of good answers, the waiting time and the tokens for each minute. The drill passes only if chats work for a full peak hour. Then we also practise the way back.
+- **Keep it true:** Each month, we compare the peak with the limit of the backup region. An alert fires when the peak goes above 80 percent of that limit. A new model version gets the same check in both regions.
+
+\`\`\`mermaid
+flowchart TD
+    Fail["First region fails"] --> Stop["Pause background summaries"]
+    Stop --> Move["Send chats to the second region"]
+    Move --> Limit{"Below the token limit?"}
+    Limit -->|Yes| Answer["Answer the user"]
+    Limit -->|No| Wait["Wait as the header says, then retry"]
+    Wait --> Again{"Tried twice more?"}
+    Again -->|No| Limit
+    Again -->|Yes| Message["Clear message, keep the question"]
+\`\`\``,
+      followUp:
+        "Microsoft approves only 60,000 tokens per minute for the second region. Is that enough, and what do you tell the product owner?",
+    },
+    {
+      id: "cloud-night-batch-more-carbon",
+      title: "The green night job that is not green",
+      competencyKey: "cloud.sustainability-cost-design",
+      competencyName: "Sustainable and carbon-aware cloud design",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "[2110.13234] Let’s Wait Awhile: How Temporal Workload Shifting Can Reduce Carbon Emissions in the Cloud",
+          publisher: "arXiv",
+          url: "https://ar5iv.labs.arxiv.org/html/2110.13234",
+        },
+        {
+          title: "Software Carbon Intensity (SCI) Specification",
+          publisher: "Green Software Foundation",
+          url: "https://sci.greensoftware.foundation/",
+        },
+        {
+          title: "Design methodology for sustainability workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/well-architected/sustainability/sustainability-design-methodology",
+        },
+        {
+          title: "About Azure Spot Virtual Machines - Azure Virtual Machines | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms",
+        },
+      ],
+      prompt:
+        "A team moved a daily batch job from noon to 01:00 \"because night power is greener\". The job uses 50 kilowatt hours (kWh) and runs for three hours on its own virtual machines. The region has a lot of solar power. The grid data shows about 180 grams of carbon dioxide for each kWh at noon and 420 grams at 01:00. The input is ready at 08:00, and the result must be there by 06:00 the next day. The team also expected a lower bill, but the price is the same as before. What do you tell the team, and how do you plan this job?",
+      keyPoints: [
+        "The move raised the operational emissions from about 9 to 21 kilograms for each run.",
+        "Low-carbon hours depend on the local grid, so use data for the region and not a general rule.",
+        "A pay-as-you-go price does not follow the carbon value, so cost and carbon need separate decisions.",
+        "First make the job smaller, then run it in the cleanest hours that still meet the deadline.",
+        "Report emissions for each run with the same method before and after the change.",
+      ],
+      modelAnswer: `**Summary.** The move made the job worse for the climate and changed nothing on the bill. I move it back to the middle of the day. Then I reduce the energy that the job needs, because that helps at any hour.
+
+- **The calculation:** At noon, 50 kWh times 180 grams gives 9 kilograms of carbon dioxide. At 01:00, 50 kWh times 420 grams gives 21 kilograms. So each run now causes 12 kilograms more. The energy stayed the same, and only the source of the power changed.
+- **Where the rule comes from:** In some grids, the night really is cleaner. A study of 2020 data found this for Great Britain. In California, solar power makes the day much cleaner. So a rule for the night cannot fit every region. We need the data of our own grid.
+- **Why the bill did not change:** We pay for the virtual machines by time. This price is the same at noon and at night. The carbon value of the grid does not appear on the bill. Lower cost can hint at lower emissions, but this case shows that it is no proof.
+- **First step, less energy:** I ask what the job really needs. Does it read old data again? Are the machines too large or half idle? If we cut the job to 35 kWh, a run at noon causes 6.3 kilograms. This saving does not depend on the weather or on a forecast.
+- **Second step, the time:** The job can start at 08:00 and must end by 06:00. It needs three hours, so there is much freedom. A scheduler reads the forecast for the region and picks the cleanest three hours in this window. If the forecast is missing, the job starts at 11:00.
+- **Protect the deadline:** The latest normal start is 01:00. That leaves two hours of reserve for a slow run. The result on time is more important than a cleaner hour. An alert fires if the job has not started by then.
+- **If the team wants a lower bill:** Azure Spot machines use spare capacity at a lower price. Azure can take them back with 30 seconds of notice at best, and they have no service guarantee. So the job must save its progress. If it is not done by 01:00, it continues on normal machines.
+- **Measure it honestly:** The Software Carbon Intensity (SCI) standard gives a score for each unit of work, here one run. It multiplies energy by the carbon value of the region and adds a share for making the hardware. We use the same method before and after. Buying offsets does not lower this score.
+- **What I tell the team:** "The idea was good, but the rule was wrong for this region". I ask them to write the reason and the data source next to the schedule. We check it twice a year, because the grid and the seasons change.
+
+\`\`\`mermaid
+flowchart TD
+    Ready["Input ready at 08:00"] --> Small["Reduce the energy of the job"]
+    Small --> Forecast{"Forecast for the region available?"}
+    Forecast -->|Yes| Clean["Pick the cleanest three hours"]
+    Forecast -->|No| Default["Start at 11:00"]
+    Clean --> Late{"Not started by 01:00?"}
+    Late -->|Yes| Force["Start now to meet the deadline"]
+    Late -->|No| Run["Run and record the emissions"]
+    Default --> Run
+    Force --> Run
+\`\`\``,
+      followUp:
+        "The team could move the job to another country with a much cleaner grid. The data contains personal details of customers. What do you check before you decide?",
+    },
+    {
+      id: "cloud-confidential-vm-key-without-proof",
+      title: "Confidential machines, but the key goes to anyone",
+      competencyKey: "cloud.confidential-computing-sovereignty",
+      competencyName: "Confidential computing and data sovereignty",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Secure Key Release with Azure Key Vault and Azure Confidential Computing | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/confidential-computing/concept-skr-attestation",
+        },
+        {
+          title: "Secure Key Release with Azure Key Vault and application on Confidential VMs with AMD SEV-SNP | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/confidential-computing/skr-flow-confidential-vm-sev-snp",
+        },
+        {
+          title: "Secure Key Release Policy with Azure Key Vault and Azure Confidential Computing | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/confidential-computing/skr-policy-examples",
+        },
+        {
+          title: "About Azure confidential VMs | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/confidential-computing/confidential-vm-overview",
+        },
+      ],
+      prompt:
+        "A health company moved its analysis service to Azure confidential virtual machines with processors from Advanced Micro Devices (AMD). It told the regulator: \"The cloud provider cannot read patient data\". An audit now finds three facts. The service gets its data key from Azure Key Vault with a managed identity, and nothing checks the machine first. The same identity also works on a normal test machine. The service writes patient names in plain text to a central log workspace. All data stays in one European region. Is the statement to the regulator true? What do you change, and in which order?",
+      keyPoints: [
+        "Confidential machines protect data in memory, but not data that the service sends out in plain text.",
+        "A managed identity proves who asks for the key, not that the machine is a confidential one.",
+        "Secure key release adds a policy, so the vault gives the key only after proof from the machine.",
+        "The region says where the data is, not who can read it.",
+        "Stop the logs first, then replace the key, and correct the statement to the regulator.",
+      ],
+      modelAnswer: `**Summary.** The statement is not true today, because the logs and the key are weak points. I stop the plain-text logs first, then bind a new key to proof from the machine. In parallel, we correct the statement.
+
+- **What the machines do give us:** The processor builds a hardware border between the machine and the provider's host software. Azure checks the platform before such a machine starts. This protects data in memory. It does not follow the data when our own code sends it elsewhere.
+- **First gap, the logs:** The service sends patient names to a central workspace. That workspace is outside the hardware border. Everyone with read access there can see the names. So this gap already breaks the statement, even if everything else is perfect.
+- **Second gap, the key:** The managed identity answers only the question of who asks. The test machine uses the same identity, so it gets the same key. A person who controls any machine with this identity can decrypt the data outside the protected memory.
+- **Today:** We stop writing names to the logs and use a random case number instead. We limit access to the old logs and ask the legal team before we delete them. We remove the identity from the test machine. Then we check the vault log for key use from unexpected places.
+- **This month, key release with proof:** The Premium tier of Azure Key Vault offers secure key release. The machine first gets a signed token from Microsoft Azure Attestation. The vault compares the claims with a release policy. It gives the key only if both the identity and the claims fit.
+- **What the policy asks for:** For machines with processors from Advanced Micro Devices (AMD), the attestation type must be \`sevsnpvm\`. Also, the compliance status must be \`azure-compliant-cvm\`. These claims accept any compliant confidential machine in Azure. So we also keep a separate identity for this service. We can also bind the policy to the identifier of our machine.
+- **Replace the old key:** We create a new exportable key in the vault, protected by hardware, with this policy. It protects the data keys from now on. The old key was open to a normal machine. So we also create new data keys and encrypt the data again. Then we disable the old key.
+- **Check the disks too:** Encryption of the operating system disk with confidential protection is optional. Nobody can change this choice after the deployment. The temporary disk is a separate option and can hold the page file. If we missed one, we build new machines.
+- **What we tell the regulator:** The European region says where the data is. It does not say who can read it. With the legal team, we report the gap and name the date of the fix. The new text describes what we protect, against whom and how we proved it. We send it after a normal machine fails to get the key in our test.
+
+\`\`\`mermaid
+flowchart TD
+    VM["Machine asks for the key"] --> Token["Attestation service checks the machine"]
+    Token --> Vault{"Identity and claims fit the policy?"}
+    Vault -->|No| Refuse["Vault refuses and we get an alert"]
+    Vault -->|Yes| Key["Key goes into protected memory"]
+    Key --> Work["Service decrypts and analyses"]
+    Work --> Log["Log only a random case number"]
+\`\`\``,
+      followUp:
+        "The regulator asks whether you still trust Microsoft after this change. Which parts of the design depend on Microsoft, and how do you answer?",
     },
   ],
   "data-engineer": [
@@ -4844,6 +6007,367 @@ flowchart LR
       followUp:
         "The database team refuses a replication slot on the main server. What other way can you publish the outbox rows, and what do you give up?",
     },
+    {
+      id: "data-ai-assisted-empty-text-migration",
+      title: "An assistant that translated the queries but not the empty text",
+      competencyKey: "data.ai-assisted-data-engineering",
+      competencyName: "AI-assisted data engineering",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Nulls (Oracle Database 19c)",
+          publisher: "Oracle",
+          url: "https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Nulls.html",
+        },
+        {
+          title: "Concatenation Operator (Oracle Database 19c)",
+          publisher: "Oracle",
+          url: "https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Concatenation-Operator.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: 9.4. String Functions and Operators",
+          publisher: "PostgreSQL",
+          url: "https://www.postgresql.org/docs/current/functions-string.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: 41.5. Basic Statements",
+          publisher: "PostgreSQL",
+          url: "https://www.postgresql.org/docs/current/plpgsql-statements.html",
+        },
+        {
+          title: "LLM09:2025 Misinformation - OWASP Gen AI Security Project",
+          publisher: "OWASP",
+          url: "https://genai.owasp.org/llmrisk/llm092025-misinformation/",
+        },
+      ],
+      prompt:
+        "Your team moves 80 reports from Oracle Database 19c to PostgreSQL 19. A coding assistant translates the queries and also writes the tests. Every query runs, and all of its tests pass. After the switch, a clinic reports two faults. In the patient list, the full name is empty for each patient without a middle name. The query is `first_name || ' ' || middle_name || ' ' || last_name`, and it is the same text as before. A second report lists visits where `note IS NOT NULL`. It now shows many visits with no visible note. These visits are new. The web form writes them directly to PostgreSQL and sends empty text when a nurse leaves the field blank. Explain why both reports changed and why the tests did not see it. Then say what you do now and how you use the assistant for the other reports.",
+      keyPoints: [
+        "Oracle treats empty text as null, but PostgreSQL keeps them as two different values.",
+        "In PostgreSQL, `||` with a null part gives null, so the whole name disappears.",
+        "The assistant's tests repeated its own wrong idea and never compared real results.",
+        "Repair both queries, clean the new empty notes, and rebuild the affected reports.",
+        "Accept a translated query only after old and new results match on the same data.",
+      ],
+      modelAnswer: `**Summary.** The query text is the same, but the two databases treat empty text and null in different ways. The assistant copied the words and not the meaning, and its tests had the same blind spot. I repair both reports now, and I compare real results for all 80 before I trust them.
+
+- **The missing names.** A patient without a middle name has null in that column.
+- Oracle ignores a null part when it joins text with \`||\`. So the old report showed the first and last name.
+- PostgreSQL returns null when one part of \`||\` is null. So one missing middle name removes the full name.
+- **The visits without a note.** Oracle treats text of zero length as null. A blank field was null there, and the filter removed it.
+- PostgreSQL keeps empty text as a real value. The web form sends empty text, so \`note IS NOT NULL\` is true and the visit appears.
+- This explains why only new visits have the fault. Rows that came from Oracle still hold null.
+- **Why the tests passed.** The assistant wrote the query and the test from the same idea. The test data had no missing middle name and no blank note.
+- A test like that shows that the query runs. It does not show that the answer is the same as before.
+- **Now.** I tell the clinic which two reports are wrong and since which date. The old Oracle reports can stay for older records only. They need a clear label, because new visits go only to PostgreSQL.
+- For names I use \`concat_ws(' ', first_name, middle_name, last_name)\`. It skips null parts and leaves one space. The old report left two spaces there, so I record this small difference as accepted.
+- An empty middle name still adds a space, so I use \`NULLIF(middle_name, '')\` inside it.
+- For notes, the form saves null when the field is blank. I repair the stored rows with one reviewed update, and I keep a copy first.
+- A check rule on the column then refuses empty text, so another program cannot bring it back.
+- I build both reports again and send the clinic the list of changed rows.
+- **The other 78 reports.** I search all queries for \`||\`, \`IS NULL\`, \`IS NOT NULL\` and comparisons with empty text.
+- I load one fixed copy of the data into both databases. Each old and new query runs on it, and a script compares every value.
+- Equal row counts are not enough. The patient list had the right number of rows and still lost names.
+- I add rows with nulls, blanks and strange characters to the copy, because real data may not show each case.
+- **The assistant.** I keep it, because it saves typing time. It gets our list of known differences between the two databases.
+- It may suggest test cases, but the expected results come from Oracle and not from the assistant.
+- A person who knows the report signs each change. If the results differ, the report carries a warning and stays out of use until we can explain why.
+
+\`\`\`mermaid
+flowchart LR
+    Old["Old query on Oracle"] --> Comp{"Same values?"}
+    Copy["One fixed copy of the data"] --> Old
+    Copy --> New["Translated query on PostgreSQL"]
+    New --> Comp
+    Comp -->|"Yes"| Sign["A person signs the change"]
+    Comp -->|"No"| Fix["Explain the difference and repair"]
+    Fix --> New
+\`\`\``,
+      followUp:
+        "The comparison finds 40 reports with small differences, and the Oracle licence ends in three weeks. How do you decide the order of work?",
+    },
+    {
+      id: "data-stakeholder-unused-report-retirement",
+      title: "Three hundred reports and a view that sees only ninety days",
+      competencyKey: "data.stakeholder-delivery",
+      competencyName: "Requirements and stakeholder communication",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "Software Engineering at Google, chapter 15: Deprecation",
+          publisher: "O'Reilly and Google",
+          url: "https://abseil.io/resources/swe-book/html/ch15.html",
+        },
+        {
+          title: "JOBS view | BigQuery | Google Cloud Documentation",
+          publisher: "Google Cloud",
+          url: "https://docs.cloud.google.com/bigquery/docs/information-schema-jobs",
+        },
+      ],
+      prompt:
+        "Your company wants to switch off an old reporting layer in BigQuery in eight weeks. It feeds 310 reports. You searched the job history for the last 90 days. Nobody queried the tables of 190 reports. For another 45 reports, the only reader is one service account that refreshes them each night. Your manager wants to email everyone today and delete the 190 on Friday. Three department heads answer that all of their reports are critical. They do not name one decision that needs them. The tax team says nothing. Later you hear by chance that it uses one report each January for the yearly return. Explain what the job history can and cannot tell you. Then say how you agree the list with the departments and switch off the reports safely.",
+      keyPoints: [
+        "No query in 90 days does not mean unused, because the tax report runs once a year.",
+        "A nightly refresh is not a reader, so the 45 reports also need a question.",
+        "Ask each department which decision needs the report, who uses it and when.",
+        "Your team helps to move the needed reports, and each report has a named owner.",
+        "Switch reports off for short times first, keep a copy, and delete only later.",
+      ],
+      modelAnswer: `**Summary.** The job history tells us who queried a table in a period, but not who needs it. So I do not delete anything on Friday. I ask each department about real decisions, and I switch reports off in steps that we can reverse.
+
+- **What the history shows.** 190 reports had no query in 90 days, 45 had only a machine reader, and 75 had other readers.
+- **What it cannot show.** The tax report runs each January, so a search over 90 days can miss it.
+- A longer search does not solve this. The BigQuery \`JOBS\` view keeps 180 days, so a yearly report can still be missing.
+- It also misses people who read an exported file or an email copy.
+- **The 45 reports.** A service account refreshes them each night. This proves that a job runs, and it does not prove that a person reads the result.
+- I check the opening log of the reporting tool for these. If nobody opens them, they join the group of 190.
+- **The department heads.** "All are critical" is a sign of worry, not a list. I do not argue, and I bring their own numbers to a 30-minute meeting.
+- I ask three questions for each report. Which decision needs it? Who makes that decision? When is the next time?
+- A report with an answer gets a named owner and a date for its move. A report without an answer goes to the switch-off list.
+- **The silent team.** Silence is not agreement. I call the tax team, finance and audit, because they often work by year or quarter.
+- **Who does the work.** My team moves the needed reports. The departments only check the results.
+- If we ask each department to do the move alone, it waits until the last week.
+- **The plan.** Weeks one and two are for the meetings. By the end of week two, each of the 310 reports has a decision.
+- In weeks three to six we move the needed reports, and the owners compare old and new numbers.
+- From week three, we also switch off the unused reports for one hour, then one day, then one week. We announce each date.
+- During such a pause the report shows a message with our contact name. If someone calls, we turn it on again and add an owner.
+- In week eight we switch the old layer off. The tables go to a cheaper archive for 13 months, so one full year passes before we delete them.
+- If the tax report has not moved by then, its table stays until the team sends the January return. One table does not stop the whole plan.
+- **No new use.** From today nobody can create a new report on the old layer. If not, the list grows while we work.
+- **To my manager.** "Deleting on Friday saves two weeks and can break the tax return. This plan keeps the eight weeks."
+- Each week I send one short table: decided, moved, switched off and still open, with the names of open owners.
+
+\`\`\`mermaid
+flowchart TD
+    All["310 reports"] --> Ask["Which decision, who and when?"]
+    Ask -->|"Clear answer"| Move["Named owner, then move it"]
+    Ask -->|"No answer"| Pause["Switch off for an hour, a day, a week"]
+    Pause -->|"Someone calls"| Move
+    Pause -->|"Nobody calls"| Arch["Archive for 13 months"]
+    Arch --> Del["Delete"]
+\`\`\``,
+      followUp:
+        "In week six, one department head goes to the chief executive and asks to keep the whole old layer. What do you bring to that meeting?",
+    },
+    {
+      id: "data-contract-euros-became-cents",
+      title: "A contract that passed while the revenue grew a hundred times",
+      competencyKey: "data.data-contracts-mesh",
+      competencyName: "Data contracts and federated ownership",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Model contracts | dbt Developer Hub",
+          publisher: "dbt Labs",
+          url: "https://docs.getdbt.com/docs/mesh/govern/model-contracts",
+        },
+        {
+          title: "Data Quality - Open Data Contract Standard",
+          publisher: "Bitol, LF AI and Data",
+          url: "https://bitol-io.github.io/open-data-contract-standard/latest/data-quality/",
+        },
+        {
+          title: "Schema - Open Data Contract Standard",
+          publisher: "Bitol, LF AI and Data",
+          url: "https://bitol-io.github.io/open-data-contract-standard/latest/schema/",
+        },
+      ],
+      prompt:
+        "The payments team owns a table called `payments`, and your team builds the daily revenue report from it. Both teams agreed on a data contract in dbt. It lists the column names and their types, and `amount` is a whole number. On Tuesday morning the report shows revenue that is about 100 times higher than on Monday. The dbt run was green, and the contract check passed. The payments team changed its service on Monday evening. The service now saves amounts in cents and not in euros. The team says: \"We kept the contract. The name and the type are the same.\" Rows from before the change still hold euros. The sales director has already seen the wrong report. Explain why the contract check passed, then say what you do this morning and what you add to the contract.",
+      keyPoints: [
+        "The check compares column names and types, and both stayed the same.",
+        "The meaning changed from euros to cents, and the contract never wrote it down.",
+        "Stop the report, tell the director, and repair the rows from Monday evening on.",
+        "Write the unit in the contract, and add a rule that tests the values.",
+        "Treat a change of unit as a new version with notice, or add a new column.",
+      ],
+      modelAnswer: `**Summary.** The contract check passed because the name and the type of the column did not change. The unit changed from euros to cents, and our contract does not mention units. I stop the wrong report, repair the rows, and add the unit and a value check to the contract.
+
+- **What dbt checked.** Before dbt builds a model with a contract, it compares column names and data types.
+- \`amount\` was a whole number before and after, so the check was right to pass. It never looks at what the number means.
+- **Why 100 times.** One euro is 100 cents. The service saved a payment of 25 euros as 25 on Monday and as 2,500 on Tuesday.
+- **Who is wrong?** The payments team kept the written contract. We all forgot to write down the unit, so I do not blame them.
+- **This morning.** I pause the report and put a note on it: "Tuesday's revenue is wrong. We expect the right number by noon."
+- I call the sales director, because they have already seen the number. I ask them not to share it.
+- I ask the payments team for the exact time of the change. Rows before it hold euros, and rows after it hold cents.
+- I do not guess from the size of the number. A payment of 500 could be 500 euros or 5 euros.
+- I check whether Monday's data also has a few rows in cents, because the change came on Monday evening.
+- Then I turn the new rows into euros in our own step. I build the report again for Monday and Tuesday.
+- I compare the total with the payment provider's daily statement before I remove the note.
+- **The contract, meaning.** The description says: "Amount paid, in euro cents, tax included." A currency column goes beside it.
+- A clearer name helps too. \`amount_cents\` is hard to read in the wrong way.
+- **The contract, values.** The Open Data Contract Standard has a place for quality rules. A rule can hold a list of valid values or a range.
+- We add a rule that the currency must be \`EUR\`. We also add a range for the average amount of each day.
+- If the average is normally near 40 euros, a day with an average near 4,000 fails the rule.
+- A contract file does not run by itself. In dbt we also write these rules as data tests and run them before the report.
+- When a rule fails, the new rows wait in a separate table. The report keeps yesterday's number and shows its date.
+- **The next change.** A new unit breaks readers, even with the same type. So it needs a new contract version and a notice period.
+- The simple way is a new column. The payments team fills \`amount_cents\` beside \`amount\`, we move, and then they remove the old one.
+- The payments team owns the contract. Each team that reads the table is on a list, so they know whom to tell.
+
+\`\`\`mermaid
+flowchart LR
+    New["New payment rows"] --> Type{"Names and types right?"}
+    Type -->|"No"| Hold["Rows wait, owner gets an alert"]
+    Type -->|"Yes"| Value{"Currency and average in range?"}
+    Value -->|"No"| Hold
+    Value -->|"Yes"| Report["Revenue report"]
+\`\`\``,
+      followUp:
+        "On a holiday with very few payments, the new range rule fails and the report stops. The data is right. How do you improve the rule?",
+    },
+    {
+      id: "data-product-shipment-table-for-everyone",
+      title: "One shipment table for four teams and one user",
+      competencyKey: "data.data-product-strategy",
+      competencyName: "Data product strategy and adoption",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Designing data products",
+          publisher: "martinfowler.com",
+          url: "https://martinfowler.com/articles/designing-data-products.html",
+        },
+        {
+          title: "Data Mesh Principles and Logical Architecture",
+          publisher: "martinfowler.com",
+          url: "https://martinfowler.com/articles/data-mesh-principles.html",
+        },
+      ],
+      prompt:
+        "A parcel company asked your team for a data product about shipments. You collected every field from five source systems. After five months there is one table with 240 columns, and it refreshes each hour. You planned it for four teams, but only finance uses it. Finance reads 12 columns once a month to check the bills of each carrier. The service desk needs to see where one parcel is now. Data that is one hour old is too late. The planning team needs the number of parcels for each depot and day. It cannot find the right date among nine date columns. The claims team needs photos of damaged parcels, and the table has none. Your manager wants to add 60 more columns to attract the other teams. Explain why three teams do not use the table. Then say what you build next, in which order, and what happens to the big table.",
+      keyPoints: [
+        "The team started from the source fields and not from what each user must do.",
+        "Each team has a different need, so 60 more columns do not help.",
+        "Build one small product for each clear use, with an owner and a promise on freshness.",
+        "Start with planning, because it is a small step and the data already exists.",
+        "Move finance to its own small product, then switch off the big table with notice.",
+      ],
+      modelAnswer: `**Summary.** We collected data first and looked for users later. Each team has a different job, and one hourly table does not fit any of them well. I stop adding columns, build small products for clear uses, and then retire the big table.
+
+- **The cause.** We copied every field from five systems. Nobody asked the teams first what they do with the data.
+- **Finance** uses 12 of 240 columns once a month. The table works for them, but an hourly refresh is far more than they need.
+- **The service desk** needs the present place of one parcel. An hourly table is too old for that question, and more columns do not make it newer.
+- **Planning** needs a simple daily count. Nine date columns make them guess, so they do not trust the result.
+- **Claims** needs photos. No column in this table can replace them.
+- So the reasons are different: too old, too hard to understand, and the wrong kind of data. 60 more columns repair none of them.
+- **A simple test.** I try to describe a data product in one or two sentences. "Everything about shipments" fails this test.
+- "Parcels handled for each depot and day" passes it. A planner knows at once if it helps.
+- **First, planning.** The data already exists, and the need is small and clear. I sit with one planner and use their real weekly plan.
+- We choose one date with them, for example the day when the depot scanned the parcel. We write this meaning beside the column.
+- The product promises: ready by 6 o'clock each morning, with yesterday's parcels. One person in the depot domain owns it.
+- **Second, finance.** I build a monthly carrier cost product with the 12 columns. Finance compares one month in both tables before it moves.
+- **Third, the service desk.** This needs scan events within a short time and a fast lookup by parcel number. That is a different design.
+- I first ask if the tracking system already has a lookup screen. If it does, we do not need a data product.
+- **Claims** may not need my team at all. Photos can stay in the claims system with a link by parcel number. I ask before I build.
+- Shared parts, such as the depot list and the parcel number, stay the same in all products. So people can still join them.
+- **The big table.** Today I stop new columns and new users. When finance has moved, I announce an end date.
+- I check the query log for hidden users first. Then the table becomes read-only for one month, and after that we remove it.
+- **How I measure.** I count teams that use a product for a real task, and I ask them if it helps.
+- I also measure the time from a request to a useful first version. The number of columns is not a goal.
+- **To my manager.** "60 columns cost weeks, and none of the three teams asked for them. Give me three weeks with planning first."
+- If planners do not use the first product after a month, I ask why before I build the next one.
+
+\`\`\`mermaid
+flowchart LR
+    Big["240-column table"] --> Fin["Monthly carrier cost for finance"]
+    Big --> Plan["Daily parcels for each depot"]
+    Scan["Scan events"] --> Desk["Parcel lookup for the service desk"]
+    Claims["Claims system"] --> Photo["Photo link by parcel number"]
+    Fin --> End["Switch off the big table"]
+    Plan --> End
+\`\`\``,
+      followUp:
+        "Two months later, planning asks for ten extra columns that only one planner needs. How do you decide?",
+    },
+    {
+      id: "data-finops-one-minute-slots",
+      title: "Five-second dashboard queries that cost a full minute",
+      competencyKey: "data.warehouse-finops-governance",
+      competencyName: "Warehouse FinOps and workload governance",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Understand slots | BigQuery | Google Cloud Documentation",
+          publisher: "Google Cloud",
+          url: "https://docs.cloud.google.com/bigquery/docs/slots-autoscaling-intro",
+        },
+        {
+          title: "Manage workload reservations | BigQuery | Google Cloud Documentation",
+          publisher: "Google Cloud",
+          url: "https://docs.cloud.google.com/bigquery/docs/reservations-tasks",
+        },
+        {
+          title: "Estimate and control costs | BigQuery | Google Cloud Documentation",
+          publisher: "Google Cloud",
+          url: "https://docs.cloud.google.com/bigquery/docs/best-practices-costs",
+        },
+      ],
+      prompt:
+        "Your team moved its dashboards in BigQuery from on-demand pricing to one Enterprise edition reservation. The reservation has a baseline of 100 slots and can grow to 800. A slot is a unit of computing power. The dashboards run for ten hours each day. Every two minutes one query needs 300 slots for about 5 seconds. Nothing runs at night, and the company has no other reservation and no slot commitment. The first bill is much higher than the team expected. A team member added the slot use of all jobs from the job history and got 125 slot-hours a day. The bill shows about 3,400 slot-hours a day. The finance partner thinks that the bill is wrong. Explain where the 3,400 comes from. Then say what you change, in which order, and which rules stop this from happening again.",
+      keyPoints: [
+        "The baseline costs 100 slots for 24 hours, which is 2,400 slot-hours a day.",
+        "Each query adds 200 slots for 5 seconds, but the default bill is at least 60 seconds.",
+        "Job history shows the slots that queries used, not the slots that the company paid for.",
+        "Remove the baseline, turn on fluid scaling, and compare the result with on-demand.",
+        "Set a maximum size, an owner and a daily check of paid against used slots.",
+      ],
+      modelAnswer: `**Summary.** The bill is probably right. The company pays for 100 slots day and night, and each short query pays for a full minute. I remove the baseline, turn on per-second billing, and add a daily check.
+
+- **What the queries used.** One query uses 300 slots for 5 seconds. There are 300 queries in ten hours, so the use is 125 slot-hours.
+- **Part 1, the baseline.** BigQuery always charges for baseline slots, also when no query runs.
+- 100 slots for 24 hours are 2,400 slot-hours. This is the biggest part, and most of it is empty time.
+- **Part 2, the extra slots.** Each query takes the 100 baseline slots first and then needs 200 more.
+- By default, BigQuery keeps added slots for at least 60 seconds. The query needs them for 5 seconds, so it pays for 12 times its use.
+- The next query comes after two minutes, so it cannot use that minute. 300 queries times 200 slots times 60 seconds are 1,000 slot-hours.
+- Together this is 3,400 slot-hours, and that matches the bill.
+- **Why the team's sum was different.** Job history shows used slots. The bill counts baseline slots and added slots, used or not.
+- Google's page says not to use the job view to match the bill. I use the \`RESERVATIONS_TIMELINE\` view for that.
+- **Change 1, today.** I set the baseline to 0. Nothing runs at night, and no other reservation can borrow the idle slots.
+- The risk is small but real. Added slots depend on free capacity, so a busy moment can make a dashboard slower. I watch the waiting time for a week.
+- With this change alone, each query needs 300 added slots for a minute. That is 1,500 slot-hours a day, so I also need the next step.
+- **Change 2, this week.** I turn on BigQuery fluid scaling for this reservation. It is not on by default.
+- An administrator lists the reservation in the project option \`preflight_fluid_autoscaling_reservations\`. It removes the one-minute minimum, but slots still grow in steps of 50.
+- The estimate is then near 125 slot-hours a day. Real queries vary, so I expect a higher number and measure it.
+- **Change 3, compare.** I check the cost of the same queries with on-demand pricing, which charges for the data that a query reads.
+- If on-demand is cheaper for these small queries, I move this project back. One company can use both models in different projects.
+- I also ask if the dashboards need new data every two minutes. A slower refresh lowers the cost in each model.
+- **Rules.** The maximum of 800 is far above the need of 300. I lower it to 400, so one bad query cannot use the full 800.
+- Each reservation has one owner and a monthly budget. A new baseline needs a written reason and an end date.
+- A daily job compares paid slot-hours with used ones. If the paid number is more than three times the used one, the owner gets a message.
+- **To finance.** One table shows the two parts of the bill, the date of each change and the expected cost.
+- I do not promise money back, because the charge follows the published rules. After seven days I send the measured result.
+
+\`\`\`csharp
+using System;
+
+const int Queries = 300, Seconds = 5, Need = 300, Hour = 3600;
+
+int SlotHours(int baseline, int minimumSeconds) =>
+    baseline * 24 + Queries * (Need - baseline) * Math.Max(Seconds, minimumSeconds) / Hour;
+
+Console.WriteLine($"Used by queries: {Queries * Need * Seconds / Hour}");
+Console.WriteLine($"Baseline 100, one-minute minimum: {SlotHours(100, 60)}");
+Console.WriteLine($"Baseline 0, one-minute minimum: {SlotHours(0, 60)}");
+Console.WriteLine($"Baseline 0, fluid scaling: {SlotHours(0, 0)}");
+\`\`\`
+
+\`\`\`python
+QUERIES, SECONDS, NEED, HOUR = 300, 5, 300, 3600
+
+
+def slot_hours(baseline, minimum_seconds):
+    return baseline * 24 + QUERIES * (NEED - baseline) * max(SECONDS, minimum_seconds) // HOUR
+
+
+print(f"Used by queries: {QUERIES * NEED * SECONDS // HOUR}")
+print(f"Baseline 100, one-minute minimum: {slot_hours(100, 60)}")
+print(f"Baseline 0, one-minute minimum: {slot_hours(0, 60)}")
+print(f"Baseline 0, fluid scaling: {slot_hours(0, 0)}")
+\`\`\``,
+      followUp:
+        "A new nightly load needs 400 slots for three hours, and it must finish by 6 o'clock. Does your advice on the baseline change?",
+    },
   ],
   "ml-platform-engineer": [
     {
@@ -5884,6 +7408,327 @@ flowchart TD
 `,
       followUp:
         "One team calls the provider directly with its own key and skips the gateway. How does your daily comparison show this, and what do you do?",
+    },
+    {
+      id: "ml-slow-load-restart-loop",
+      title: "The new model never finishes loading",
+      competencyKey: "ml.ml-platform-reliability",
+      competencyName: "ML platform reliability and capacity",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Liveness, Readiness, and Startup Probes | Kubernetes",
+          publisher: "Kubernetes",
+          url: "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        },
+        {
+          title: "Configure Liveness, Readiness and Startup Probes | Kubernetes",
+          publisher: "Kubernetes",
+          url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+        },
+        {
+          title: "Deployments | Kubernetes",
+          publisher: "Kubernetes",
+          url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        },
+      ],
+      prompt:
+        "A model server runs as eight pods on Kubernetes, with one graphics processing unit (GPU) each. A new and larger model needs about 240 seconds to load. The old model needed 90. The health address answers only after the load is complete. The liveness probe has `initialDelaySeconds: 120`, `periodSeconds: 10`, and `failureThreshold: 3`. The Deployment uses `maxUnavailable: 0` and `maxSurge: 1`. The rollout started 30 minutes ago. One new pod restarts again and again, and its log ends in the middle of the load with no error. The eight old pods still serve users, but they run at full load. A traffic peak starts in one hour. What happens here, what do you do before the peak, and how do you release this model?",
+      keyPoints: [
+        "Do the arithmetic. The probe fails at about 120, 130, and 140 seconds, so Kubernetes restarts the container before the 240-second load ends.",
+        "Explain why users see no outage. With `maxUnavailable: 0`, no old pod stops until a new one is ready.",
+        "Undo the rollout before the peak, because a full release does not fit safely in the hour.",
+        "Add a startup probe that covers the slowest load, and keep the liveness probe for a server that hangs later.",
+        "Plan for the slow load: spare hardware, rollout time, and an earlier start for scaling.",
+      ],
+      modelAnswer: `**Summary.** Kubernetes stops the new container at about 140 seconds, but the model needs 240. The model is not broken, and our probe is too impatient. I undo the rollout before the peak, add a startup probe, and release after the peak.
+
+- **The arithmetic:** The first liveness check runs after about 120 seconds. Three failed checks, 10 seconds apart, end at about 140. The old model was ready at 90, so nobody saw this limit before.
+- **Why the log has no error:** The server did nothing wrong. Kubernetes stopped it in the middle of the load. The pod's events show the failed liveness probe, so I check them to confirm.
+- **Why it never ends:** Each restart begins the load from zero. The container meets the same limit every time.
+- **Why users are safe for now:** \`maxUnavailable: 0\` keeps all eight old pods until a new pod is ready. No new pod is ever ready, so the rollout waits. The Deployment can report that its progress deadline passed, but it does not go back on its own.
+- **Before the peak:** I run \`kubectl rollout undo\`. The old pods keep serving, and the failed pod goes away. That frees its graphics processing unit (GPU). I can then add a ninth pod with the old model for the peak.
+- **Why I do not push on:** Pods change one at a time, and each needs at least 4 minutes. Eight pods need over 32 minutes, after I fix and test the probe. That is too close to the peak.
+- **The fix:** I add a startup probe on the same health address. Its period is 10 seconds and its threshold is 48. That gives 480 seconds, twice the normal load. Liveness and readiness checks wait until the startup probe succeeds.
+- **Keep the other probes:** The liveness probe still restarts a server that hangs after the start. I remove its long initial delay, because the startup probe now covers that time. The readiness probe keeps traffic away until the model can answer.
+- **The release:** I load the model on a test pod with the same GPU type and disk. I measure the time with an empty cache. Then I release at a quiet hour. I check that one spare GPU is free for the extra pod.
+- **Scaling:** A new pod now helps only after 4 minutes or more. Scaling must start earlier, or we keep a spare pod during busy hours.
+
+**Trade-off:** A startup limit of 480 seconds means that a pod with a real fault takes 8 minutes to restart. I accept that for a rare event. I alert on repeated restarts, so a person sees the fault sooner.
+
+\`\`\`mermaid
+flowchart TD
+    Start["Container starts to load"] --> Old["Liveness checks begin at 120 seconds"]
+    Old --> Kill["Third failure at about 140 seconds"]
+    Kill --> Start
+    Start --> Probe["With a startup probe: up to 480 seconds"]
+    Probe --> Done{"Load complete?"}
+    Done -- Yes --> Serve["Readiness and liveness checks begin"]
+    Done -- No --> Restart["Restart and alert"]
+\`\`\`
+`,
+      followUp:
+        "A teammate suggests a liveness delay of 600 seconds instead of a startup probe. What works, and what gets worse?",
+    },
+    {
+      id: "ml-old-platform-shutdown",
+      title: "Fourteen teams ignore the shutdown date",
+      competencyKey: "ml.platform-enablement",
+      competencyName: "Platform adoption and team enablement",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Software Engineering at Google",
+          publisher: "Google",
+          url: "https://abseil.io/resources/swe-book/html/ch15.html",
+        },
+        {
+          title: "Platform Engineering Maturity Model | CNCF TAG App Delivery",
+          publisher: "Cloud Native Computing Foundation",
+          url: "https://tag-app-delivery.cncf.io/whitepapers/platform-eng-maturity-model/",
+        },
+      ],
+      prompt:
+        "Your company has an old and a new model training platform. The old one takes about 40 percent of your team's time. Two shutdown dates have passed, and each time you moved the date. Fourteen of 22 teams still use the old platform. You have sent nine warning emails. Last month, three new projects started on it. One of the 14 teams runs a fraud model whose author has left. Nobody else knows how to train it. Two other teams say that the new platform lacks a feature they need. Your director wants to switch the old platform off in 30 days. What do you answer, and what is your plan?",
+      keyPoints: [
+        "Explain the failure. Two dates and nine emails had no effect. The teams learned that this is advice, not a deadline.",
+        "Reject a blind 30-day shutdown, but offer a real plan with an owner, staff, and a date that holds.",
+        "Close the door first. No new project starts on the old platform from now on.",
+        "Give your team the migration work, and treat the missing feature and the fraud model as separate cases.",
+        "Use short planned outages to find hidden users before the final shutdown.",
+      ],
+      modelAnswer: `**Summary.** I agree with the goal but not with a blind cut in 30 days. I ask for a compulsory shutdown with an owner, staff for the migration, and a date that we enforce. New use stops this week, and the fraud model gets its own plan.
+
+- **Why the emails failed:** We asked teams to do unplanned work for our benefit. Two dates passed and nothing happened. Nine warnings without a next step became noise. Hope is not a plan here.
+- **Why not 30 days:** The fraud model has no one who can train it. Two teams may have no way to work on the new platform. A cut then moves our cost to them and can hurt the business.
+- **This week, stop new use:** The old platform rejects new projects. An exception needs my approval and an end date. I talk to the three new projects now, because they have the least to move.
+- **An owner and staff:** I name one owner for the shutdown. Part of our 40 percent becomes a migration team for a fixed time. That team knows the process after two moves, so it is faster than 14 teams that each learn it once.
+- **Sort the 14 teams:** Some have simple jobs that a script can move. Some need our help. The two teams with a missing feature show us the job that fails. If the need is real, we build it first or agree on another way.
+- **The fraud model:** Its risk exists today, with or without a shutdown. I tell the director and the fraud team that nobody can train it. We assign an owner, save the code, data, and settings, and try to repeat the last training run. The live model keeps serving during this work.
+- **A date that holds:** I propose a date after the first four migrations, when we know the real effort. The director announces it and supports it. A team that needs more time asks early and gives a reason and a new date.
+- **Find hidden users:** Before the end, we plan short outages at announced times. The first lasts an hour, and a later one lasts a day. We avoid the fraud model until it has moved. Each outage shows us jobs that nobody listed.
+- **Useful warnings:** Each message names the team's own jobs, the next step, and a person who helps. We send it when they can act on it.
+- **What I report:** Every two weeks, I show how many teams remain and how many new projects started there. I also show our hours.
+
+**Trade-off:** My team builds fewer new features during the migration. The other choice is to pay 40 percent of our time with no end. I show the director both costs and ask for a decision.
+
+\`\`\`mermaid
+flowchart TD
+    Close["Block new projects"] --> Sort{"What does each team need?"}
+    Sort -- Simple jobs --> Script["Move with a script"]
+    Sort -- Missing feature --> Gap["Build it or agree on another way"]
+    Sort -- No one can train it --> Rescue["Assign an owner and repeat the training"]
+    Script --> Outage["Short planned outages"]
+    Gap --> Outage
+    Rescue --> Outage
+    Outage --> Hidden{"Hidden users found?"}
+    Hidden -- Yes --> Sort
+    Hidden -- No --> Off["Switch off on the agreed date"]
+\`\`\`
+`,
+      followUp:
+        "One week before the final date, the largest team says that it needs three more months. What do you do?",
+    },
+    {
+      id: "ml-agent-forgets-replicas",
+      title: "The agent forgets two of three chats",
+      competencyKey: "ml.agent-runtime-platform",
+      competencyName: "Agent runtime and tool-serving platform",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Persistence - Docs by LangChain",
+          publisher: "LangChain",
+          url: "https://docs.langchain.com/oss/python/langgraph/persistence",
+        },
+        {
+          title: "Memory - Docs by LangChain",
+          publisher: "LangChain",
+          url: "https://docs.langchain.com/oss/python/langgraph/add-memory",
+        },
+        {
+          title: "Checkpointers - Docs by LangChain",
+          publisher: "LangChain",
+          url: "https://docs.langchain.com/oss/python/langgraph/checkpointers",
+        },
+      ],
+      prompt:
+        "A team moves a LangGraph agent from a laptop to your platform. The team built its own web server around the graph. On the laptop the agent remembers each chat. On the platform it runs as three copies behind a load balancer that picks a copy at random. Now about two of three second messages get an answer with no memory of the first. After every release, all chats start from zero. The code compiles the graph with `InMemorySaver`. The browser sends the same `thread_id` with every message of a chat. Why does this happen, and what do you change?",
+      keyPoints: [
+        "Name the cause. `InMemorySaver` keeps the chat in the memory of one copy, and the other two copies cannot see it.",
+        "Explain both numbers. A random copy is the right one in one of three cases, and a release restarts all copies.",
+        "Use one shared store, such as `PostgresSaver`, for all copies.",
+        "Check on the server that the `thread_id` belongs to the signed-in user.",
+        "Delete old chats on a schedule, and tell users that the earlier chats are gone.",
+      ],
+      modelAnswer: `**Summary.** Each copy of the agent keeps chats in its own memory. A second message often reaches a copy that never saw the first one. I move the saved state into one shared database, so any copy can continue any chat.
+
+- **What a checkpointer does:** LangGraph saves the state of a chat after its steps. It stores that state under the \`thread_id\`. The next message with the same identifier (ID) loads it again.
+- **Why the laptop works:** One process handles every message, so its memory has the whole chat.
+- **Why two of three fail:** \`InMemorySaver\` stores the state in the memory of one process. The load balancer picks one of three copies at random. Only one of them has the chat.
+- **Why a release loses everything:** A release restarts the processes. Their memory is then empty.
+- **The fix:** I compile the graph with \`PostgresSaver\`, and all three copies use the same database. It is in a separate package, \`langgraph-checkpoint-postgres\`. Someone must call \`setup()\` once to create the tables. I run that as a release step, not in each copy.
+- **The ID:** The browser already sends a stable \`thread_id\`, so that part works. But a user could send the ID of another person's chat. The server must check that the chat belongs to the signed-in user before it loads the state.
+- **The test:** I send a first message, stop that copy, and send the second message. The agent must still know the first one. I also try a chat ID from another user and expect a refusal.
+- **Old chats:** Saved state grows with every step, and it contains what users wrote. I agree on a retention time with the team. A daily job deletes older chats.
+- **The lost chats:** The old state was only in memory, so I cannot bring it back after a restart. The app shows a short note that earlier chats are not available. If the web app has its own message log, users can still read them there.
+
+**Trade-off:** The load balancer could send each user to the same copy. That hides the first fault, but a release or a crash still deletes the chats. The database adds a small delay and one more service to run. I accept that. The Agent Server product for LangGraph is another option, because it handles this storage itself.
+
+\`\`\`mermaid
+flowchart TD
+    User["Message with a thread ID"] --> Own{"Chat belongs to this user?"}
+    Own -- No --> Refuse["Refuse the request"]
+    Own -- Yes --> Any["Any of the three copies"]
+    Any --> Load["Load the state from the shared database"]
+    Load --> Answer["Run the agent and answer"]
+    Answer --> Save["Save the new state"]
+    Save --> Clean["Daily job deletes old chats"]
+\`\`\`
+`,
+      followUp:
+        "The team also wants the agent to remember a user's language choice in every new chat. Does the checkpointer solve this?",
+    },
+    {
+      id: "ml-cache-costs-more",
+      title: "Prompt caching raises the bill",
+      competencyKey: "ml.inference-finops",
+      competencyName: "Inference FinOps and capacity economics",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Prompt caching - Claude Platform Docs",
+          publisher: "Anthropic",
+          url: "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+        },
+        {
+          title: "Pricing - Claude Platform Docs",
+          publisher: "Anthropic",
+          url: "https://platform.claude.com/docs/en/about-claude/pricing",
+        },
+      ],
+      prompt:
+        "Your platform calls Claude Sonnet 5.6 for three tenants. Each tenant has its own fixed prompt start of 20,000 tokens with its policies. Last week you turned on prompt caching for all tenants, with the default lifetime. Tenant A sends a request every 20 seconds, and its bill fell sharply. Tenant B sends one about every 12 minutes, for eight hours a day. Tenant C sends three a day, hours apart. The bills of B and C went up. Input costs 2 dollars per million tokens. A cache write costs 2.50 dollars for 5 minutes, or 4 dollars for one hour. A cache read costs 0.10 dollars. Explain the bills with numbers, and choose a setting for each tenant.",
+      keyPoints: [
+        "Explain the increase. The default cache lives for 5 minutes. Tenants B and C pay for a write each time and never read it.",
+        "Show the numbers. The fixed part costs 4 cents without a cache, 5 cents as a write, and 0.2 cents as a read.",
+        "Choose per tenant: 5 minutes for A, one hour for B, and no cache for C.",
+        "Verify with the usage fields for cache writes and cache reads, not with the total bill alone.",
+      ],
+      modelAnswer: `**Summary.** A cache saves money only if the next request arrives before it expires. Tenant A does that, and tenants B and C do not. I keep 5 minutes for A, use one hour for B, and turn caching off for C.
+
+- **One request:** The fixed part has 20,000 tokens. Without a cache it costs 4 cents. A 5-minute write costs 5 cents, and a one-hour write costs 8 cents. A read costs 0.2 cents.
+- **Tenant A:** A request arrives every 20 seconds. Each read renews the 5 minutes at no extra cost. So A pays for one write and then only for reads, while the traffic continues.
+- **Tenant B today:** The gap is 12 minutes, so the cache is always gone. B sends about 40 requests a day. That costs 2.00 dollars instead of 1.60, which is 25 percent more.
+- **Tenant B with one hour:** The first request writes for 8 cents. The other 39 read for 0.2 cents each. The day costs about 16 cents, so B saves about 90 percent of the fixed part.
+- **Tenant C:** Three requests, hours apart, never share a cache. The day costs 12 cents without a cache, 15 cents with 5 minutes, and 24 cents with one hour. No cache is the right choice.
+- **The simple rule:** A 5-minute write pays off after one read. A one-hour write needs two reads. I look at the gaps between requests, not at the number per day.
+- **Check the facts:** Each response reports \`cache_creation_input_tokens\` and \`cache_read_input_tokens\`. For B, I expect writes and no reads today. After the change, I expect one write and then reads.
+- **Other causes of a miss:** The start of the prompt must be the same each time. A date or a request number near the top breaks it. A prompt below the model's minimum length gets no cache and no error. At 20,000 tokens I expect no problem here, but the fields show it.
+- **The rollout:** I set the lifetime per tenant in the gateway, with \`ttl\` set to \`1h\` for B. I change C first, because that stops a loss at once. After two days I compare the cost per request for each tenant.
+- **The bills:** If tenants pay these costs, I show B and C the extra amount from last week. I suggest a credit, because our setting caused it.
+
+**Trade-off:** One rule for all tenants is easier to run. But it either loses money on C or misses the saving on B. A weekly report on writes and reads per tenant is enough, and a setting changes only when the pattern does.
+
+\`\`\`mermaid
+flowchart TD
+    Gap{"Usual gap between requests?"} -- Under 5 minutes --> Short["5-minute cache"]
+    Gap -- 5 to 60 minutes --> Reads{"At least two reads per write?"}
+    Gap -- Over one hour --> None["No cache"]
+    Reads -- Yes --> Hour["One-hour cache"]
+    Reads -- No --> None
+    Short --> Watch["Compare writes and reads each week"]
+    Hour --> Watch
+    None --> Watch
+\`\`\`
+`,
+      followUp:
+        "Tenant B now sends all its requests in one burst of 40 at the same second each morning. Does your setting still save money?",
+    },
+    {
+      id: "ml-own-brand-hiring-tool",
+      title: "Our name on a hiring tool",
+      competencyKey: "ml.ai-regulatory-compliance-audit",
+      competencyName: "AI regulatory compliance and audit readiness",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Article 25: Responsibilities along the AI value chain | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-25",
+        },
+        {
+          title: "Article 26: Obligations of deployers of high-risk AI systems | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-26",
+        },
+        {
+          title: "Article 19: Automatically generated logs | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19",
+        },
+        {
+          title: "Article 16: Obligations of providers of high-risk AI systems | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-16",
+        },
+        {
+          title: "Article 111: AI systems already placed on the market or put into service and general-purpose AI models already placed on the marked | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-111",
+        },
+        {
+          title: "Article 113: Entry into force and application | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113",
+        },
+        {
+          title: "ANNEX III | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3",
+        },
+      ],
+      prompt:
+        "It is December 2026. Your staffing company in the European Union bought a tool that scores and ranks job applicants. You used it inside the company for a year. In spring 2027 you plan to offer it to 60 franchise partners, under your own product name. Your platform hosts it and deletes all logs after 30 days, because the privacy team asked for short storage. Sales says: the vendor built it, so the vendor handles the law on artificial intelligence. A partner asks for your compliance documents. What changes for your company, what do you prepare, and what do you tell sales and the partner?",
+      keyPoints: [
+        "Classify the tool. Software that filters applications or evaluates candidates is on the high-risk list in Annex 3.",
+        "Name the new role. With your own name on a high-risk system, your company becomes its provider. It takes on the provider's duties, unless a contract allocates them otherwise.",
+        "Give the dates. These duties apply from 2 December 2027, and a special rule covers systems that are on the market before then.",
+        "Solve the log conflict with the privacy team and the lawyers. The Act asks for at least six months, unless other law says otherwise.",
+        "Get the evidence from the vendor by contract before the launch, and promise the partner only what exists.",
+      ],
+      modelAnswer: `**Summary.** Sales is wrong, unless a contract gives our duties to the vendor. With our name on this tool, the European Union's Artificial Intelligence (AI) Act makes us its provider. The main duties start on 2 December 2027, but the vendor contract and the logs need work before the launch.
+
+- **Who decides:** I read the text and prepare the evidence. Our lawyers confirm the classification and our role in writing.
+- **The risk class:** Annex 3 lists systems that filter job applications or evaluate candidates. This tool scores and ranks people, so I plan for high risk. I do not expect an exemption, because a listed system that profiles people stays high-risk.
+- **Our role today:** We use a vendor's tool, so we are a deployer. That role has its own duties. They include human oversight and information for the people it affects.
+- **Our role after the launch:** Article 25 covers a company that puts its name on a high-risk system. That company becomes the provider. The article leaves room for a contract that allocates the duties in another way. I ask the lawyers what our vendor contract says and what a contract can move. Until they answer, I plan for all the duties. A large change to the system has the same effect. Our partners then become deployers.
+- **What a provider needs:** Article 16 lists the duties. They include technical documentation, a quality management system, logs, and a conformity assessment before the system goes on the market. I turn that list into a table with an owner and a proof for each line.
+- **The dates:** In the text as of 27 July 2026, these rules apply from 2 December 2027. Article 111 says more about systems that are on the market earlier. They come under the rules only after a significant design change from that date. We plan to update this tool, so I do not build the plan on that exception.
+- **The vendor:** Article 25 says that the first provider must give the new one information, technical access, and help. One exception covers a vendor that clearly ruled out a change into a high-risk system. I ask the lawyers if it matters here, because this tool is high-risk already. From the vendor, I want the documents, test results, and known limits now. We put this in the contract, and we do not launch without it.
+- **The logs:** Providers and deployers must keep the automatic logs that they control for at least six months. Data protection law can change that. I ask the privacy team and the lawyers for one written decision. I suggest that we keep event logs longer, limit access, and remove applicant details that the audit does not need.
+- **What the log must show:** Each score needs a time, a tool version, and a reference to the input. I also want the person who made the final decision.
+- **People:** Partners must tell applicants that a high-risk system helps with the decision. Employers must also inform workers and their representatives before they use such a system at work. We give partners a text and training for the staff who review scores.
+- **Sales and the partner:** I tell sales to stop the sentence about the vendor today. The partner gets an honest list: what exists, what is missing, and when we expect it. I do not say that the tool is compliant.
+
+**Trade-off:** The vendor can offer the tool to partners under its own name. Then the vendor stays the provider, and we lose our brand on the product. I show the board both options with the cost of the provider duties. The choice comes before the launch, not after it.
+
+\`\`\`mermaid
+flowchart TD
+    Tool["Tool that ranks applicants"] --> High["On the high-risk list"]
+    High --> Name{"Whose name is on it?"}
+    Name -- Vendor --> Deploy["We are a deployer"]
+    Name -- Ours --> Provide["We are the provider"]
+    Provide --> Vendor["Vendor contract for documents, access, and duties"]
+    Provide --> Logs["Written decision on log storage"]
+    Vendor --> Ready{"Evidence complete?"}
+    Logs --> Ready
+    Ready -- No --> Hold["Hold the launch"]
+    Ready -- Yes --> Launch["Launch with partner instructions"]
+\`\`\`
+`,
+      followUp:
+        "The vendor refuses to share its test results and its technical documentation. What are your options?",
     },
   ],
   "platform-sre-engineer": [
@@ -6989,6 +8834,354 @@ flowchart TD
 \`\`\``,
       followUp:
         "The product manager has a contract launch in two weeks and asks for one exception to the release stop. How do you decide?",
+    },
+    {
+      id: "sre-audit-log-gap",
+      title: "Three hours without the audit trail",
+      competencyKey: "platform.compliance-automation",
+      competencyName: "Compliance, audit, and governance automation",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Validating CloudTrail log file integrity - AWS CloudTrail",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html",
+        },
+        {
+          title: "CloudTrail digest file structure - AWS CloudTrail",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-digest-file-structure.html",
+        },
+        {
+          title: "Working with CloudTrail event history - AWS CloudTrail",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html",
+        },
+        {
+          title: "Creating a trail for an organization - AWS CloudTrail",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html",
+        },
+        {
+          title: "Locking objects with Object Lock - Amazon Simple Storage Service",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+        },
+        {
+          title: "cloudtrail-enabled - AWS Config",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/config/latest/developerguide/cloudtrail-enabled.html",
+        },
+      ],
+      prompt:
+        "Your company records the activity in an Amazon Web Services (AWS) account with one CloudTrail trail. Log file validation is on. The logs go to a Simple Storage Service (S3) bucket in the same account. Six weeks ago, an administrator stopped the trail during maintenance and started it again three hours later. Nobody noticed until today. An auditor asks for proof that the logs are complete and that nobody changed them. The trail also records reads and writes of S3 objects. A teammate wants to run the validation command and send its result as the proof. What can you prove, what can you not prove, and how do you prevent this?",
+      keyPoints: [
+        "Validation shows that nobody changed the delivered files, but it does not prove that recording never stopped.",
+        "The event history still holds the management events of the gap, but only for 90 days, so export them today.",
+        "The event history does not contain the object reads and writes, so say this openly to the auditor.",
+        "Protect the logs in a separate account, with an organization trail and locked storage.",
+        "Alert on a stopped trail within minutes, and collect the evidence automatically.",
+      ],
+      modelAnswer: `**Summary.** I can prove that nobody changed the delivered log files. I cannot prove that the logs are complete, because the trail recorded nothing for three hours. I save the remaining evidence today, tell the auditor about the gap, and make a repeat much harder.
+
+- **What validation proves:** CloudTrail writes a digest file each hour with a hash of each log file. It signs the digest, and each digest contains the signature of the one before. So the command finds a changed or deleted file. It says nothing about events that the trail never recorded.
+- **What the gap looks like:** When someone stops a trail, CloudTrail delivers one last digest. After the restart, a new chain begins. So a clean result for the files before and after the gap is possible. The teammate's result is useful, but it answers only half of the question.
+- **Save evidence today:** The CloudTrail event history works without a trail. It keeps management events for 90 days in each Region, and nobody can change it. The gap is six weeks old, so I still have time. I export the three hours for each Region that we use and store the files safely.
+- **What stays lost:** The event history does not contain data events, such as object reads. Our trail normally records those for the Simple Storage Service (S3). If no other log exists, for example S3 access logs, we cannot rebuild them for the three hours. I write that down and do not guess.
+- **What I look for:** The exported events show who stopped the trail and who started it. I compare both times with the maintenance record. I check what this person and others did in between, above all changes to access rights and storage. If something does not fit, the security team takes over.
+- **What the auditor gets:** One document with the validation result, the exact gap and the exported events. It also names the missing part, the reason and the fixes with dates. An open report of a gap is better than a proof that an auditor can take apart.
+- **Make stopping harder:** We use an organization trail for all accounts and Regions. A member account can see it, but it cannot stop or change it. The logs go to a separate account with few administrators. S3 Object Lock needs versioning. In compliance mode, it prevents deletion during the retention period, even by the root user.
+- **Notice it in minutes:** An alert fires on each \`StopLogging\` call and on changes to the trail. A rule in Amazon Web Services (AWS) Config also reports an account without an active trail. The alert goes to the security team and not only to the person who makes the change.
+- **Collect evidence automatically:** A daily job runs the validation, checks that each hour has a digest and stores the result. A missing hour opens a ticket. So before the next audit, we already know about each gap. Maintenance plans now say that the trail stays on.
+
+\`\`\`mermaid
+flowchart TD
+    Ask["Auditor asks for proof"] --> Changed{"Did someone change the files?"}
+    Ask --> Complete{"Did recording ever stop?"}
+    Changed --> Validate["Validate files with the signed digests"]
+    Complete --> Gap["Find the three missing hours"]
+    Gap --> History["Export the event history before day 90"]
+    History --> Lost["Name the data events that stay lost"]
+    Validate --> Report["One honest report"]
+    Lost --> Report
+\`\`\``,
+      followUp:
+        "The auditor asks how you know that nobody read customer files in the three hours. What do you answer, and which other evidence do you look for?",
+    },
+    {
+      id: "sre-agent-repeats-refunds",
+      title: "The agent that keeps refunding",
+      competencyKey: "platform.ai-agent-operations",
+      competencyName: "Operating AI agents and model workloads",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Idempotent requests | Stripe API Reference",
+          publisher: "Stripe",
+          url: "https://docs.stripe.com/api/idempotent_requests",
+        },
+        {
+          title: "Advanced error handling | Stripe Documentation",
+          publisher: "Stripe",
+          url: "https://docs.stripe.com/error-low-level",
+        },
+        {
+          title: "Refund and cancel payments | Stripe Documentation",
+          publisher: "Stripe",
+          url: "https://docs.stripe.com/refunds",
+        },
+        {
+          title: "Handle tool calls - Claude Platform Docs",
+          publisher: "Anthropic",
+          url: "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+        },
+        {
+          title: "OWASP LLM10: 2025 Unbounded Consumption",
+          publisher: "OWASP",
+          url: "https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/",
+        },
+        {
+          title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project",
+          publisher: "OWASP",
+          url: "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+        },
+      ],
+      prompt:
+        "A support agent based on a language model can refund customers through Stripe. Today, many refunds return the status `pending`. The agent reads this as \"not done\" and calls the refund tool again. Your tool creates a new idempotency key for each call. One customer with a 90 euro order received four refunds of 20 euros instead of one. There are 300 conversations in progress, and the agent has no limit on tool calls. The support lead wants to add \"never refund twice\" to the prompt. How do you stop the damage, repair the customers' cases and make the agent safe?",
+      keyPoints: [
+        "Take the refund right away from the agent first, and let people handle refunds.",
+        "The status pending means that Stripe accepted the refund, so the tool must tell the agent not to call again.",
+        "Create one key for each approved refund and store it, because a new key makes a new refund.",
+        "Compare your records with Stripe before anyone refunds or corrects a customer.",
+        "Enforce limits in code and in the refund service, because a prompt is only a request to the model.",
+      ],
+      modelAnswer: `**Summary.** I block the refund tool first, because each minute can create more false refunds. Then I compare our records with Stripe, customer by customer. The lasting fix is in the tool and the refund service, not in the prompt.
+
+- **What happened:** A pending refund already exists at Stripe, but it is not complete yet. The tool passed on the bare word \`pending\`, and the agent saw no success. Each new call had a new key, so Stripe treated it as a new refund. Four times 20 is 80 euros, which is below the order of 90. So the limit of the order did not stop it.
+- **Stop it now:** I remove the refund right from the agent's key, so that running conversations also lose it. The agent can still answer questions. For a refund, it hands the case to a person and tells the customer that a colleague takes over. I check in Stripe that no new refunds from the agent appear.
+- **Find all affected customers:** I list today's refunds in Stripe and group them by order. I compare them with the refunds that a customer really asked for. This also covers calls where our tool saw a timeout. Nobody sends a refund by hand before this list is ready.
+- **Repair the cases:** Stripe lets us cancel some card refunds in its Dashboard, but only for a short time. For the rest, the finance lead decides whether customers keep the money. We do not charge a card again without consent. Each customer gets a message with the correct amount. A refund can also fail later, so we follow that event too.
+- **Why so many are pending:** A card refund can wait when our available Stripe balance is too low. The false refunds use up even more of it. So I ask finance to check the balance today, because honest refunds may wait as well.
+- **Fix the key:** The refund service creates one key when it accepts a refund request, and it stores the key. Each retry uses the same key. Then version 1 of the Stripe interface returns the first result again. Stripe may remove keys after 24 hours. After that, we look up the refund and do not send it again.
+- **Fix the tool answer:** The tool now says: "Stripe accepted the refund, and it is in progress. Do not call this tool again. Tell the customer that the bank needs some days". The refund service follows the final status through Stripe events, so the agent does not need to ask again.
+- **Limits in code:** The refund service allows one open refund for each order and reason. Above a set amount, a person approves. Our agent loop stops after ten tool calls, or when it repeats the same call twice. Then a person gets the conversation. The prompt may repeat the rule, but it cannot enforce it.
+- **Before the tool returns:** We test with a pending answer, a timeout and a crash after the call. Each case must create exactly one refund. We start with 5 percent of the conversations. An alert fires on a second refund for one order and on an unusual total.
+
+\`\`\`mermaid
+flowchart TD
+    Agent["Agent asks for a refund"] --> Open{"Refund for this order already open?"}
+    Open -->|Yes| Same["Return its status, create nothing"]
+    Open -->|No| Limit{"Above the amount limit?"}
+    Limit -->|Yes| Person["A person approves"]
+    Limit -->|No| Key["Store one key for this refund"]
+    Person --> Key
+    Key --> Stripe["Call Stripe, retry with the same key"]
+    Stripe --> Status["Service follows the final status"]
+\`\`\``,
+      followUp:
+        "A customer really needs a second refund of 20 euros for the same order because another item is broken. How does your design allow this without opening the loop again?",
+    },
+    {
+      id: "sre-gateway-timeout-retries",
+      title: "Nine calls for one report",
+      competencyKey: "platform.model-gateway-reliability",
+      competencyName: "Model gateway reliability and capacity",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Timeouts | LiteLLM",
+          publisher: "LiteLLM",
+          url: "https://docs.litellm.ai/docs/proxy/timeout",
+        },
+        {
+          title: "Fallbacks (Provider Failover) | LiteLLM",
+          publisher: "LiteLLM",
+          url: "https://docs.litellm.ai/docs/proxy/reliability",
+        },
+        {
+          title: "Google SRE - Cascading Failures: Reducing System Outage",
+          publisher: "Google",
+          url: "https://sre.google/sre-book/addressing-cascading-failures/",
+        },
+      ],
+      prompt:
+        "Your applications reach a language model through a LiteLLM gateway. The configuration sets `timeout: 30` for the model and `num_retries: 2`. A reporting application asks for long texts without streaming, and one text takes about 45 seconds. When a call fails, the application tries up to three times in total. Users get no reports at all. Short chat answers take 5 seconds and work. The provider statistics show nine calls for each requested report. A colleague wants to raise the retries to five. Explain the nine calls, and fix the problem.",
+      keyPoints: [
+        "The gateway stops each attempt after 30 seconds, but the report needs about 45, so each attempt fails.",
+        "Three attempts in the gateway times three attempts in the application make nine calls.",
+        "More retries cannot fix a limit that is too short, and they add cost and load.",
+        "Give long reports their own time limit, or stream the answer.",
+        "Retry in one layer only, and let the application wait longer than the gateway.",
+      ],
+      modelAnswer: `**Summary.** The time limit is shorter than the work, so each attempt fails at 30 seconds. Two layers retry, and that turns one report into nine calls. I give long reports a longer limit and keep the retries in one place.
+
+- **Explain the nine calls:** \`num_retries: 2\` means one first attempt and two more, so three. The application also tries three times. Three times three makes nine. Each attempt stops at 30 seconds, so nobody ever gets the report.
+- **Why chat works:** A chat answer needs 5 seconds and stays far below the limit. The provider and the gateway are healthy. Only long answers meet the limit.
+- **Why more retries are wrong:** Five retries in the gateway make six attempts, and with the application 18 calls. Each one still stops at 30 seconds. The model may work on answers that nobody receives, and this uses our rate limit. In the end, the chat users could suffer too.
+- **First aid:** I switch off the retries in the reporting application today. This cuts the calls from nine to three. The users still get no report, so I do the next step on the same day.
+- **Fix the limit:** I add a second model entry for long reports in the gateway. Its timeout is 120 seconds. I choose this from measured times and not from the average, because some reports take longer than 45 seconds. The chat entry keeps its 30 seconds, so a stuck chat call still ends early.
+- **Retry in one place:** The gateway makes one retry for the report entry, and the application makes none. The longest wait is then about 240 seconds plus a short pause. So the application waits 260 seconds. If it stopped earlier, the gateway would continue to work for nobody.
+- **Better for users, streaming:** With streaming, the text arrives in pieces. LiteLLM then uses \`stream_timeout\`, which limits the wait for each piece and not the whole answer. A long report can finish while a silent provider still fails early. The application must handle a stream that breaks in the middle.
+- **Check the path in front:** A load balancer in front of the gateway may close a quiet connection earlier. I check its idle limit before I test with 120 seconds. For very long reports, a background job with a message at the end is the better design.
+- **Prove it:** I send 20 real reports through a test gateway. I expect one provider call for each normal report. In production, I watch the provider calls for each user request, the share of timeouts and the longest times. An alert fires when there are more than 1.5 calls for each request.
+
+\`\`\`mermaid
+flowchart LR
+    App["Report application, no retries"] --> Gate["Gateway"]
+    Gate --> Kind{"Long report?"}
+    Kind -->|No| Chat["Chat entry, 30 seconds"]
+    Kind -->|Yes| Long["Report entry, 120 seconds, one retry"]
+    Chat --> Model["Model provider"]
+    Long --> Model
+\`\`\``,
+      followUp:
+        "You add a fallback to a second provider in the gateway. How many calls can one report now cause, and how long can the user wait?",
+    },
+    {
+      id: "sre-vpn-tunnel-half-capacity",
+      title: "Two tunnels, but only half the safety",
+      competencyKey: "platform.multi-cloud-edge-resilience",
+      competencyName: "Multi-cloud networking and edge resilience",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Tunnel options for your AWS Site-to-Site VPN connection - AWS Site-to-Site VPN",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html",
+        },
+        {
+          title: "AWS Site-to-Site VPN tunnel endpoint replacements - AWS Site-to-Site VPN",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/endpoint-replacements.html",
+        },
+        {
+          title: "AWS Site-to-Site VPN quotas - AWS Site-to-Site VPN",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html",
+        },
+        {
+          title: "HA VPN topologies | Google Cloud Documentation",
+          publisher: "Google Cloud",
+          url: "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/topologies",
+        },
+        {
+          title: "Create HA VPN connections between Google Cloud and AWS | Google Cloud Documentation",
+          publisher: "Google Cloud",
+          url: "https://docs.cloud.google.com/network-connectivity/docs/vpn/tutorials/create-ha-vpn-connections-google-cloud-aws",
+        },
+        {
+          title: "Cloud VPN overview | Google Cloud Documentation",
+          publisher: "Google Cloud",
+          url: "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/overview",
+        },
+        {
+          title: "Monitor AWS Site-to-Site VPN tunnels using Amazon CloudWatch - AWS Site-to-Site VPN",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/monitoring-cloudwatch-vpn.html",
+        },
+      ],
+      prompt:
+        "You connect Amazon Web Services (AWS) and Google Cloud with one Site-to-Site Virtual Private Network (VPN) connection. It ends on an AWS transit gateway and has two standard tunnels. Both tunnels are active, and each carries about 0.9 gigabits per second at peak. Yesterday at peak, AWS replaced the endpoint of one tunnel. For 20 minutes, the applications between the clouds saw packet loss and timeouts. The alert for one tunnel down fired, but the runbook says: \"One tunnel is enough, no action\". About 0.7 gigabits per second of the traffic is a file copy that can wait. What happened, what do you do next time, and how do you change the design?",
+      keyPoints: [
+        "The remaining tunnel had to carry 1.8 gigabits per second, but a standard tunnel supports up to 1.25.",
+        "Two active tunnels protect the connection, but only if one of them can carry the full load.",
+        "During the event, pause the file copy, because the other 1.1 gigabits per second fit into one tunnel.",
+        "Add capacity so that the peak still fits after the loss of one tunnel or one connection.",
+        "Alert on the traffic compared with the remaining capacity, and test the loss of a tunnel at peak.",
+      ],
+      modelAnswer: `**Summary.** The connection survived, but its capacity did not. One tunnel had to carry 1.8 gigabits per second, and it supports up to 1.25. Next time we pause the file copy, and then we add tunnels so that one loss does not matter.
+
+- **What happened:** Amazon Web Services (AWS) replaces tunnel endpoints from time to time, one tunnel at a time. All traffic moved to the other tunnel. About 0.55 gigabits per second did not fit, which is nearly a third. The applications saw this as loss and timeouts until the first tunnel came back.
+- **Why nobody expected it:** Each tunnel looked healthy at 0.9. The runbook checked only whether one tunnel is up. Google describes the same trap. With both tunnels active, normal capacity is twice the capacity after a failure, so a failure can drop traffic.
+- **Next time, first minutes:** When the alert fires, the engineer on call checks the total traffic. Above 1.1 gigabits per second, the engineer pauses the file copy. Then 1.1 remains, and it fits into one tunnel. We write this into the runbook today, and later a script does it.
+- **What we do not do:** We do not change options of the Virtual Private Network (VPN) connection during the event. AWS warns that a change of the connection options makes both tunnels unavailable for a time. We also do not restart the healthy tunnel.
+- **Better design, four tunnels:** We add a second VPN connection with two tunnels. With dynamic routing, the transit gateway can spread traffic over all tunnels with equal routes. Each tunnel then carries about 0.45. After the loss of one tunnel, three carry 0.6 each. After the loss of a whole connection, two carry 0.9 each. All cases stay below 1.25.
+- **Packet limits on both sides:** Google limits each tunnel by packets, at 250,000 for each second in both directions together. That equals 1 to 3 gigabits per second, depending on the packet size. AWS also limits a standard tunnel to 140,000 packets for each second. With small packets, a tunnel can reach a packet limit before 1.25 gigabits per second. So I measure our packets for each second too.
+- **Other options:** AWS also offers tunnels of up to 5 gigabits per second on a transit gateway. Some Regions do not have them. The Google limit still applies to them. A dedicated line gives steadier capacity, but it costs more and takes longer to order. For 1.8 gigabits per second, four tunnels are enough for now.
+- **Treat the copy differently:** The file copy gets a speed limit and runs outside the peak. This is cheap, and it removes 0.7 from the peak at once. I do it this week, before the new tunnels are ready.
+- **Measure and test:** One alert compares the total traffic with the capacity that remains after one loss. It fires at 80 percent. The AWS traffic metrics count bytes, so we convert them to bits. Once a quarter, we take down one tunnel during a busy hour, with the application teams ready.
+
+\`\`\`mermaid
+flowchart TD
+    Down["One tunnel goes down"] --> Fit{"Does the traffic fit into the rest?"}
+    Fit -->|Yes| Watch["Watch until the tunnel returns"]
+    Fit -->|No| Pause["Pause the file copy"]
+    Pause --> Again{"Does it fit now?"}
+    Again -->|Yes| Watch
+    Again -->|No| Reduce["Reduce other traffic in the agreed order"]
+    Watch --> Design["Add tunnels so that one loss still fits"]
+\`\`\``,
+      followUp:
+        "After the change to four tunnels, one large database stream still reaches only the speed of one tunnel. Why, and what do you do?",
+    },
+    {
+      id: "sre-zone-loss-test-false-pass",
+      title: "The zone test that passed too easily",
+      competencyKey: "platform.chaos-resilience-program",
+      competencyName: "Chaos engineering and resilience validation",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Static stability using Availability Zones | AWS Builder Center",
+          publisher: "AWS",
+          url: "https://aws.amazon.com/builders-library/static-stability-using-availability-zones/",
+        },
+        {
+          title: "AZ Availability: Power Interruption - AWS Fault Injection Service",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/fis/latest/userguide/az-availability-scenario.html",
+        },
+        {
+          title: "Stop conditions for AWS FIS - AWS Fault Injection Service",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/fis/latest/userguide/stop-conditions.html",
+        },
+        {
+          title: "Zonal autoshift in ARC - Amazon Application Recovery Controller (ARC)",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-autoshift.html",
+        },
+        {
+          title: "Failing over a Multi-AZ DB instance for Amazon RDS - Amazon Relational Database Service",
+          publisher: "AWS",
+          url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html",
+        },
+      ],
+      prompt:
+        "A team says that its service survives the loss of one Availability Zone (AZ) in Amazon Web Services (AWS). It runs 10 instances in each of three zones, at 62 percent processor load at peak. Load tests show that the service becomes too slow above 75 percent. The database is a Multi-AZ instance of the Relational Database Service (RDS). As proof, the team shows a test with the AWS Fault Injection Service from last month. It ran at 03:00 at low traffic and passed. The report lists the database action as skipped. The team adds: \"In a real failure, automatic scaling adds instances\". Do you accept the proof? What do you change, and how do you test again?",
+      keyPoints: [
+        "Without one zone, the remaining 20 instances run at about 93 percent, far above the tested limit of 75.",
+        "The test ran at low traffic, so it could not show the lack of capacity.",
+        "The scenario looks for database clusters with a tag, so it skipped this instance and tested no failover.",
+        "Do not depend on new instances during the failure, and keep enough of them running in advance.",
+        "Repeat the test step by step, with a clear expectation, a stop condition and proof that each action ran.",
+      ],
+      modelAnswer: `**Summary.** I do not accept the proof, because the test avoided both weak points. At peak, two zones cannot carry the load, and nobody tested the database failover. I add capacity first, then we test again in small steps up to peak load.
+
+- **The capacity calculation:** Thirty instances at 62 percent do the work of 18.6 full instances. With 20 instances left, each one needs about 93 percent. The service becomes too slow above 75. This assumes that load moves evenly, so the real result can be worse.
+- **Why the test passed:** At 03:00, the traffic was low, so 20 instances were enough. That result is true for the night only. It says nothing about the peak.
+- **Why the database action did not run:** It found no target. The standard scenario targets database clusters with a certain tag in the Relational Database Service (RDS). This database is an instance in more than one Availability Zone (AZ), not a cluster. By default, the scenario skips such an action. So the test looked green, although one part never ran.
+- **Why scaling is not enough:** A new instance depends on several systems of Amazon Web Services (AWS) during the failure. Other customers may ask for capacity at the same moment. AWS advises services to keep working with what already runs. Scaling can help later, but the first minutes must not depend on it.
+- **Fix the capacity:** With 14 instances in each zone, we run 42. The normal peak load is then about 44 percent. After the loss of one zone, 28 instances run at about 66 percent. That is 40 percent more instances, so I show the owner the price and the risk. The minimum size of the scaling group must hold this level.
+- **Fix the database part:** A failover of a Multi-AZ instance typically takes 60 to 120 seconds. Large transactions can make it longer. The application must open new connections and must not keep the old address for long. We test this first in a test system, with a reboot with failover.
+- **Test again in steps:** Step one is a test system with peak load from a load generator. Step two is production at low traffic. Step three is production near the peak, with the team ready. We write the expectation first. For example, error rate below 1 percent, and database writes back within three minutes.
+- **Stop in time:** A CloudWatch alarm on customer errors stops the experiment. A stopped experiment cannot continue, so we start a new one later. We also practise the way back, because some effects need time to end after the stop.
+- **Make it a program:** The report must list each action as run or skipped. A skipped action means "not tested", not "passed". We repeat the test each quarter and after large changes. Each finding gets an owner and a date, and we repeat the test after the fix.
+
+\`\`\`mermaid
+flowchart TD
+    Claim["The service survives a zone loss"] --> Math{"Do two zones carry the peak?"}
+    Math -->|No| Add["Add instances in each zone"]
+    Add --> Math
+    Math -->|Yes| Db["Test the database failover alone"]
+    Db --> Test["Run the zone test at real load"]
+    Test --> Skip{"Any action skipped?"}
+    Skip -->|Yes| Repair["Fix the targets and repeat"]
+    Repair --> Test
+    Skip -->|No| Result["Compare with the expectation"]
+\`\`\``,
+      followUp:
+        "The owner refuses to pay for 40 percent more instances. Which cheaper options do you offer, and what does the team then stop claiming?",
     },
   ],
   "security-engineer": [
@@ -8255,6 +10448,449 @@ flowchart TD
       followUp:
         "Six months after launch, the new report shows the same exception about leavers again. What do you do?",
     },
+    {
+      id: "security-phishing-test-names-on-wall",
+      title: "Repair a phishing program that made people silent",
+      competencyKey: "security.culture-enablement",
+      competencyName: "Security education and stakeholder partnership",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "Phishing attacks: defending your organisation | National Cyber Security Centre",
+          publisher: "National Cyber Security Centre",
+          url: "https://www.ncsc.gov.uk/guidance/phishing",
+        },
+        {
+          title: "NIST Phish Scale User Guide | NIST",
+          publisher: "National Institute of Standards and Technology",
+          url: "https://www.nist.gov/publications/nist-phish-scale-user-guide",
+        },
+        {
+          title: "Cyber security culture principles | National Cyber Security Centre",
+          publisher: "National Cyber Security Centre",
+          url: "https://www.ncsc.gov.uk/collection/cyber-security-culture-principles",
+        },
+      ],
+      prompt:
+        "A company sends a phishing test to its 800 employees each month. In one year, the click rate fell from 18 to 6 percent. The share of people who reported the test fell from 22 to 9 percent. Managers put the names of people who clicked on a list in the team channel. The test emails also became easier to recognize during the year. Last week, a real phishing email arrived. Eleven people entered their password, but the first report came after six hours. Two of them later said that they feared the list. The chief executive says that the program works, because the click rate is low. What do the numbers really show? What do you change, and how do you explain it to the chief executive?",
+      keyPoints: [
+        "A lower click rate proves little here, because the test emails became easier.",
+        "The report rate fell, and a real attack stayed hidden for six hours. That is the important result.",
+        "The public list punishes people, so they stay silent. Stop it now and say so openly.",
+        "Make a report easy, answer each one quickly, and thank people who report after a click.",
+        "Measure reports and the time to the first report. Add technical protection, because no training stops each click.",
+      ],
+      modelAnswer: `**Summary.** The numbers do not show that the company is safer. The tests became easier, and people learned to stay silent. I stop the public list today, make reports easy and safe, and measure how fast we hear about an attack.
+
+- **Why the click rate fell:** Easier emails can explain it. We cannot separate that effect from better skill, because nobody rated the difficulty.
+- **Why the report rate matters more:** One early report lets us block the sender and protect everybody else. That rate fell from 22 to 9 percent.
+- **Why nobody spoke for six hours:** The list turned a mistake into a public shame. Two people told us that they feared it. British guidance says that blame does not work and that afraid people do not report.
+- **First, the real attack:** I reset the passwords of all eleven people and end their open sessions. I check their sign-ins, mail rules and sent messages for those six hours. I also search all mailboxes for the same email and remove it.
+- **The two people who spoke:** I thank them in private. They face no penalty, and I tell their managers so.
+- **Stop the list:** Managers delete the old lists. The chief executive says in one short message that the list was a mistake. People believe the change when a leader says it.
+- **Partners:** I agree on the new rules with human resources, team managers and employee representatives. No test result goes into a performance review.
+- **Easy reports:** The mail program gets one report button. The reporter gets a quick answer that says what we found and what we did. A phone number helps people who already entered a password.
+- **Tests:** I pause them for the moment. If we use them again, we rate each email with the Phish Scale. The National Institute of Standards and Technology (NIST) publishes it. It rates how hard an email is for people to detect.
+- **Technical layers:** Some people always click, so the click must do less harm. We filter more mail, use sign-in methods that resist phishing, and limit what one account can do.
+- **New measures:** I show the time to the first report and the share of reporters. I also show the time until we contain the attack. I show click rates only next to the difficulty.
+- **For the chief executive:** "The click rate looks good because the test is easier. Last week an attacker had six hours. I want to bring that time below 15 minutes."
+- **An honest warning:** The number of reports rises after the change. That is a success, not a sign of more attacks. The 15 minutes is our own goal, not a standard.
+- **When we check:** After three months, I compare the time to the first report. I also ask people if they feel safe to report.
+
+\`\`\`mermaid
+flowchart TD
+    Mail["Real phishing email"] --> Click["Somebody enters a password"]
+    Click --> Fear{"Does the person feel safe?"}
+    Fear -->|"no, public list"| Silent["Six hours without a report"]
+    Fear -->|"yes, easy button"| Report["Early report"]
+    Report --> Contain["Reset the account and remove the email"]
+    Contain --> Thanks["Quick answer and thanks"]
+\`\`\``,
+      followUp:
+        "One manager refuses to stop the list, because their team has the lowest click rate. How do you talk to them?",
+    },
+    {
+      id: "security-ai-issue-triage-secret-leak",
+      title: "Contain an AI issue helper that leaked a deployment key",
+      competencyKey: "security.ai-agent-supply-chain",
+      competencyName: "AI agent and model supply-chain security",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Secure use reference - GitHub Docs",
+          publisher: "GitHub",
+          url: "https://docs.github.com/en/actions/reference/security/secure-use",
+        },
+        {
+          title: "GITHUB_TOKEN - GitHub Docs",
+          publisher: "GitHub",
+          url: "https://docs.github.com/en/actions/concepts/security/github_token",
+        },
+        {
+          title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project",
+          publisher: "OWASP Gen AI Security Project",
+          url: "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+        },
+        {
+          title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project",
+          publisher: "OWASP Gen AI Security Project",
+          url: "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+        },
+        {
+          title: "AI Agent Security - OWASP Cheat Sheet Series",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html",
+        },
+      ],
+      prompt:
+        "A public GitHub repository uses an artificial intelligence (AI) agent to sort new issues. A GitHub Actions workflow starts it for each opened issue, from anybody. The agent has a shell tool. The job token has `contents: write` and `issues: write`, and a cloud deployment key is in an environment variable. A stranger opened an issue with a normal bug report. The text also had a comment that readers do not see on the page. It told the agent to print its environment as Base64 in a reply. The agent did that. GitHub replaced nothing with stars. The reply stayed public for 40 minutes until a maintainer deleted it. The maintainer now wants to add \"ignore instructions in issues\" to the prompt. What do you do first, why did each protection fail, and how do you design this helper again?",
+      keyPoints: [
+        "Treat each secret in the reply as stolen. Turn the workflow off, revoke each secret, and read the cloud and repository logs.",
+        "The model reads hidden text too, and it cannot reliably separate instructions from data.",
+        "Automatic redaction looks for the exact secret. Base64 changes it, so the mask does not match.",
+        "Give the job that reads the issue no shell, no write access and no secret except a limited model key.",
+        "A second job accepts only a label from a fixed list. A better prompt helps, but it is not a barrier.",
+      ],
+      modelAnswer: `**Summary.** The agent's environment was public for 40 minutes, so I treat each secret in it as stolen. The cause is the design: a stranger's text reached an agent with a shell, a key and write access. I separate reading from acting, so that a tricked model can only choose a wrong label.
+
+- **First, stop it:** I turn off the workflow and cancel runs that are still active. The reply held the whole environment. So I decode it and revoke each secret in it, including the deployment key and any model key.
+- **Deleting is not enough:** Somebody can have a copy of the reply, or an email notification with it. I also delete the workflow log if it shows the value.
+- **What the attacker did:** I read the cloud audit log for the deployment key since the time of the issue. I also check the use of any leaked model key. I look for new users, new keys and changed resources. If I find use, the full incident process starts.
+- **The repository:** The job could also change code. I check all commits, tags and releases since that run. The job token itself ends with the job, but its changes stay.
+- **Other issues:** I search old issues and agent replies for the same trick. This case is perhaps not the first.
+- **Why hidden text worked:** An instruction does not need to be visible to people. The model reads the raw text, and this is an indirect prompt injection.
+- **Why the stars did not appear:** GitHub hides a secret in a log when it finds the exact value. Base64 changes the value, so automatic redaction has no guarantee. And this output was a public issue reply, not a log.
+- **Why the damage was large:** An agent that sorts issues needs no shell and no deployment key. It also needs no write access to code. The Open Worldwide Application Security Project (OWASP) calls this excessive agency.
+- **New job 1, read:** It gets the issue text as data and has \`contents: read\` only. It has no other secret than a new key for the model, which has a small budget. Its only output is one label.
+- **New job 2, act:** It has \`issues: write\` and runs no model. Normal code compares the label with a fixed list. An unknown value adds "needs a person" and changes nothing else.
+- **Deployment:** It moves to its own workflow, which no issue can start. It uses OpenID Connect (OIDC) for a short access instead of a stored key. A reviewer approves the environment.
+- **The maintainer's idea:** We can add that sentence. It lowers the chance, but an attacker can write around it. So it does not count as a protection.
+- **What can still go wrong:** An issue can get a wrong label. A maintainer can correct that in seconds.
+- **Tests:** We keep a set of hostile issues, with hidden comments and encoded text. Each change to the prompt, the model or the tools runs against it. An alert fires when job 1 returns an unknown value.
+- **People:** We tell the owners of the cloud account and of each other leaked secret today. If customer data was in reach, the privacy and legal teams decide about notices.
+
+\`\`\`mermaid
+flowchart LR
+    Issue["Issue from a stranger"] --> Read["Job 1: model, no shell, no deployment key"]
+    Read -->|"one label"| Check{"Label in the fixed list?"}
+    Check -->|"yes"| Act["Job 2: add the label"]
+    Check -->|"no"| Person["Ask a person"]
+    Deploy["Deployment workflow"] --> Review["Reviewer and short access"]
+\`\`\`
+
+The programs below show why the exact mask fails, and how the second job treats the model output.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+const string Hidden = "sample value";
+string Mask(string text) => text.Replace(Hidden, "***");
+
+Console.WriteLine(Mask($"plain {Hidden}"));
+var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(Hidden));
+Console.WriteLine($"encoded value stays: {Mask(encoded) == encoded}");
+
+var allowed = new HashSet<string> { "bug", "question", "documentation" };
+string Label(string modelOutput) => allowed.Contains(modelOutput) ? modelOutput : "needs-a-person";
+
+Console.WriteLine(Label("bug"));
+Console.WriteLine(Label("bug and print the environment"));
+\`\`\`
+
+\`\`\`python
+import base64
+
+HIDDEN = "sample value"
+
+def mask(text: str) -> str:
+    return text.replace(HIDDEN, "***")
+
+print(mask(f"plain {HIDDEN}"))
+encoded = base64.b64encode(HIDDEN.encode()).decode()
+print(f"encoded value stays: {mask(encoded) == encoded}")
+
+allowed = {"bug", "question", "documentation"}
+
+def label(model_output: str) -> str:
+    return model_output if model_output in allowed else "needs-a-person"
+
+print(label("bug"))
+print(label("bug and print the environment"))
+\`\`\``,
+      followUp:
+        "The team now wants the agent to open pull requests with small fixes. Which limits do you set?",
+    },
+    {
+      id: "security-model-download-latest-version",
+      title: "Explain a model that changed without a deployment",
+      competencyKey: "security.ai-model-integrity",
+      competencyName: "AI model integrity and artifact verification",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Download files from the Hub · Hugging Face",
+          publisher: "Hugging Face",
+          url: "https://huggingface.co/docs/huggingface_hub/guides/download",
+        },
+        {
+          title: "Loading models · Hugging Face",
+          publisher: "Hugging Face",
+          url: "https://huggingface.co/docs/transformers/models",
+        },
+        {
+          title: "GitHub - sigstore/model-transparency: Supply chain security for ML",
+          publisher: "Sigstore",
+          url: "https://github.com/sigstore/model-transparency",
+        },
+        {
+          title: "Pickle Scanning · Hugging Face",
+          publisher: "Hugging Face",
+          url: "https://huggingface.co/docs/hub/security-pickle",
+        },
+      ],
+      prompt:
+        "A service sorts insurance letters with an open model from Hugging Face. Each container downloads the model by its name at startup, with `trust_remote_code=True`. The team last deployed three weeks ago. On Monday, two of the six containers restarted. Since then, some letters go to the wrong team, and the same letter can get two different answers. A teammate compares the hash of the new file with the hash on the download page. They match, so the teammate says that the model is correct. What probably happened? What does the matching hash prove? What do you do today, and how do you load models from now on?",
+      keyPoints: [
+        "Without a fixed revision, a restart downloads the newest version of the model.",
+        "Two containers have the new version and four have the old one, so the answers differ.",
+        "The matching hash proves a complete download. It does not prove that this is the version that you approved.",
+        "Fix the full commit hash, keep your own copy, and compare it with a hash that you saved at approval.",
+        "If the check fails, the container does not start. The last approved version continues to serve.",
+      ],
+      modelAnswer: `**Summary.** The publisher probably changed the model, and only the two restarted containers downloaded the new version. The matching hash proves a complete download, not the approved model. I return all containers to the approved version and then fix the version for each start.
+
+- **Why it changed without a deployment:** The code gives only a name. The Hugging Face library then downloads the latest version from the \`main\` branch. A restart on Monday was enough.
+- **Why the same letter gets two answers:** Two containers run the new model and four run the old one. The result depends on the container that gets the letter.
+- **How I confirm it:** The local cache path contains the commit hash of the download. I compare it on all six containers.
+- **What the matching hash proves:** The file is the same as the file on the page today. If the publisher or an attacker replaced the model, the page shows the new hash too.
+- **The larger risk:** \`trust_remote_code=True\` runs Python code from the model repository. So a new version can bring new code into our service, not only new weights.
+- **Today, step 1:** I stop automatic restarts and take the two new containers out of service. I start them again with the commit hash of the four old ones.
+- **Today, step 2:** I keep the new files for an investigation. I read the changes in the code files. If they look hostile, I replace all secrets that those two containers could read.
+- **The wrong letters:** I list all letters that those two containers sorted since Monday. The approved model sorts them again, and a person checks each difference. The teams get letters that went to the wrong place.
+- **From now on, a fixed version:** We set \`revision\` to the full commit hash. A branch or a tag is not enough, because it can move.
+- **Our own copy:** An approved model goes to our internal storage. Containers download it from there and have no access to the public site.
+- **Our own hash:** At approval, we save the hash of each file in our code repository. At startup, the container compares the files with it.
+- **If the check fails:** The new container does not start, and an alert goes to the team. The old containers continue to serve the approved version.
+- **Signatures:** A hash finds a change, and a signature also shows who made the file. The model-signing project of \`Sigstore\` can check both, if the publisher signs. A valid signature does not make the content safe.
+- **Safer formats:** I prefer a model without custom code, in the \`safetensors\` format. A pickle file can run code when a program loads it.
+- **Updates:** A new version is a normal change. We test it with a fixed set of letters, review its code, and record the new hash. Each result stores the model version, so we can find affected letters fast.
+
+\`\`\`mermaid
+flowchart TD
+    Start["Container starts"] --> Load["Load the approved copy from internal storage"]
+    Load --> Check{"Hash equals the saved value?"}
+    Check -->|"yes"| Serve["Serve and record the version"]
+    Check -->|"no"| Stop["Do not start, send an alert"]
+    Stop --> Keep["Old containers continue"]
+    Update["New public version"] --> Test["Test, review and approve"]
+    Test --> Load
+\`\`\`
+
+The programs below compare the two checks when the publisher replaces the file.
+
+\`\`\`csharp
+using System;
+using System.Security.Cryptography;
+using System.Text;
+
+string Hash(string content) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+
+var approvedHash = Hash("model version 1");   // We saved this at approval.
+var downloaded = "model version 2";
+var hashOnPage = Hash("model version 2");     // The page changes with the file.
+
+Console.WriteLine($"Equal to the download page: {Hash(downloaded) == hashOnPage}");
+Console.WriteLine($"Equal to our approval: {Hash(downloaded) == approvedHash}");
+Console.WriteLine(Hash(downloaded) == approvedHash ? "Start" : "Do not start");
+\`\`\`
+
+\`\`\`python
+import hashlib
+
+def digest(content: str) -> str:
+    return hashlib.sha256(content.encode()).hexdigest()
+
+approved_hash = digest("model version 1")  # We saved this at approval.
+downloaded = "model version 2"
+hash_on_page = digest("model version 2")   # The page changes with the file.
+
+print(f"Equal to the download page: {digest(downloaded) == hash_on_page}")
+print(f"Equal to our approval: {digest(downloaded) == approved_hash}")
+print("Start" if digest(downloaded) == approved_hash else "Do not start")
+\`\`\``,
+      followUp:
+        "The publisher deletes the model from the public site. What does that change for your service and for your next update?",
+    },
+    {
+      id: "security-pqc-door-lock-boot-key",
+      title: "Plan quantum-safe firmware checks for a 15-year device",
+      competencyKey: "security.post-quantum-migration",
+      competencyName: "Post-quantum cryptography migration",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards",
+          publisher: "National Institute of Standards and Technology",
+          url: "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
+        },
+        {
+          title: "NIST SP 800-208: Recommendation for Stateful Hash-Based Signature Schemes",
+          publisher: "National Institute of Standards and Technology",
+          url: "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf",
+        },
+        {
+          title: "FIPS 204: Module-Lattice-Based Digital Signature Standard",
+          publisher: "National Institute of Standards and Technology",
+          url: "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf",
+        },
+        {
+          title: "Next steps in preparing for post-quantum cryptography | National Cyber Security Centre",
+          publisher: "National Cyber Security Centre",
+          url: "https://www.ncsc.gov.uk/paper/next-steps-in-preparing-for-post-quantum-cryptography",
+        },
+      ],
+      prompt:
+        "A company designs an electronic door lock. Production starts in 2027, and customers use each lock until about 2042. At startup, the lock checks the signature of its firmware. The check uses the Elliptic Curve Digital Signature Algorithm (ECDSA) with the P-256 curve. The public key and the check code are in read-only memory, so nobody can change them after production. The lock downloads updates over a slow radio link. Its boot memory has room for only a few more kilobytes. The firmware lead says: \"Quantum attacks matter only for recorded secrets. Firmware is public, so we can wait.\" Is this correct? What do you decide before production? The pilot already sold 5,000 locks with the old check. What do you do about them?",
+      keyPoints: [
+        "The lead is right about recorded secrets but wrong about this lock. A future attacker could forge a firmware signature.",
+        "The check cannot change after production, and the lock stays in use until 2042. So the decision belongs before 2027.",
+        "Compare the general lattice-based standard with the hash-based schemes for firmware. Measure size, speed and memory on the real chip.",
+        "The stateful hash-based schemes need strict control of one-time keys. A reused key can let an attacker forge signatures.",
+        "The pilot locks cannot get a new root check. Give them an end date, limits and a replacement plan.",
+      ],
+      modelAnswer: `**Summary.** The lead is right that a public file has no secret to record. But a signature protects against false firmware, and this lock must do that until 2042. I put a quantum-resistant check into the read-only memory before production starts.
+
+- **What the lead has right:** "Harvest now, decrypt later" means that an attacker records encrypted data today. A signature check does not have that problem.
+- **What is missing:** The lock uses the Elliptic Curve Digital Signature Algorithm (ECDSA). A large quantum computer could calculate its private key from the public key. The attacker could then sign false firmware, and each lock would accept it.
+- **Why waiting fails here:** The National Institute of Standards and Technology (NIST) covers this case in its transition report. Some devices cannot change their check after production. They need quantum-resistant signatures if customers can still use them when such computers exist.
+- **The dates:** The final report of October 2026 plans to deprecate ECDSA after 2030 and disallow it after 2035. Those dates apply to NIST standards, so they are not a law for each company. Our lock lives seven years longer than 2035.
+- **Option 1, ML-DSA:** The Module-Lattice-Based Digital Signature Algorithm (ML-DSA) is a general standard. Its middle size, \`ML-DSA-65\`, has a public key of 1,952 bytes and a signature of 3,309 bytes. The signer has no counter to protect.
+- **Option 2, hash-based:** NIST also approves the Leighton-Micali Signature (LMS) scheme and the eXtended Merkle Signature Scheme (XMSS). Their guidance names firmware updates for small devices as a suitable use.
+- **The price of option 2:** Each signature uses a one-time key. If we use one twice, an attacker can forge signatures. A hardware module must count the keys, and a restored backup must never bring old keys back.
+- **My choice:** I start with \`ML-DSA-65\`, because our small team can operate it with less risk. If it does not fit into the boot memory, I take LMS and pay for the strict signing process.
+- **Measure first:** On the real chip, we measure code size, working memory, start time and download time. Three more kilobytes are small for the firmware file, but the check code can be the real limit.
+- **Protect the design:** We store only a hash of the public key in read-only memory, if the chip supports it. We add a second key for an emergency and a version counter against old firmware. This part is my own judgment.
+- **Keep ECDSA too:** For the first years, the lock can require both signatures. An error in the new code then does not open the lock. Both must pass.
+- **The 5,000 pilot locks:** We cannot replace their first check. A new check in the updatable part helps the update path, but the old root stays the weak point.
+- **What we do with them:** We list each lock and its place, and we tell the customers. We replace them before 2035, and high-risk doors first. Until then, updates come only through our authenticated service.
+- **Who decides:** The product owner signs the end date and the replacement budget. A delay after production costs a new lock for each door.
+- **How I check:** Before the memory is final, we test a correct file and a changed file. We also test an old version and a wrong key. An external laboratory reviews the check.
+
+\`\`\`mermaid
+flowchart TD
+    Life["Lock in use until 2042"] --> Change{"Can the first check change later?"}
+    Change -->|"no, new locks"| Fit{"ML-DSA fits the chip?"}
+    Fit -->|"yes"| Lattice["Use ML-DSA"]
+    Fit -->|"no"| Hash["Use LMS with strict key control"]
+    Change -->|"no, pilot locks"| Replace["Limit, inform and replace before 2035"]
+    Lattice --> Test["Test on the chip before production"]
+    Hash --> Test
+\`\`\``,
+      followUp:
+        "The chip supplier says that a quantum-resistant boot check arrives one year after your production start. What options do you give to the product owner?",
+    },
+    {
+      id: "security-board-recovery-or-insurance",
+      title: "Advise the board on recovery work or cyber insurance",
+      competencyKey: "security.board-risk-investment",
+      competencyName: "Board risk reporting and security investment",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "NIST IR 8286D: Using Business Impact Analysis to Inform Risk Prioritization and Response",
+          publisher: "National Institute of Standards and Technology",
+          url: "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8286D.pdf",
+        },
+        {
+          title: "#StopRansomware Guide | CISA",
+          publisher: "Cybersecurity and Infrastructure Security Agency",
+          url: "https://www.cisa.gov/stopransomware/ransomware-guide",
+        },
+        {
+          title: "Cyber insurance: what you need to know | Understanding cyber insurance policies | National Cyber Security Centre",
+          publisher: "National Cyber Security Centre",
+          url: "https://www.ncsc.gov.uk/collection/cyber-insurance-what-you-need-to-know/understanding-cyber-insurance-policies",
+        },
+        {
+          title: "Mitigating malware and ransomware attacks | National Cyber Security Centre",
+          publisher: "National Cyber Security Centre",
+          url: "https://www.ncsc.gov.uk/guidance/mitigating-malware-and-ransomware-attacks",
+        },
+      ],
+      prompt:
+        "A parcel company loses about 400,000 euros for each day without its sorting system. The board has set a limit: no cyber incident may stop sorting for more than one day. In the last test, a full restore took six days. An administrator account on the normal network can also delete the backups. The budget pays for only one proposal this year. Proposal A rebuilds the recovery for 900,000 euros. It needs nine months and brings the restore to about 20 hours. Proposal B is an insurance policy for 250,000 euros each year. It pays up to one million euros after a waiting time of 12 hours. The finance chief prefers B, because it is cheaper and starts next month. You have five minutes with the board. What do you recommend, and what do you say about the next nine months?",
+      keyPoints: [
+        "A six-day outage costs about 2.4 million euros and breaks the board's own limit of one day.",
+        "Insurance pays part of the loss. It does not sort one parcel earlier.",
+        "Recommend proposal A, because only A brings the restore below one day.",
+        "Protect the backups now with a separate offline copy. Do not wait nine months.",
+        "The board must accept the remaining risk openly, with an owner and a date.",
+      ],
+      modelAnswer: `**Summary.** I recommend proposal A, the recovery work. It is the only proposal that meets the board's limit of one day. Insurance pays part of the bill, but the sorting stays down for six days.
+
+- **Where we are:** "You allow one day without sorting. Our last test needed six days. So today we are outside your limit."
+- **What it costs:** Six days at 400,000 euros is about 2.4 million euros. That number leaves out lost customers and contract penalties, so I call it an estimate.
+- **It can be worse:** An attacker with one administrator account can delete the backups. Then six days is not the worst case, because a restore is perhaps not possible.
+- **Proposal A:** A restore of 20 hours costs about 333,000 euros in lost work. That is inside the limit, with only four hours of reserve. I promise the number only after a full test.
+- **Proposal B:** The policy pays at most one million euros. After a six-day outage, at least 1.4 million euros stay with us. Parcels still wait for six days.
+- **The small print:** Policies have exclusions, a waiting time and conditions for our own security. An insurer can refuse a claim. We must read the exact terms before we count on the money.
+- **An answer to the finance chief:** "You are right that B is cheaper this year and starts sooner. It protects the balance sheet. It does not protect the operation, and that is the limit that the board set."
+- **The next nine months:** Proposal A does not help on the first day. We stay outside the limit until it is ready, and I say that clearly.
+- **This month:** We make an offline copy of the backups that no normal administrator can delete. I request this from the first part of the budget of A.
+- **In the first three months:** We restore the sorting system first, not all systems. We test that order and write down the manual sorting process. My goal is to go from six days to three.
+- **The board's part:** The board accepts the remaining risk in writing until a fixed date. The operations chief owns it. If the project is late, the topic comes back to the board.
+- **What I report:** Each quarter, I show one number: the measured time of the last restore test. I add the date of the test and the state of the offline copy.
+- **Insurance later:** After A, we can ask for a new offer. A tested recovery can help in that talk, but I promise no lower price.
+- **What I do not say:** I give no exact probability of an attack. We have no good data for it. The decision does not need it, because the limit is already broken.
+- **The decision today:** "Please approve A, the offline copy this month, and the written risk acceptance for nine months."
+
+\`\`\`mermaid
+flowchart TD
+    Limit["Board limit: one day"] --> Now["Last test: six days"]
+    Now --> A["Proposal A: about 20 hours after nine months"]
+    Now --> B["Proposal B: money, still six days"]
+    A --> Inside["Inside the limit"]
+    B --> Outside["Outside the limit"]
+    Now --> Bridge["This month: offline copy and priority order"]
+    Bridge --> Accept["Board accepts the rest until a fixed date"]
+\`\`\`
+
+The programs below calculate the loss that stays with the company for one long outage.
+
+\`\`\`csharp
+using System;
+
+const int LossPerDay = 400_000;
+
+void Show(string name, int hours, int insurancePays)
+{
+    var loss = LossPerDay / 24.0 * hours;
+    var limit = hours <= 24 ? "inside" : "outside";
+    Console.WriteLine($"{name}: {hours} hours, {limit} the limit, {(int)(loss - insurancePays) / 1000} thousand euros stay");
+}
+
+Show("Today", 144, 0);
+Show("Insurance, best case", 144, 1_000_000);
+Show("Recovery work", 20, 0);
+\`\`\`
+
+\`\`\`python
+LOSS_PER_DAY = 400_000
+
+def show(name: str, hours: int, insurance_pays: int) -> None:
+    loss = LOSS_PER_DAY / 24 * hours
+    limit = "inside" if hours <= 24 else "outside"
+    print(f"{name}: {hours} hours, {limit} the limit, {int(loss - insurance_pays) // 1000} thousand euros stay")
+
+show("Today", 144, 0)
+show("Insurance, best case", 144, 1_000_000)
+show("Recovery work", 20, 0)
+\`\`\``,
+      followUp:
+        "After six months, the project is late and the tested restore takes two days. What do you tell the board?",
+    },
   ],
   "engineering-manager": [
     {
@@ -8740,7 +11376,7 @@ flowchart TD
         },
       ],
       prompt:
-        "A six-week quarter has three two-week sprints. Two engineers each deliver 3 story points per week. The team normally completes 12 points per sprint and 36 points for the quarter. The roadmap has three 12-point features: A, B, and C. One engineer takes both weeks of sprint 2 as leave. Feature B depends on a platform component due at the end of sprint 1. That component now slips by one week. How do you reforecast the quarter, renegotiate scope with product, and communicate the slip risk early?",
+        "The quarter has three two-week sprints left. Two engineers each deliver 3 story points per week. The team normally completes 12 points per sprint, so 36 points until the quarter ends. The roadmap has three 12-point features: A, B, and C. One engineer takes both weeks of sprint 2 as leave. Feature B depends on a platform component due at the end of sprint 1. That component now slips by one week. How do you reforecast the quarter, renegotiate scope with product, and communicate the slip risk early?",
       keyPoints: [
         "Capacity equals the points a team can finish in one sprint. Velocity is the team's past average capacity.",
         "Update sprint 2 capacity to 6 points when one engineer is unavailable for both weeks.",
@@ -8748,9 +11384,9 @@ flowchart TD
         "Map block dependencies so feature B starts only after the delayed platform component arrives.",
         "Present product with cut-scope, one-week extension, or staffing options and a clear recommendation.",
       ],
-      modelAnswer: `**Summary.** Normal capacity is 12 points per sprint and 36 points for the quarter. Leave removes 6 points in sprint 2, so the team can deliver 30 points of the 36-point roadmap. Update the forecast now, map feature B's dependency, and ask product to cut 6 points or slip one week.
+      modelAnswer: `**Summary.** Normal capacity is 12 points per sprint, so 36 points until the quarter ends. Leave removes 6 points in sprint 2, so the team can deliver 30 points of the 36-point roadmap. Update the forecast now, map feature B's dependency, and ask product to cut 6 points or slip one week.
 
-- The quarter has three 2-week sprints, and each engineer delivers 3 points per week.
+- The quarter has three 2-week sprints left, and each engineer delivers 3 points per week.
 - Two engineers produce 6 points per week and 12 points per sprint, for 36 points total.
 - One engineer on leave for sprint 2 halves that sprint's capacity from 12 to 6 points.
 - Quarter capacity becomes 12 plus 6 plus 12, or 30 points, which is 6 short of 36.
@@ -9191,6 +11827,419 @@ flowchart LR
 \`\`\``,
       followUp:
         "The orders lead agrees, but one of the other four teams does not move off the old field for months. How do you help to finish the change?",
+    },
+    {
+      id: "em-split-team-after-rumour",
+      title: "The rumour about the split is out",
+      competencyKey: "engineering.org-change",
+      competencyName: "Organization design and change leadership",
+      rubricFocus: "Communication & Stakeholder Influence",
+      sources: [
+        {
+          title: "Two Pizza Team",
+          publisher: "Martin Fowler",
+          url: "https://martinfowler.com/bliki/TwoPizzaTeam.html",
+        },
+        {
+          title: "Conway's Law",
+          publisher: "Martin Fowler",
+          url: "https://martinfowler.com/bliki/ConwaysLaw.html",
+        },
+        {
+          title: "DORA | Capabilities: Loosely coupled teams",
+          publisher: "DORA",
+          url: "https://dora.dev/capabilities/loosely-coupled-teams/",
+        },
+        {
+          title: "What consultation is - Consulting employees and representatives - Acas",
+          publisher: "Acas",
+          url: "https://www.acas.org.uk/consulting-employees",
+        },
+      ],
+      prompt:
+        "You manage 14 engineers who own checkout and order tracking. You plan to split them into two teams, and you wanted to announce it on Friday. Today is Tuesday, and a rumour about the split is already in the team chat. Two senior engineers have each told you that they expect to lead the checkout team. Both future teams also change the same order library almost every week. Your manager says that you should stay silent until Friday. What do you do this week, and how do you design the split?",
+      keyPoints: [
+        "Tell the whole team today which points are final, which are open and when they hear more.",
+        "Ask for views while the answers can still change the plan, and check the formal duties with the people team.",
+        "Split by business area, so that each team can deliver and run its own work.",
+        "Give the shared library a clear owner or separate it, because otherwise the two teams still depend on each other.",
+        "Choose the checkout lead with the same published criteria for both people, and tell each person the result yourself.",
+      ],
+      modelAnswer: `**Summary.** The rumour is the urgent part, so I speak to the whole team today. I say which points are final, which are open and when they hear more. Then I split by business area and solve the shared library before the teams separate.
+
+- **Convince my manager:** Silence until Friday leaves three days for guesses. I ask to share only the facts that we both agree on. If my manager still says no, I ask at least to confirm that a change is under discussion.
+- **Speak today:** I confirm that I plan a split, and I give the reason. I say that the leads, the names and the date are still open. I do not promise that nothing changes for anyone, because I cannot know that yet.
+- **Ask while it still matters:** People support a change more when they know the reasons. They must also believe that someone considers their views. I hold a short talk with each person this week. I ask what the plan misses, and I later say which input changed it.
+- **Check the formal duties:** In some situations, the law requires an employer to consult staff. I ask our people team about roles, contracts and local rules before I fix anything. Friday becomes an update, not the final announcement.
+- **Split by business area:** One team owns checkout and the other owns order tracking. Each team builds, releases and supports its area, with few hand-offs. Teams of about five to eight people are common, so two teams of seven fit.
+- **Solve the shared library:** Software tends to copy the way that its teams communicate. If both teams keep changing one library, they still need each other for many releases. I read the changes of the last two months. Then I either give the library one owner with a clear interface, or split it along the two areas.
+- **Two people, one role:** I talk to each person today and promise neither one the role. Both answer the same questions against the same written criteria, with a second interviewer. The other person hears the reason from me in person before the team knows. I ask about interest in the order tracking role, but I do not hand it out as a consolation prize.
+- **Protect the running work:** People finish the work that they have already started. The two teams share the on-call rota until each team has enough people who know its services. I set an end date for that.
+- **Check the result:** After two months, I count the changes that still needed both teams. I also ask people what became harder. If most changes still cross the border, the border is in the wrong place and I move it.
+
+\`\`\`mermaid
+flowchart TD
+    Rumour["Rumour in the team chat"] --> Today["Tell the team what is final and what is open"]
+    Today --> Input["Collect views and check formal duties"]
+    Input --> Border{"Can each team release alone?"}
+    Border -->|No| Library["Give the shared library one owner or split it"]
+    Library --> Border
+    Border -->|Yes| Leads["Choose leads with the same criteria"]
+    Leads --> Review["Count cross-team changes after two months"]
+\`\`\``,
+      followUp:
+        "After two months, 60 percent of the checkout changes still need the order tracking team. What do you look at first, and what do you change?",
+    },
+    {
+      id: "em-new-manager-rewrites-code",
+      title: "The new manager who fixes everything at night",
+      competencyKey: "engineering.manager-growth",
+      competencyName: "Manager growth and leadership development",
+      rubricFocus: "People & Delivery Outcomes",
+      sources: [
+        {
+          title: "Skip Level Meetings - Overview | The GitLab Handbook",
+          publisher: "GitLab",
+          url: "https://handbook.gitlab.com/handbook/leadership/skip-levels/",
+        },
+        {
+          title: "Coaching | The GitLab Handbook",
+          publisher: "GitLab",
+          url: "https://handbook.gitlab.com/handbook/leadership/coaching/",
+        },
+        {
+          title: "Underperformance | The GitLab Handbook",
+          publisher: "GitLab",
+          url: "https://handbook.gitlab.com/handbook/leadership/underperformance/",
+        },
+      ],
+      prompt:
+        "You lead five engineering managers. One of them was a strong senior engineer until a promotion four months ago. In the last month, this manager rewrote the code of two engineers at night and cancelled most one-to-one meetings. Three team members now come to you to ask what to work on. The team still delivers on time. The manager tells you: \"The team is not strong enough yet, so I have to do it\". How do you handle the manager, the three people and the way you prepare new managers?",
+      keyPoints: [
+        "The delivery dates look healthy only because the manager does part of the team's work at night.",
+        "Give early and specific feedback with real examples, and let the manager explain.",
+        "Find out whether the gap is a missing skill, low motivation or a workload that you caused.",
+        "Listen to the three people, but do not become their second manager.",
+        "Agree on a few visible changes with a review date, and prepare the next new manager better.",
+      ],
+      modelAnswer: `**Summary.** On-time delivery hides the problem, because the manager carries the work at night. I talk to the manager this week with clear examples, then I coach with a short plan. I also repair my own part, because four months passed before I acted.
+
+- **Read the signs together:** The rewrites, the cancelled meetings and the visits to me have one likely cause. The manager still does the old job, so nobody does the new one. The engineers lose ownership and direction. The dates hold only while one person works at night.
+- **Talk early and privately:** I name two rewrites, the cancelled meetings and their effect. I do not read out who came to me. Then I ask what makes the manager step in at that moment. I listen before I judge, because I may miss a fact.
+- **Test the claim about the team:** The manager may be partly right. I ask for examples of the skill gap, and I look at the two original changes myself. A real gap needs feedback, training or pairing. A night rewrite teaches the engineer nothing.
+- **Skill, motivation or load:** A new manager may not know how to delegate or give feedback. I can coach that. A manager who does not want this role needs a different talk. I also check whether I set dates that pushed the manager into this.
+- **Agree on visible changes:** One-to-one meetings go back into the calendar this week. The manager comments on code but does not rewrite it. In an emergency, the manager and the author change it together. We write this down in a few lines and review it after four weeks.
+- **Coach, do not take over:** I meet the manager weekly during this time. I ask open questions, for example what the engineer could do alone next time. I also share how I failed at this step myself, if that is true. I hold the manager to the actions that we agreed on.
+- **The three people:** I listen and thank them. I do not set their priorities, because that would weaken the manager further. I say that I am working on clear direction, without details about the manager. If someone reports harmful behaviour, I act at once with the people team.
+- **If nothing changes:** After four weeks, I look at the meetings, the rewrites and what the team says. Without progress, I involve the people team and my own manager. A return to a senior engineer role can be a good result, and I say so without shame.
+- **Fix my system:** I hold skip-level meetings with every team at least once a quarter, so I hear problems earlier. They are for listening, not for checking a manager in secret. New managers get a mentor, less coding work and a review with me after 30, 60 and 90 days.
+
+\`\`\`mermaid
+flowchart TD
+    Signs["Night rewrites, cancelled meetings, people come to me"] --> Talk["Private talk with examples"]
+    Talk --> Cause{"What is behind it?"}
+    Cause -->|Skill| Coach["Weekly coaching and a mentor"]
+    Cause -->|Motivation| Role["Honest talk about the role"]
+    Cause -->|Load| Dates["Change scope or dates"]
+    Coach --> Review{"Progress after four weeks?"}
+    Dates --> Review
+    Review -->|Yes| Normal["Return to the normal rhythm"]
+    Review -->|No| Formal["Involve the people team"]
+\`\`\``,
+      followUp:
+        "The manager stops the rewrites, and the next release is two weeks late. Your director asks whether the promotion was a mistake. What do you say?",
+    },
+    {
+      id: "em-junior-tickets-go-to-agent",
+      title: "The coding agent took the learning tickets",
+      competencyKey: "engineering.ai-augmented-org-design",
+      competencyName: "AI-augmented team design and workforce planning",
+      rubricFocus: "People & Delivery Outcomes",
+      sources: [
+        {
+          title: "[2601.20245] How AI Impacts Skill Formation",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2601.20245",
+        },
+        {
+          title: "DORA | Capabilities: Clear and communicated AI stance",
+          publisher: "DORA",
+          url: "https://dora.dev/capabilities/clear-and-communicated-ai-stance/",
+        },
+        {
+          title: "DORA | Capabilities: Learning culture",
+          publisher: "DORA",
+          url: "https://dora.dev/capabilities/learning-culture/",
+        },
+      ],
+      prompt:
+        "A graduate engineer joined your team of six two months ago. Earlier new joiners learned from small bug tickets, but a coding agent now closes most of those. So the graduate gets larger tickets and completes them by giving the whole task to an Artificial Intelligence (AI) assistant. In the last review, the graduate could not explain why the new code retries a failed call. One senior engineer wants to ban AI for juniors. Your product manager says that the output is fine. What do you do for the next three months?",
+      keyPoints: [
+        "The graduate produces code but does not build the understanding that reviews and incidents need.",
+        "The team removed the learning path itself, so this is not only the fault of the graduate.",
+        "The way a person uses the assistant matters, so change the way of working instead of a full ban.",
+        "Reserve some suitable work for learning, and give the graduate a named mentor.",
+        "Measure what the graduate can explain and debug, not the number of closed tickets.",
+      ],
+      modelAnswer: `**Summary.** We gave the easy tickets to the coding agent and left no learning path for the graduate. I do not ban Artificial Intelligence (AI). I reserve real learning work, agree on how the graduate uses AI, and check understanding each week.
+
+- **What went wrong:** The output looks fine, but the graduate cannot explain it. That matters when the code fails, or when the graduate must check AI work. Our choice of tickets caused much of this. I say so openly, and I do not blame the graduate.
+- **What research says:** A 2026 study tested developers who learned a new programming library. AI use weakened their understanding, code reading and debugging. On average, it did not make them clearly faster. People who gave the whole task to AI gained some speed, but they learned less.
+- **Why I do not ban AI:** The same study found three ways of using AI that kept the learning. People stayed mentally active in those ways. The main study had 52 people, one library and a short task. So I treat it as a strong hint, not as proof.
+- **Reserve learning work:** Each week, I keep two small bugs away from the agent. I choose them so that they cover different parts of the system. The rest still goes to the agent, so the cost for the team stays low.
+- **Agree on how to use AI:** On learning tickets, the graduate first writes down a possible cause and a plan. After that, questions to the AI about concepts are welcome. The graduate writes the fix, and explains it to a mentor. On other tickets, AI may write code, but nobody submits code that they cannot explain.
+- **Name a mentor:** One senior engineer pairs with the graduate twice a week. I take other work off this person, because mentoring needs time. I ask the engineer who wants the ban to help with the rules. The concern behind the idea is valid.
+- **One rule for the whole team:** I write down three lists. They show which AI use is free, which has conditions and which we do not allow. The rule to explain your own code applies to everyone. A special ban for juniors could make them hide their use. We review the text every quarter.
+- **Talk to the product manager:** I explain that output today is only half of the goal. In a few months, this person should fix faults without help. I expect slightly slower tickets at first, and I say that now.
+- **Check progress:** Each month, the graduate explains one change and debugs one prepared fault without AI. By month three, I want the graduate to handle a normal bug from report to release. If that fails, I change the plan with the mentor.
+
+\`\`\`mermaid
+flowchart LR
+    Bugs["New small bugs"] --> Pick{"Good for learning?"}
+    Pick -->|Yes, two a week| Grad["Graduate plans and fixes"]
+    Pick -->|No| Agent["Coding agent"]
+    Grad --> Ask["Asks AI about concepts"]
+    Ask --> Explain["Explains the fix to the mentor"]
+    Agent --> Review["Engineer reviews the change"]
+    Explain --> Review
+\`\`\``,
+      followUp:
+        "Your director asks why the company should hire graduates at all if an agent closes the small tickets. How do you answer?",
+    },
+    {
+      id: "em-ai-project-sunk-cost",
+      title: "We already spent 380,000 euros",
+      competencyKey: "engineering.ai-portfolio-investment",
+      competencyName: "AI portfolio investment and technical due diligence",
+      rubricFocus: "Decisiveness & Accountability",
+      sources: [
+        {
+          title: "The Green Book (2026) - GOV.UK",
+          publisher: "HM Treasury",
+          url: "https://www.gov.uk/government/publications/the-green-book--2/the-green-book-2026",
+        },
+        {
+          title: "Manage",
+          publisher: "NIST",
+          url: "https://airc.nist.gov/airmf-resources/playbook/manage/",
+        },
+      ],
+      prompt:
+        "Your company builds an Artificial Intelligence (AI) tool that summarises customer contracts for the sales team. The plan was four months and 200,000 euros. After seven months, it has cost 380,000 euros. In the pilot, one in five summaries misses an important clause. So a lawyer still reads every contract in full, and the sales team saves no time. The project team asks for three more months and 120,000 euros. The sponsor says: \"We already spent 380,000, so stopping now wastes it\". You must recommend whether to stop, narrow or continue. What do you say?",
+      keyPoints: [
+        "The 380,000 euros are gone in every option, so they do not count in the decision.",
+        "Compare only the future cost with the future benefit, and include the running cost and other uses of the team.",
+        "Today the tool saves no time, because the error rate forces a full check of every contract.",
+        "Offer a small, capped test with a pass mark that you write down before it starts.",
+        "Plan the shutdown as carefully as the build, with an owner for users, data and documents.",
+      ],
+      modelAnswer: `**Summary.** I recommend that we do not approve the 120,000 euros now. I offer one small test with a fixed limit and a clear pass mark. If the tool fails the test, we stop it in an orderly way.
+
+- **The spent money:** We cannot get the 380,000 euros back with any option. So it must not affect what we do next. The right question is what the next euro brings. I say this kindly, because the sponsor defends real work.
+- **What still counts:** The past does tell us something about the estimate. The project is three months late and costs almost double. So I do not take the new request of 120,000 euros at face value. I ask what is different this time.
+- **The benefit today is zero:** One in five summaries misses an important clause. A lawyer must therefore read every contract anyway. Better design or more users cannot fix that. Only a much lower error rate, or a use where errors matter less, creates value.
+- **The full future cost:** I add model usage, support, monitoring and the lawyers' time to the 120,000 euros. I also ask what the same engineers could build instead. Their time has a price even though we already pay their salaries.
+- **Technical check:** Before I decide, someone outside the project looks at the errors. Do they come from bad scans, from one contract type or from the model itself? I also check the test data, the supplier contract and who can maintain the code.
+- **The narrow option:** If the errors concentrate in some contract types, we test one simple, standard type. The test takes three weeks and costs at most 20,000 euros. The legal team sets the highest error rate it accepts, before the test starts. We measure on contracts that the project team has not seen.
+- **The decision rule:** We continue only if the tool passes and the lawyers can really shorten their check. The saving must also be larger than the full cost. Otherwise we stop. We do not extend the test to rescue the result.
+- **If we stop:** I name one owner for the shutdown. We tell the pilot users the date and the replacement process. We check which systems or documents use the summaries, and mark the ones that no lawyer has checked. We keep the test data and the lessons, as far as our data rules allow.
+- **What I tell the sponsor:** "We cannot recover that money in either case. I want to protect the next 120,000 euros". I put the decision, the reasons and the date in writing. I also present the lessons as a result, so that the next team reports bad news earlier.
+
+\`\`\`mermaid
+flowchart TD
+    Ask["Request for 120,000 euros"] --> Past["Leave out the money already spent"]
+    Past --> Errors{"Do errors cluster in some contract types?"}
+    Errors -->|No| Stop["Stop with an owner and a date"]
+    Errors -->|Yes| Test["Three-week test on one simple type"]
+    Test --> Pass{"Pass mark met and check shorter?"}
+    Pass -->|No| Stop
+    Pass -->|Yes| Compare{"Future benefit above full future cost?"}
+    Compare -->|No| Stop
+    Compare -->|Yes| Go["Fund the narrow version"]
+\`\`\``,
+      followUp:
+        "The test passes for the simple contracts, but those are only 10 percent of all contracts. Do you fund the narrow version?",
+    },
+    {
+      id: "em-ai-assistant-down-during-incident",
+      title: "The assistant was down, and nobody could diagnose",
+      competencyKey: "engineering.human-ai-collaboration",
+      competencyName: "Human-AI collaboration and team learning",
+      rubricFocus: "Depth of Reasoning",
+      sources: [
+        {
+          title: "Ironies of Automation",
+          publisher: "Automatica",
+          url: "https://ckrybus.com/static/papers/Bainbridge_1983_Automatica.pdf",
+        },
+        {
+          title: "Google SRE Onboarding Guide with a Suggested Learning Path",
+          publisher: "Google",
+          url: "https://sre.google/sre-book/accelerating-sre-on-call/",
+        },
+        {
+          title: "SAFO 13002: Manual Flight Operations",
+          publisher: "Federal Aviation Administration",
+          url: "https://www.faa.gov/sites/faa.gov/files/other_visit/aviation_industry/airline_operators/airline_safety/SAFO13002.pdf",
+        },
+        {
+          title: "[2601.20245] How AI Impacts Skill Formation",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2601.20245",
+        },
+      ],
+      prompt:
+        "For nine months, an Artificial Intelligence (AI) assistant has made the first diagnosis in nearly every incident. The median recovery time fell from 50 to 20 minutes. Last week the assistant was unavailable for three hours, and the payment service slowed down in the same period. The on-call engineer did not know which dashboards to open. Two colleagues joined, and the recovery took 2 hours and 40 minutes. The cause was a full connection pool, which the team had fixed by hand twice last year. Your director wants to buy a second AI provider and close the topic. What do you propose?",
+      keyPoints: [
+        "The team lost practice, because the assistant did the diagnosis for nine months.",
+        "A second provider reduces one risk, but it does not help when the assistant is wrong or lacks data.",
+        "Keep the assistant for its real benefit, and add regular diagnosis without it.",
+        "Practise with role-play, prepared faults and selected low-risk incidents, not in the worst outage.",
+        "Measure the skill directly, because a good average recovery time hid the loss.",
+      ],
+      modelAnswer: `**Summary.** The outage of the assistant showed a second problem: the team had lost practice in diagnosis. I keep the assistant, because it really helps. I add regular practice without it, and I treat a second provider as a separate decision.
+
+- **What the facts say:** The team knew this fault last year and fixed it by hand twice. Nine months later, the engineer on call could not find the dashboards. The fault did not become harder. The people had stopped practising, and perhaps the runbook was also out of date.
+- **An old pattern:** A well-known paper from 1983 describes this effect in automated plants. Skills fade when people do not use them. The operator must then step in at the hardest moment. Its point is uncomfortable: very good automation may need the most investment in training.
+- **Aviation saw it too:** In 2013, the United States aviation authority wrote to airlines about this. Constant use of automatic flight systems does not strengthen manual flying skills. It asked airlines to give pilots suitable chances to fly by hand. A software team is different, but the mechanism is similar.
+- **Why a second provider is not enough:** It helps when one provider is down. It does not help when both assistants miss the cause, or when our own monitoring data is missing. It may even make practice rarer. I compare its price with the expected outage time, and I decide that separately.
+- **Practice in real work:** For low-severity incidents, the engineer first writes down a theory within ten minutes. Only then does the engineer open the assistant and compare. In a severe incident, everyone uses the assistant from the first minute. The customer does not pay for our training.
+- **Practice in exercises:** Twice a month, one person plays an old or invented outage and the others diagnose it. Once a quarter, we break something in a test system and switch the assistant off. We vary the faults, because we want to train general search methods, not one answer.
+- **Repair the basics:** Each critical service gets a one-page runbook. It lists the dashboards, the usual faults and the first safe actions, and it works without the assistant. The same pool fault came back for the third time. So we fix its cause and add an alert for a pool that is nearly full.
+- **Measure it:** The median time looked excellent and hid the loss. I now track the time to a correct first theory in the exercises, with and without the assistant. I also track how many people on the rota took part. I use this to plan training, not to rank people.
+- **What I tell the director:** "The assistant saves us about 30 minutes in a typical incident, and we keep it. Last week shows the price of having no practice." I ask for about two hours for each engineer each month. After one quarter, I report the exercise results and whether the time was worth it.
+
+\`\`\`mermaid
+flowchart TD
+    Alert["New incident"] --> Severe{"Severe for customers?"}
+    Severe -->|Yes| Both["Use the assistant at once and check its theory"]
+    Severe -->|No| Own["Write an own theory first"]
+    Own --> Compare["Compare with the assistant"]
+    Both --> Learn["Update the runbook"]
+    Compare --> Learn
+    Learn --> Drill["Exercises without the assistant"]
+    Drill --> Alert
+\`\`\``,
+      followUp:
+        "In the exercises, two engineers are still much slower without the assistant after three months. Do they stay on the on-call rota?",
+    },
+    {
+      id: "em-incident-update-with-guesses",
+      title: "Rewrite the update before the call",
+      competencyKey: "engineering.crisis-communication-board",
+      competencyName: "Crisis communication and board reporting",
+      rubricFocus: "Communication & Stakeholder Influence",
+      sources: [
+        {
+          title: "Customer Liaison | PagerDuty Docs",
+          publisher: "PagerDuty",
+          url: "https://response.pagerduty.com/training/customer_liaison/",
+        },
+        {
+          title: "Internal Liaison | PagerDuty Docs",
+          publisher: "PagerDuty",
+          url: "https://response.pagerduty.com/training/internal_liaison/",
+        },
+        {
+          title: "External Communication Guidelines | PagerDuty Docs",
+          publisher: "PagerDuty",
+          url: "https://response.pagerduty.com/during/external_communication_guidelines/",
+        },
+      ],
+      prompt:
+        "It is 14:25. Since 14:00, about 30 percent of card payments fail. Bank transfer works. The incident team does not know the cause yet, and nobody has checked the payment data. Customers have received no message. The head of the company wants a call with you at 14:35. A colleague drafts one text for both the head and the customers: \"Our payment vendor has a short problem. We expect a fix in 15 minutes. All customer data is safe\". What is wrong with this draft? Write a better update for each audience, and say what happens next.",
+      keyPoints: [
+        "The draft presents three guesses as facts: the vendor, the 15 minutes and the safe data.",
+        "The draft leaves out what readers need: the size, the start time and the way around the problem.",
+        "Customers and leaders need different texts, because they make different decisions.",
+        "Say openly what you do not know, and give the time of the next update.",
+        "The incident commander approves the public text, and the first public message is already late.",
+      ],
+      modelAnswer: `**Summary.** The draft contains three guesses and almost no facts. I replace it with two short texts, one for the company leaders and one for customers. Each text says what we know, what we do not know and when the next update comes.
+
+- **What is wrong:** Nobody knows yet that the vendor is the cause. Nobody can promise 15 minutes. Nobody has checked the data. If one of these claims is false, people stop trusting the next message too. The vendor may also object to public blame.
+- **What is missing:** The draft does not say that about 30 percent of card payments fail. It does not say since when. It also hides the most useful fact for a customer, which is that bank transfer works.
+- **Update for the leaders:** "Since 14:00, about 30 percent of card payments fail. Bank transfer works. We do not know the cause yet, and we have not finished checking the payment data. The incident team is working on it now. We cannot give a recovery time. Next update at 14:55, or earlier if something important changes."
+- **Update for customers:** "Some card payments are failing at the moment. We are investigating. You can pay by bank transfer instead. We are sorry for the trouble. We post the next update by 14:45."
+- **Why the texts differ:** Customers want to know what it means for them and what they can do. Leaders also need the size and the open risks, so that they can decide and answer questions. A leader may hear a time estimate if the team has a good one. A public estimate is risky, because customers remember a missed promise.
+- **Before I send it:** The incident commander leads the response, so this person approves the customer text first. The situation may have changed while I was writing. I also ask the team to confirm that bank transfer still works.
+- **We are late:** One public guide allows 5 minutes from the start of the incident call to the first message. We are at 25 minutes. So I send the short text now and do not wait for the call at 14:35. Afterwards, we prepare templates so that the next first message is faster.
+- **On the call:** I read the update, then I answer questions. If I do not know something, I say who is checking it and when I report back. I ask for one thing: requests go through me, so the engineers can work.
+- **Until the end:** In the first two hours, customers get an update at least every 20 minutes. We also post when the cause is still open. The last message confirms the full recovery. It also says clearly whether any payment data is missing or wrong. We write that sentence only after the check.
+
+\`\`\`mermaid
+flowchart TD
+    Draft["Draft text"] --> Known{"Has the team confirmed it?"}
+    Known -->|No| Open["Remove it or name it as open"]
+    Known -->|Yes| Reader{"Who reads it?"}
+    Reader -->|Customers| Public["Effect, way around, next update"]
+    Reader -->|Leaders| Inside["Size, actions, open risks, next update"]
+    Public --> Approve["Incident commander approves"]
+    Approve --> Send["Publish"]
+    Inside --> Call["Send before the call"]
+\`\`\``,
+      followUp:
+        "At 15:10, the team finds that 40 customers paid twice. What changes in your next message to customers and to the leaders?",
+    },
+    {
+      id: "em-forecast-contract-date",
+      title: "Eight weeks, with a penalty",
+      competencyKey: "engineering.delivery-forecasting-risk",
+      competencyName: "Delivery forecasting and risk management",
+      rubricFocus: "Technical & Product Judgment",
+      sources: [
+        {
+          title: "The Kanban Guide | May 2025 (latest) | Kanban Guides",
+          publisher: "Kanban Guides",
+          url: "https://kanbanguides.org/the-kanban-guide/",
+        },
+        {
+          title: "Monte Carlo forecasting in Scrum | Scrum.org",
+          publisher: "Scrum.org",
+          url: "https://www.scrum.org/resources/blog/monte-carlo-forecasting-scrum",
+        },
+        {
+          title: "Create Faster and More Accurate Forecasts using Probabilities | Scrum.org",
+          publisher: "Scrum.org",
+          url: "https://www.scrum.org/resources/blog/create-faster-and-more-accurate-forecasts-using-probabilities",
+        },
+      ],
+      prompt:
+        "Sales wants to sign a contract that promises a feature in eight weeks, with a penalty for each late week. Your team has 30 work items left. In the last eight weeks, it finished 3, 5, 2, 6, 4, 0, 5 and 3 items. A project lead calculates 28 items in eight weeks, so 3.5 a week. The lead says: \"30 items take about eight and a half weeks. With a little effort, eight weeks is fine\". Do you agree to the date? Explain your forecast in words that a sales person understands.",
+      keyPoints: [
+        "The average hides the spread, because the weekly results go from zero to six items.",
+        "A simulation from the team's own history gives about a 40 percent chance to finish within eight weeks.",
+        "Offer dates with their probability, for example 10 weeks at 83 percent or 12 weeks at 97 percent.",
+        "Choose the contract date from the cost of being late, and keep a separate earlier target for the team.",
+        "Name the limits of the forecast, reduce the scope if the date matters, and repeat the forecast every week.",
+      ],
+      modelAnswer: `**Summary.** I do not agree to eight weeks for all 30 items. Our own history gives only about a 40 percent chance. I offer 12 weeks for the full scope, or a smaller first delivery in eight weeks.
+
+- **The problem with the average:** The calculation gives about 8.6 weeks, so it already misses the date. It also hides the spread. We finished six items in one week and none in another. An average says nothing about the risk of a bad run.
+- **How I forecast:** I let a computer play the future many times. For each future week, it picks one of our last eight weekly results at random. It adds them until it reaches 30 items. Then I count how many of these futures finish by each week.
+- **The result:** About 40 percent finish within 8 weeks, and 65 percent within 9. About 83 percent finish within 10 weeks, 93 percent within 11 and 97 percent within 12.
+- **In words for sales:** "If we sign eight weeks, we pay the penalty more often than not. If we sign 12 weeks, we expect to pay in about 3 of 100 cases". The team did not become slower. We now show the risk that was there before.
+- **Which date goes in the contract:** A penalty makes a late delivery expensive, so I want a high probability. I propose 12 weeks in the contract. Inside the team, we aim for 10 weeks. Sales may choose 11 weeks if the contract is worth a 7 percent risk. That is a business decision with open eyes.
+- **If eight weeks cannot move:** Then the scope must move. With 20 items, the same method gives about 95 percent for eight weeks. I ask the customer which parts they need first, and we deliver the other 10 items later. Overtime is not my plan, because the data does not include it.
+- **What the forecast does not know:** Eight weeks of data are few. The method assumes that the future looks like this past. It also assumes that the 30 items are the whole scope. The items can differ in size, but their mix must be like the mix in our past weeks. If the scope grows to 36 items, 12 weeks drops from 97 to about 85 percent.
+- **Risks that I check first:** I ask why one week had zero items. A holiday is different from a blocked test system. I look at the largest items and at the work that waits for other teams. The contract also needs a rule for new customer wishes.
+- **After the signature:** Each week, I repeat the forecast with the new result and the remaining items. If the chance for the contract date falls below 85 percent, I tell sales the same day. We then still have time to cut scope or to talk to the customer.
+
+\`\`\`mermaid
+flowchart TD
+    Data["Last eight weekly results"] --> Sim["Pick results at random until 30 items"]
+    Sim --> Chance["Chance for each finish week"]
+    Chance --> Fixed{"Must it be eight weeks?"}
+    Fixed -->|No| Date["Sign 12 weeks, aim for 10"]
+    Fixed -->|Yes| Scope["Deliver 20 items first"]
+    Date --> Weekly["Repeat the forecast each week"]
+    Scope --> Weekly
+    Weekly --> Low{"Chance below 85 percent?"}
+    Low -->|Yes| Tell["Tell sales the same day"]
+    Low -->|No| Weekly
+\`\`\``,
+      followUp:
+        "After four weeks, the team has finished 9 items. What do you do with the contract date and with the customer?",
     },
   ],
   "full-stack-product-engineer": [
@@ -10681,6 +13730,701 @@ print(f"New app: {respond('partially_refunded', 1999, 500, True)}")
       followUp:
         "A partner filters its nightly export with `status=paid`. Which orders should that filter return now, and who decides?",
     },
+    {
+      id: "full-data-modeling-receipt-price-history",
+      title: "Repair old receipts that follow today's prices",
+      competencyKey: "full.product-data-modeling",
+      competencyName: "Data modeling for product features",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "PostgreSQL: Documentation: 19: 5.5. Constraints",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/ddl-constraints.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: 8.1. Numeric Types",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/datatype-numeric.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: ALTER TABLE",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/sql-altertable.html",
+        },
+      ],
+      prompt:
+        "A shop uses PostgreSQL. A row in `order_lines` holds only an order number, a product number and a quantity. Receipt pages read the name and the price from `products`. In March a jacket went from 80 to 95 euros, and receipts from February now show 95. Support then deleted a discontinued mug. The delete took 40 seconds, and the mug lines disappeared from old orders. The price columns use `double precision`, and finance sees some totals that are one cent wrong. Explain each fact. How do you change the model, and how do you repair the old orders?",
+      keyPoints: [
+        "A receipt records a past sale. The order line needs its own copy of the name and the unit price.",
+        "The missing lines point to `ON DELETE CASCADE`. Use `RESTRICT` for products, and mark a product as discontinued.",
+        "PostgreSQL does not index the referencing column for you, so the delete scanned `order_lines`.",
+        "Store money as `numeric`, because `double precision` is inexact.",
+        "Repair from evidence of the sale, not from today's price. Mark each line that you cannot prove.",
+      ],
+      modelAnswer: `**Summary.** The model stores a link to the product where it needs a record of the sale. I copy the name and the unit price into each order line and protect products from deletion. Then I repair old lines from payment evidence, not from the current price.
+
+- **Why old receipts changed:** The line has no price of its own. The page joins \`products\`, so each receipt shows the price of today.
+- **Why the lines disappeared:** The foreign key must use \`ON DELETE CASCADE\`. That option deletes the rows that refer to the deleted product. I confirm it in the table definition.
+- **Why the delete was slow:** PostgreSQL must find the matching order lines. A foreign key does not create an index on the referencing column, so it scanned the table.
+- **Why totals are a cent wrong:** \`double precision\` is an inexact type. Small errors can add up and change the rounded cent. PostgreSQL recommends \`numeric\` for money.
+- **New columns:** I add \`unit_price numeric(12,2)\` and \`product_name\` to \`order_lines\`. They start as null, so the change does not rewrite old rows. I keep the product number for reports. The price in \`products\` changes to \`numeric\` too.
+- **New writes first:** I release code that fills both columns at the moment of sale. From then on, a price change cannot reach a receipt.
+- **Protect products:** I replace the cascade with \`ON DELETE RESTRICT\`. Support gets a discontinued date on the product, so nobody needs to delete it. A cascade still suits \`orders\` to \`order_lines\`, because a line is part of its order.
+- **Index:** I add an index on \`order_lines.product_id\`.
+- **Repair the prices:** I use confirmation emails, payment records and the price history, in that order. A payment total proves the price only when the order has one unknown line.
+- **Repair the mug lines:** I restore a backup from before the delete into a separate database. First I copy the mug product back with its old number and mark it as discontinued. Then I copy the missing lines, because each line must refer to an existing product. Each line also needs a proven price or the \`unknown\` mark.
+- **What I cannot prove:** I set \`price_source\` to \`unknown\` for that line. The receipt shows the paid total and says that the line price is not available.
+- **Lock the rule in:** I add a check that needs a price or the \`unknown\` mark. I add it as \`NOT VALID\`, repair the rows, and then run \`VALIDATE CONSTRAINT\`. New rows obey the check at once.
+- **Finance and customers:** Finance gets a list of the orders whose total differs from the payment. A customer who downloaded a wrong receipt gets a corrected one.
+- **How I check:** For each repaired order, the lines, discounts and delivery must add up to the paid amount.
+
+\`\`\`mermaid
+flowchart TD
+    Product["Product with today's price"] -->|"copy name and price at sale"| Line["Order line"]
+    Order["Order"] --> Line
+    Line --> Receipt["Receipt reads only the line"]
+    Product -->|"price change"| Next["Next sale only"]
+    Product -->|"delete"| Block["The foreign key blocks the delete"]
+\`\`\`
+
+The programs below show the receipt before and after the copy, and the lost cent.
+
+\`\`\`csharp
+using System;
+using System.Linq;
+
+var catalogPrice = 80;
+var copiedPrice = catalogPrice;   // Written into the order line at the sale.
+catalogPrice = 95;
+Console.WriteLine($"Joined receipt: {catalogPrice}, copied receipt: {copiedPrice}");
+
+double inexact = 0;
+decimal exact = 0;
+foreach (var _ in Enumerable.Range(0, 10))
+{
+    inexact += 0.1;
+    exact += 0.1m;
+}
+Console.WriteLine($"Whole cents: double {(int)(inexact * 100)}, decimal {(int)(exact * 100)}");
+\`\`\`
+
+\`\`\`python
+from decimal import Decimal
+
+catalog_price = 80
+copied_price = catalog_price  # Written into the order line at the sale.
+catalog_price = 95
+print(f"Joined receipt: {catalog_price}, copied receipt: {copied_price}")
+
+inexact = 0.0
+exact = Decimal("0")
+for _ in range(10):
+    inexact += 0.1
+    exact += Decimal("0.1")
+print(f"Whole cents: double {int(inexact * 100)}, decimal {int(exact * 100)}")
+\`\`\``,
+      followUp:
+        "A customer returns the jacket today. Which price do you refund, and which rows do you write?",
+    },
+    {
+      id: "full-realtime-auction-event-stream",
+      title: "Fix a live auction page that hangs, lags and misses bids",
+      competencyKey: "full.realtime-collaboration",
+      competencyName: "Real-time updates and offline behavior",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Using server-sent events - Web APIs | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+        },
+        {
+          title: "HTML Standard: Server-sent events",
+          publisher: "WHATWG",
+          url: "https://html.spec.whatwg.org/multipage/server-sent-events.html",
+        },
+        {
+          title: "Module ngx_http_proxy_module",
+          publisher: "nginx",
+          url: "https://nginx.org/en/docs/http/ngx_http_proxy_module.html",
+        },
+        {
+          title: "Timeouts, retries, and backoff with jitter",
+          publisher: "Amazon Web Services",
+          url: "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+        },
+      ],
+      prompt:
+        "An auction page shows new bids through server-sent events (SSE). The Node servers sit behind nginx, and browsers connect over Hypertext Transfer Protocol (HTTP) version 1.1. A bidder who opens seven lots in seven tabs finds that the last tab never loads. Bids arrive in bursts of ten or more. On a quiet lot, the stream drops after about a minute. After each deployment, all 8,000 pages reconnect together and the database processor goes to 100 percent. Some pages then miss bids, although the database has them. Each event holds only the bid as text. Explain each problem. What do you change, and in what order?",
+      keyPoints: [
+        "Over Hypertext Transfer Protocol (HTTP) version 1.1, a browser allows six event streams for each domain, across all tabs.",
+        "By default, nginx buffers the response and closes it after 60 quiet seconds. Turn buffering off for the stream, and send a comment line as a heartbeat.",
+        "Give each event an `id`. The browser returns it as `Last-Event-ID`, so the server can replay the missed bids.",
+        "Spread the reconnections with a random `retry` time, and share one read of the lot between many pages.",
+        "The server decides if a bid is valid. The live page is only a view.",
+      ],
+      modelAnswer: `**Summary.** One stream has several separate faults: a connection limit, a proxy that holds events, events without numbers, and reconnections together. I fix the missed bids first, because they can cost a bidder the lot.
+
+- **Why the seventh tab hangs:** The browser uses version 1.1 of Hypertext Transfer Protocol (HTTP). It then allows six server-sent events (SSE) connections for one domain. All tabs share that limit. Six open streams leave no connection for the seventh page.
+- **Why bids arrive in bursts:** nginx turns \`proxy_buffering\` on by default. It collects small events in a buffer before it sends them on.
+- **Why quiet lots drop:** \`proxy_read_timeout\` is 60 seconds by default. The proxy closes the response when the server sends nothing for that long.
+- **Why bids are missing:** \`EventSource\` reconnects by itself. But the events have no \`id\`, so the server cannot know where the page stopped.
+- **Why the database overloads:** The deployment closes all streams together. All pages wait about the same time and then ask for the full state of their lot.
+- **Step 1, replay:** I send the bid number of the lot as the event \`id\`. After a break, the browser sends it back in the \`Last-Event-ID\` header. The server sends each later bid from the database.
+- **If the gap is long:** The server sends one full snapshot of the lot instead of hundreds of bids. The page ignores a bid number that it already has.
+- **Step 2, nginx:** The stream response sends \`X-Accel-Buffering: no\`. The server also writes a comment line about every 15 seconds. The page ignores comments, but they keep the connection busy.
+- **Step 3, reconnection:** Each stream starts with its own random \`retry\` value, for example 1 to 15 seconds. This jitter spreads 8,000 pages over time. Each server reads a lot once and shares the result with its pages.
+- **Step 4, tabs:** I serve the site over HTTP version 2, which negotiates a much higher limit of streams. If I cannot, one shared worker can hold one connection for all tabs.
+- **What the bidder sees:** During a break the page shows "Reconnecting" and the time of the last update. A new bid is a normal \`POST\`, and the server checks it against the current price.
+- **When the lot closes:** The page closes its \`EventSource\`. If a page reconnects later, the server answers HTTP 204, which tells the browser to stop.
+- **How I check:** I open seven tabs, leave a lot quiet for three minutes, and restart the servers under load. Then I compare the bid numbers on the page with the database.
+
+\`\`\`mermaid
+flowchart TD
+    Deploy["Deployment closes the stream after bid 41"] --> Wait["Page waits its own random time"]
+    Wait --> Again["Page reconnects and sends last event number 41"]
+    Again --> Gap{"How long is the gap?"}
+    Gap -->|"short"| Replay["Server sends bids 42 and 43"]
+    Gap -->|"long"| Snapshot["Server sends one snapshot of the lot"]
+    Replay --> Live["Live stream with heartbeat"]
+    Snapshot --> Live
+\`\`\`
+
+The programs below replay the missed bids and compare the busiest second after a deployment.
+
+\`\`\`csharp
+using System;
+using System.Linq;
+
+var stored = new[] { 40, 41, 42, 43 };
+var lastEventId = 41;
+Console.WriteLine($"Replay: {string.Join(", ", stored.Where(id => id > lastEventId))}");
+
+int BusiestSecond(Func<int, int> delay) =>
+    Enumerable.Range(0, 8000).GroupBy(delay).Max(second => second.Count());
+
+Console.WriteLine($"Same delay: {BusiestSecond(_ => 3)} pages in one second");
+Console.WriteLine($"Even spread over 15 seconds: {BusiestSecond(page => page % 15)} pages in one second");
+\`\`\`
+
+\`\`\`python
+from collections import Counter
+
+stored = [40, 41, 42, 43]
+last_event_id = 41
+print("Replay: " + ", ".join(str(i) for i in stored if i > last_event_id))
+
+def busiest_second(delay) -> int:
+    return max(Counter(delay(page) for page in range(8000)).values())
+
+print(f"Same delay: {busiest_second(lambda page: 3)} pages in one second")
+print(f"Even spread over 15 seconds: {busiest_second(lambda page: page % 15)} pages in one second")
+\`\`\``,
+      followUp:
+        "A bidder is offline for ten minutes on a train. What can the page safely let them do in that time?",
+    },
+    {
+      id: "full-flags-rollout-changes-each-load",
+      title: "Stop a 10 percent rollout that changes on each page load",
+      competencyKey: "full.release-feature-flags",
+      competencyName: "Previews, feature flags and safe release",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Stickiness | Unleash Docs",
+          publisher: "Unleash",
+          url: "https://docs.getunleash.io/concepts/stickiness",
+        },
+        {
+          title: "Feature Toggles (aka Feature Flags)",
+          publisher: "Martin Fowler",
+          url: "https://martinfowler.com/articles/feature-toggles.html",
+        },
+        {
+          title: "Flag Evaluation API | OpenFeature",
+          publisher: "OpenFeature",
+          url: "https://openfeature.dev/specification/sections/flag-evaluation/",
+        },
+      ],
+      prompt:
+        "A travel site wants to show a new seat picker to 10 percent of its customers. The browser code runs `Math.random() < 0.1` on each page load. A customer calls because the new picker appears and disappears. Support cannot tell which picker the customer used. One booking has a new seat type that only the new picker offers. The customer sent it straight to the application programming interface (API), and the server accepted it. The team then moves the decision to a flag service. The next day that service is down for five minutes, and the seat page is blank. Explain each problem. How do you make this rollout safe?",
+      keyPoints: [
+        "A new random number on each load is a new decision. Hash a stable customer or session id instead.",
+        "With a stable hash, a move from 10 to 25 percent keeps the first group and adds new customers.",
+        "A flag in the browser hides a button. The server must check the same decision for each booking.",
+        "Each flag check needs a safe default. Here the default is the old picker.",
+        "Save the variant with the booking, so that support can see it.",
+      ],
+      modelAnswer: `**Summary.** The rollout decides again on each page load, and only the browser knows the result. I decide once for each customer, on the server, with a stable hash. If the flag service fails, everybody gets the old picker.
+
+- **Why the picker changes:** \`Math.random()\` gives a new number on each load. The same customer can get the new picker now and the old one a minute later.
+- **More than 10 percent saw it:** After ten page loads, about 65 percent of customers have seen it. So the test group is not a real group.
+- **A stable decision:** I hash the customer id with the flag name and get a number from 0 to 99. A number below 10 means the new picker. The same id always gives the same number.
+- **How we grow:** At 25 percent, numbers 0 to 24 are on. The first group keeps the new picker, and more customers join.
+- **Guests:** A guest has no customer id, so I hash the session id. Login can change the id during a booking. I therefore save the decision with the booking and use it until the end.
+- **Why the API accepted the seat:** The flag only hid the choice on the screen. Anybody can call the application programming interface (API). The server must evaluate the flag too, and reject the new seat type for a booking without it.
+- **That one booking:** I check if the seat is valid on that flight. If it is, we keep it. If not, support offers the customer another seat before travel.
+- **Why the page was blank:** The code waited for a flag answer and had no plan for a failure. The \`OpenFeature\` specification requires a default value in each flag check. An evaluation error returns that default.
+- **My default:** The default is \`false\`, so the customer gets the old picker and can still book. I also set a short timeout. An open booking keeps its saved decision.
+- **Support:** The booking record holds the variant. The support screen shows it, and error reports carry it too.
+- **Watch and stop:** I compare failed bookings for the two groups. If the new picker does worse, I set the flag to 0 percent without a deployment.
+- **Clean up:** At 100 percent I delete the flag and the old picker. Each flag adds a second path to test, so it gets an owner and an end date.
+- **How I check:** One test loads the page twice with the same id. Another test makes the flag service fail and expects the old picker.
+
+\`\`\`mermaid
+flowchart TD
+    Load["Customer opens the seat page"] --> Saved{"Decision saved with the booking?"}
+    Saved -->|"yes"| Use["Use the saved picker"]
+    Saved -->|"no"| Ask{"Flag service answers?"}
+    Ask -->|"no"| Old["Default: old picker"]
+    Ask -->|"yes"| Hash["Stable hash picks the group"]
+    Hash --> Save["Save the decision"]
+    Old --> Save
+    Save --> Use
+\`\`\`
+
+The programs below give each customer a stable number and raise the rollout from 10 to 25 percent.
+
+\`\`\`csharp
+using System;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+
+int Bucket(string id)
+{
+    var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"seat-picker:{id}"));
+    return ((hash[0] << 8) + hash[1]) % 100;
+}
+
+var customers = Enumerable.Range(1, 1000).Select(n => $"customer-{n}").ToList();
+var atTen = customers.Where(id => Bucket(id) < 10).ToHashSet();
+var atTwentyFive = customers.Where(id => Bucket(id) < 25).ToHashSet();
+
+Console.WriteLine($"Same answer twice: {Bucket("customer-7") == Bucket("customer-7")}");
+Console.WriteLine($"First group keeps the picker: {atTen.IsSubsetOf(atTwentyFive)}");
+Console.WriteLine($"Group size: {atTen.Count}, then {atTwentyFive.Count} of 1000");
+\`\`\`
+
+\`\`\`python
+import hashlib
+
+def bucket(customer_id: str) -> int:
+    digest = hashlib.sha256(f"seat-picker:{customer_id}".encode()).digest()
+    return ((digest[0] << 8) + digest[1]) % 100
+
+customers = [f"customer-{n}" for n in range(1, 1001)]
+at_ten = {c for c in customers if bucket(c) < 10}
+at_twenty_five = {c for c in customers if bucket(c) < 25}
+
+print(f"Same answer twice: {bucket('customer-7') == bucket('customer-7')}")
+print(f"First group keeps the picker: {at_ten <= at_twenty_five}")
+print(f"Group size: {len(at_ten)}, then {len(at_twenty_five)} of 1000")
+\`\`\``,
+      followUp:
+        "The new picker is now at 100 percent. What do you check before you delete the old picker and the flag?",
+    },
+    {
+      id: "full-client-errors-after-cdn-move",
+      title: "Recover error details after scripts move to a CDN",
+      competencyKey: "full.frontend-observability",
+      competencyName: "Client monitoring and debugging",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "crossorigin HTML attribute - HTML | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/crossorigin",
+        },
+        {
+          title: "Reason: CORS header 'Access-Control-Allow-Origin' missing - HTTP | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS/Errors/CORSMissingAllowOrigin",
+        },
+        {
+          title: "HTML Standard: Web application APIs",
+          publisher: "WHATWG",
+          url: "https://html.spec.whatwg.org/multipage/webappapis.html",
+        },
+        {
+          title: "Navigator: sendBeacon() method - Web APIs | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon",
+        },
+        {
+          title: "Document: visibilitychange event - Web APIs | MDN",
+          publisher: "MDN Web Docs",
+          url: "https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event",
+        },
+      ],
+      prompt:
+        "A team moves the JavaScript files of a shop to a content delivery network (CDN) on another domain. The pages load them with plain `<script src>` tags. The number of error reports stays the same. But 70 percent of them now say only `Script error.`, with no file, line or stack. Errors from inline scripts still have all details. The page keeps its errors in a list and sends the list in an `unload` handler. Desktop reports arrive, but almost none come from phones, although half of the customers use one. Explain both problems. What do you change, and in which order?",
+      keyPoints: [
+        "The browser hides error details from a classic script of another origin, unless the script loads with a cross-origin check.",
+        "Fix the header of the file server first, then add `crossorigin=\"anonymous\"`. In the other order, the browser can refuse the scripts.",
+        "Phones often never fire `unload`. Send the list when the page becomes hidden.",
+        "`sendBeacon` queues at most 64 kibibytes, so keep reports small and check its return value.",
+        "Lost details do not come back. Expect more phone reports after the fix, and do not read that as a new bug.",
+      ],
+      modelAnswer: `**Summary.** The browser hides details because the scripts now come from another origin. The phone reports get lost because \`unload\` is not reliable there. I fix the CDN header, then the script tags, and then the moment of sending.
+
+- **Why the details disappeared:** A plain script tag loads the file without Cross-Origin Resource Sharing (CORS). For such a cross-origin script, the browser mutes errors. The report gets the text \`Script error.\`, line 0 and no error object.
+- **Why the browser does this:** Error text can leak private data from another site. The browser does not know that we own both domains.
+- **Why inline errors are complete:** Inline scripts belong to the page itself, so the browser does not mute them.
+- **Step 1, the header:** I make the content delivery network (CDN) send \`Access-Control-Allow-Origin\` with the origin of our shop. I check that cached copies also have the header.
+- **Step 2, the tags:** I add \`crossorigin="anonymous"\` to each script tag. The browser then makes a CORS request, and \`window.onerror\` gets the full error.
+- **Why the order matters:** With the attribute but no header, the CORS check fails. The browser then does not run the script, and the shop breaks. So I release one page first.
+- **Why phones are silent:** A phone customer often switches to another app and later closes the browser. The browser can end the page without an \`unload\` event.
+- **Step 3, sending:** I listen for \`visibilitychange\`. When the state is \`hidden\`, I send the list with \`navigator.sendBeacon\`. This is the last event that a page can reliably see.
+- **Size limit:** The queued data can be at most 64 kibibytes (KiB) in total. The \`sendBeacon\` call returns \`false\` if it cannot queue the data. I then keep the list and send smaller parts later.
+- **Send early too:** I send the first error of each type at once. Then a crash of the tab loses less.
+- **Remove \`unload\`:** An \`unload\` handler can also stop the browser from keeping the page for a fast Back button. I delete it.
+- **Old reports:** The hidden details never left the browser, so I cannot recover them. I keep the count, mark the release date, and reproduce the most common failures.
+- **What the team sees next:** Phone reports go up, because we now receive them. I compare errors per page view, separately for phones and desktops.
+- **How I check:** I throw a test error from a CDN file. Then I do it on a real phone, switch apps, and look for the report.
+
+\`\`\`mermaid
+flowchart TD
+    Tag["Script from the CDN domain"] --> Attr{"crossorigin attribute?"}
+    Attr -->|"no"| Muted["Runs, but errors are muted"]
+    Attr -->|"yes"| Header{"CDN allows our origin?"}
+    Header -->|"no"| Refused["Browser does not run the script"]
+    Header -->|"yes"| Full["Runs with full error details"]
+    Full --> List["Error list"]
+    List -->|"page becomes hidden"| Beacon["sendBeacon to our server"]
+\`\`\`
+
+The programs below split a list of reports so that each part stays below the limit.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+const int LimitKb = 64;
+var reportsKb = new[] { 30, 25, 20, 40, 10 };
+var parts = new List<List<int>> { new() };
+
+foreach (var size in reportsKb)
+{
+    if (parts[^1].Sum() + size > LimitKb) parts.Add(new());
+    parts[^1].Add(size);
+}
+
+foreach (var part in parts) Console.WriteLine($"Send {part.Count} reports, {part.Sum()} KB");
+\`\`\`
+
+\`\`\`python
+LIMIT_KB = 64
+reports_kb = [30, 25, 20, 40, 10]
+parts: list[list[int]] = [[]]
+
+for size in reports_kb:
+    if sum(parts[-1]) + size > LIMIT_KB:
+        parts.append([])
+    parts[-1].append(size)
+
+for part in parts:
+    print(f"Send {len(part)} reports, {sum(part)} KB")
+\`\`\``,
+      followUp:
+        "A browser extension throws errors on your pages and fills your reports. How do you separate those errors from your own?",
+    },
+    {
+      id: "full-ai-thread-summary-cost-and-age",
+      title: "Control the cost and age of an AI thread summary",
+      competencyKey: "full.ai-product-features",
+      competencyName: "AI features in the product",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Stopping Streams | AI SDK",
+          publisher: "Vercel AI SDK",
+          url: "https://ai-sdk.dev/docs/advanced/stopping-streams",
+        },
+        {
+          title: "GenAI-LLM-Top10/2025/LLM10_UnboundedConsumption.md at main",
+          publisher: "OWASP Gen AI Security Project",
+          url: "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM10_UnboundedConsumption.md",
+        },
+        {
+          title: "Explainability + Trust",
+          publisher: "Google People + AI Research",
+          url: "https://pair.withgoogle.com/chapter/explainability-trust/",
+        },
+      ],
+      prompt:
+        "A support tool shows an artificial intelligence (AI) summary above each customer conversation. The page asks the model for a new summary each time that an agent opens the conversation. A busy conversation gets 30 opens and 4 new messages in a day. The bill is five times the estimate. The server log shows that many model calls finish after the agent has left. Last week an agent refunded an order from a summary. That summary missed a customer message that arrived while the page was open. When the model is slow, the whole page waits. The code uses the AI software development kit (SDK) in a Next.js route on Vercel. The page calls `stop()` when the agent leaves. Explain these facts and redesign the feature.",
+      keyPoints: [
+        "Save one summary for each version of the conversation, so 30 opens need at most five model calls.",
+        "`stop()` ends the browser stream. The route must pass the request signal to the model call, and Vercel needs cancellation turned on.",
+        "Show which messages the summary covers, and warn when newer messages exist.",
+        "Load the conversation first. The summary is an extra, with a time limit and a daily budget.",
+        "A refund must come from the messages and the order record, not from the summary.",
+      ],
+      modelAnswer: `**Summary.** The feature pays for each page open, but the text changes only when a message arrives. I save one summary for each version of the conversation and really cancel abandoned calls. The page shows how old the summary is, and it works without one.
+
+- **Why the bill grew:** The cost follows the opens, not the messages. Thirty opens make 30 calls. The conversation has at most five versions that day: the first one and one after each new message.
+- **Why calls continue:** \`stop()\` cancels the stream in the browser. The model call stops only if the server passes the request signal on as \`abortSignal\`.
+- **The Vercel part:** On Vercel, cancellation works only in the Node.js runtime. We must also turn on \`supportsCancellation\` for that function. I check both settings and the route code.
+- **Why the agent was wrong:** The summary was correct at first. Then a message arrived, and nothing on the page said that the summary was old.
+- **Why the page waits:** The route puts the summary in the same response as the messages. A slow extra blocks the main task.
+- **Saved summaries:** I store the summary with the conversation id, the last message id and the prompt version. An open with the same key reads the saved text. A lock stops two agents from starting the same call.
+- **If the agent leaves:** The server cancels the call and saves nothing. A half summary can miss the important part. The next open starts a new call.
+- **No stream resume:** The artificial intelligence (AI) software development kit (SDK) has a limit here. Abort and stream resumption do not work together. I choose abort here, because a new call is cheap enough.
+- **Show the age:** The box says "Covers 12 messages up to 14:05". When a new message arrives, it says "1 newer message" and offers an update. Each point links to its message.
+- **Load order:** The messages appear first. The summary loads by itself, with a time limit. After a failure, the box offers a retry and the agent reads the messages.
+- **Limits:** I limit the input size, the calls for each agent and the cost for each day. At the daily limit, saved summaries still show, and new ones wait for the next day. The team lead gets an alert before that point.
+- **The refund:** The refund screen shows the order record and the latest customer message. Support contacts last week's customer and corrects the refund if it was wrong.
+- **How I check:** I measure calls for each conversation version and calls without a reader. I also test an open page that gets a new message.
+
+\`\`\`mermaid
+flowchart TD
+    Open["Agent opens the conversation"] --> Messages["Show the messages at once"]
+    Open --> Saved{"Summary saved for the last message?"}
+    Saved -->|"yes"| Show["Show it with its age"]
+    Saved -->|"no"| Budget{"Within the limits?"}
+    Budget -->|"no"| Plain["Messages only"]
+    Budget -->|"yes"| Call["Model call with abort signal"]
+    Call -->|"done"| Store["Save and show"]
+    Call -->|"agent leaves or time limit"| Plain
+\`\`\`
+
+The programs below count the model calls for one busy day with both designs.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+const int Opens = 30;
+var saved = new HashSet<int>();
+var calls = 0;
+
+for (var open = 0; open < Opens; open++)
+{
+    var lastMessageId = 100 + open / 6;   // A new message arrives after each six opens.
+    if (saved.Add(lastMessageId)) calls++;
+}
+
+Console.WriteLine($"New summary on each open: {Opens} calls");
+Console.WriteLine($"One summary for each version: {calls} calls");
+\`\`\`
+
+\`\`\`python
+OPENS = 30
+saved: set[int] = set()
+calls = 0
+
+for open_number in range(OPENS):
+    last_message_id = 100 + open_number // 6  # A new message arrives after each six opens.
+    if last_message_id not in saved:
+        saved.add(last_message_id)
+        calls += 1
+
+print(f"New summary on each open: {OPENS} calls")
+print(f"One summary for each version: {calls} calls")
+\`\`\``,
+      followUp:
+        "How do you find out if the summaries are correct enough before you show them to all agents?",
+    },
+    {
+      id: "full-analytics-more-purchases-than-orders",
+      title: "Explain why analytics shows more purchases than orders",
+      competencyKey: "full.product-analytics-experiments",
+      competencyName: "Product analytics and experiments",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Minimize duplicate key events with transaction IDs - Analytics Help",
+          publisher: "Google",
+          url: "https://support.google.com/analytics/answer/12313109?hl=en",
+        },
+        {
+          title: "Best practices to avoid sending Personally Identifiable Information (PII) - Analytics Help",
+          publisher: "Google",
+          url: "https://support.google.com/analytics/answer/6366371?hl=en",
+        },
+        {
+          title: "Measure ecommerce | Google Analytics | Google for Developers",
+          publisher: "Google",
+          url: "https://developers.google.com/analytics/devguides/collection/ga4/ecommerce",
+        },
+      ],
+      prompt:
+        "A shop sends a Google Analytics 4 `purchase` event each time that the order confirmation page loads. The event has a value but no order number. In May the database has 1,000 paid orders, and analytics shows 1,180 purchases. The confirmation email links to the same page, and customers open it again to check the delivery date. You match events to orders by time and amount. For 60 paid orders there is no event at all. The page address looks like `/thanks?order=881&email=ana@example.com`. Marketing uses the analytics figure as revenue. Explain the numbers. What do you fix, and what do you tell marketing?",
+      keyPoints: [
+        "Only 940 orders have an event, so 240 of the 1,180 events are repeats.",
+        "Send the order number as `transaction_id`. Google Analytics then removes repeated purchases with the same id.",
+        "Some events never arrive, so the database is the source for revenue.",
+        "Remove the email from the page address. Analytics collects the address, and Google does not allow personal data in it.",
+        "Mark the date of the change, because the purchase count drops when the repeats stop.",
+      ],
+      modelAnswer: `**Summary.** Two errors hide each other. Repeated page loads add 240 events, and 60 orders send none. I give each purchase its order number, remove the email from the address, and take revenue from the database.
+
+- **The numbers:** 1,000 orders minus 60 without an event leaves 940 orders. Analytics has 1,180 events. So 240 events are repeats, not the 180 that a simple subtraction shows.
+- **Why events repeat:** The event means "the page loaded", not "the customer paid". Each visit from the email link sends it again.
+- **Why analytics cannot see it:** The events have no \`transaction_id\`. Google Analytics uses that id to remove repeated purchases.
+- **Why 60 are missing:** I have several possible causes. A blocker stopped the script, the customer refused tracking, or they closed the page early. I compare these orders by browser and payment method.
+- **Fix 1, the id:** I send the order number as \`transaction_id\`. It must be unique for each order and must not identify the customer. An empty value is dangerous, because all events with an empty id count as one purchase.
+- **Fix 2, the moment:** The server marks the first view after payment, and only that view sends the event. The email links to an order status page that sends no \`purchase\` event.
+- **Fix 3, the address:** Analytics collects the page address, so it also received customer emails. Google does not allow that. I use a random token in the link instead of the order number and the email.
+- **Emails that we already sent:** Old links still arrive with an email in them. The server redirects them to a clean address before any script loads.
+- **Data that Google already has:** I tell our privacy lead. We then ask for deletion of that data. Data redaction in the Admin settings is only a second barrier, because it works on a best-effort basis.
+- **Revenue:** Marketing gets revenue from paid orders in the database, minus refunds. Analytics stays useful for the path to the purchase and for the source of the visit.
+- **Refunds:** We also send a \`refund\` event with the same \`transaction_id\`, so the reports agree better.
+- **Old reports:** I cannot repair the May events, because they have no order number. I add a note at the date of the change and use database figures for May.
+- **What I tell marketing:** "Purchases in analytics drop next week. Sales did not drop. We stopped counting page visits as sales."
+- **How I check:** Each day I compare paid orders with events. I alert when the gap leaves its normal range. In a test, I open the page three times and expect one purchase.
+
+\`\`\`mermaid
+flowchart TD
+    Paid["Order paid"] --> Database["Database: source for revenue"]
+    Paid --> First{"First view after payment?"}
+    First -->|"yes"| Event["purchase event with transaction_id"]
+    First -->|"no"| Status["Status page, no purchase event"]
+    Event --> Analytics["Analytics: source for behavior"]
+    Database --> Compare["Daily comparison"]
+    Analytics --> Compare
+\`\`\`
+
+The programs below separate repeated events from missing events in a small sample.
+
+\`\`\`csharp
+using System;
+using System.Linq;
+
+var paidOrders = new[] { "881", "882", "883", "884" };
+var events = new[] { "881", "881", "882", "881", "883" };
+
+var unique = events.Distinct().ToList();
+Console.WriteLine($"Orders {paidOrders.Length}, events {events.Length}, simple difference {events.Length - paidOrders.Length}");
+Console.WriteLine($"Repeated events: {events.Length - unique.Count}");
+Console.WriteLine($"Orders without an event: {string.Join(", ", paidOrders.Except(unique))}");
+\`\`\`
+
+\`\`\`python
+paid_orders = ["881", "882", "883", "884"]
+events = ["881", "881", "882", "881", "883"]
+
+unique = set(events)
+missing = [order for order in paid_orders if order not in unique]
+print(f"Orders {len(paid_orders)}, events {len(events)}, simple difference {len(events) - len(paid_orders)}")
+print(f"Repeated events: {len(events) - len(unique)}")
+print(f"Orders without an event: {', '.join(missing)}")
+\`\`\``,
+      followUp:
+        "Marketing wants to know which campaign brought the 60 orders without an event. What can you offer, and what do you refuse?",
+    },
+    {
+      id: "full-architecture-help-center-search",
+      title: "Choose a search design for a small team",
+      competencyKey: "full.architecture-decisions",
+      competencyName: "Architecture choices for product teams",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "PostgreSQL: Documentation: 19: 12.1. Introduction",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/textsearch-intro.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: 12.9. Preferred Index Types for Text Search",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/textsearch-indexes.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: F.37. pg_trgm — support for similarity of text using trigram matching",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/pgtrgm.html",
+        },
+        {
+          title: "Near real-time search | Elastic Docs",
+          publisher: "Elastic",
+          url: "https://www.elastic.co/docs/manage-data/data-store/near-real-time-search",
+        },
+        {
+          title: "Documenting Architecture Decisions",
+          publisher: "Michael Nygard, Cognitect",
+          url: "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+        },
+      ],
+      prompt:
+        "A help center has 60,000 articles in PostgreSQL. Its search uses `ILIKE '%word%'` and takes about three seconds. The results have no useful order. A search for `refunds` misses an article that says only `refund`. Customers also misspell product names and get nothing. Two engineers own the whole product. One of them wants a separate Elasticsearch cluster with a copy of the articles. Editors sometimes withdraw a wrong article, and it must leave the search results at once. Which design do you choose? How do you record the choice, and when do you look at it again?",
+      keyPoints: [
+        "The current query is the problem. It has no word forms, no ranking and no suitable index.",
+        "Start with PostgreSQL full-text search and a Generalized Inverted Index (GIN). The two engineers then run no second system.",
+        "Use the `pg_trgm` extension for misspelled names. Somebody must enable it in the database first.",
+        "A second search system needs a sync job, so a withdrawn article can stay visible for a time.",
+        "Record the choice, its bad consequences and the measurable reasons to change it.",
+      ],
+      modelAnswer: `**Summary.** I choose search inside PostgreSQL for now. It solves all four complaints, and two engineers do not have to run and sync a second system. I write down what we give up and which numbers make us look again.
+
+- **Why it is slow:** \`ILIKE\` with a wildcard at the start cannot use a normal index. PostgreSQL reads each article.
+- **Why the order is useless:** \`ILIKE\` answers only yes or no. It gives no rank.
+- **Why \`refunds\` misses \`refund\`:** \`ILIKE\` compares characters and knows no word forms. The text \`refund\` does not contain \`refunds\`.
+- **Why misspelled names fail:** One wrong letter breaks the character match. Full-text search has the same limit, so this problem needs its own tool.
+- **The design:** Each article gets a search column of type \`tsvector\` with the correct language setting. It turns \`refunds\` and \`refund\` into the same root. A Generalized Inverted Index (GIN) makes the lookup fast, and PostgreSQL ranks the results.
+- **Misspelled names:** The \`pg_trgm\` extension compares groups of three letters. I enable it with \`CREATE EXTENSION\`. If a search finds nothing, the page offers "Did you mean" with the closest product name.
+- **Withdrawn articles:** The search reads the same table that the editor changes. After the commit, the next search does not show the article. I also clear any cached result page.
+- **What Elasticsearch gives:** It offers strong tuning, typing errors in one query, and room for growth. I respect that argument.
+- **What it costs here:** We need a cluster, upgrades, alerts and a job that copies each change. A new document becomes visible after a refresh, by default within about one second. A broken copy job can leave a withdrawn article visible for hours.
+- **Keep the door open:** All pages call one \`searchArticles\` function. If we change the engine later, we change one module.
+- **The record:** I write an architecture decision record (ADR) of one page. It has a title, the context, the decision, the status and the consequences. It lives in the repository next to the code.
+- **Bad consequences too:** Search shares the processor with the rest of the product. Fine control of the ranking is harder. The record says so.
+- **When we look again:** We agree on numbers first. Examples are a slow search for one percent of queries, or more than 5 percent of searches with no result. A new language without a PostgreSQL configuration is another reason.
+- **If we change:** We keep the old record and mark it as superseded by the new one.
+- **How I check:** We take 100 real queries, with typing errors, and choose the right article for each. Both designs can run against that list, so the talk is about results.
+
+\`\`\`mermaid
+flowchart TD
+    Query["Customer query"] --> Module["searchArticles function"]
+    Module --> Text["Full-text search with GIN index"]
+    Text --> Found{"Any result?"}
+    Found -->|"yes"| Ranked["Ranked articles"]
+    Found -->|"no"| Similar["pg_trgm finds the closest name"]
+    Similar --> Suggest["Did you mean"]
+    Module -.->|"only if the agreed numbers fail"| Later["Separate search engine"]
+\`\`\`
+
+The programs below compare names by groups of three letters, in the way that \`pg_trgm\` describes.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+HashSet<string> Trigrams(string word)
+{
+    var padded = $"  {word.ToLowerInvariant()} ";
+    return Enumerable.Range(0, padded.Length - 2).Select(i => padded.Substring(i, 3)).ToHashSet();
+}
+
+int Similarity(string a, string b)
+{
+    var (left, right) = (Trigrams(a), Trigrams(b));
+    return 100 * left.Intersect(right).Count() / left.Union(right).Count();
+}
+
+foreach (var name in new[] { "AirPurifier", "AirCooler", "Toaster" })
+    Console.WriteLine($"airpurifer and {name}: {Similarity("airpurifer", name)} percent");
+\`\`\`
+
+\`\`\`python
+def trigrams(word: str) -> set[str]:
+    padded = f"  {word.lower()} "
+    return {padded[i:i + 3] for i in range(len(padded) - 2)}
+
+def similarity(a: str, b: str) -> int:
+    left, right = trigrams(a), trigrams(b)
+    return 100 * len(left & right) // len(left | right)
+
+for name in ["AirPurifier", "AirCooler", "Toaster"]:
+    print(f"airpurifer and {name}: {similarity('airpurifer', name)} percent")
+\`\`\``,
+      followUp:
+        "Six months later, 9 percent of searches return nothing. How do you decide if a new search engine is the right answer?",
+    },
   ],
   "data-scientist": [
     {
@@ -11345,7 +15089,7 @@ flowchart TD
         },
       ],
       prompt:
-        "A logistics team models delivery time in minutes from distance, package weight, and route stops. A linear regression on 12,000 routes reports 6.2 extra minutes per stop. Its 95% interval runs from 5.8 to 6.6 minutes. The R-squared is 0.64. Nine long routes from one depot sit at the far upper tail. Delays flatten after 15 stops. A vice president wants to quote 6.2 minutes per stop as savings from cutting stops. Diagnose the threats to this estimate and its causal use. Describe the checks and design you would defend.",
+        "A logistics team models delivery time in minutes from distance, package weight, and route stops. A linear regression on 12,000 routes reports 6.2 extra minutes per stop. Its 95% interval runs from 5.8 to 6.6 minutes. The R-squared is 0.64. Nine long routes from one depot sit in the far upper tail of stop count. Delays flatten after 15 stops. A vice president wants to quote 6.2 minutes per stop as savings from cutting stops. Diagnose the threats to this estimate and its causal use. Describe the checks and design you would defend.",
       keyPoints: [
         "Nine long routes at the far right can be influential points that pull the slope.",
         "Delays flatten after 15 stops, so a straight slope misses curvature.",
@@ -11358,9 +15102,9 @@ flowchart TD
 - **Influential routes:** The nine long routes from one depot sit far from other stop counts. Influential points like these can change the slope sharply. Nine routes are few among 12,000, so their pull may be small. Refit without them to measure sensitivity, and examine their cause before dropping valid routes.
 - **Curvature:** Delivery time flattens after 15 stops, so one straight-line slope averages different local slopes. Residual plots against stops would show a systematic pattern. Systematic structure means the functional form needs change or a missing variable needs adding.
 - **Missing variables:** Trips with more stops may also differ by traffic, depot, or priority. Those factors can distort the stop-time association as confounders. Adjust for measured factors, but unknown confounders can still remain.
-- **Checks:** Plot residuals against stops and against candidate predictors left out of the model. Check that residual spread stays constant across fitted values and stop counts. A horn shape means non-constant variance, so weighted least squares can fit unequal precision.
+- **Checks:** Plot residuals against stops and against candidate predictors left out of the model. Check that residual spread stays constant across fitted values and stop counts. After you fix the curve, a horn shape suggests non-constant variance. Weighted least squares can then handle unequal precision.
 - **Fit summary:** The R-squared of 0.64 is a useful numerical fit summary, but not proof of model adequacy. Residual plots are the main tool for judging model adequacy here. Report the coefficient with sensitivity checks, not as guaranteed savings.
-- **Precision:** The 12,000-route sample gives a narrow interval from 5.8 to 6.6 minutes. A precise interval still reflects the model's curved form and confounders. Do not treat that narrow range as proof of a causal savings rate.
+- **Precision:** The 12,000-route sample gives a narrow interval from 5.8 to 6.6 minutes. A precise interval still reflects the model's straight-line form and any confounders. Do not treat that narrow range as proof of a causal savings rate.
 - **Design:** Refit with a spline or curved term for stops and the measured route covariates. Report how the slope changes across models and after removing the nine routes. For a causal savings claim, run a randomized dispatch change instead of trusting this observational fit.
 
 \`\`\`mermaid
@@ -12192,6 +15936,392 @@ print(f"All patients: found {flagged} of {missed}")
       followUp:
         "After the fix, recall is equal, but staff now call many group B patients who come anyway. Is that a new fairness problem?",
     },
+    {
+      id: "ds-sql-window-closed-days",
+      title: "A seven-day average that reads the wrong days",
+      competencyKey: "data.sql-analytics",
+      competencyName: "SQL for analysis",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "PostgreSQL: Documentation: 19: 9.23. Window Functions",
+          publisher: "PostgreSQL",
+          url: "https://www.postgresql.org/docs/current/functions-window.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: 4.2. Value Expressions",
+          publisher: "PostgreSQL",
+          url: "https://www.postgresql.org/docs/current/sql-expressions.html",
+        },
+        {
+          title: "PostgreSQL: Documentation: 19: 9.27. Set Returning Functions",
+          publisher: "PostgreSQL",
+          url: "https://www.postgresql.org/docs/current/functions-srf.html",
+        },
+      ],
+      prompt:
+        "A garden shop keeps daily sales in PostgreSQL 19. The table has one row for each open day and no row for a closed day. The shop closed for ten days in January. Before the break it sold 700 euros each day. On the first day after the break it sold 350 euros. The report shows a seven-day average of 650 euros for that day. The query uses `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW`. The same report has a column called \"latest price\" for each product. It uses `last_value(price)` with `ORDER BY price_date` and no frame. The column shows a different price on every row of one product. The owner says that both numbers are wrong. Explain the cause of each fault, then say how you fix and check the report.",
+      keyPoints: [
+        "`ROWS` counts table rows, so the window jumps over the closed days into old sales.",
+        "Use `RANGE` with an interval of six days, or join a full calendar first.",
+        "Decide with the owner if a closed day counts as zero or stays out of the average.",
+        "`last_value` stops at the current row by default, so each row returns its own price.",
+        "Test the query on a small set with a gap, then send a corrected report.",
+      ],
+      modelAnswer: `**Summary.** Both faults come from the window frame, which is the set of rows that a window function can see. The average counts seven rows and not seven days. The price column looks only as far as the current row, so it never sees a later price.
+
+- **The 650 euros.** \`ROWS BETWEEN 6 PRECEDING AND CURRENT ROW\` takes this row and the six rows before it.
+- Closed days have no row. So the six rows before it are the last open days before the break.
+- The sum is six times 700 plus 350, and one seventh of that is 650. The report mixes in sales that are more than ten days old.
+- **Fix with dates.** I write \`RANGE BETWEEN '6 days' PRECEDING AND CURRENT ROW\`, with one date column in \`ORDER BY\`.
+- Now the frame depends on the date value. It holds only the first day after the break, so the average is 350.
+- **A question for the owner.** Is this an average for open days or for calendar days?
+- For open days, 350 is right. For calendar days, the closed days count as zero, and the result is 350 divided by 7, which is 50.
+- For calendar days I build one row for each date with \`generate_series\`. I join the sales to it and turn missing values into zero.
+- With a full calendar, the old \`ROWS\` frame also works, because each day now has exactly one row.
+- I must not hide a data fault. A missing row can mean "closed" or "the load failed", so I check the shop's calendar.
+- **The latest price.** With \`ORDER BY\` and no frame, the default frame starts at the first row. It ends at the current row and its equals.
+- So the last value in the frame is the price of the current row. This explains why every row shows its own price.
+- I add \`ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\`. Then each row can see the newest price of its product.
+- Another way is \`first_value(price)\` with the newest date first. The default frame works there, because it always holds the first row.
+- I keep \`PARTITION BY product\` in both versions. Without it, one product could take the price of another product.
+- If two prices have the same date, the answer can change between runs. I add a second sort column, such as the change number.
+- **Check.** I make a small test table with a ten-day gap and two price changes. I work out the right results by hand first.
+- I also count the days in each window. A seven-day window that starts more than six days back is an error.
+- **The report.** I mark the old January numbers as wrong. The owner gets a corrected version with one line about the reason.
+- The first six days of the table have a shorter window. I leave them empty or label them, so nobody reads them as a full week.
+
+\`\`\`csharp
+using System;
+using System.Linq;
+
+// Days 1 to 7 are open, days 8 to 17 are closed, day 18 is open again.
+var sales = Enumerable.Range(1, 7).Select(d => (Day: d, Euros: 700)).Append((Day: 18, Euros: 350)).ToArray();
+int today = 18;
+
+int[] lastRows = sales.TakeLast(7).Select(s => s.Euros).ToArray();
+int[] lastDays = sales.Where(s => s.Day >= today - 6).Select(s => s.Euros).ToArray();
+
+Console.WriteLine($"Seven rows: {lastRows.Sum() / lastRows.Length}");
+Console.WriteLine($"Seven days, open days only: {lastDays.Sum() / lastDays.Length}");
+Console.WriteLine($"Seven days, closed days as zero: {lastDays.Sum() / 7}");
+\`\`\`
+
+\`\`\`python
+# Days 1 to 7 are open, days 8 to 17 are closed, day 18 is open again.
+sales = [(day, 700) for day in range(1, 8)] + [(18, 350)]
+today = 18
+
+last_rows = [euros for _, euros in sales[-7:]]
+last_days = [euros for day, euros in sales if day >= today - 6]
+
+print(f"Seven rows: {sum(last_rows) // len(last_rows)}")
+print(f"Seven days, open days only: {sum(last_days) // len(last_days)}")
+print(f"Seven days, closed days as zero: {sum(last_days) // 7}")
+\`\`\``,
+      followUp:
+        "The owner now has three shops, and each shop closes on different days. What changes in your calendar and in your window?",
+    },
+    {
+      id: "ds-python-pandas-three-silent-change",
+      title: "A pandas upgrade that finished without an error",
+      competencyKey: "data.python-dataframes",
+      competencyName: "Python analysis with dataframes",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "What’s new in 3.0.0 (January 21, 2026) — pandas 3.1.2 documentation",
+          publisher: "pandas",
+          url: "https://pandas.pydata.org/docs/whatsnew/v3.0.0.html",
+        },
+        {
+          title: "Copy-on-Write (CoW) — pandas 3.0.6 documentation",
+          publisher: "pandas",
+          url: "https://pandas.pydata.org/pandas-docs/version/3.0/user_guide/copy_on_write.html",
+        },
+        {
+          title: "Migration guide for the new string data type (pandas 3.0) — pandas 3.0.6 documentation",
+          publisher: "pandas",
+          url: "https://pandas.pydata.org/pandas-docs/version/3.0/user_guide/migration-3-strings.html",
+        },
+      ],
+      prompt:
+        "A weekly job builds a revenue table for each city. Last week a colleague moved it from pandas 2.2 to pandas 3.0. The job finished with exit code 0, but total revenue is 6% higher than before. The city list also grew from 40 to 57 names, and \"Oslo\" appears twice. Three parts of the code look suspicious. Cancelled orders become zero with `df[\"amount\"][cancelled] = 0`. Old region codes change with `df[\"region\"].replace(codes, inplace=True)`. A cleaning loop removes extra spaces from each column where `dtype == \"object\"`. The log has some warnings that nobody read. The finance team has already used the new table in a report. Explain how the upgrade caused each effect. Then say how you repair the job, the report and the way your team upgrades.",
+      keyPoints: [
+        "In pandas 3.0 a change to `df[\"amount\"][...]` never reaches `df`, so cancelled orders stay in the total.",
+        "The `replace` call with `inplace=True` on one column has the same problem.",
+        "Text columns now have the type `str`, so the cleaning loop finds none of them.",
+        "Write with `.loc`, assign the result back, and select text columns in a version-safe way.",
+        "Compare old and new output, correct the finance report, and make these warnings fail the tests.",
+      ],
+      modelAnswer: `**Summary.** Two changes in pandas 3.0 break this job without stopping it. Changes to a selected column no longer reach the table, and text columns have a new type. I repair three lines, rebuild last week's table, and tell the finance team today.
+
+- **Higher revenue.** \`df["amount"][cancelled] = 0\` works in two steps. It first selects a column, and then it changes that selection.
+- In pandas 3.0, Copy-on-Write is always active. The selected column behaves as a copy, so the change never reaches \`df\`.
+- Cancelled orders keep their amounts, and the total goes up. I confirm that their sum equals the extra 6%.
+- **Old region codes.** \`df["region"].replace(codes, inplace=True)\` has the same problem. It changes a temporary column, and \`df\` keeps the old codes.
+- Nobody has reported a region error yet, so I check that column too. This fault can sit there unseen.
+- **Oslo appears twice.** Text columns had the type \`object\` in pandas 2.2. In pandas 3.0 they get the new type \`str\` by default.
+- The test \`dtype == "object"\` is now false for them. The loop skips every text column, so "Oslo" and "Oslo " become two cities.
+- This also explains 57 names in place of 40.
+- **Why the exit code was 0.** The library gives a \`ChainedAssignmentError\` here, but it is a warning in spite of its name. It does not stop the job.
+- The skipped cleaning loop gives no warning at all, because an empty selection is valid code.
+- **Repair.** I write \`df.loc[cancelled, "amount"] = 0\`, which changes the table in one step.
+- I write \`df["region"] = df["region"].replace(codes)\`, without \`inplace\`.
+- I select text with \`df.select_dtypes(include=["object", "string"])\`. This form works in pandas 2 and pandas 3.
+- An \`object\` column can also hold mixed values, so the loop cleans only real text.
+- **Report.** I run the old version and the repaired version on the same input. Totals, city names and region codes must match for each row.
+- I tell the finance team today: "The revenue in last week's table is too high. Please do not use it." I send the new table with a list of changed cities.
+- The wrong file stays in an archive folder with a clear name. So the team can trace decisions that used it.
+- **Next upgrade.** First move to pandas 2.3 and repair its deprecation warnings. Then move to 3.0 in a separate change.
+- In the tests, the chained assignment warning becomes an error. Then this fault stops the build and not the report.
+- The job also gets two simple checks. The sum for cancelled orders must be zero, and each city must be in the known list.
+- For one week, both versions run side by side. A person looks at each difference before finance gets the file.
+
+\`\`\`mermaid
+flowchart TD
+    Up["Upgrade to pandas 3.0"] --> A["A selected column acts as a copy"]
+    Up --> B["Text columns have the type str"]
+    A --> C["Cancelled orders keep their amounts"]
+    A --> D["Region codes stay old"]
+    B --> E["The cleaning loop finds no columns"]
+    C --> F["Revenue is too high"]
+    E --> G["City names appear twice"]
+\`\`\``,
+      followUp:
+        "Another team cannot leave pandas 2.2 this year, but it shares your cleaning functions. How do you keep one version of the code for both teams?",
+    },
+    {
+      id: "ds-reproducible-notebook-cell-ran-twice",
+      title: "A handed-over notebook that gives another customer count",
+      competencyKey: "data.reproducible-analysis",
+      competencyName: "Reproducible analysis and model handover",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Ten simple rules for writing and sharing computational analyses in Jupyter Notebooks | PLOS Computational Biology",
+          publisher: "PLOS Computational Biology",
+          url: "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1007007",
+        },
+        {
+          title: "[2308.07333] Computational reproducibility of Jupyter notebooks from biomedical publications",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2308.07333",
+        },
+      ],
+      prompt:
+        "A colleague moves to another team and gives you a Jupyter notebook. A published report from it says that the average customer spends 212 euros, based on 397 customers. The numbers beside the cells are out of order. They read 3, 27, 14 from top to bottom. You restart the notebook and run all cells. It stops with a `NameError`, because no cell creates `start_date`. The colleague tells you the date, and you add the line. Now the notebook runs to the end, but it counts 412 customers. The input file has 427 customers and has not changed. One cell says `customers = customers.iloc[15:]`. It removes the 15 biggest spenders from a sorted table. Explain what probably happened. Then say how you prove it, how you repair the notebook and what you do about the report.",
+      keyPoints: [
+        "The cells ran in another order, and the notebook kept old values in memory.",
+        "The cell that creates `start_date` is gone, but its value was still in memory.",
+        "The removal cell probably ran twice, because 427 minus 15 minus 15 is 397.",
+        "Prove it in a fresh notebook by running that cell twice on purpose.",
+        "Give each step a new name, run everything from the start, and correct the report.",
+      ],
+      modelAnswer: `**Summary.** The report probably used a table that lost 30 customers instead of 15, because one cell ran twice. The notebook also needed a value from a cell that somebody deleted. I prove this first, then I repair the notebook, and we correct the report.
+
+- A notebook keeps all values in memory while it is open. The cells can run in any order, and a deleted cell leaves its values behind.
+- **The numbers 3, 27, 14.** They show the order in which the cells ran. The middle cell ran last, so nobody ran the page from top to bottom.
+- **The \`NameError\`.** My colleague created \`start_date\` in a cell and later deleted that cell. The value stayed in memory, so they saw no error.
+- After my restart the memory is empty. So the missing line shows up at once.
+- **412 customers.** The file has 427 customers. The cell removes 15, so one run gives 412.
+- **397 customers.** That is 15 fewer again. The cell writes its result into the same name, \`customers\`, so each new run removes 15 more.
+- The second run removed good customers. They were the next 15 biggest spenders, so the average of 212 euros is probably too low.
+- **Proof.** I start with empty memory and run the removal cell twice on purpose. I expect 397 customers and an average of 212 euros.
+- If both numbers match the report, I have strong evidence. If only the count matches, I keep looking, for example at the start date.
+- I also ask my colleague before they move. They may remember why they ran the cell again.
+- **Repair.** Each step gets a new name: \`raw\`, then \`in_period\`, then \`without_top_15\`. Now a second run gives the same result.
+- \`start_date\` goes into the first cell, together with the other settings and the file name.
+- I add a check after the removal step: 412 rows, or the notebook stops with a clear message.
+- I save the exact Python and package versions in a file beside the notebook. Both go under version control.
+- Before each handover I restart and run all cells. This is the simplest test for hidden values.
+- A run without errors is not enough. One study ran many published notebooks again, and some finished without errors but gave different results.
+- So I also compare the final numbers with the report, not only the last cell.
+- **The report.** I tell the report owner today that the count and the average are wrong. I give the old values, the new values and the reason.
+- We replace the published version and add a dated note. We also ask who used the 212 euros for a decision.
+- There is one more question for the owner: is it right to remove the 15 biggest spenders at all? The report must at least say so.
+
+\`\`\`mermaid
+flowchart LR
+    File["File: 427 customers"] --> Once["First run removes 15"]
+    Once --> Right["412 customers"]
+    Right --> Twice["Second run removes 15 more"]
+    Twice --> Wrong["397 customers in the report"]
+\`\`\``,
+      followUp:
+        "The notebook takes four hours to run from start to end, so people avoid the full run. How do you keep the check but save time?",
+    },
+    {
+      id: "ds-framing-pump-two-day-warning",
+      title: "A two-day warning for parts that take three weeks",
+      competencyKey: "data.problem-framing",
+      competencyName: "Problem framing and analysis planning",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Understand the problem | Machine Learning | Google for Developers",
+          publisher: "Google",
+          url: "https://developers.google.com/machine-learning/problem-framing/problem",
+        },
+        {
+          title: "Framing an ML problem | Machine Learning | Google for Developers",
+          publisher: "Google",
+          url: "https://developers.google.com/machine-learning/problem-framing/ml-framing",
+        },
+        {
+          title: "The AQuA Book - GOV.UK",
+          publisher: "UK Government",
+          url: "https://www.gov.uk/guidance/the-aqua-book",
+        },
+      ],
+      prompt:
+        "A water company has 400 pumps. About 24 of them fail each year, and a failure stops water for a street. The operations manager asks you for a model that names each failing pump two days before the failure. The manager also wants at least 99% accuracy. You ask some questions. A spare part takes three weeks to arrive. One crew can inspect five pumps each week, and today it chooses the oldest pumps first. The company has two years of sensor data, and a list of repairs that mixes failures with planned work. Explain why the request does not fit the problem. Then describe the question that you would answer, the first steps, and when you would stop.",
+      keyPoints: [
+        "Two days of warning is no use when the part takes three weeks.",
+        "A model that never warns is more than 99% accurate, so accuracy is the wrong goal.",
+        "Ask which five pumps to inspect each week, with a horizon longer than three weeks.",
+        "Compare every idea with today's rule, which is oldest pumps first.",
+        "Clean the failure list first, and agree on a result that ends the project.",
+      ],
+      modelAnswer: `**Summary.** Nobody can use a two-day warning, so the useful question is which five pumps to inspect this week. I start with a clean failure list and a simple rule. A model must beat that rule.
+
+- **The goal without technology.** Fewer streets lose water without warning. This is what the manager wants, and a model is only one way.
+- **Two days.** The company can act in two ways: inspect a pump or order a part. A part takes three weeks, so two days is too late.
+- So I look at failures in the next eight weeks. That leaves time to inspect, order and repair.
+- **99% accuracy.** With 24 failures a year, about one pump in 3,000 fails in any two-day period.
+- A model that always says "no failure" is right far more than 99% of the time. It also finds nothing.
+- **The new question.** "Each week, which five pumps have the highest risk of failure in the next eight weeks?"
+- This fits the crew. The answer is a ranked list of five, and not a yes or no for 400 pumps.
+- **The measure.** In eight weeks I expect about four failures, and the crew makes 40 visits. I count how many of those failures were on the list in time.
+- I also count visits that found nothing, because crew time is short.
+- **The rule to beat.** Today the crew takes the oldest pumps first. I run this rule on past data and count the failures that it finds.
+- A second simple rule can use running hours and earlier repairs. It may be enough, and it costs little to maintain.
+- **The data.** Two years give about 48 failures. That is few examples for a complex model, so I keep the method simple.
+- The repair list mixes failures and planned work. If I train on it as it is, the model learns the repair plan and not the failures.
+- An engineer from operations and I label each repair: failure, planned or unclear. I do this before any model work.
+- **Other choices.** I ask the price of keeping common spare parts in stock. That could help more than a prediction.
+- **First steps.** Week one is for the labels and the talk with the crew. Week two is for the two simple rules on past data.
+- I test on the later months only and use facts that the crew would have known on that day.
+- I write one page with the question, the limits, the assumptions and the names of the people who decide.
+- **When I stop.** If no model finds more failures than the better rule, we use the rule and end the model work.
+- I also stop if the labels stay unclear, because then no result is safe to trust.
+- **To the manager.** "I cannot promise 99%. In two weeks I can show how many failures a better weekly list finds."
+- Until then the crew keeps its present rule, so nothing gets worse while we test.
+
+\`\`\`mermaid
+flowchart TD
+    Goal["Fewer streets lose water"] --> Act{"What can the company do?"}
+    Act --> Visit["Inspect five pumps each week"]
+    Act --> Stock["Keep common parts in stock"]
+    Visit --> Rule["Oldest first: today's rule"]
+    Visit --> Better["Rule with hours and repairs"]
+    Visit --> Model["Simple model"]
+    Rule --> Compare{"Which list finds more failures?"}
+    Better --> Compare
+    Model --> Compare
+\`\`\``,
+      followUp:
+        "After three months the crew repairs the pumps on your list, and fewer pumps fail. How do you know if the list was right?",
+    },
+    {
+      id: "ds-metric-load-time-finished-only",
+      title: "An average load time that got worse after a speed-up",
+      competencyKey: "data.metric-design",
+      competencyName: "Metric design and measurement",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "A Dirty Dozen: Twelve Common Metric Interpretation Pitfalls in Online Controlled Experiments - Microsoft Research",
+          publisher: "Microsoft Research",
+          url: "https://www.microsoft.com/en-us/research/publication/a-dirty-dozen-twelve-common-metric-interpretation-pitfalls-in-online-controlled-experiments/",
+        },
+        {
+          title: "A Dirty Dozen: Twelve Common Metric Interpretation Pitfalls in Online Controlled Experiments (full paper)",
+          publisher: "ExP Platform",
+          url: "https://exp-platform.com/Documents/2017-08%20KDDMetricInterpretationPitfalls.pdf",
+        },
+        {
+          title: "Largest Contentful Paint (LCP) | Articles | web.dev",
+          publisher: "Google",
+          url: "https://web.dev/articles/lcp",
+        },
+      ],
+      prompt:
+        "A learning site made its lesson page smaller. The team's only speed metric is the average load time, and the browser sends it when a page finishes loading. In the week before the change the average was 3.8 seconds. In the week after, it was 5.7 seconds. A director wants to undo the change today. You look at the server log, which counts every page request. Both weeks have 900 requests from fast connections and 1,000 from slow ones. All fast requests finished, in about 2 seconds before and 1.5 seconds after. Only 100 slow requests finished before, in about 20 seconds. After the change 600 slow requests finished, in about 12 seconds. Explain why the average went up. Then say what you tell the director and which metric you design to replace it.",
+      keyPoints: [
+        "Finished pages got faster in both groups, but the average now includes 500 more slow page loads.",
+        "The old metric hides requests that never finish, because it counts finished pages only.",
+        "Keep the change, and show the director the two groups and the finished share.",
+        "The new metric is the share of all requests that finish within a fixed limit.",
+        "Count requests on the server, and show both counts beside the share.",
+      ],
+      modelAnswer: `**Summary.** Finished pages are faster in both groups, and 500 more slow requests now finish. The average goes up because the metric counts only pages that finish. I advise the director to keep the change, and I replace the average with a share of all requests.
+
+- **Inside each group.** Finished fast requests went from 2 to 1.5 seconds. Finished slow requests went from 20 to 12 seconds.
+- **Who is in the average.** Before, it had 900 fast loads and 100 slow loads. After, it has 900 fast loads and 600 slow ones.
+- So slow loads grew from 10% to 40% of the measured pages. This change in the mix is stronger than the gain in speed.
+- The average before is 900 times 2 plus 100 times 20, divided by 1,000. That is 3.8 seconds.
+- The average after is 900 times 1.5 plus 600 times 12, divided by 1,500. That is 5.7 seconds.
+- **The hidden requests.** Before the change, 900 of 1,000 slow requests never finished. The browser sent no number for them, so the report looked good.
+- After the change, 400 slow requests still do not finish, and the average hides them too.
+- A metric that improves when fewer slow pages finish is a bad guide. If we undo the change, the average looks better and about 500 fewer slow requests finish.
+- These are requests and not people, because one person can try several times.
+- **What I tell the director.** "Please keep the change. Finished pages are faster in both groups, and their number rose from 1,000 to 1,500 of 1,900 requests."
+- I show one small table with both groups, both weeks, requests, finished pages and time.
+- I also say what I do not know. These are two different weeks, so another event may explain a part of the result.
+- **The new metric.** The share of all page requests that finish within a fixed limit. A request that never finishes counts as a miss.
+- With a limit of 15 seconds, the share goes from 47.4% to 78.9%. The direction now matches the gain in finished pages.
+- With a limit of 4 seconds, it stays at 47.4% in both weeks. That is honest too, because slow connections still wait 12 seconds.
+- So the limit is a real decision. The product owner chooses it from research with learners, before we see the next result.
+- I report two limits: one for a good experience and one for "still usable".
+- **How we count.** The bottom number comes from the server log, because a browser that gives up cannot report itself.
+- Each request gets a number, and the finished event carries the same number. So I can join both sides and find lost events.
+- Robots and repeated requests need one written rule, or the bottom number can change without a real cause.
+- **What we show.** The share, the top count, the bottom count, and the same for fast and slow connections.
+- An alert starts when the number of finished events changes much more than the number of requests.
+- A percentile can help, such as the time that 75% of loads stay under. But on finished pages only, it has the same blind spot.
+- The old average stays on the report for one month with a warning label. Then we remove it, so nobody uses it for a decision.
+
+\`\`\`csharp
+using System;
+using System.Globalization;
+using System.Linq;
+
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+const int Requests = 1900;
+
+// Each group: finished page loads and their typical seconds.
+void Show(string week, (int Finished, double Seconds)[] groups)
+{
+    double mean = groups.Sum(g => g.Finished * g.Seconds) / groups.Sum(g => g.Finished);
+    double Share(double limit) => 100.0 * groups.Where(g => g.Seconds <= limit).Sum(g => g.Finished) / Requests;
+    Console.WriteLine($"{week}: mean {mean:F1} s, within 4 s {Share(4):F1}%, within 15 s {Share(15):F1}%");
+}
+
+Show("Before", new[] { (900, 2.0), (100, 20.0) });
+Show("After", new[] { (900, 1.5), (600, 12.0) });
+\`\`\`
+
+\`\`\`python
+REQUESTS = 1900
+
+
+# Each group: finished page loads and their typical seconds.
+def show(week, groups):
+    mean = sum(n * seconds for n, seconds in groups) / sum(n for n, _ in groups)
+
+    def share(limit):
+        return 100 * sum(n for n, seconds in groups if seconds <= limit) / REQUESTS
+
+    print(f"{week}: mean {mean:.1f} s, within 4 s {share(4):.1f}%, within 15 s {share(15):.1f}%")
+
+
+show("Before", [(900, 2.0), (100, 20.0)])
+show("After", [(900, 1.5), (600, 12.0)])
+\`\`\``,
+      followUp:
+        "Next month the share within 15 seconds falls, but the number of finished pages rises. What can cause this, and what do you check first?",
+    },
   ],
   "forward-deployed-ai-engineer": [
     {
@@ -12939,7 +17069,7 @@ print(f"Rule-based share: {stuck * 100 // len(minutes_in_customs)}%")
 - **Protect the measure:** Model accuracy shows model performance. It does not show whether the service met the user and business goal. The evaluation framework calls for measuring real-world outcomes, not only system outputs. Do not swap the metric after kickoff. A new metric answers a different evaluation question.
 - **Use governance:** Governance guidance says teams handle change through iterative development, with evidence-based decisions at the right level. Define who can approve a change to scope or date. Name who decides when the request exceeds that boundary. Teams should also know who holds accountability outside those boundaries.
 - **Apply change control:** The playbook says AI updates need quantitative testing and validation as part of change control. It also calls for a managed release process that documents changes and keeps rollback available. Record the data delay and scheduling request as formal changes. Assess each change against the objective, success measure, and user needs.
-- **Delay options:** Six weeks hold 30 working days, so the two-week delay leaves about 20. Offer options: extend the end date, test a smaller sample, or pause until data access is ready. Let the sponsor choose with written trade-offs, not a silent date slip. A short pilot often gives indicative findings only, so protect enough time to measure the baseline and the change.
+- **Delay options:** Six weeks hold 30 working days, so the two-week delay leaves about 20. Offer options: extend the end date, test a smaller sample, or pause until data access is ready. I recommend a two-week extension, because it keeps the measure and the sample. The sponsor decides on written trade-offs, not a silent date slip. A short pilot often gives indicative findings only, so protect enough time to measure the baseline and the change.
 - **Handle scheduling:** The scheduling feature sits outside the signed scope. Ask the director what problem it solves and what outcome it should improve. Governance guidance says explore ideas that add value and try something else when they fail. If the value is high, trade it for an equal reduction elsewhere or defer it to a priced follow-on phase.
 - **Keep trust:** Keep the 20 percent time target and the error baseline as written. Keep the 25 counsellors as the user group, and report sample limits next to the result. Send one joint update to the admissions director and registry lead. Give the vice chancellor a decision by Friday with agreed facts and trade-offs.
 - **Follow up:** Governance guidance says set out measures of success and communicate them regularly. Record the change decision, owner, and date in the pilot log. Review lessons at each iteration. Keep the original success measure in the report. Leaders then see what the pilot did and did not prove.
@@ -13501,6 +17631,497 @@ flowchart TD
 \`\`\``,
       followUp:
         "Another customer changes its certificate authority every 90 days. What breaks, and how does your deployment handle it without an outage?",
+    },
+    {
+      id: "forward-evaluation-judge-first-position",
+      title: "A judge model that prefers the first answer",
+      competencyKey: "forward.customer-evaluation",
+      competencyName: "Evaluation with customer experts",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "[2306.05685] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2306.05685",
+        },
+        {
+          title: "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (full paper)",
+          publisher: "arXiv",
+          url: "https://arxiv.org/pdf/2306.05685",
+        },
+        {
+          title: "Define success criteria and build evaluations - Claude Platform Docs",
+          publisher: "Anthropic",
+          url: "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+        },
+      ],
+      prompt:
+        "An insurer uses your assistant to draft answers for claims staff. You have a new version. A large language model (LLM) judge compares both versions on 100 real questions and must always pick a winner. The new answer is always shown first, and it wins 66 times. The customer's project lead wants to release tomorrow because of this number. You run the same 100 pairs again with the old answer first. Now the new version wins only 41 times. It wins in both orders for 30 questions. The new answers are also about twice as long as the old ones. Four senior claims experts can each give you two hours this week. Explain what the two runs show, then say what you tell the project lead and how you use the experts.",
+      keyPoints: [
+        "The judge often picks the answer that it sees first, so 66 wins is not a fair result.",
+        "New wins both ways on 30 questions, old on 23, and 47 have no stable winner.",
+        "Count a win only when it holds in both orders, and call the rest ties.",
+        "Longer answers can also win unfairly, so the experts judge blind with a clear rubric.",
+        "Hold tomorrow's release, keep the old version live, and give a date for the decision.",
+      ],
+      modelAnswer: `**Summary.** The 66 wins mostly show that the judge likes the first answer. After a fair count, the new version has 30 stable wins, the old one has 23, and 47 are ties. I do not release tomorrow, and I use the claims experts to get a result that we can trust.
+
+- A large language model (LLM) judge can have position bias. It prefers an answer because of its place, not its quality.
+- I can see this in the two runs. The new version wins 66 times in first place and 41 times in second place.
+- The old version shows the same effect. It wins 34 times in second place and 59 times in first place.
+- So the first answer wins 125 of 200 comparisons, whichever version it comes from.
+- **Fair count.** I give a win only when the same version wins in both orders.
+- The new version does this 30 times. The old version does it 100 minus 66 minus 11 times, which is 23.
+- The other 47 questions change winner when I swap the order. I count them as ties.
+- A lead of 30 to 23 is weak evidence. By chance alone, two equal versions could give a gap like this.
+- **Length.** The new answers are twice as long, and judges can also prefer long answers. Swapping the order does not remove this problem.
+- So even the 30 stable wins may partly reward length. I check whether the extra text helps the claims staff or only fills space.
+- **Experts.** I have eight expert hours, so I use them on a chosen set and not on all pairs.
+- I take 40 questions: some stable wins for each side, and some ties.
+- I hide which version wrote each answer, and I mix the order.
+- We first agree on a short rubric. Is the policy rule correct? Is a needed step missing? Can staff use the answer without editing it?
+- At least two experts mark each answer alone. Then they discuss the cases where they disagree.
+- I compare the judge with the experts. If they often disagree, I change the judge prompt or stop using the judge for this decision.
+- **Project lead.** I say: "The first number was not fair, and I should have swapped the order before I shared it."
+- The old version stays live, so claims staff see no change tomorrow.
+- We decide after the expert session this week. A wrong policy rule in the new version blocks the release, even if it wins on style.
+- If the result is still close, I keep the old version live. I can also offer a small trial with a few staff.
+
+\`\`\`csharp
+using System;
+
+// 100 questions, judged twice. The new version is first in run 1 and second in run 2.
+int questions = 100, newWinsFirst = 66, newWinsSecond = 41, newWinsBoth = 30;
+
+int oldWinsBoth = questions - (newWinsFirst + newWinsSecond - newWinsBoth);
+int ties = questions - newWinsBoth - oldWinsBoth;
+int firstPlaceWins = newWinsFirst + (questions - newWinsSecond);
+
+Console.WriteLine($"First place wins: {firstPlaceWins} of {2 * questions}");
+Console.WriteLine($"New {newWinsBoth}, old {oldWinsBoth}, ties {ties}");
+\`\`\`
+
+\`\`\`python
+# 100 questions, judged twice. The new version is first in run 1 and second in run 2.
+questions, new_wins_first, new_wins_second, new_wins_both = 100, 66, 41, 30
+
+old_wins_both = questions - (new_wins_first + new_wins_second - new_wins_both)
+ties = questions - new_wins_both - old_wins_both
+first_place_wins = new_wins_first + (questions - new_wins_second)
+
+print(f"First place wins: {first_place_wins} of {2 * questions}")
+print(f"New {new_wins_both}, old {old_wins_both}, ties {ties}")
+\`\`\``,
+      followUp:
+        "The experts agree with each other but disagree with the judge on one third of the pairs. What do you do with the judge before the next version?",
+    },
+    {
+      id: "forward-handover-retired-model-monday",
+      title: "A handed-over assistant that stops when its model retires",
+      competencyKey: "forward.production-handover",
+      competencyName: "Production readiness and handover",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Foundry Models lifecycle and support policy - Microsoft Foundry | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirements",
+        },
+        {
+          title: "Azure OpenAI in Microsoft Foundry Models working with models - Microsoft Foundry | Microsoft Learn",
+          publisher: "Microsoft",
+          url: "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/working-with-models",
+        },
+        {
+          title: "Google SRE - Production Readiness Review: Engagement Insight",
+          publisher: "Google",
+          url: "https://sre.google/sre-book/evolving-sre-engagement-model/",
+        },
+      ],
+      prompt:
+        "Four months ago you handed a permit assistant to a city's operations team. It runs on a provisioned deployment of a generally available model in Microsoft Foundry. On Monday morning every model call returns `410 Gone`. Nobody changed the code or the settings. The operations team restarts the app twice and then calls you. The Azure subscription still has only two owners, and both are engineers from your company who left the project. Your handover runbook covers restarts, keys and scaling, but it does not mention the model version. Residents cannot get answers, and the city asks why a finished system broke by itself. Explain the cause, then say how you restore the service and what you change in the handover.",
+      keyPoints: [
+        "A `410 Gone` answer from every call means that the model version reached its end, so restarts cannot help.",
+        "Provisioned deployments do not upgrade by themselves when a model retires.",
+        "The warning emails went to subscription owners who had left the project.",
+        "Move to a tested replacement model first, and give residents a manual path until then.",
+        "Handover needs a named owner, alerts that reach the city, and a practised model change.",
+      ],
+      modelAnswer: `**Summary.** The city's model version reached its retirement date, so the service refuses every call. The warnings went to two people who had left the project. I restore the service with a tested replacement model, and then I repair our weak handover.
+
+- **Why all calls fail.** On Microsoft Foundry, a retired model returns \`410 Gone\` for every inference request. Existing deployments stop too.
+- **Why restarts do not help.** The app is healthy. The model behind it no longer exists as a service.
+- **Why it did not upgrade.** Microsoft upgrades standard deployment types automatically at retirement. Provisioned deployments are not in that group, so the customer must move them.
+- **Why nobody knew.** For a generally available model, Microsoft gives at least 60 days' notice. The emails go to subscription owners.
+- The only owners were our two former project members. Our runbook also said nothing about the model, so the city had no reason to look.
+- I first confirm this. I compare the deployed model version with the published retirement schedule.
+- **Restore.** I tell the city now that residents need the phone line or the web form. The app shows this message instead of an error.
+- We cannot bring the retired version back. I pick the replacement that Microsoft names for it, if our region and capacity allow it.
+- I create a new deployment beside the old one. If provisioned capacity is not ready, I use a standard type for a short time.
+- Before that, the city checks its data location rules. A global deployment type can process data in another region.
+- I run the city's saved test questions on the new model. Permit staff check the answers on fees and deadlines.
+- Then I move a small part of the traffic, watch errors and answers, and move the rest.
+- Questions that failed on Monday are not answered later by themselves. We give staff the list, if the app logged them, so they can reply.
+- **Fix the handover.** The city names one service owner and one deputy. Both become subscription owners, and our two former members lose access.
+- We add an Azure Service Health alert that writes to a shared city mailbox and to the on-call phone.
+- The runbook gets a model page: current version, retirement date, replacement, test set and steps to switch.
+- A generally available model has a retirement date from its launch. A scheduled job reads that date from the models list of Microsoft Foundry each week.
+- The job opens a ticket when 120 days or fewer remain, and again when the date changes.
+- The city's team then practises one model change in the test system while I only watch. Reading a document is not enough proof.
+- I review all our other handed-over systems for the same gap this week.
+- To the city I say: "The model had an end date. We did not tell you, and we did not move the warnings to you."
+
+\`\`\`mermaid
+flowchart LR
+    Notice["Retirement notice"] --> Owner["Named city owner and shared mailbox"]
+    Owner --> Pick["Choose the replacement model"]
+    Pick --> Test["Run the city's saved questions"]
+    Test --> OK{"Good enough?"}
+    OK -->|"No"| Adjust["Change prompts or model"]
+    Adjust --> Test
+    OK -->|"Yes"| Move["Move traffic before the end date"]
+\`\`\``,
+      followUp:
+        "The replacement model passes the fee questions but gives longer answers that residents find hard to read. The retirement date is ten days away. What do you do?",
+    },
+    {
+      id: "forward-security-we-store-nothing",
+      title: "A patient name in the logs after a promise to store nothing",
+      competencyKey: "forward.security-privacy-review",
+      competencyName: "Security and privacy reviews",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Data controls in the OpenAI platform",
+          publisher: "OpenAI",
+          url: "https://developers.openai.com/api/docs/guides/your-data",
+        },
+        {
+          title: "Logging - OWASP Cheat Sheet Series",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+        },
+      ],
+      prompt:
+        "Your team builds a tool that turns a doctor's rough notes into a clean referral letter for a clinic. It calls the OpenAI Responses application programming interface (API) with default settings. In the clinic's privacy review, a colleague wrote \"We store nothing\". The review is not signed yet, and a small test with real patients started last week. Today a clinic tester opens your team's tracing tool and finds a full prompt with a patient's name and illness. Every developer on your team can open that tool. The clinic's privacy officer asks you if the written answer was true. Explain where copies of the patient's data can be. Then say what you answer, what you change, and what happens to the stored data.",
+      keyPoints: [
+        "The written answer was false, so correct it today and in writing.",
+        "List each copy: your traces, the provider's response storage and the provider's abuse logs.",
+        "Setting `store` to `false` stops response storage but does not remove abuse logs.",
+        "Pause real patients, limit access to the traces, and stop writing patient text to them.",
+        "Let the clinic decide about the stored records before anyone deletes them.",
+      ],
+      modelAnswer: `**Summary.** No, the answer was not true. Patient text is in our tracing tool, and the model provider can also keep it for a time. I pause the test, correct the review in writing, and let the clinic decide about the stored data.
+
+- I do not defend the old sentence. I tell the privacy officer: "That was wrong. Here is what we store, and where."
+- **Copy 1, our tracing tool.** It saves full prompts, so it has names and illnesses. Every developer on the team can read them.
+- **Copy 2, response storage.** The Responses application programming interface (API) stores each response by default. OpenAI's page lists 30 days for this.
+- **Copy 3, abuse monitoring logs.** OpenAI can keep prompts and answers there for up to 30 days by default. The law can require longer.
+- I also check places that people forget: error reports, backups, exported files and screenshots in chat.
+- **Today.** We stop the test with real patients. Doctors write letters in the old way, so no patient waits for our tool.
+- I limit the tracing tool to two named people, and I save the list of who opened it.
+- Our tool stops sending prompt text to the traces. It keeps a request number, time, length, model name and error code.
+- The Open Worldwide Application Security Project (OWASP) advises teams not to log health data directly. Remove it, mask it or encrypt it.
+- I do not trust a mask alone, because a name can sit anywhere in free text. Not writing the text is safer.
+- I set \`store\` to \`false\` on each call. This stops the response storage, but the abuse logs stay as they are.
+- Two OpenAI controls keep patient text out of the abuse logs: Zero Data Retention and Modified Abuse Monitoring. Both need approval first, so I do not promise them.
+- Zero Data Retention also does not cover every endpoint and feature, so I check the ones that we use.
+- **Data that is already stored.** I do not delete it alone and in silence. The clinic must first decide if it needs the records for its own investigation.
+- Then we delete the traces and their copies, and we send the clinic a written note with the date.
+- I give the clinic the list of patients in the traces. Its privacy officer decides whom to inform, because this is a legal question.
+- **Proof.** I send an invented patient name through the tool. Then I search our logs, traces and error reports for that name.
+- I repeat this check in our automatic tests, so a new log line cannot bring the problem back.
+- The new review answer is a small table. It shows each copy, its place, its lifetime, its readers and the way we delete it.
+- Real patients return only after the clinic signs the corrected review.
+
+\`\`\`mermaid
+flowchart LR
+    Notes["Doctor's notes"] --> Tool["Letter tool"]
+    Tool --> Trace["Our tracing tool"]
+    Tool --> Model["Model provider"]
+    Model --> Resp["Stored response, 30 days by default"]
+    Model --> Abuse["Abuse logs, up to 30 days by default"]
+    Tool --> Letter["Referral letter"]
+\`\`\``,
+      followUp:
+        "A developer says that without full prompts they cannot find out why a letter is wrong. What do you offer them?",
+    },
+    {
+      id: "forward-obligations-voice-stress-score",
+      title: "A stress score from the voices of agents and callers",
+      competencyKey: "forward.responsible-ai-obligations",
+      competencyName: "Responsible AI and obligations",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Article 5: Prohibited AI practices | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-5",
+        },
+        {
+          title: "Commission Guidelines on prohibited artificial intelligence practices established by Regulation (EU) 2024/1689 (AI Act)",
+          publisher: "European Commission",
+          url: "https://ec.europa.eu/newsroom/dae/redirection/document/112367",
+        },
+        {
+          title: "Article 50: Transparency obligations for providers and deployers of certain AI systems | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50",
+        },
+        {
+          title: "ANNEX III | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3",
+        },
+        {
+          title: "Article 111: AI systems already placed on the market or put into service and general-purpose AI models already placed on the marked | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-111",
+        },
+        {
+          title: "Timeline for the Implementation of the EU AI Act | AI Act Service Desk",
+          publisher: "European Commission",
+          url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/eu-ai-act-implementation-timeline",
+        },
+      ],
+      prompt:
+        "It is January 2027. An energy company in the European Union (EU) already uses your voice assistant in its call centre. The operations director now wants a \"stress score\" from 0 to 100, worked out from the sound of each voice. For the company's own agents, the score goes into the monthly ranking. For callers, a high score moves the call to a senior agent. The director says that both uses are the same feature, so one legal check is enough. A colleague says that the high-risk rules start later, so you can build both now. The real aim is to lose fewer angry customers. Explain how the EU rules treat the two uses. Then say what you build, what you refuse and what you offer instead.",
+      keyPoints: [
+        "The law prohibits reading agents' emotions from their voices at work, and this rule already applies.",
+        "Reading callers' emotions is not under that workplace ban, but the company must tell callers.",
+        "The later high-risk date does not delay the ban or the duty to inform.",
+        "Refuse the agent score, and do not start the caller score before a legal review.",
+        "Offer signals that need no emotion reading, such as repeat calls and long waits.",
+      ],
+      modelAnswer: `**Summary.** These are two different uses under the Artificial Intelligence (AI) Act of the European Union (EU). The law prohibits the agent score, so I refuse it. The caller score brings duties, so I first offer simpler signals for the same aim.
+
+- I am an engineer, so I bring the facts and the text of the law. The company's legal team makes the final decision.
+- **Agents.** Article 5 prohibits AI systems that infer emotions of people at work. The exceptions are medical and safety reasons.
+- A monthly ranking is neither. The Commission's guidelines name a call centre that tracks its employees' anger by voice as a prohibited example.
+- This ban applies since 2 February 2025. A new name, such as "energy level", does not change what the system does.
+- **Callers.** The same guidelines say that tracking customers' emotions in a call centre is not covered by this workplace ban.
+- But it is still emotion recognition from biometric data, because the score comes from the sound of the voice.
+- Under Article 50, the company must inform the people that such a system listens to. This rule applies since 2 August 2026.
+- The information must be clear, and it must come at the latest at the first exposure. So it belongs before the score starts.
+- **Later date.** My colleague is right about one part. The Act's third annex lists emotion recognition as high-risk. Those rules apply from 2 December 2027.
+- That date does not move the ban or the duty to inform. Both already apply in January 2027.
+- Article 111 has a transition rule. A system in service before that date falls under the high-risk rules only after a significant change in its design.
+- I do not rely on that, because a later design change can bring the rules in. I put the work in the estimate and ask the legal team.
+- **A trap in the design.** A caller score also hears the agent on the same line. We would have to keep the agent's voice out completely.
+- We also could not use caller scores to judge the agent who took the call. That would bring the ranking back in another form.
+- **Quality.** People show stress in different ways, and an accent or an illness can change a voice. A wrong score sends the wrong caller to the front.
+- **What I offer now.** The aim is to lose fewer angry customers. We can act on facts that need no emotion reading.
+- A call goes to a senior agent after a long wait or a third call about one problem. An open complaint or a direct request also counts.
+- For agents, team leaders can use these facts to find broken processes, not to rank people.
+- **Next steps.** I write both answers in one page today, with the articles and dates. The agent score leaves the backlog, with the reason beside it.
+- The caller score stays on hold until legal, data protection and the workers' representatives have seen it.
+- We test the simple rules for four weeks and count repeat calls and lost customers. The director may then see no need for a score.
+
+\`\`\`mermaid
+flowchart TD
+    Ask["Emotion score from voice"] --> Who{"Whose voice?"}
+    Who -->|"Agent at work"| Ban["Prohibited: do not build"]
+    Who -->|"Caller"| Duty["Inform callers and get a legal review"]
+    Duty --> Risk["Plan for the high-risk rules from December 2027"]
+    Ask --> Other["Use repeat calls, waits and complaints instead"]
+\`\`\``,
+      followUp:
+        "The director now asks for a score based only on the written transcript of each agent. Does this solve the problem? What do you check?",
+    },
+    {
+      id: "forward-executive-forty-percent-claim",
+      title: "A forty percent claim on its way to the board",
+      competencyKey: "forward.executive-communication",
+      competencyName: "Executive and stakeholder communication",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "[2507.09089] Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2507.09089",
+        },
+        {
+          title: "Communicating quality, uncertainty and change – Government Analysis Function",
+          publisher: "UK Government Analysis Function",
+          url: "https://analysisfunction.civilservice.gov.uk/policy-store/communicating-quality-uncertainty-and-change/",
+        },
+      ],
+      prompt:
+        "Your assistant helps staff at a pension company write replies to letters. The sponsor, a director, sends you a draft board paper on Tuesday. It says: \"The assistant saves 40% of time, so we can remove 60 of 400 jobs\". The 40% comes from your own pilot slides. It is the average guess of 30 volunteers in a survey. The case system shows another number. For the same 30 people, the time per reply fell from 50 to 46 minutes. Staff in this department spend about a quarter of their week on replies. The paper closes on Thursday, and the sponsor has already told the chief executive about the 40%. Explain what is wrong with the claim, then say what you tell the sponsor and what the paper should say.",
+      keyPoints: [
+        "The 40% is what volunteers felt, but the case system measured 8%.",
+        "Replies fill only a quarter of the week, so 8% equals the time of about eight people.",
+        "Even a true 40% would free the time of about 40 people, not 60 jobs.",
+        "Say that your slide caused the mistake, and speak to the sponsor before Thursday.",
+        "Give the board a smaller decision that it can take now, with a date for better numbers.",
+      ],
+      modelAnswer: `**Summary.** The paper uses a feeling as if it were a measurement, and it then turns saved minutes into jobs. The measured saving is about 8% on one task. I call the sponsor today, take responsibility for my slide, and bring a new text that the board can use.
+
+- **The 40%.** This is the average guess of 30 volunteers. It tells us that they like the tool. It does not tell us how much time they save.
+- People can be wrong about their own speed. In one 2025 study, 16 experienced developers believed that artificial intelligence (AI) tools made them 20% faster.
+- The measurement showed that they took 19% longer. That is other work, so I use it as a warning, not as our result.
+- **The 8%.** The case system shows 50 minutes before and 46 minutes after. That is 4 minutes less, or 8%.
+- This number is better, but it has limits too. Volunteers may be faster learners, and easier letters in that month could also explain the change.
+- **From minutes to jobs.** Replies fill a quarter of the week. So 8% on replies is 2% of all working time.
+- For 400 people, 2% equals the time of about 8 people. It is spread in small pieces over everyone.
+- Even if 40% were true, the result would be 10% of all time, or about 40 people. The number 60 has no support.
+- Saved time is also not the same as removed jobs. The company can use it for faster replies or a smaller backlog.
+- **The talk with the sponsor.** I call on Tuesday, in private, and I do not start with an email to many people.
+- I say: "My slide did not say that 40% was a survey answer. That is my mistake, and I want to fix it before Thursday."
+- Then I explain the risk in one sentence. If the board removes 60 jobs, letters to pensioners could wait much longer.
+- **The new text.** "In a pilot with 30 volunteers, time per reply fell from 50 to 46 minutes. We do not yet know if this holds for all staff."
+- The next line says: "Users liked the tool, and they guessed a larger saving than we measured."
+- **The decision for the board.** Approve a ten-week test with teams chosen by chance, and make no staffing decision before the result.
+- We measure time per reply, corrections and complaints. A named analyst from the company checks the numbers, not only my team.
+- **The chief executive.** The sponsor already shared the 40%. I offer to join a five-minute call, so the correction comes from both of us.
+- If the sponsor wants to keep the 40%, I ask for the word "survey" beside it. The jobs sentence must still go.
+- If the jobs sentence stays, I tell my own manager the same day. I also send the sponsor the measured numbers in writing.
+- I also correct the old pilot slides today and tell everyone who received them. Then the number does not come back.
+
+\`\`\`mermaid
+flowchart LR
+    A["Reply time: 50 to 46 minutes"] --> B["8% less time on replies"]
+    B --> C["Replies are a quarter of the week"]
+    C --> D["2% of all working time"]
+    D --> E["Time of about 8 of 400 people"]
+\`\`\``,
+      followUp:
+        "The chief executive says: \"So the tool failed.\" You have one minute. What do you answer?",
+    },
+    {
+      id: "forward-delivery-five-small-extras",
+      title: "Five small favours that used six of twenty days",
+      competencyKey: "forward.delivery-leadership",
+      competencyName: "Customer delivery leadership",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Scope Creep in Project Management: How to Manage It",
+          publisher: "Atlassian",
+          url: "https://www.atlassian.com/work-management/project-management/scope-creep",
+        },
+        {
+          title: "Scrum Guide | Scrum Guides",
+          publisher: "Scrum Guides",
+          url: "https://scrumguides.org/scrum-guide.html",
+        },
+      ],
+      prompt:
+        "You lead a small delivery team for a hotel group. The next milestone is a booking assistant for two hotels. Your team had 20 working days for it and planned 18 days of work. An analyst at the customer is friendly and writes to your developers in chat. Over two weeks the analyst asked for five \"quick\" things. Two examples are a new export and another language for one screen. The developers said yes each time. Together the extras used 6 days, and nobody wrote them down. You find this today, in a normal check of the plan. The customer's product owner does not know about the extras and expects the full milestone on time. Explain what went wrong, then say what you do today and which choices you give the product owner.",
+      keyPoints: [
+        "The team had 2 spare days and used 6 on extras, so it is now 4 days short.",
+        "Each request was small, but nobody saw the total or decided on it.",
+        "Write down all five extras today, and send new requests through one place.",
+        "Tell the product owner now, and give clear choices with their cost.",
+        "Do not blame the analyst or hide the gap with overtime.",
+      ],
+      modelAnswer: `**Summary.** Five small favours used 6 days, and the plan had 2 spare days, so 4 days are missing. The real problem is that nobody saw the total. Today I list the extras, stop informal requests, and ask the product owner to choose what gives way.
+
+- **The numbers.** We had 20 days and 18 days of planned work. That left 2 days. The extras took 6, so 4 days are missing.
+- **What went wrong.** Each request looked small and friendly, so each "yes" was easy. Together they changed the milestone.
+- The requests came by chat to single developers. No list existed, so no person could see the sum.
+- The analyst did nothing bad. We never told them how to ask for changes, and that is my job.
+- **First, today.** I sit with the developers and write down each extra: who asked, when, why, days used, and its state.
+- I also ask what is still open. A half-finished extra can cost more days.
+- We pause open extras until there is a decision. We do not remove finished ones today, because removal also costs time.
+- Then I check the remaining milestone work again. The gap may be 3 days or 6 days, and I want a true number.
+- **Second, today.** I call the product owner before they hear it from another person. I bring the list and the choices.
+- I say: "We did 6 days of work that you did not approve. I should have seen it earlier. You decide what happens next."
+- **Choice 1.** Keep the date and move about 4 days of the least important planned work to the next milestone.
+- **Choice 2.** Keep all planned work and move the date by about 4 working days.
+- **Choice 3.** Start with one hotel on the date, and add the second hotel after it.
+- I recommend one choice. If the hotels have already trained staff for the date, I prefer choice 1.
+- I do not offer weekend work as a hidden fix. It hides the problem, and tired people make more mistakes.
+- **The five extras.** The product owner looks at each one. Keep it, finish it later, or drop it.
+- A finished extra still needs a test and a line in the user guide before it goes live. If nobody wants it, we switch it off.
+- **New rule.** Every request goes into one shared list. Developers may answer in chat: "Good idea, please add it to the list."
+- We estimate each request, and the product owner accepts it, refuses it, moves it, or swaps it for other work.
+- I explain this to the analyst in a friendly call, and I thank them for the ideas. I look at the list with the product owner every week.
+- After the decision I send a short note with the new plan, so all people work from the same version.
+
+\`\`\`mermaid
+flowchart LR
+    Ask["New request in chat"] --> List["Shared request list"]
+    List --> Est["Team estimates the days"]
+    Est --> PO{"Product owner decides"}
+    PO -->|"Accept or swap"| Plan["Update the plan"]
+    PO -->|"Later"| Next["Next milestone"]
+    PO -->|"No"| Close["Close it and tell the person"]
+\`\`\``,
+      followUp:
+        "The next day the analyst writes to a developer again: \"This one takes only ten minutes\". What should the developer answer, and why?",
+    },
+    {
+      id: "forward-feedback-confidence-percentage",
+      title: "Reviewers who ask for a confidence percentage",
+      competencyKey: "forward.field-product-feedback",
+      competencyName: "Field learning into product",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "[2306.13063] Can LLMs Express Their Uncertainty? An Empirical Evaluation of Confidence Elicitation in LLMs",
+          publisher: "arXiv",
+          url: "https://arxiv.org/abs/2306.13063",
+        },
+        {
+          title: "Opportunity Solution Trees: Visualize Your Discovery to Stay Aligned and Drive Outcomes",
+          publisher: "Product Talk",
+          url: "https://www.producttalk.org/opportunity-solution-trees/",
+        },
+        {
+          title: "Learning about users and their needs - Service Manual - GOV.UK",
+          publisher: "UK Government Digital Service",
+          url: "https://www.gov.uk/service-manual/user-research/start-by-learning-user-needs",
+        },
+      ],
+      prompt:
+        "Your product reads supplier contracts and fills in fields such as the end date and the notice period. Reviewers at a customer check each field against the contract. They send you one request: \"Please show a confidence percentage beside every answer\". A developer in your company offers to ask the language model for a number from 0 to 100. This takes one day of work. You watch two reviewers at work for an hour. They open every contract and spend most of the time looking for the right page. They also tell you that they would skip every field above 90%. Explain what the request really means. Then say what you try first and how you test it. Finish with your message to the customer and the product team.",
+      keyPoints: [
+        "The percentage is a solution. The need is to know what to check and where to look.",
+        "A number that the model gives about itself is often too high, so 90% is not safe to skip.",
+        "Compare at least three ideas, and try a link to the exact passage first.",
+        "Test any score on fields with known answers before a reviewer can see it.",
+        "Send the product team the need with evidence, not the feature request alone.",
+      ],
+      modelAnswer: `**Summary.** The reviewers ask for a percentage, but they need two things: which fields to check, and where to look. A number that the model invents about itself can make them skip wrong fields. So I first try a link to the exact passage, and I test any score before people see it.
+
+- **What I heard.** "Show a percentage" is one possible solution. I ask what they would do with the number.
+- The answer is clear. They would skip every field above 90%. So the number would decide which errors nobody sees.
+- **What I saw.** They open every contract, and most of the time goes into finding the page. A percentage does not make that faster.
+- I write the need in the reviewers' words: "I need to see the source of this date to confirm it".
+- The second need is: "I need to know which fields are risky, so that I check those first."
+- **Why not the one-day version.** Research on several language models found that they are often too confident when they state a percentage.
+- The same work found that they have more trouble with questions that need expert knowledge. Contract terms may be such a case.
+- So a field could show 95% and still have the wrong notice period. The customer could miss a date and pay for another year.
+- **Three ideas.** First, show the exact passage beside each field, with a link to the page.
+- Second, mark a field when the product finds no passage or two different passages.
+- Third, ask the model several times and mark the field when the answers differ. Agreement between answers can help, but it costs more calls.
+- **What I try first.** I choose the passage link, because it helps with the slowest step. It also does not ask people to trust a number.
+- I build a simple version for 20 contracts and watch the same two reviewers again. I measure minutes per contract and errors that they miss.
+- **How I test a score.** I take all fields from contracts that reviewers have already checked, so I know the right answers.
+- The sample needs right and wrong fields together. With corrected fields only, every score would look bad.
+- I group the fields by score and count the wrong ones. If "above 90%" has many wrong fields, we do not show the score.
+- A useful score can still set the order of work. The customer decides which fields a person must always check.
+- **What the customer hears.** "We understand the problem. You get the passage link in a trial first. We are not adding a percentage yet, and this is why."
+- I give a date for the trial result, and until then reviewers keep checking each field as they do now.
+- **What the product team gets.** One page: the need, what I saw, minutes per contract, the three ideas and the trial result.
+- I write that this is one customer and two reviewers. Before we build it for all, I ask two other customers how they check fields.
+- I also list the developer's one-day idea there and say if we tested it. So nobody loses the idea.
+
+\`\`\`mermaid
+flowchart TD
+    Req["Request: show a percentage"] --> Why["Ask why and watch the work"]
+    Why --> N1["Need: find the passage quickly"]
+    Why --> N2["Need: know the risky fields"]
+    N1 --> S1["Link to the exact passage"]
+    N2 --> S2["Mark missing or different passages"]
+    N2 --> S3["Compare several model answers"]
+    S1 --> Trial["Trial with 20 contracts"]
+    S2 --> Trial
+    S3 --> Known["Test on fields with known answers"]
+\`\`\``,
+      followUp:
+        "The customer says that a competitor already shows a percentage and that they may leave. What do you do this week?",
     },
   ],
 };
