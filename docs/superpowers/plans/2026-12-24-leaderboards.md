@@ -389,7 +389,7 @@ Response_has_no_user_id_and_is_no_store()
 
 Rules: add the `profile` scope after `openid` and `email`. Read the `name` claim in `OnTokenValidated`. Store `(googleName ?? "").Trim()`, cut to 100 characters, on each of the four success paths.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 Sign_in_stores_trimmed_name():     header "  Ada Lovelace  " → google_name == "Ada Lovelace"
@@ -399,9 +399,9 @@ Long_name_is_cut_to_100()
 Scopes_include_profile():          resolve OpenIdConnectOptions → Scope is ["openid","email","profile"]
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*GoogleNameTests"`. Expected: FAIL, `google_name` is null.
-- [ ] **Step 3: Implement** the rules above.
-- [ ] **Step 4: See it pass.** Run the same command and `--filter-namespace "InterviewCoach.IntegrationTests.Auth"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*GoogleNameTests"`. Expected: FAIL, `google_name` is null.
+- [x] **Step 3: Implement** the rules above.
+- [x] **Step 4: See it pass.** Run the same command and `--filter-namespace "InterviewCoach.IntegrationTests.Auth"`. Expected: PASS.
 
 ### Task 7: Boards, player card and score event list
 
