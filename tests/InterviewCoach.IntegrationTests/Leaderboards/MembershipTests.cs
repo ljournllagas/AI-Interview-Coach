@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using InterviewCoach.Application.Leaderboards;
 using InterviewCoach.Domain.Leaderboards;
+using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using InterviewCoach.IntegrationTests.Interviews;
 using Microsoft.EntityFrameworkCore;
@@ -316,6 +317,21 @@ public sealed class MembershipTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.All(confirms, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
         Assert.Equal(3, changes.Count(response => response.StatusCode == HttpStatusCode.OK));
         Assert.Equal(5, changes.Count(response => response.StatusCode == HttpStatusCode.TooManyRequests));
+    }
+
+    [Fact]
+    public async Task Generated_name_is_locked_until_the_transaction_ends()
+    {
+        await using var first = Factory.CreateDbContext();
+        await using var second = Factory.CreateDbContext();
+        await using var transaction = await first.Database.BeginTransactionAsync(Ct);
+        await new LeaderboardMemberService(first, TimeProvider.System).NewGeneratedNameAsync(Ct);
+
+        var free = await second.Database
+            .SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock(hashtextextended('leaderboard-generated-name', 0)) AS \"Value\"")
+            .SingleAsync(Ct);
+
+        Assert.False(free);
     }
 
     [Fact]
