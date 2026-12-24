@@ -66,7 +66,7 @@
     - In the `DELETE /data` dialog, replace only "It also deletes your Signal Points." with "It also deletes your Signal Points, the kudos you sent, your follows, your blocks and your Rival Challenges." Keep the next sentence ("The app keeps …").
 15. Follow of a member who is hidden on all profiles returns 404, as the player card does.
 16. A repeat follow or repeat kudos returns 204.
-17. A hidden member shows as "Hidden member" in the export and in the challenge lists (R51).
+17. A hidden member shows as "Hidden member" in the export and in the challenge lists (R51). A filed name report keeps its name.
 
 ## Review Focus
 
@@ -470,6 +470,8 @@ For the last test, add a trigger that raises on a `rival_bonus` insert. Drop it 
 **Interfaces:**
 - Consumes: `SocialLocks.LockAsync`, `OtherMembersAsync`.
 - Produces: export keys `leaderboardKudosSent`, `leaderboardFollows`, `leaderboardBlocks`, `rivalChallenges`.
+
+Do not change `leaderboardNameReports`: a report keeps the name that the reporter filed (R51).
 
 Export items:
 
