@@ -26,6 +26,34 @@ public sealed class KudosTests(ApiFactory factory) : LeaderboardTestData(factory
     }
 
     [Fact]
+    public async Task Another_profile_and_another_week_each_take_their_own_kudos()
+    {
+        var sender = await SignInMemberAsync(selected: [Backend, Ai]);
+        var receiver = await SeedMemberAsync("Ada", selected: [Backend, Ai]);
+        var thisWeek = LeaderboardRules.WeekStart(DateTimeOffset.UtcNow);
+        var lastWeek = thisWeek.AddDays(-7);
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO leaderboard_kudos (giver_user_id, receiver_user_id, career_profile_key, week_start, created_at)
+                VALUES ({sender.UserId}, {receiver.UserId}, {Backend}, {lastWeek}, now() - interval '7 days')
+                """, Ct);
+        }
+
+        await AssertNoContentAsync(sender, HttpMethod.Post, receiver.MemberId);
+        await AssertNoContentAsync(sender, HttpMethod.Post, receiver.MemberId, Ai);
+
+        Assert.Equal(3, (await RowsAsync()).Count);
+
+        await AssertNoContentAsync(sender, HttpMethod.Delete, receiver.MemberId);
+
+        Assert.Equal(
+            [(Ai, thisWeek), (Backend, lastWeek)],
+            (await RowsAsync()).Select(row => (row.CareerProfileKey, row.WeekStart)).Order());
+    }
+
+    [Fact]
     public async Task Kudos_earn_no_points()
     {
         var sender = await SignInMemberAsync();
@@ -120,16 +148,19 @@ public sealed class KudosTests(ApiFactory factory) : LeaderboardTestData(factory
         await AssertNoContentAsync(sender, HttpMethod.Delete, first.MemberId);
         await AssertNoContentAsync(sender, HttpMethod.Post, second.MemberId);
 
-        // A row from before Manila midnight does not count.
+        // A row from Manila midnight counts. A row from before it does not.
         var midnight = new DateTimeOffset(
             DateTimeOffset.UtcNow.ToOffset(ProgressActivityRules.ManilaOffset).Date,
             ProgressActivityRules.ManilaOffset).ToUniversalTime();
-        await using (var db = Factory.CreateDbContext())
-        {
-            await db.Database.ExecuteSqlAsync(
-                $"UPDATE leaderboard_kudos SET created_at = {midnight.AddSeconds(-1)} WHERE receiver_user_id = {second.UserId}",
-                Ct);
-        }
+        await using var db = Factory.CreateDbContext();
+        await db.Database.ExecuteSqlAsync(
+            $"UPDATE leaderboard_kudos SET created_at = {midnight} WHERE giver_user_id = {sender.UserId}", Ct);
+        await AssertProblemAsync(
+            await SendAsync(sender, HttpMethod.Post, Path(first.MemberId)),
+            HttpStatusCode.TooManyRequests, "KUDOS_LIMIT");
+        await db.Database.ExecuteSqlAsync(
+            $"UPDATE leaderboard_kudos SET created_at = {midnight.AddSeconds(-1)} WHERE receiver_user_id = {second.UserId}",
+            Ct);
 
         await AssertNoContentAsync(sender, HttpMethod.Post, first.MemberId);
     }
@@ -167,6 +198,7 @@ public sealed class KudosTests(ApiFactory factory) : LeaderboardTestData(factory
     [Theory]
     [InlineData("")]
     [InlineData("?profile=")]
+    [InlineData("?profile=dotnet-backend-engineer&profile=ai-engineer")]
     [InlineData("?profile=dotnet-backend-engineer&week=1")]
     public async Task Query_that_is_not_one_profile_returns_400(string query)
     {

@@ -100,7 +100,7 @@ public static class LeaderboardEndpoints
 
     /// <summary>The profile key, or null when the query is not exactly one profile.</summary>
     private static string? ProfileOf(HttpRequest request) =>
-        request.Query.Keys.All(key => key == "profile") && request.Query["profile"].ToString() is { Length: > 0 } key
+        request.Query.Keys.All(key => key == "profile") && request.Query["profile"] is [{ Length: > 0 } key]
             ? key
             : null;
 
