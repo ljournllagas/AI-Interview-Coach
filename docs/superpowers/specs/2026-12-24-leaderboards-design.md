@@ -161,6 +161,7 @@ This spec changes earlier decisions on purpose. The build must update each docum
 - **R49:** A user can send kudos (R31) or a Rival Challenge (R37) only while they are visible on that Career Profile (R21). Otherwise the API returns 409 `SENDER_NOT_VISIBLE`, and the app shows "Show yourself on this leaderboard to send kudos and challenges." Following (R34) and blocking (R42) need no member row.
 - **R50:** For each Career Profile and Learning Activity Week, only a user's first 3 `rival_bonus` events count, by `earned_at`. The server computes this on read, as in R8.
 - **R51:** When another member is hidden, the export and the challenge lists must show "Hidden member" instead of their name. A name report keeps the name that the reporter filed.
+  - **(default) Decision:** In a blocked pair, the export shows "Hidden member" for kudos sent and for challenges in both directions. The challenge list does the same, so the export cannot tell a user about a block (R42). The export's block list keeps the name.
 
 ### Where scores appear
 
