@@ -347,7 +347,7 @@ Target WCAG 2.2 AA:
 
 - Before first AI use, explain what data is sent to Google Gemini (onboarding consent step and Settings Privacy).
 - `/privacy` and onboarding show human-readable notice dates ("Updated December 19, 2026") instead of raw version ids, and use plain "workspace owner" wording rather than internal "legacy owner" jargon. `/privacy` renders one H1 `Privacy & data use` with no duplicate eyebrow or kicker above it.
-- Each account is isolated; user Gemini API keys are verified, encrypted at rest and never shown back. Show masked key metadata and free/paid/unknown tier disclosure where relevant.
+- Each account is isolated, apart from the leaderboard fields of a visible member; user Gemini API keys are verified, encrypted at rest and never shown back. Show masked key metadata and free/paid/unknown tier disclosure where relevant.
 - Show microphone permission and active voice state clearly.
 - State that the application stores text transcripts but does not retain audio recordings.
 - Also disclose transient provider-side Live session state when session resumption is enabled.

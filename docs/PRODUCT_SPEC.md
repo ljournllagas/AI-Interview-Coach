@@ -10,7 +10,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 
 ## 2. User and product boundaries
 
-- Public verified Google sign-up and sign-in; each account is isolated and the legacy owner keeps pre-multi-user data.
+- Public verified Google sign-up and sign-in; each account is isolated, apart from the leaderboard fields of a visible member, and the legacy owner keeps pre-multi-user data.
 - No email/password login, non-Google identity providers, roles, admin dashboards, sharing between users, or payments/subscriptions through the app.
 - Mandatory resumable onboarding before main routes: profile basics, one or more selected Career Profiles with one primary, Gemini API key or explicit limited mode, and privacy/AI consent; choices stay editable in Settings.
 - Each user supplies and manages their own Gemini API key (verified, encrypted at rest, masked, replace/revoke); all text and Live calls use that key. The app key is only for the legacy owner when enabled.
