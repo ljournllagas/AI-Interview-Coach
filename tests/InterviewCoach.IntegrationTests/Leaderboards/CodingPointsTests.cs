@@ -1,10 +1,13 @@
 using System.Net;
 using System.Text.Json;
 using InterviewCoach.Application.Coding;
+using InterviewCoach.Application.Leaderboards;
 using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using InterviewCoach.IntegrationTests.Interviews;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace InterviewCoach.IntegrationTests.Leaderboards;
 
@@ -67,6 +70,7 @@ public sealed class CodingPointsTests(ApiFactory factory) : InterviewTestBase(fa
         AssertPoints(attempt, 10, null);
         var row = Assert.Single(await EventsAsync());
         Assert.Equal((10, "coding_pass", Challenge), (row.Points, row.Source, row.SourceKey));
+        Assert.Equal(LeaderboardRules.WeekStart(row.EarnedAt), row.WeekStart);
 
         var read = await ApiClient.ReadJson(
             await client.GetAsync($"/api/v1/coding-attempts/{attempt.GetProperty("id").GetGuid()}", Ct));
@@ -142,7 +146,9 @@ public sealed class CodingPointsTests(ApiFactory factory) : InterviewTestBase(fa
     [Fact]
     public async Task Event_write_failure_saves_attempt()
     {
-        using var host = Factory.WithCodingRunner(new FakeRunner());
+        var logs = new CapturingLoggerProvider();
+        using var host = Factory.WithCodingRunner(new FakeRunner())
+            .WithWebHostBuilder(builder => builder.ConfigureLogging(logging => logging.AddProvider(logs)));
         var (client, token) = await ApiClient.SignedInAsync(host);
         await using var db = Factory.CreateDbContext();
         await db.Database.ExecuteSqlRawAsync("ALTER TABLE score_events ADD CONSTRAINT tmp_fail CHECK (false) NOT VALID", Ct);
@@ -153,6 +159,8 @@ public sealed class CodingPointsTests(ApiFactory factory) : InterviewTestBase(fa
             Assert.Equal(JsonValueKind.Null, attempt.GetProperty("signalPoints").ValueKind);
             Assert.Equal(1, await db.CodingAttempts.IgnoreQueryFilters().CountAsync(Ct));
             Assert.Empty(await EventsAsync());
+            // The whole message: no challenge key, code or database text.
+            Assert.Contains("A coding_pass score event was not saved (23514).", logs.Messages);
         }
         finally
         {

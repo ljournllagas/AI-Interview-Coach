@@ -265,7 +265,7 @@ public sealed class CodingLearningTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Solution_endpoint_is_read_only_and_does_not_need_runner_or_consent()
+    public async Task Solution_endpoint_does_not_need_runner_or_consent()
     {
         var runner = new FakeLearningRunner(unavailable: true);
         var ai = new FakeAiProvider();
