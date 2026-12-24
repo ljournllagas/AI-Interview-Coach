@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { levelLabels } from "@/lib/leaderboards/format";
@@ -32,6 +33,7 @@ const settingsLink = (
 
 export function BoardTable({ board }: { board: LeaderboardBoard }) {
   const [openMember, setOpenMember] = useState<string | null>(null);
+  const router = useRouter();
   const viewer = board.viewer;
   // The viewer's row is always shown, below the listed rows when it is not one of them.
   const rows =
@@ -87,7 +89,14 @@ export function BoardTable({ board }: { board: LeaderboardBoard }) {
         </div>
       )}
 
-      {openMember && <PlayerCard key={openMember} memberId={openMember} onClose={() => setOpenMember(null)} />}
+      {openMember && (
+        <PlayerCard
+          key={openMember}
+          memberId={openMember}
+          onClose={() => setOpenMember(null)}
+          onChanged={() => router.refresh()}
+        />
+      )}
     </div>
   );
 }

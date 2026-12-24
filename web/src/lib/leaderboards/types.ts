@@ -25,7 +25,11 @@ export type LeaderboardMe = {
   nameValueMissing: boolean;
   nameResetPending: boolean;
   profiles: LeaderboardProfileState[];
+  blocked?: MemberRef[];
+  following?: MemberRef[];
 };
+
+export type MemberRef = { memberId: string; name: string };
 
 /** A field that is absent does not change. */
 export type LeaderboardMeUpdate = {
@@ -44,6 +48,8 @@ export type LeaderboardRow = {
   tier: string;
   points: number;
   isViewer: boolean;
+  /** Kudos of this week on the board's profile. */
+  kudos?: number;
 };
 
 export type LeaderboardBoard = {
@@ -56,6 +62,7 @@ export type LeaderboardBoard = {
     row: LeaderboardRow;
     hidden: boolean;
     nextAbove: { points: number; name: string } | null;
+    openChallenges?: number;
   } | null;
   viewerState: "listed" | "hidden" | "not_selected" | "no_member";
 };
@@ -72,7 +79,13 @@ export type MemberCardProfile = {
   interviews: number;
   week: MemberCardWindow;
   all: MemberCardWindow;
+  kudos?: number;
+  kudosSent?: boolean;
+  /** The passed challenges that the viewer can still send to this member. */
+  challenges?: ChallengeOption[];
 };
+
+export type ChallengeOption = { key: string; title: string };
 
 export type MemberCard = {
   memberId: string;
@@ -81,7 +94,29 @@ export type MemberCard = {
   joinedMonth: string;
   isViewer: boolean;
   profiles: MemberCardProfile[];
+  following?: boolean;
 };
+
+export type ReceivedChallenge = {
+  id: string;
+  from: string;
+  profileName: string;
+  challengeKey: string;
+  challengeTitle: string;
+  expiresAt: string;
+  cannotCount: "already_passed" | "solution_opened" | null;
+};
+
+export type SentChallenge = {
+  id: string;
+  to: string;
+  profileName: string;
+  challengeTitle: string;
+  status: string;
+  expiresAt: string;
+};
+
+export type RivalChallengesView = { received: ReceivedChallenge[]; sent: SentChallenge[] };
 
 export type ScoreEvent = {
   id: string;

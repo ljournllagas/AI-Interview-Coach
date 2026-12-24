@@ -527,7 +527,7 @@ Card layout, only when `!card.isViewer`:
 
 Each profile section also shows "Kudos this week" with the count. After an action, load the card again and call `onChanged`. Show API errors with `userMessage`. Disable the buttons while a request runs.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```tsx
 it("offers no actions on your own card");
@@ -538,9 +538,9 @@ it("asks before it blocks, then closes the card");
 it("toggles Follow and Unfollow");
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Add `useRouter` to the `next/navigation` mock in the board-table and leaderboard page tests.
-- [ ] **Step 4: See it pass.** Run `rtk npm --prefix web run test -- src/components/leaderboards src/app/leaderboard-page`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards`. Expected: FAIL.
+- [x] **Step 3: Implement.** Add `useRouter` to the `next/navigation` mock in the board-table and leaderboard page tests.
+- [x] **Step 4: See it pass.** Run `rtk npm --prefix web run test -- src/components/leaderboards src/app/leaderboard-page`. Expected: PASS.
 
 ### Task 10: Board page, Challenges list, rank card and Progress
 

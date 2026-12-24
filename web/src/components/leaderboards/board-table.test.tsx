@@ -8,6 +8,7 @@ import { leaderboardBoard, leaderboardRow } from "@/lib/leaderboards/test-data";
 import { BoardTable } from "./board-table";
 import { LeaderboardPreview } from "./leaderboard-preview";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/leaderboards/api", () => ({ getMemberCard: vi.fn(), reportMemberName: vi.fn() }));
 
 afterEach(() => {

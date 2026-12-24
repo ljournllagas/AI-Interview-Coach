@@ -11,6 +11,7 @@ import type { LeaderboardMe } from "@/lib/leaderboards/types";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
   redirect: (url: string) => {
     throw new Error(`redirect:${url}`);
   },
