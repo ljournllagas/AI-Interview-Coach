@@ -132,6 +132,7 @@ This spec changes earlier decisions on purpose. The build must update each docum
 - **R29g:** A tier can go down when points go down (R11, for example after an Interview is deleted). The app shows no message when a tier goes down.
 - **R29h:** Board rows and the player card show the tier as a text badge ("Gold"), never as colour only. The player card also shows "{N} points to {next tier}" to its owner only. A Diamond member sees no next tier.
 - **R29i:** When a Score Event moves a member into a higher tier, the R46 note adds "You reached {tier} on {Career Profile}." The server derives this on read: it compares the profile total up to the event's `earned_at`, with and without the event. The Dashboard rank card shows the tier for the Primary Career Profile.
+  - **(default) Decision:** The total without the event also leaves out the Rival Challenge bonuses that have the same `earned_at`. The event gave them, so the note must count them.
 - **R29j:** All copy uses the word "tier". It never calls a tier a level, because Target Level and Assessed Level already use that word, and it never presents a tier as a skill or hiring signal (R48).
 
 ### Player card and reports
