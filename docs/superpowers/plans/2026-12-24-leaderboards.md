@@ -542,7 +542,7 @@ Count the reports of all reporters with `IgnoreQueryFilters()`. Write the other 
 
 **Ruling:** rule 6 counts the reporters of the name without regard to letter case — a member could otherwise restart the count with a change of case. The spec Decisions hold the same line.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 Report_returns_204_and_a_repeat_counts_once()
@@ -556,9 +556,9 @@ Two_parallel_third_reports_reset_once()
 Dismiss_clears_nameResetPending():            PUT {dismissNameReset:true}
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*NameReportTests"`. Expected: FAIL with 404 for the route.
-- [ ] **Step 3: Implement** the service and route.
-- [ ] **Step 4: See it pass.** Run the same command. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*NameReportTests"`. Expected: FAIL with 404 for the route.
+- [x] **Step 3: Implement** the service and route.
+- [x] **Step 4: See it pass.** Run the same command. Expected: PASS.
 
 ### Task 9: Export, delete and replay
 
