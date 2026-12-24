@@ -1,6 +1,6 @@
 # Signal Points, Career Profile leaderboards and social features
 
-**Tier:** Full · **Status:** built · **Branch:** feat/leaderboards-spec (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/leaderboards-release-2 (from main)
 
 ## Goal
 
@@ -22,7 +22,7 @@ Success for release 2: a user can cheer, follow and challenge other users on the
 | Release | Contents |
 | --- | --- |
 | 1 | Signal Points, boards, level tabs, membership, names, tiers, the player card with **Report name**, the Dashboard rank card, the Progress list. |
-| 2 | Kudos, follows and the Following filter, Rival Challenges and the `rival_bonus` source, block, and the Settings lists (R19, R31 to R42b). |
+| 2 | Kudos, follows and the Following filter, Rival Challenges and the `rival_bonus` source, block, and the Settings lists (R19, R31 to R42b, R49, R50). |
 
 Release 1 must not show copy, fields, routes or tables that belong to release 2. Release 2 is announced in What's New; members get no second consent notice.
 
@@ -152,11 +152,13 @@ This spec changes earlier decisions on purpose. The build must update each docum
 - **R38:** The receiver sees open challenges in a **Challenges** list on the leaderboard page and a count on the Dashboard rank card: "Learner 4821 challenged you to pass {challenge title}." The receiver can open the challenge in the Coding Lab or decline it.
 - **R39:** A challenge is `open` for 7 days, then `expired`. It becomes `completed` when the receiver earns the `coding_pass` event for that challenge while it is open, and `declined` when the receiver declines it.
 - **R39a:** A receiver who cannot earn the pass can only decline the challenge. The receiver sees "This challenge cannot count because you have already seen its reference solution." or "This challenge cannot count because you already passed it." The sender is not told why.
-- **R40:** When a challenge completes, the receiver and the sender each get a `rival_bonus` Score Event of **5 points**. The source key is the challenge id. Only a user's first 3 `rival_bonus` events of each Learning Activity Week count, by `earned_at`. The server computes this on read, as in R8.
+- **R40:** When a challenge completes, the receiver and the sender each get a `rival_bonus` Score Event of **5 points**. The source key is the challenge id. ~~Only a user's first 3 `rival_bonus` events of each Learning Activity Week count, by `earned_at`.~~ R50 states the limit. The server computes this on read, as in R8.
 - **R41:** A user can have at most 5 open sent challenges, and can send at most one challenge to the same receiver for the same coding challenge.
 - **R42 Block:** Blocking a member hides each of the two from the other on boards and player cards, stops kudos and challenges in both directions, removes follows in both directions, and expires open challenges between them. The blocked user is not told.
 - **R42a:** Settings lists **Blocked members**, each with **Unblock**, and **Following**, each with **Unfollow**. Each row shows the member's current Leaderboard Name, or "Hidden member" when that member is hidden.
 - **R42b:** Unblock and Unfollow work even when the other member is hidden.
+- **R49:** A user can send kudos (R31) or a Rival Challenge (R37) only while they are visible on that Career Profile (R21). Otherwise the API returns 409 `SENDER_NOT_VISIBLE`, and the app shows "Show yourself on this leaderboard to send kudos and challenges." Following (R34) and blocking (R42) need no member row.
+- **R50:** For each Career Profile and Learning Activity Week, only a user's first 3 `rival_bonus` events count, by `earned_at`. The server computes this on read, as in R8.
 
 ### Where scores appear
 
@@ -268,6 +270,9 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(default)** No backfill (R12).
 - **(default)** Totals are computed on read; no summary table in this cut.
 - **(default)** The empty level tab says "Finish an Architect Interview", not "a Architect".
+- **(user)** Release 1 was built and deployed on 2026-12-24. Release 2 is built on `feat/leaderboards-release-2`.
+- **(user)** Only a user who is visible on a profile can send kudos or a challenge there (R49).
+- **(user)** The limit of 3 Rival Challenge bonuses is for each profile and week (R50).
 - **(default)** When the only points on a board are those of the hidden viewer, the board and the top 5 show the viewer's row and no "No one has earned" text, which would be false (R26).
 
 ## Open items for review
