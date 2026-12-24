@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { choiceFrom, LeaderboardNameFields, nameUpdate } from "@/components/leaderboards/name-fields";
+import { NameResetNotice } from "@/components/leaderboards/name-reset-notice";
 import { LeaderboardChoice, leaderboardNotice } from "@/components/leaderboards/notice-dialog";
 import { Button } from "@/components/ui/button";
 import { userMessage } from "@/lib/api/errors";
@@ -102,17 +103,7 @@ function LeaderboardsForm({ initial }: { initial: LeaderboardMe }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {me.nameResetPending && (
-        <div
-          role="status"
-          className="flex flex-col items-start gap-2 rounded-field border border-warning/30 bg-warning/5 p-3 text-sm text-text-secondary sm:flex-row sm:items-center sm:justify-between"
-        >
-          <p>Your Leaderboard Name was reset because other users reported it.</p>
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void send({ dismissNameReset: true })}>
-            Dismiss
-          </Button>
-        </div>
-      )}
+      {me.nameResetPending && <NameResetNotice />}
 
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-text-primary">
         <input

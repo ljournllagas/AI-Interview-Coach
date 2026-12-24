@@ -272,6 +272,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 
 - **Privacy law:** boards that are on by default show users to each other. Nobody has checked the Philippine Data Privacy Act or other laws for this. The R22 and R23 notice and switch are the mitigation. A legal check is recommended before launch; it does not block launch (owner decision).
 - **Point values and tiers:** 10 for a pass, 10 to 100 for an Interview, 5 for a Rival Challenge bonus, and the tier thresholds in R29e. As a guide, Gold needs about 8 Interviews that score 7.5, over at least 3 weeks. These need a check after the first weeks of real data.
+- The empty level tab says "Finish an Architect Interview", not "a Architect". (default)
 
 ## Out of scope
 

@@ -1,0 +1,103 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+
+import { ConnectingShell } from "@/components/connecting-shell";
+import { BoardTable, levelLabels } from "@/components/leaderboards/board-table";
+import { NameResetNotice } from "@/components/leaderboards/name-reset-notice";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { serverApiJson } from "@/lib/api/server-fetch";
+import type { LeaderboardBoard, LeaderboardMe } from "@/lib/leaderboards/types";
+import { cn } from "@/lib/utils";
+
+const help =
+  "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key. In Limited Mode, Engineering Manager earns nothing.";
+
+const windowLabels = { week: "This week", all: "All time" } as const;
+
+function Tabs<T extends string>({
+  label,
+  labels,
+  current,
+  href,
+}: {
+  label: string;
+  labels: Record<T, string>;
+  current: T;
+  href: (value: T) => string;
+}) {
+  return (
+    <nav aria-label={label} className="flex flex-wrap gap-2">
+      {(Object.keys(labels) as T[]).map((value) => (
+        <Link
+          key={value}
+          href={href(value)}
+          aria-current={value === current ? "page" : undefined}
+          className={cn(
+            "flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium",
+            value === current ? "bg-primary text-primary-foreground" : "text-text-secondary",
+          )}
+        >
+          {labels[value]}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+const oneOf = <T extends string>(labels: Record<T, string>, value: unknown, fallback: T): T =>
+  typeof value === "string" && Object.hasOwn(labels, value) ? (value as T) : fallback;
+
+export default async function LeaderboardPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ profileKey: string }>;
+  searchParams: Promise<{ window?: string | string[]; level?: string | string[] }>;
+}) {
+  const { profileKey } = await params;
+  const search = await searchParams;
+  const view = oneOf(windowLabels, search.window, "week");
+  const level = oneOf(levelLabels, search.level, "all");
+  const key = encodeURIComponent(profileKey);
+  const path = `/career-profiles/${key}/leaderboard`;
+  const href = (nextView: string, nextLevel: string) => `${path}?window=${nextView}&level=${nextLevel}`;
+
+  let board: LeaderboardBoard | null = null;
+  let me: LeaderboardMe | null = null;
+  try {
+    [board, me] = await Promise.all([
+      serverApiJson<LeaderboardBoard>(`/api/v1/leaderboards/${key}?window=${view}&level=${level}`),
+      serverApiJson<LeaderboardMe>("/api/v1/leaderboard/me").catch(() => null),
+    ]);
+  } catch (error) {
+    if (error instanceof UnauthorizedError) redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
+    if (error instanceof NotReadyError) return <ConnectingShell />;
+    // An older API also answers 404, without this code; that is a load error.
+    if (error instanceof ApiError && error.code === "CAREER_PROFILE_NOT_FOUND") notFound();
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={board ? `${board.profileName} leaderboard` : "Leaderboard"} description={help} />
+      {me?.nameResetPending && <NameResetNotice />}
+      <Tabs label="Time window" labels={windowLabels} current={view} href={(next) => href(next, level)} />
+      <Tabs label="Target level" labels={levelLabels} current={level} href={(next) => href(view, next)} />
+      <Card>
+        <CardContent>
+          {board ? (
+            <BoardTable board={board} />
+          ) : (
+            <p className="text-sm text-text-secondary">
+              The leaderboard could not load.{" "}
+              <a href={href(view, level)} className="font-medium text-primary underline underline-offset-4">
+                Retry
+              </a>
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

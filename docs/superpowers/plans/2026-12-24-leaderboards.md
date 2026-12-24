@@ -770,7 +770,7 @@ Rules:
 - A 404 for the profile uses the app's not-found page. Another load error shows "The leaderboard could not load." with a retry link.
 - `career-profiles/page.tsx`: below the explorer, show the top 5 of This week for the selected profile, with a link "View leaderboard". On error show "The leaderboard could not load."
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```ts
 expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Rank", "Name", "Tier", "Points"]);
@@ -781,9 +781,9 @@ expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["
 // page: tab links have the right href and aria-current
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards src/app/leaderboard-page`. Expected: FAIL.
-- [ ] **Step 3: Implement** the page and components.
-- [ ] **Step 4: See it pass.** Run `rtk npm --prefix web run test`, `lint` and `build`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards src/app/leaderboard-page`. Expected: FAIL.
+- [x] **Step 3: Implement** the page and components.
+- [x] **Step 4: See it pass.** Run `rtk npm --prefix web run test`, `lint` and `build`. Expected: PASS.
 
 ### Task 14: Point notes in Coding Lab and report
 
