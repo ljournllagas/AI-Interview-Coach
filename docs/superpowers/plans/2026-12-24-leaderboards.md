@@ -286,7 +286,7 @@ Rules:
 - Event values: `source_key` = interview id, `interview_id`, `target_level` = the Interview's Target Level, `points` = `InterviewPoints(overall)` from `reportJson`, `earned_at` = `EndedAt`, `week_start` = `WeekStart(EndedAt)`.
 - `ViewAsync` returns null when no event has this `interview_id`. Else `Earned` = its points, `Counted` = its id is in `CountedIds` of the user's events on that profile.
 
-- [ ] **Step 1: Write the failing tests.** Follow the report set-up in `ReportTests`.
+- [x] **Step 1: Write the failing tests.** Follow the report set-up in `ReportTests`.
 
 ```csharp
 Completed_report_earns_round_overall_times_10(): overall 7.5, 3 answered turns → points 75, earned_at == ended_at, target_level == "senior"
@@ -300,9 +300,9 @@ Event_write_failure_completes_report(): tmp_fail constraint → report status "c
 Deleting_the_Interview_removes_the_event(): DELETE interview → zero rows
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewPointsTests"`. Expected: FAIL, `signalPoints` is missing.
-- [ ] **Step 3: Implement** the rules above.
-- [ ] **Step 4: See it pass.** Run the same command and `--filter-class "*ReportTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewPointsTests"`. Expected: FAIL, `signalPoints` is missing.
+- [x] **Step 3: Implement** the rules above.
+- [x] **Step 4: See it pass.** Run the same command and `--filter-class "*ReportTests"`. Expected: PASS.
 
 ### Task 5: Membership and Leaderboard Name API
 
