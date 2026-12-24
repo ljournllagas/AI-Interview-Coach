@@ -22,7 +22,7 @@ Success for release 2: a user can cheer, follow and challenge other users on the
 | Release | Contents |
 | --- | --- |
 | 1 | Signal Points, boards, level tabs, membership, names, tiers, the player card with **Report name**, the Dashboard rank card, the Progress list. |
-| 2 | Kudos, follows and the Following filter, Rival Challenges and the `rival_bonus` source, block, and the Settings lists (R19, R31 to R42b, R49, R50). |
+| 2 | Kudos, follows and the Following filter, Rival Challenges and the `rival_bonus` source, block, and the Settings lists (R19, R31 to R42b, R49 to R51). |
 
 Release 1 must not show copy, fields, routes or tables that belong to release 2. Release 2 is announced in What's New; members get no second consent notice.
 
@@ -159,6 +159,7 @@ This spec changes earlier decisions on purpose. The build must update each docum
 - **R42b:** Unblock and Unfollow work even when the other member is hidden.
 - **R49:** A user can send kudos (R31) or a Rival Challenge (R37) only while they are visible on that Career Profile (R21). Otherwise the API returns 409 `SENDER_NOT_VISIBLE`, and the app shows "Show yourself on this leaderboard to send kudos and challenges." Following (R34) and blocking (R42) need no member row.
 - **R50:** For each Career Profile and Learning Activity Week, only a user's first 3 `rival_bonus` events count, by `earned_at`. The server computes this on read, as in R8.
+- **R51:** When another member is hidden, the export and the challenge lists must show "Hidden member" instead of their name.
 
 ### Where scores appear
 
@@ -223,7 +224,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 
 ## Account data
 
-- `GET /api/v1/account/export` adds `leaderboardMember` (with the R43 name blocks), `leaderboardProfileVisibility`, `scoreEvents`, `codingSolutionViews` and name reports made. Release 2 adds kudos sent (not received, because they are anonymous), follows, blocks, and rival challenges sent and received with the other member's current Leaderboard Name only.
+- `GET /api/v1/account/export` adds `leaderboardMember` (with the R43 name blocks), `leaderboardProfileVisibility`, `scoreEvents`, `codingSolutionViews` and name reports made. Release 2 adds kudos sent (not received, because they are anonymous), follows, blocks, and rival challenges sent and received with the other member's current Leaderboard Name only (R51 covers a hidden member).
 - `DELETE /api/v1/account` cascades every table above. The user disappears from every board at once.
 - `DELETE /data` deletes the user's Score Events, and in release 2 kudos sent, follows, blocks and challenges. Before it deletes coding attempts, it writes a `coding_solution_views` row for each challenge with a passed attempt. It keeps all those rows, so seen solutions cannot earn again. The `DELETE /data` dialog (`delete-all-data.tsx`) must also say that Signal Points are deleted, and that the app keeps the user's leaderboard visibility choices, any blocked names and the list of challenges whose reference solution the user has seen. It keeps the `leaderboard_members` row, its R43 name blocks and the visibility choices. It sets `name_option` to `generated` with a new generated name, clears the nickname, clears `name_change_count`, `name_change_window_start` and `name_reset_pending`, and clears `notice_seen_at`, so the user is not listed until they confirm the notice again. It deletes name reports that the user made and keeps reports about the user. It keeps `users.google_name`, as it keeps the email.
 - Deletion Tombstone replay (`scripts/replay-tombstones.mjs`) must match: an `all` replay writes, deletes and resets what `DELETE /data` does, except that it keeps the generated name. `account` and `interview` replays rely on the cascades.
@@ -273,6 +274,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(user)** Release 1 was built and deployed on 2026-12-24. Release 2 is built on `feat/leaderboards-release-2`.
 - **(user)** Only a user who is visible on a profile can send kudos or a challenge there (R49).
 - **(user)** The limit of 3 Rival Challenge bonuses is for each profile and week (R50).
+- **(user)** A hidden member's name leaves other users' exports and challenge lists (R51).
 - **(default)** When the only points on a board are those of the hidden viewer, the board and the top 5 show the viewer's row and no "No one has earned" text, which would be false (R26).
 
 ## Open items for review
