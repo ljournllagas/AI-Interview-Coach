@@ -825,10 +825,10 @@ Rules:
 - Rank card: this week's points, rank, "{points} points behind {name}", tier and a link to the board. No gap at rank 1. With 0 points: "No points this week", no rank. A hidden viewer also shows "Hidden". Render nothing for `no_member`, `not_selected` or null.
 - List: heading "Signal Points", the line "A practice score.", rows with source ("Coding Lab pass" or "Interview"), Career Profile, points, date and "Counted" or "Not counted". **Show more** loads the next page. Empty: "No Signal Points yet." A load error shows "Signal Points could not load." with **Retry**.
 
-- [ ] **Step 1: Write the failing tests** for each rule above.
-- [ ] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards/rank-card src/components/progress`. Expected: FAIL.
-- [ ] **Step 3: Implement** the components. Both pages must still render when the leaderboard call fails.
-- [ ] **Step 4: See it pass.** Run `rtk npm --prefix web run test`, `lint` and `build`. Expected: PASS.
+- [x] **Step 1: Write the failing tests** for each rule above.
+- [x] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards/rank-card src/components/progress`. Expected: FAIL.
+- [x] **Step 3: Implement** the components. Both pages must still render when the leaderboard call fails.
+- [x] **Step 4: See it pass.** Run `rtk npm --prefix web run test`, `lint` and `build`. Expected: PASS.
 
 ### Task 16: Documents and end-to-end test
 

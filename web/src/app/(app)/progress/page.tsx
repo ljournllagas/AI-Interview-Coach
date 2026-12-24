@@ -8,6 +8,7 @@ import { ConnectingShell } from "@/components/connecting-shell";
 import { LearningActivity } from "@/components/progress/learning-activity";
 import { LearningPlanPanel } from "@/components/progress/learning-plan-panel";
 import { LearningRecommendations } from "@/components/progress/learning-recommendations";
+import { SignalPointsList } from "@/components/progress/signal-points-list";
 import { SkillCatalogue } from "@/components/progress/skill-catalogue";
 import { RubricBandExplainer } from "@/components/rubric/rubric-band-explainer";
 import { LinkButton } from "@/components/ui/button";
@@ -337,6 +338,8 @@ export default async function ProgressPage(
         )}
 
         <LearningActivity activity={activity} />
+
+        <SignalPointsList />
 
         <section className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-2">

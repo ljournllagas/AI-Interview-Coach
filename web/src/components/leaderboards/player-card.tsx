@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { getMemberCard, reportMemberName } from "@/lib/leaderboards/api";
+import { pointsText } from "@/lib/leaderboards/format";
 import type { MemberCard, MemberCardWindow } from "@/lib/leaderboards/types";
 
 const joined = (month: string) =>
@@ -16,7 +17,7 @@ const joined = (month: string) =>
   });
 
 const standing = ({ points, rank }: MemberCardWindow) =>
-  `${points} points, ${rank === null ? "no rank" : `rank ${rank}`}`;
+  `${pointsText(points)}, ${rank === null ? "no rank" : `rank ${rank}`}`;
 
 export function PlayerCard({ memberId, onClose }: { memberId: string; onClose: () => void }) {
   const [card, setCard] = useState<MemberCard | null>(null);
@@ -70,7 +71,7 @@ export function PlayerCard({ memberId, onClose }: { memberId: string; onClose: (
             </div>
             {profile.nextTier && profile.pointsToNextTier !== null && (
               <p className="text-text-secondary">
-                {profile.pointsToNextTier} points to {profile.nextTier}
+                {pointsText(profile.pointsToNextTier)} to {profile.nextTier}
               </p>
             )}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">

@@ -17,6 +17,7 @@ import { redirect } from "next/navigation";
 
 import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { RankCard } from "@/components/leaderboards/rank-card";
 import { ReviewQueueCard } from "@/components/review/review-queue-card";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +34,7 @@ import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profile
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import type { CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary } from "@/lib/documents/types";
+import type { LeaderboardBoard } from "@/lib/leaderboards/types";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
 import { drillRatingOptions } from "@/lib/drills/interview-drills";
@@ -96,13 +98,19 @@ export default async function DashboardPage() {
   }
 
   const displayName = profile.displayName?.trim();
-  const [careerProfiles, studyWorkspaces, codingChallenges, reviewQueue, drillProgress] =
+  const primaryKey = bootstrap.primaryCareerProfileKey;
+  const [careerProfiles, studyWorkspaces, codingChallenges, reviewQueue, drillProgress, board] =
     await Promise.all([
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
       serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
       serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(() => []),
       serverApiJson<ReviewQueueView>("/api/v1/review").catch(() => null),
       serverApiJson<unknown>("/api/v1/interview-drill-progress").catch(() => null),
+      primaryKey
+        ? serverApiJson<LeaderboardBoard>(
+            `/api/v1/leaderboards/${encodeURIComponent(primaryKey)}?window=week&level=all`,
+          ).catch(() => null)
+        : null,
     ]);
   const profileList = Array.isArray(careerProfiles) ? careerProfiles : [];
   const workspaceList = Array.isArray(studyWorkspaces) ? studyWorkspaces : [];
@@ -540,6 +548,8 @@ export default async function DashboardPage() {
           />
         </section>
       )}
+
+      <RankCard board={board} />
 
       {learningProfile && learningPresentation && LearningIcon && (
         <section aria-label="Your next step" data-tour="next-step" className="scroll-mt-24">
