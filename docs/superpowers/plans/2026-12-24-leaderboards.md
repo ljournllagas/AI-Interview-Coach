@@ -351,7 +351,7 @@ Rules:
 - A rejected save changes nothing.
 - Add `/api/v1/leaderboard/me` to the `SingleSegmentGet` list and the PUT list in `OnboardingGate`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 New_user_reads_defaults():           noticeSeen false, visible true, nameOption "generated", generatedName null; no row
@@ -369,9 +369,9 @@ Two_users_read_only_their_own_row()
 Response_has_no_user_id_and_is_no_store()
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*MembershipTests"`. Expected: FAIL with 404 for the routes.
-- [ ] **Step 3: Implement** the service and routes. Put `Cache-Control: no-store` in one endpoint filter on the group. Call `LeaderboardEndpoints.Map(app)` in `Program.cs`.
-- [ ] **Step 4: See it pass.** Run the same command. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*MembershipTests"`. Expected: FAIL with 404 for the routes.
+- [x] **Step 3: Implement** the service and routes. Put `Cache-Control: no-store` in one endpoint filter on the group. Call `LeaderboardEndpoints.Map(app)` in `Program.cs`.
+- [x] **Step 4: See it pass.** Run the same command. Expected: PASS.
 
 ### Task 6: Google name at sign-in
 
