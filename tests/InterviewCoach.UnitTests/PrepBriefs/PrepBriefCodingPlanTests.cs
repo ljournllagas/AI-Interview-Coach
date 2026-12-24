@@ -39,7 +39,6 @@ public sealed class PrepBriefCodingPlanTests
         ["dotnet-backend-engineer", "dedup", "distinct-in-order", "Practice deduplication and ordering."],
         ["dotnet-backend-engineer", "duplicate", "distinct-in-order", "Practice deduplication and ordering."],
         ["dotnet-backend-engineer", "distinct", "distinct-in-order", "Practice deduplication and ordering."],
-        ["dotnet-backend-engineer", "idempot", "distinct-in-order", "Practice deduplication and ordering."],
         ["dotnet-backend-engineer", "unique", "distinct-in-order", "Practice deduplication and ordering."],
         ["dotnet-backend-engineer", "paginat", "paginate-window", "Practice pagination windows and boundary handling."],
         ["dotnet-backend-engineer", "page size", "paginate-window", "Practice pagination windows and boundary handling."],
@@ -104,6 +103,10 @@ public sealed class PrepBriefCodingPlanTests
         ["ai-engineer", "mcp tool", "tool-loop-budget", "Practice bounded tool-call loops."],
         ["dotnet-backend-engineer", "keyset", "keyset-page-filter", "Practice keyset pagination with composite cursors."],
         ["dotnet-backend-engineer", "outbox", "outbox-dispatch-plan", "Practice dispatching due outbox messages."],
+        ["dotnet-backend-engineer", "idempot", "idempotency-key-replay", "Practice replaying stored responses and rejecting reused idempotency keys."],
+        ["dotnet-backend-engineer", "request fingerprint", "idempotency-key-replay", "Practice replaying stored responses and rejecting reused idempotency keys."],
+        ["dotnet-backend-engineer", "replayed response", "idempotency-key-replay", "Practice replaying stored responses and rejecting reused idempotency keys."],
+        ["dotnet-backend-engineer", "in-flight retry", "idempotency-key-replay", "Practice replaying stored responses and rejecting reused idempotency keys."],
         ["cloud-solutions-architect", "standby region", "select-standby-region", "Practice selecting a healthy standby region."],
         ["cloud-solutions-architect", "untagged", "untagged-resources", "Practice finding resources missing required tags."],
         ["data-engineer", "schema drift", "schema-drift-fields", "Practice detecting schema drift fields."],
@@ -257,6 +260,9 @@ public sealed class PrepBriefCodingPlanTests
     [InlineData("platform-sre-engineer", "Improve reliability with burn rate alerts", "slo-window-burn")]
     [InlineData("platform-sre-engineer", "Kubernetes canary rollout decision", "rollout-canary-decision")]
     [InlineData("data-engineer", "Handle late events with watermarks in Kafka", "partition-late-events")]
+    [InlineData("dotnet-backend-engineer", "Store a request fingerprint so a retried payment POST gets the replayed response", "idempotency-key-replay")]
+    [InlineData("dotnet-backend-engineer", "Use idempotency keys so retried payment POSTs are safe", "idempotency-key-replay")]
+    [InlineData("dotnet-backend-engineer", "Remove duplicate rows while keeping their order", "distinct-in-order")]
     public void Tightened_keywords_avoid_false_positive_challenge(
         string profileKey,
         string phrase,
@@ -308,7 +314,7 @@ public sealed class PrepBriefCodingPlanTests
                 [
                     Gap("Retry gap", "retry"),
                     Gap("Pagination gap", "pagination"),
-                    Gap("Deduplication gap", "idempotency"),
+                    Gap("Idempotency gap", "idempotency"),
                     Gap("Batching gap", "batch"),
                 ],
                 requirements:
@@ -317,10 +323,10 @@ public sealed class PrepBriefCodingPlanTests
                 ]));
 
         Assert.Equal(
-            ["retry-delays", "paginate-window", "distinct-in-order"],
+            ["retry-delays", "paginate-window", "idempotency-key-replay"],
             recommendations.Select(item => item.ChallengeKey).ToArray());
         Assert.Equal(
-            ["Retry gap", "Pagination gap", "Deduplication gap"],
+            ["Retry gap", "Pagination gap", "Idempotency gap"],
             recommendations.Select(item => item.GapTitle).ToArray());
         Assert.All(recommendations, item => Assert.Null(item.LatestAttempt));
     }

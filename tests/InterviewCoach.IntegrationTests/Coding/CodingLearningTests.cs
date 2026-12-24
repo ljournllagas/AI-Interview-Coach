@@ -50,7 +50,7 @@ public sealed class CodingLearningTests(ApiFactory factory)
             var body = await ApiClient.ReadJson(response);
             Assert.Equal(JsonValueKind.Array, body.ValueKind);
             var items = body.EnumerateArray().ToList();
-            Assert.Equal(80, items.Count);
+            Assert.Equal(81, items.Count);
             Assert.Equal(
                 CodingChallengeCatalog.PublicViews.Select(view => view.Key).ToArray(),
                 items.Select(item => item.GetProperty("key").GetString()).ToArray());

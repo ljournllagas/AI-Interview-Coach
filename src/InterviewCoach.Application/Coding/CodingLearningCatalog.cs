@@ -408,6 +408,22 @@ public static class CodingLearningCatalog
             "O(g log g) time",
             "O(g) space"),
         new(
+            "idempotency-key-replay",
+            [
+                new("Solution.IdempotencyOutcomes(new[] { \"k1\", \"k1\", \"k2\" }, new[] { \"p\", \"p\", \"q\" }, new[] { 0, 120, 130 }, new[] { 100, 100, 100 }, 1000)", "[\"processed\",\"replayed\",\"processed\"]", "The retry with the same payload arrives after the first call finished, so it gets the stored response. Key k2 has its own record."),
+                new("Solution.IdempotencyOutcomes(new[] { \"k1\", \"k1\", \"k1\" }, new[] { \"p\", \"p\", \"x\" }, new[] { 0, 40, 50 }, new[] { 100, 100, 100 }, 1000)", "[\"processed\",\"conflict\",\"mismatch\"]", "The second call arrives while the first is still running. The third reuses the key with a different payload, and that check comes before the in-flight check."),
+                new("Solution.IdempotencyOutcomes(new[] { \"k1\", \"k1\" }, new[] { \"p\", \"x\" }, new[] { 0, 1100 }, new[] { 100, 100 }, 1000)", "[\"processed\",\"processed\"]", "The record expires exactly at completion plus retention, so the second call is new work even though its payload differs."),
+                new("Solution.IdempotencyOutcomes(new[] { \"k1\" }, new[] { \"p\" }, new[] { 0 }, new[] { 100 }, 0)", "throws ArgumentOutOfRangeException", "A retention below one millisecond throws an out-of-range exception."),
+            ],
+            [
+                "Model a store keyed by idempotency key that remembers which payload claimed the key and when its handler finished, then walk the requests in arrival order.",
+                "Validate every array first. For each request, treat a missing or expired record as new work and store it; otherwise compare fingerprints, then compare the arrival time with the stored completion time.",
+                "Expiry is measured from completion, and arriving exactly at completion plus retention counts as expired. Only a processed request writes to the store, keys are case-sensitive, and completion plus retention can exceed int.MaxValue, so use 64-bit arithmetic.",
+            ],
+            "An idempotency key lets a client retry an unsafe POST without repeating its side effect. The store keeps, for each key, the payload fingerprint and the time the first handler finished. A request whose key has no live record runs and records itself. A live record with a different fingerprint means the client reused the key for another payload, so the request is rejected with 422; this service checks the fingerprint before the in-flight state. A matching retry that arrives before the first handler finished would run the side effect twice, so it gets 409 Conflict, and a later matching retry receives the stored response. Records expire retention milliseconds after completion, and the key can then start new work. Rejected requests leave the store unchanged, like providers that save a result only once the handler starts. Computing completion and expiry in 64-bit integers avoids overflow near int.MaxValue. One dictionary lookup per request gives linear time, and the store holds one record per distinct key.",
+            "O(n) time",
+            "O(n + k) space for k distinct keys"),
+        new(
             "inbound-rule-match",
             [
                 new("evaluate_inbound([(300, 'Deny', '*', 0, 65535), (200, 'Allow', '10.0.0.0/8', 443, 443)], '10.1.2.3', 443)", "[\"Allow\", 200]", "Rule 200 has the lower priority number, so it is evaluated first and matches the HTTPS flow."),

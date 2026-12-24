@@ -15,14 +15,14 @@ public sealed class CodingChallengeCatalogTests
         CodingChallengeCatalog.ValidateCatalog();
         var challenges = CodingChallengeCatalog.Challenges;
 
-        Assert.Equal(80, challenges.Count);
+        Assert.Equal(81, challenges.Count);
         Assert.Equal(
             [
                 "cosine-similarity", "eval-pass-at-k", "merge-intervals", "reciprocal-rank-fusion", "text-chunk-overlap", "token-f1", "tool-loop-budget", "top-k-tokens",
                 "ai-failover-capacity", "allocate-cost", "cidr-overlap-pairs", "inbound-rule-match", "plan-failover-cutover", "select-standby-region", "untagged-resources", "w3c-traceparent-parse",
                 "consumer-lag", "execution-waves", "partition-late-events", "point-in-time-features", "scd2-lookup", "schema-drift-fields", "streaming-window-totals", "upsert-latest-rows",
                 "cohen-kappa-agreement", "guardrail-launch-decision", "item-based-recommendations", "missingness-summary", "past-only-group-mean", "poisson-pmf", "sample-ratio-pvalue", "shapley-attributions",
-                "chunk-by-size", "distinct-in-order", "group-totals", "keyset-page-filter", "outbox-dispatch-plan", "paginate-window", "rate-limit-window", "retry-delays",
+                "chunk-by-size", "distinct-in-order", "group-totals", "idempotency-key-replay", "keyset-page-filter", "outbox-dispatch-plan", "paginate-window", "rate-limit-window", "retry-delays",
                 "agent-allowed-path", "canonical-field-names", "critical-path", "mmr-selection", "oidc-claim-checks", "trace-error-origin", "wilson-lower-bound", "workflow-efficiency",
                 "describe-tagged-event", "evaluate-if-none-match", "funnel-event-counts", "merge-offline-edits", "parse-sse-events", "rate-core-web-vitals", "stale-response-filter", "wcag-contrast-ratio",
                 "continuous-batch-plan", "normalize-features", "probability-log-loss", "prune-stale-versions", "reliability-calibration-error", "schedule-gpu-jobs", "temperature-softmax", "trim-chat-history",
@@ -36,7 +36,7 @@ public sealed class CodingChallengeCatalogTests
                 "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect", "Cloud & Solutions Architect",
                 "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer", "Data Engineer",
                 "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist", "Data Scientist",
-                ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer",
+                ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer", ".NET Backend Engineer",
                 "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer", "Forward-Deployed AI Engineer",
                 "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer", "Full-Stack Product Engineer",
                 "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer", "ML & AI Platform Engineer",
@@ -50,7 +50,7 @@ public sealed class CodingChallengeCatalogTests
                 "python", "python", "python", "python", "python", "python", "python", "python",
                 "python", "python", "python", "python", "python", "python", "python", "python",
                 "python", "python", "python", "python", "python", "python", "python", "python",
-                "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp",
+                "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp",
                 "python", "python", "python", "python", "python", "python", "python", "python",
                 "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp", "csharp",
                 "python", "python", "python", "python", "python", "python", "python", "python",
@@ -64,7 +64,7 @@ public sealed class CodingChallengeCatalogTests
                 "hard", "medium", "easy", "medium", "hard", "medium", "medium", "easy",
                 "easy", "medium", "medium", "hard", "easy", "medium", "hard", "medium",
                 "medium", "medium", "hard", "easy", "medium", "easy", "medium", "hard",
-                "easy", "easy", "medium", "medium", "hard", "medium", "medium", "medium",
+                "easy", "easy", "medium", "hard", "medium", "hard", "medium", "medium", "medium",
                 "easy", "easy", "hard", "hard", "medium", "medium", "medium", "medium",
                 "medium", "medium", "medium", "hard", "hard", "easy", "medium", "easy",
                 "hard", "easy", "medium", "medium", "hard", "medium", "easy", "medium",
@@ -79,8 +79,11 @@ public sealed class CodingChallengeCatalogTests
         Assert.Equal(
             ["dotnet.efcore-data-access"],
             CodingChallengeCatalog.PublicViews.Single(view => view.Key == "keyset-page-filter").CompetencyKeys);
+        Assert.Equal(
+            ["dotnet.consistency-idempotency"],
+            CodingChallengeCatalog.PublicViews.Single(view => view.Key == "idempotency-key-replay").CompetencyKeys);
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "ai-engineer"));
-        Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "dotnet-backend-engineer"));
+        Assert.Equal(9, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "dotnet-backend-engineer"));
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "full-stack-product-engineer"));
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "data-scientist"));
         Assert.Equal(8, CodingChallengeCatalog.PublicViews.Count(view => view.CareerProfileKey == "forward-deployed-ai-engineer"));
@@ -200,6 +203,12 @@ public sealed class CodingChallengeCatalogTests
         Assert.Equal("hard", outbox.Challenge.Difficulty);
         Assert.Equal(["empty input returns empty", "filters invisible and exhausted", "orders by visibility then id and limits batch", "rejects invalid arguments"], outbox.Harness.TestNames);
 
+        var idempotency = CodingChallengeCatalog.Get("idempotency-key-replay");
+        Assert.Contains("IdempotencyOutcomes(string[] keys, string[] fingerprints, int[] arrivedAtMs, int[] durationMs, int retentionMs)", idempotency.Challenge.StarterCode);
+        Assert.Equal("Solution.IdempotencyOutcomes", idempotency.Challenge.EntryPoint);
+        Assert.Equal("hard", idempotency.Challenge.Difficulty);
+        Assert.Equal(["processes first use and replays completed retries", "reports in-flight conflicts and payload mismatches", "expires records at the retention boundary without overflow", "rejects malformed request logs"], idempotency.Harness.TestNames);
+
         var passAtK = CodingChallengeCatalog.Get("eval-pass-at-k");
         Assert.Contains("def pass_at_k(problems, k)", passAtK.Challenge.StarterCode);
         Assert.Equal("hard", passAtK.Challenge.Difficulty);
@@ -248,7 +257,7 @@ public sealed class CodingChallengeCatalogTests
                 group => group.OrderBy(file => file.Content.Version).Last().Content,
                 StringComparer.Ordinal);
 
-        Assert.Equal(80, CodingChallengeCatalog.Challenges.Count);
+        Assert.Equal(81, CodingChallengeCatalog.Challenges.Count);
         foreach (var challenge in CodingChallengeCatalog.Challenges)
         {
             Assert.NotEmpty(challenge.CompetencyKeys);
