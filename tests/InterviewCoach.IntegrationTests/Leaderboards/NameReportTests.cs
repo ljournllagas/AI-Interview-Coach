@@ -162,15 +162,16 @@ public sealed class NameReportTests(ApiFactory factory) : LeaderboardTestData(fa
         Assert.False(me.GetProperty("nameResetPending").GetBoolean());
     }
 
-    [Fact]
-    public async Task A_blocked_nickname_with_a_special_capital_stays_blocked()
+    [Theory]
+    [InlineData("Gro\u1E9E", "Gro\u1E9E")]
+    [InlineData("νικος", "ΝΙΚΟΣ")]
+    public async Task A_blocked_nickname_with_a_special_capital_stays_blocked(string name, string retry)
     {
-        const string name = "Gro\u1E9E";
         var target = await TargetAsync();
         Assert.Equal(HttpStatusCode.OK, (await SaveAsync(target, new { nickname = name })).StatusCode);
         await ReportThreeTimesAsync(target.MemberId, name);
 
-        var again = await SaveAsync(target, new { nameOption = "nickname", nickname = name });
+        var again = await SaveAsync(target, new { nameOption = "nickname", nickname = retry });
 
         Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
     }
