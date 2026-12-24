@@ -52,7 +52,10 @@ public sealed class RivalChallengeTests(ApiFactory factory) : LeaderboardTestDat
         await AssertSentAsync(sender, receiver.MemberId, Challenges[1]);
 
         var sent = await ListAsync(sender, "sent");
-        Assert.Equal(2, sent.Count);
+        // Newest first.
+        Assert.Equal(
+            [Challenges[1].Title, Challenges[0].Title],
+            sent.Select(item => item.GetProperty("challengeTitle").GetString()));
         Assert.All(sent, item =>
         {
             Assert.Equal("open", item.GetProperty("status").GetString());
@@ -174,6 +177,13 @@ public sealed class RivalChallengeTests(ApiFactory factory) : LeaderboardTestDat
 
         await AssertProblemAsync(
             await SendChallengeAsync(sender, receiver.MemberId, Challenges[0].Key),
+            HttpStatusCode.Conflict, "SENDER_NOT_VISIBLE");
+
+        // A user without a member row is not visible either.
+        var stranger = await SignInAsync();
+        await SeedPassAsync(stranger.UserId, Challenges[0].Key);
+        await AssertProblemAsync(
+            await SendChallengeAsync(stranger, receiver.MemberId, Challenges[0].Key),
             HttpStatusCode.Conflict, "SENDER_NOT_VISIBLE");
     }
 
@@ -297,6 +307,30 @@ public sealed class RivalChallengeTests(ApiFactory factory) : LeaderboardTestDat
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         await AssertExpiredAsync(sender, receiver);
+    }
+
+    [Theory]
+    [InlineData("leaderboard")]
+    [InlineData("selection")]
+    public async Task A_hide_waits_for_a_write_that_holds_the_social_lock(string route)
+    {
+        var viewer = await SignInMemberAsync();
+        await using var db = Factory.CreateDbContext();
+        await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+        var lockKey = $"social:{viewer.UserId}";
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", Ct);
+
+        var hide = route == "leaderboard"
+            ? SendAsync(viewer, HttpMethod.Put, "/api/v1/leaderboard/me", new { visible = false })
+            : SendAsync(
+                viewer, HttpMethod.Put, "/api/v1/career-profile-selections",
+                new { profileKeys = new[] { Ai }, primaryProfileKey = Ai });
+
+        // A send holds this lock. A hide that does not wait can leave an open challenge behind.
+        Assert.NotSame(hide, await Task.WhenAny(hide, Task.Delay(TimeSpan.FromSeconds(1), Ct)));
+
+        await transaction.RollbackAsync(Ct);
+        Assert.Equal(HttpStatusCode.OK, (await hide).StatusCode);
     }
 
     [Fact]
