@@ -327,6 +327,10 @@ SELECT DISTINCT user_id, career_profile_key, challenge_key, now()
 FROM coding_attempts
 WHERE user_id = ${user} AND status = 'passed' AND passed_tests = total_tests
 ON CONFLICT DO NOTHING;
+DELETE FROM rival_challenges WHERE sender_user_id = ${user} OR receiver_user_id = ${user};
+DELETE FROM leaderboard_kudos WHERE sender_user_id = ${user};
+DELETE FROM leaderboard_follows WHERE follower_user_id = ${user};
+DELETE FROM leaderboard_blocks WHERE blocker_user_id = ${user};
 DELETE FROM score_events WHERE user_id = ${user};
 DELETE FROM leaderboard_name_reports WHERE reporter_user_id = ${user};
 DELETE FROM coding_attempts WHERE user_id = ${user};

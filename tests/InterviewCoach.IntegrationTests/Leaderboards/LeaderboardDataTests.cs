@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using InterviewCoach.Application.Coding;
+using InterviewCoach.Application.Leaderboards;
 using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.IntegrationTests.Infrastructure;
@@ -156,11 +157,231 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
         var keys = export.EnumerateObject().Select(property => property.Name).ToList();
         Assert.Equal(
             ["reviewCompletions", "leaderboardMember", "leaderboardProfileVisibility", "scoreEvents",
-                "codingSolutionViews", "leaderboardNameReports", "usageLedger"],
-            keys.Skip(keys.IndexOf("reviewCompletions")).Take(7));
+                "codingSolutionViews", "leaderboardNameReports", "leaderboardKudosSent", "leaderboardFollows",
+                "leaderboardBlocks", "rivalChallenges", "usageLedger"],
+            keys.Skip(keys.IndexOf("reviewCompletions")).Take(11));
         Assert.DoesNotContain(other.UserId.ToString(), text);
         Assert.DoesNotContain(other.MemberId.ToString(), text);
         Assert.DoesNotContain(other.Email, text);
+    }
+
+    /// <summary>Kudos, a follow and an open Rival Challenge from one user to the other.</summary>
+    private async Task SeedSocialAsync(Guid from, Guid to)
+    {
+        var now = DateTimeOffset.UtcNow;
+        await using var db = Factory.CreateDbContextForUser(from);
+        db.LeaderboardKudos.Add(new LeaderboardKudos
+        {
+            UserId = from,
+            ReceiverUserId = to,
+            CareerProfileKey = Backend,
+            WeekStart = LeaderboardRules.WeekStart(now),
+            CreatedAt = now,
+        });
+        db.LeaderboardFollows.Add(new LeaderboardFollow { UserId = from, FollowedUserId = to, CreatedAt = now });
+        db.RivalChallenges.Add(new RivalChallenge
+        {
+            Id = Guid.NewGuid(),
+            UserId = from,
+            ReceiverUserId = to,
+            CareerProfileKey = Backend,
+            ChallengeKey = Challenge,
+            Status = "open",
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(7),
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task BlockAsync(Guid from, Guid to)
+    {
+        await using var db = Factory.CreateDbContextForUser(from);
+        db.LeaderboardBlocks.Add(new LeaderboardBlock
+        {
+            UserId = from, BlockedUserId = to, CreatedAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    /// <summary>The social rows that <paramref name="from"/> made about <paramref name="to"/>.</summary>
+    private async Task<(int Kudos, int Follows, int Blocks, int Challenges)> SocialAsync(Guid from, Guid to)
+    {
+        await using var db = Factory.CreateDbContext();
+        return (
+            await db.LeaderboardKudos.IgnoreQueryFilters()
+                .CountAsync(row => row.UserId == from && row.ReceiverUserId == to, Ct),
+            await db.LeaderboardFollows.IgnoreQueryFilters()
+                .CountAsync(row => row.UserId == from && row.FollowedUserId == to, Ct),
+            await db.LeaderboardBlocks.IgnoreQueryFilters()
+                .CountAsync(row => row.UserId == from && row.BlockedUserId == to, Ct),
+            await db.RivalChallenges.IgnoreQueryFilters()
+                .CountAsync(row => row.UserId == from && row.ReceiverUserId == to, Ct));
+    }
+
+    private static async Task<(JsonElement Root, string Text)> ExportAsync(Viewer viewer)
+    {
+        var response = await viewer.Client.GetAsync("/api/v1/account/export", Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var text = await response.Content.ReadAsStringAsync(Ct);
+        return (JsonDocument.Parse(text).RootElement, text);
+    }
+
+    private static List<JsonElement> Items(JsonElement export, string key) =>
+        export.GetProperty(key).EnumerateArray().ToList();
+
+    private static IEnumerable<string> Names(JsonElement item) =>
+        item.EnumerateObject().Select(property => property.Name);
+
+    [Fact]
+    public async Task Export_holds_kudos_sent_follows_blocks_and_challenges_without_user_ids()
+    {
+        var owner = await OwnerAsync();
+        var other = await SeedMemberAsync("Other Person");
+        var third = await SeedMemberAsync("Third Person");
+        await SeedSocialAsync(owner.UserId, other.UserId);
+        await SeedSocialAsync(other.UserId, owner.UserId);
+        await SeedSocialAsync(third.UserId, owner.UserId);
+        await BlockAsync(owner.UserId, third.UserId);
+
+        var (export, text) = await ExportAsync(owner);
+
+        var kudos = Assert.Single(Items(export, "leaderboardKudosSent"));
+        Assert.Equal(["careerProfileKey", "weekStart", "createdAt", "name"], Names(kudos));
+        Assert.Equal("Other Person", kudos.GetProperty("name").GetString());
+        var follow = Assert.Single(Items(export, "leaderboardFollows"));
+        Assert.Equal(["createdAt", "name"], Names(follow));
+        Assert.Equal("Other Person", follow.GetProperty("name").GetString());
+        var block = Assert.Single(Items(export, "leaderboardBlocks"));
+        Assert.Equal(["createdAt", "name"], Names(block));
+        Assert.Equal("Third Person", block.GetProperty("name").GetString());
+        var challenges = Items(export, "rivalChallenges");
+        Assert.All(challenges, item => Assert.Equal(
+            ["direction", "name", "careerProfileKey", "challengeKey", "status", "createdAt", "expiresAt",
+                "resolvedAt"],
+            Names(item)));
+        Assert.Equal(
+            [("received", "Hidden member"), ("received", "Other Person"), ("sent", "Other Person")],
+            challenges
+                .Select(item => (item.GetProperty("direction").GetString()!, item.GetProperty("name").GetString()!))
+                .Order());
+        foreach (var member in new[] { other, third })
+        {
+            Assert.DoesNotContain(member.UserId.ToString(), text);
+            Assert.DoesNotContain(member.MemberId.ToString(), text);
+            Assert.DoesNotContain(member.Email, text);
+        }
+    }
+
+    [Fact]
+    public async Task Export_does_not_hold_kudos_received()
+    {
+        var owner = await OwnerAsync();
+        var other = await SeedMemberAsync("Other Person");
+        await SeedSocialAsync(other.UserId, owner.UserId);
+
+        var (export, _) = await ExportAsync(owner);
+
+        Assert.Empty(Items(export, "leaderboardKudosSent"));
+        Assert.Empty(Items(export, "leaderboardFollows"));
+        Assert.Empty(Items(export, "leaderboardBlocks"));
+    }
+
+    [Fact]
+    public async Task Export_names_a_hidden_member()
+    {
+        var owner = await OwnerAsync();
+        var hidden = await SeedMemberAsync("Hidden Person", visible: false);
+        await SeedSocialAsync(owner.UserId, hidden.UserId);
+        await BlockAsync(owner.UserId, hidden.UserId);
+
+        var (export, text) = await ExportAsync(owner);
+
+        foreach (var key in new[]
+            { "leaderboardKudosSent", "leaderboardFollows", "leaderboardBlocks", "rivalChallenges" })
+        {
+            Assert.Equal("Hidden member", Assert.Single(Items(export, key)).GetProperty("name").GetString());
+        }
+
+        Assert.DoesNotContain("Hidden Person", text);
+    }
+
+    [Fact]
+    public async Task Delete_data_removes_own_social_rows_and_keeps_rows_of_others()
+    {
+        var owner = await OwnerAsync();
+        var other = await SeedMemberAsync("Other Person");
+        await SeedSocialAsync(owner.UserId, other.UserId);
+        await SeedSocialAsync(other.UserId, owner.UserId);
+        await BlockAsync(owner.UserId, other.UserId);
+        await BlockAsync(other.UserId, owner.UserId);
+
+        await DeleteAsync(owner, "/api/v1/data");
+
+        Assert.Equal((0, 0, 0, 0), await SocialAsync(owner.UserId, other.UserId));
+        // Kudos received, follows and blocks of others stay. Challenges go in both directions.
+        Assert.Equal((1, 1, 1, 0), await SocialAsync(other.UserId, owner.UserId));
+    }
+
+    [Fact]
+    public async Task Delete_data_leaves_no_bonus_of_a_completion_in_progress()
+    {
+        var owner = await OwnerAsync();
+        var other = await SeedMemberAsync("Other Person");
+        await SeedSocialAsync(owner.UserId, other.UserId);
+        await using var holder = Factory.CreateDbContextForUser(owner.UserId);
+        await using var hold = await holder.Database.BeginTransactionAsync(Ct);
+        // A completion by the other user: it takes the challenge row, then adds the bonus of the sender.
+        await holder.Database.ExecuteSqlAsync(
+            $"UPDATE rival_challenges SET status = 'completed' WHERE sender_user_id = {owner.UserId}", Ct);
+        var now = DateTimeOffset.UtcNow;
+        holder.ScoreEvents.Add(new ScoreEvent
+        {
+            Id = Guid.NewGuid(),
+            UserId = owner.UserId,
+            CareerProfileKey = Backend,
+            Source = ScoreSources.RivalBonus,
+            SourceKey = Guid.NewGuid().ToString(),
+            Points = 5,
+            WeekStart = LeaderboardRules.WeekStart(now),
+            EarnedAt = now,
+        });
+        await holder.SaveChangesAsync(Ct);
+        var deletion = DeleteAsync(owner, "/api/v1/data");
+        await WaitForBlockedAsync(1);
+
+        await hold.CommitAsync(Ct);
+        await deletion;
+
+        Assert.Equal(0, (await CountsAsync(owner.UserId)).Events);
+    }
+
+    [Fact]
+    public async Task Delete_data_waits_for_the_social_lock()
+    {
+        var owner = await OwnerAsync();
+        await using var holder = Factory.CreateDbContext();
+        await using var hold = await holder.Database.BeginTransactionAsync(Ct);
+        var lockKey = $"social:{owner.UserId}";
+        await holder.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", Ct);
+        var deletion = DeleteAsync(owner, "/api/v1/data");
+
+        await WaitForBlockedAsync(1);
+
+        await hold.CommitAsync(Ct);
+        await deletion;
+    }
+
+    [Fact]
+    public async Task Delete_account_removes_the_user_from_others_lists()
+    {
+        var owner = await OwnerAsync();
+        var other = await SeedMemberAsync("Other Person");
+        await SeedSocialAsync(other.UserId, owner.UserId);
+        await BlockAsync(other.UserId, owner.UserId);
+
+        await DeleteAsync(owner, "/api/v1/account");
+
+        Assert.Equal((0, 0, 0, 0), await SocialAsync(other.UserId, owner.UserId));
     }
 
     [Fact]

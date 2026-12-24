@@ -1,6 +1,7 @@
 using System.Text.Json;
 using InterviewCoach.Application.Auth;
 using InterviewCoach.Application.Settings;
+using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,7 @@ namespace InterviewCoach.Infrastructure.Users;
 public sealed class AccountExportService(
     AppDbContext db,
     ICurrentUser currentUser,
+    LeaderboardReadService leaderboards,
     TimeProvider clock)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -300,6 +302,43 @@ public sealed class AccountExportService(
             .OrderBy(row => row.CreatedAt)
             .Select(row => new { row.ReportedName, row.CreatedAt })
             .ToListAsync(ct);
+        var kudosSent = await db.LeaderboardKudos.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var follows = await db.LeaderboardFollows.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var blocks = await db.LeaderboardBlocks.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var challenges = await db.RivalChallenges.IgnoreQueryFilters().AsNoTracking()
+            .Where(row => row.UserId == userId || row.ReceiverUserId == userId)
+            .OrderBy(row => row.CreatedAt)
+            .ToListAsync(ct);
+        var others = await leaderboards.OtherMembersAsync(
+            [
+                .. kudosSent.Select(row => row.ReceiverUserId),
+                .. follows.Select(row => row.FollowedUserId),
+                .. blocks.Select(row => row.BlockedUserId),
+                .. challenges.Select(row => row.UserId == userId ? row.ReceiverUserId : row.UserId),
+            ], ct);
+        var blockedPairs = await leaderboards.BlockedPairsAsync(userId, ct);
+        string NameOf(Guid id) => others.GetValueOrDefault(id)?.Name ?? LeaderboardReadService.HiddenMember;
+        var leaderboardKudosSent = kudosSent.Select(row =>
+            new { row.CareerProfileKey, row.WeekStart, row.CreatedAt, Name = NameOf(row.ReceiverUserId) });
+        var leaderboardFollows = follows.Select(row => new { row.CreatedAt, Name = NameOf(row.FollowedUserId) });
+        var leaderboardBlocks = blocks.Select(row => new { row.CreatedAt, Name = NameOf(row.BlockedUserId) });
+        var rivalChallenges = challenges.Select(row =>
+        {
+            var sent = row.UserId == userId;
+            var other = sent ? row.ReceiverUserId : row.UserId;
+            return new
+            {
+                Direction = sent ? "sent" : "received",
+                // A received challenge of a blocked pair names nobody.
+                Name = !sent && blockedPairs.Contains(other) ? LeaderboardReadService.HiddenMember : NameOf(other),
+                row.CareerProfileKey,
+                row.ChallengeKey,
+                row.Status,
+                row.CreatedAt,
+                row.ExpiresAt,
+                row.ResolvedAt,
+            };
+        });
         var usageLedger = await db.AiUsageLedger.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
         var auditEvents = await db.AuditEvents.AsNoTracking()
             .Where(row => row.UserId == userId)
@@ -357,6 +396,10 @@ public sealed class AccountExportService(
             scoreEvents,
             codingSolutionViews,
             leaderboardNameReports,
+            leaderboardKudosSent,
+            leaderboardFollows,
+            leaderboardBlocks,
+            rivalChallenges,
             usageLedger,
             auditEvents,
         };

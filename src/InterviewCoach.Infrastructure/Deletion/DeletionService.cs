@@ -169,6 +169,8 @@ public sealed class DeletionService(
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await ScoreEventWriter.LockAsync(db, userId, ct);
+        // Stops a follow, kudos or challenge that this user sends during the deletion.
+        await SocialLocks.LockAsync(db, userId, ct);
 
         // Reservations are released before the interviews that hold them are deleted (R5).
         var reserved = (await db.AiUsageLedger
@@ -191,6 +193,13 @@ public sealed class DeletionService(
             WHERE user_id = {userId} AND status = {passed} AND passed_tests = total_tests
             ON CONFLICT DO NOTHING
             """, ct);
+        // Before the Score Events: a completion in progress holds its challenge row, and its bonus must not stay.
+        await db.RivalChallenges.IgnoreQueryFilters()
+            .Where(row => row.UserId == userId || row.ReceiverUserId == userId)
+            .ExecuteDeleteAsync(ct);
+        await db.LeaderboardKudos.ExecuteDeleteAsync(ct);
+        await db.LeaderboardFollows.ExecuteDeleteAsync(ct);
+        await db.LeaderboardBlocks.ExecuteDeleteAsync(ct);
         await db.ScoreEvents.ExecuteDeleteAsync(ct);
         // Only the reports this user made; the query filter keys on the reporter.
         await db.LeaderboardNameReports.ExecuteDeleteAsync(ct);
