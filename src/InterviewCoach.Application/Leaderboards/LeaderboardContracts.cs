@@ -44,7 +44,9 @@ public sealed record LeaderboardView(
 public sealed record LeaderboardRowView(
     int? Rank, Guid MemberId, string Name, string Tier, int Points, bool IsViewer, int Kudos);
 
-public sealed record LeaderboardViewerView(LeaderboardRowView Row, bool Hidden, LeaderboardNextAbove? NextAbove);
+/// <summary><paramref name="OpenChallenges"/> counts the open received challenges of each profile.</summary>
+public sealed record LeaderboardViewerView(
+    LeaderboardRowView Row, bool Hidden, LeaderboardNextAbove? NextAbove, int OpenChallenges);
 
 public sealed record LeaderboardNextAbove(int Points, string Name);
 
@@ -69,7 +71,8 @@ public sealed record MemberCardProfile(
     MemberCardWindow Week,
     MemberCardWindow All,
     int Kudos,
-    bool KudosSent);
+    bool KudosSent,
+    IReadOnlyList<ChallengeOption> Challenges);
 
 public sealed record MemberCardWindow(int Points, int? Rank);
 
@@ -85,3 +88,23 @@ public sealed record ScoreEventItem(
 public sealed record ScoreEventPage(IReadOnlyList<ScoreEventItem> Items, string? NextCursor);
 
 public sealed record NameReportInput(string? Name);
+
+public sealed record ChallengeOption(string Key, string Title);
+
+public sealed record RivalChallengeInput(Guid MemberId, string? ProfileKey, string? ChallengeKey);
+
+/// <summary><paramref name="CannotCount"/> is null, already_passed or solution_opened.</summary>
+public sealed record ReceivedChallenge(
+    Guid Id,
+    string From,
+    string ProfileName,
+    string ChallengeKey,
+    string ChallengeTitle,
+    DateTimeOffset ExpiresAt,
+    string? CannotCount);
+
+public sealed record SentChallenge(
+    Guid Id, string To, string ProfileName, string ChallengeTitle, string Status, DateTimeOffset ExpiresAt);
+
+public sealed record RivalChallengesView(
+    IReadOnlyList<ReceivedChallenge> Received, IReadOnlyList<SentChallenge> Sent);

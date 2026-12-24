@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Leaderboards;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Interviews;
@@ -129,6 +130,26 @@ public abstract class LeaderboardTestData(ApiFactory factory) : InterviewTestBas
             Points = points,
             WeekStart = LeaderboardRules.WeekStart(earnedAt),
             EarnedAt = earnedAt,
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    /// <summary>The coding_pass event of one Coding Lab challenge.</summary>
+    protected async Task SeedPassAsync(Guid userId, string challengeKey)
+    {
+        var challenge = CodingChallengeCatalog.Find(challengeKey)!.Challenge;
+        await using var db = Factory.CreateDbContextForUser(userId);
+        var now = DateTimeOffset.UtcNow;
+        db.ScoreEvents.Add(new ScoreEvent
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            CareerProfileKey = challenge.CareerProfileKey,
+            Source = ScoreSources.CodingPass,
+            SourceKey = challengeKey,
+            Points = 10,
+            WeekStart = LeaderboardRules.WeekStart(now),
+            EarnedAt = now,
         });
         await db.SaveChangesAsync(Ct);
     }

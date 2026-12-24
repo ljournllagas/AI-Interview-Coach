@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Leaderboards;
 using InterviewCoach.Application.Progress;
@@ -12,7 +13,7 @@ namespace InterviewCoach.Infrastructure.Leaderboards;
 
 /// <summary>
 /// Reads that cross users. They read member rows, profile switches, selected Career Profiles, Score Events,
-/// kudos, follows, blocks and only the name a member chose to show. Each cross-user query names its filter.
+/// kudos, follows, blocks, received challenges and only the name a member chose to show. Each cross-user query names its filter.
 /// </summary>
 public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
 {
@@ -97,7 +98,9 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
                 !mine.Member.Listed,
                 above is null
                     ? null
-                    : new LeaderboardNextAbove(above.Member.Points - mine.Member.Points, above.Member.Name));
+                    : new LeaderboardNextAbove(above.Member.Points - mine.Member.Points, above.Member.Name),
+                await db.RivalChallenges.IgnoreQueryFilters().CountAsync(row => row.ReceiverUserId == viewerId
+                    && row.Status == "open" && row.ExpiresAt > clock.GetUtcNow(), ct));
         }
 
         var state = !confirmed ? "no_member"
@@ -134,6 +137,14 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
             .Select(row => new { row.CareerProfileKey, row.UserId })
             .ToListAsync(ct);
         var following = await db.LeaderboardFollows.AnyAsync(row => row.FollowedUserId == member.UserId, ct);
+        var passed = own ? [] : await db.ScoreEvents
+            .Where(row => row.Source == ScoreSources.CodingPass)
+            .Select(row => row.SourceKey)
+            .ToListAsync(ct);
+        var challenged = own ? [] : await db.RivalChallenges
+            .Where(row => row.ReceiverUserId == member.UserId)
+            .Select(row => row.ChallengeKey)
+            .ToListAsync(ct);
         var cards = new List<MemberCardProfile>(profiles.Count);
         foreach (var profile in profiles)
         {
@@ -151,7 +162,12 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
                 week,
                 all,
                 kudos.Count(row => row.CareerProfileKey == profile.ProfileKey),
-                kudos.Any(row => row.CareerProfileKey == profile.ProfileKey && row.UserId == viewerId)));
+                kudos.Any(row => row.CareerProfileKey == profile.ProfileKey && row.UserId == viewerId),
+                CodingChallengeCatalog.Challenges
+                    .Where(challenge => challenge.CareerProfileKey == profile.ProfileKey
+                        && passed.Contains(challenge.Key) && !challenged.Contains(challenge.Key))
+                    .Select(challenge => new ChallengeOption(challenge.Key, challenge.Title))
+                    .ToList()));
         }
 
         if (await ShownNameAsync(member, ct) is not { } name)
@@ -187,6 +203,9 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
             orderby profile.DisplayName, profile.ProfileKey
             select profile).ToListAsync(ct);
     }
+
+    public async Task<bool> ShowsOnAsync(LeaderboardMember member, string? profileKey, CancellationToken ct) =>
+        (await ProfilesOfAsync(member, own: false, ct)).Any(profile => profile.ProfileKey == profileKey);
 
     /// <summary>The Leaderboard Name of the member, or null when the account is gone.</summary>
     public async Task<string?> ShownNameAsync(LeaderboardMember member, CancellationToken ct)

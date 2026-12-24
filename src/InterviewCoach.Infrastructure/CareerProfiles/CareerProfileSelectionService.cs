@@ -3,6 +3,7 @@ using InterviewCoach.Application.CareerProfiles;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.Users;
+using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -104,6 +105,8 @@ public sealed class CareerProfileSelectionService(AppDbContext db, TimeProvider 
 
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var userId = db.RequireUserId();
+        await SocialLocks.LockAsync(db, userId, ct);
         var existing = await db.UserCareerProfiles.ToListAsync(ct);
         db.UserCareerProfiles.RemoveRange(existing);
         foreach (var key in keys)
@@ -117,6 +120,7 @@ public sealed class CareerProfileSelectionService(AppDbContext db, TimeProvider 
         }
 
         await db.SaveChangesAsync(ct);
+        await RivalChallengeService.ExpireHiddenAsync(db, userId, now, ct);
         await transaction.CommitAsync(ct);
         return new DocumentOutcome<CareerProfileSelectionsView>.Ok(await ListAsync(ct));
     }

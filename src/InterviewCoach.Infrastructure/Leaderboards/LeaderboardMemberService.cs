@@ -65,6 +65,7 @@ public sealed class LeaderboardMemberService(AppDbContext db, LeaderboardReadSer
         // The member row does not exist before the first save, so the advisory lock serializes that one.
         var lockKey = $"leaderboard-member:{userId}";
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+        await SocialLocks.LockAsync(db, userId, ct);
         var member = await db.LeaderboardMembers
             .FromSql($"SELECT * FROM leaderboard_members WHERE user_id = {userId} FOR UPDATE")
             .SingleOrDefaultAsync(ct);
@@ -189,6 +190,7 @@ public sealed class LeaderboardMemberService(AppDbContext db, LeaderboardReadSer
             return Failed(409, "NAME_TAKEN", "Another member uses this nickname. Choose a different nickname.");
         }
 
+        await RivalChallengeService.ExpireHiddenAsync(db, userId, now, ct);
         await transaction.CommitAsync(ct);
         return new DocumentOutcome<LeaderboardMeView>.Ok(await ReadAsync(ct));
     }

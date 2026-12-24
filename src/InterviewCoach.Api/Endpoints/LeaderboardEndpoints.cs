@@ -47,7 +47,7 @@ public static class LeaderboardEndpoints
         return Results.NoContent();
     }
 
-    private static RouteGroupBuilder Group(IEndpointRouteBuilder app, string prefix)
+    internal static RouteGroupBuilder Group(IEndpointRouteBuilder app, string prefix)
     {
         var group = app.MapGroup(prefix).RequireAuthorization();
         group.AddEndpointFilter((context, next) =>

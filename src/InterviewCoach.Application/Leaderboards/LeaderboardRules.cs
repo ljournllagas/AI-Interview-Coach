@@ -44,6 +44,10 @@ public static class LeaderboardRules
 
     public const int KudosPerDay = 30;
 
+    public const int MaxOpenChallenges = 5;
+
+    public static readonly TimeSpan ChallengeLifetime = TimeSpan.FromDays(7);
+
     private static readonly (string Name, int From)[] Tiers =
     [
         ("Bronze", 0),

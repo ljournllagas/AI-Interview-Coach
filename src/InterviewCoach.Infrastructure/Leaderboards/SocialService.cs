@@ -119,13 +119,13 @@ public sealed class SocialService(AppDbContext db, LeaderboardReadService reads,
         }
 
         if ((await reads.BlockedPairsAsync(userId, ct)).Contains(member.UserId)
-            || !await IsVisibleOnAsync(member, profileKey, ct))
+            || !await reads.ShowsOnAsync(member, profileKey, ct))
         {
             return NotFound();
         }
 
         var mine = await db.LeaderboardMembers.AsNoTracking().SingleOrDefaultAsync(ct);
-        if (mine is null || !await IsVisibleOnAsync(mine, profileKey, ct))
+        if (mine is null || !await reads.ShowsOnAsync(mine, profileKey, ct))
         {
             return Failed(409, "SENDER_NOT_VISIBLE",
                 "Show yourself on this leaderboard to send kudos and challenges.");
@@ -169,9 +169,6 @@ public sealed class SocialService(AppDbContext db, LeaderboardReadService reads,
                 .ExecuteDeleteAsync(ct);
         }
     }
-
-    private async Task<bool> IsVisibleOnAsync(LeaderboardMember member, string profileKey, CancellationToken ct) =>
-        (await reads.ProfilesOfAsync(member, own: false, ct)).Any(profile => profile.ProfileKey == profileKey);
 
     private Task<Guid?> UserIdOfAsync(Guid publicId, CancellationToken ct) =>
         db.LeaderboardMembers.IgnoreQueryFilters()
