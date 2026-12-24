@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Glossary;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class GlossaryEndpointTests(ApiFactory factory)
 {
     private const string Path = "/api/v1/glossary";

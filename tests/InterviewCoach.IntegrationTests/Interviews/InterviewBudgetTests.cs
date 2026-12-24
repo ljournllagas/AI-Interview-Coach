@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-interviews")]
 public sealed class InterviewBudgetTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     [Fact]

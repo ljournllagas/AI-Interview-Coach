@@ -9,7 +9,7 @@ using Npgsql;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-voice")]
 public sealed class ContinueInTextTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     private const string ProfileKey = "dotnet-backend-engineer";

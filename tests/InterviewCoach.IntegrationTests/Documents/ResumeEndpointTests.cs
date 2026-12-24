@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Documents;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class ResumeEndpointTests(ApiFactory factory)
 {
     private const string Pdf = "application/pdf";

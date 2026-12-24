@@ -17,7 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewCoach.IntegrationTests.Glossary;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class GlossaryProgressTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string BasePath = "/api/v1/glossary-progress";

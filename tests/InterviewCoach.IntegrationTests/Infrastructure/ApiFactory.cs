@@ -17,8 +17,22 @@ using Testcontainers.PostgreSql;
 
 namespace InterviewCoach.IntegrationTests.Infrastructure;
 
+// Collections run in parallel, and each one gets its own ApiFactory and Postgres container.
+// Pick the one that the other tests in the folder use. In Interviews, voice tests use "api-voice".
 [CollectionDefinition("api")]
 public sealed class ApiCollection : ICollectionFixture<ApiFactory>;
+
+[CollectionDefinition("api-interviews")]
+public sealed class ApiInterviewsCollection : ICollectionFixture<ApiFactory>;
+
+[CollectionDefinition("api-voice")]
+public sealed class ApiVoiceCollection : ICollectionFixture<ApiFactory>;
+
+[CollectionDefinition("api-study")]
+public sealed class ApiStudyCollection : ICollectionFixture<ApiFactory>;
+
+[CollectionDefinition("api-progress")]
+public sealed class ApiProgressCollection : ICollectionFixture<ApiFactory>;
 
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {

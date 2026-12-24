@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace InterviewCoach.IntegrationTests.Documents;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class ResumeUploadTests(ApiFactory factory)
 {
     private const string Pdf = "application/pdf";

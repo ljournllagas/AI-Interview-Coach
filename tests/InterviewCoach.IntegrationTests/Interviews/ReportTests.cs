@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-interviews")]
 public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     [Fact]

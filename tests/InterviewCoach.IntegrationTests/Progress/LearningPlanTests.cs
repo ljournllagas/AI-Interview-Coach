@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Progress;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class LearningPlanTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     private const string Dotnet = "dotnet-backend-engineer";

@@ -26,7 +26,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InterviewCoach.IntegrationTests.Progress;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class ProgressActivityTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string BasePath = "/api/v1/progress/activity";

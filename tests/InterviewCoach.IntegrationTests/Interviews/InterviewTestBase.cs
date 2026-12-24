@@ -8,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 namespace InterviewCoach.IntegrationTests.Interviews;
 
 // Isolates the shared "api" database per test: no Interview, ledger or consent row leaks between tests.
-[Collection("api")]
+[Collection("api-interviews")]
 public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
 {
     protected static CancellationToken Ct => TestContext.Current.CancellationToken;

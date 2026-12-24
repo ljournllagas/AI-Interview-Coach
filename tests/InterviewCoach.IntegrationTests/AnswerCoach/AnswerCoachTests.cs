@@ -20,7 +20,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InterviewCoach.IntegrationTests.AnswerCoach;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string BasePath = "/api/v1/answer-coach";
