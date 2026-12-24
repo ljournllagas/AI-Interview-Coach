@@ -248,7 +248,7 @@ Rules:
 - `ViewAsync` sets `SignalPoints` to null when the attempt did not pass all tests. Else: `Earned = 10` when an event has `earned_at` equal to the attempt's creation time. Else `Earned = 0` with `Reason = "solution_opened"` when an open row is at or before that time. Else `"already_earned"` when an event exists. Else null. `NewTier` comes from `TierReached`.
 - Compare the times inside the database query, not in memory, because Postgres keeps microseconds.
 
-- [ ] **Step 1: Write the failing tests.** Use `FakeRunner` as `CodingAttemptTests` does.
+- [x] **Step 1: Write the failing tests.** Use `FakeRunner` as `CodingAttemptTests` does.
 
 ```csharp
 Pass_earns_10_points():      POST pass → signalPoints.earned == 10; one score_events row, points 10, source "coding_pass".
@@ -263,9 +263,9 @@ Event_write_failure_saves_attempt():
 Eighth_pass_reports_Silver(): seed 7 coding_pass events of 10, pass → newTier == "Silver".
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*CodingPointsTests"`. Expected: FAIL, `signalPoints` is missing.
-- [ ] **Step 3: Implement** the rules above. Register `ScoreEventWriter` as scoped.
-- [ ] **Step 4: See it pass.** Run the same command and `--filter-class "*CodingAttemptTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*CodingPointsTests"`. Expected: FAIL, `signalPoints` is missing.
+- [x] **Step 3: Implement** the rules above. Register `ScoreEventWriter` as scoped.
+- [x] **Step 4: See it pass.** Run the same command and `--filter-class "*CodingAttemptTests"`. Expected: PASS.
 
 ### Task 4: Interview points
 
@@ -842,6 +842,8 @@ Document changes:
 - `API_SPEC.md`: the release 1 routes and the two `signalPoints` fields.
 - `SECURITY_PRIVACY.md`: the public fields of R24, the cross-user board read, and the report write.
 - `GLOSSARY.md`: **Signal Points** and **Player Tier**, both distinct from Mastery, Proficiency and Learning Activity.
+**Ruling:** Task 16 also corrects `docs/API_SPEC.md`, `docs/SECURITY_PRIVACY.md` and `docs/PRODUCT_SPEC.md` where they say that the solution route writes nothing — since Task 3 it records the first open.
+
 **Ruling:** Task 16 also updates `docs/database/schema.sql` with the Task 1 schema — earlier features kept that file current, and the Task 1 review found that no task names it.
 
 - Runbook: this query, run read-only.
