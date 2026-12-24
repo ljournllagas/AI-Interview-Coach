@@ -222,9 +222,10 @@ public sealed class CompetencyHubTests(ApiFactory factory) : InterviewTestBase(f
                     "dotnet-backend-engineer:dotnet.efcore-data-access:junior:1",
                     "dotnet-backend-engineer:dotnet.efcore-data-access:mid:1",
                     "dotnet-backend-engineer:dotnet.efcore-data-access:senior:1",
+                    "dotnet-backend-engineer:dotnet.efcore-data-access:architect:1",
                 ],
                 prepQuestions.Select(item => item.GetProperty("id").GetString()).ToArray());
-            Assert.Equal(["junior", "mid", "senior"], prepQuestions.Select(item => item.GetProperty("level").GetString()).ToArray());
+            Assert.Equal(["junior", "mid", "senior", "architect"], prepQuestions.Select(item => item.GetProperty("level").GetString()).ToArray());
             Assert.All(prepQuestions, item =>
             {
                 Assert.Equal(["id", "level", "question"], item.EnumerateObject().Select(property => property.Name).ToArray());

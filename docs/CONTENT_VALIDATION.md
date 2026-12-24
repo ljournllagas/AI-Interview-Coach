@@ -206,14 +206,14 @@ This section holds the current totals. It covers `full-stack-product-engineer`, 
 | Cloud & Solutions Architect | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 23 |
 | Data Engineer | 6 | 22 | 66 | 66 | 22 | 22 | 8 (2/4/2) | 23 |
 | Data Scientist | 1 | 22 | 66 | 88 | 22 | 22 | 8 (2/4/2) | 66 |
-| .NET Backend Engineer | 3 | 19 | 57 | 59 | 19 | 19 | 8 (2/5/1) | 51 |
+| .NET Backend Engineer | 3 | 19 | 76 | 59 | 19 | 19 | 8 (2/5/1) | 51 |
 | Engineering Manager | 6 | 23 | 69 | 70 | 23 | 23 | 0 (0/0/0) | 23 |
 | Forward-Deployed AI Engineer | 1 | 22 | 66 | 88 | 22 | 22 | 8 (2/4/2) | 52 |
 | Full-Stack Product Engineer | 1 | 22 | 66 | 88 | 22 | 22 | 8 (2/4/2) | 68 |
 | ML & AI Platform Engineer | 6 | 22 | 66 | 66 | 22 | 22 | 8 (2/4/2) | 22 |
 | Platform & Site Reliability Engineer | 6 | 22 | 66 | 66 | 22 | 22 | 8 (2/4/2) | 32 |
 | Security Engineer | 6 | 22 | 66 | 66 | 22 | 22 | 8 (2/4/2) | 25 |
-| **Total** | | **240** | **764** | **789** | **240** | **240** | **80** | **407 entries** |
+| **Total** | | **240** | **783** | **789** | **240** | **240** | **80** | **407 entries** |
 
 - **Coverage:** each new profile has one Prep Bank question for each competency at junior, mid and senior, and four study resources for each competency. It also has one drill for each category, eight Coding Lab challenges and at least one glossary entry for each competency.
 - **Sources:** authors opened each page that they cite. They used official documentation, standards bodies, papers, universities and recognised primary authors. When no such page supported a claim, the author dropped the claim.
