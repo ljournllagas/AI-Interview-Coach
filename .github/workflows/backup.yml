@@ -24,6 +24,7 @@ jobs:
           ref: main
 
       - name: Check required secrets
+        id: secrets
         env:
           NEON_DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
           R2__ACCOUNTID: ${{ secrets.R2__ACCOUNTID }}
@@ -39,6 +40,7 @@ jobs:
           fi
 
       - name: Install PostgreSQL 17 client tools
+        id: pgtools
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
           sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
@@ -115,12 +117,14 @@ jobs:
           exit "$rc"
 
       - name: Report failure
-        if: steps.backup.outcome == 'failure'
+        # Also runs when an earlier step fails (missing secrets, client install), which
+        # skips the backup step, so every failed run opens or comments on the alert issue.
+        if: failure() || steps.backup.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
-          STAGE: ${{ steps.backup.outputs.stage }}
+          STAGE: ${{ steps.secrets.outcome == 'failure' && 'config' || steps.pgtools.outcome == 'failure' && 'install' || steps.backup.outputs.stage }}
           REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/run/${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REF: ${{ github.ref }}
         run: |
           title='[backup] Weekly backup failed'
@@ -140,7 +144,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/run/${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REF: ${{ github.ref }}
           KEY: ${{ steps.backup.outputs.key }}
           BYTES: ${{ steps.backup.outputs.bytes }}
