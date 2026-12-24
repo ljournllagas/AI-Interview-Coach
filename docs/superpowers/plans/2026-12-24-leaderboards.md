@@ -482,7 +482,7 @@ WHERE m.user_id = {viewerId} OR (l.user_id IS NOT NULL AND t.user_id IS NOT NULL
 
 Map each row to a `BoardRow` record with one property for each column. Map `BoardRow` to `MemberScore`, then call `LeaderboardRules.Rank`.
 
-The card runs the same query for each window of each visible profile. Bind `{viewerId}` to the card member's user id, not to the signed-in user's id, so that a member with 0 points still has a row. Read `CodingPasses` and `Interviews` from that member's `BoardRow`.
+The card runs the same query for each window of each profile on the card. On another member's card, include the profiles where that member is visible. On the owner's card, include each Selected Career Profile, also when hidden. Bind `{viewerId}` to the card member's user id, not to the signed-in user's id, so that a member with 0 points still has a row. Read `CodingPasses` and `Interviews` from that member's `BoardRow`.
 
 - [ ] **Step 1: Write the failing tests.**
 
@@ -499,7 +499,8 @@ Unconfirmed_member_is_absent()
 ViewerState_is_no_member_without_a_row(); ViewerState_is_not_selected()
 NextAbove_gives_the_gap_and_is_null_at_rank_1()
 Tier_uses_all_time_points_on_a_week_board()
-Card_of_hidden_or_unknown_member_is_404(); Own_card_is_readable_when_hidden()
+Card_of_hidden_or_unknown_member_is_404()
+Own_card_is_readable_when_hidden():   Profiles holds the hidden Career Profile
 Card_counts_only_counted_events():   1 coding pass + 4 interviews in one week → CodingPasses 1, Interviews 3
 Card_of_listed_member_with_0_points_is_200():   All.Points 0, All.Rank null
 Board_and_card_never_contain_unchosen_email_google_name_user_id():
