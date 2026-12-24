@@ -5,6 +5,7 @@ import { signIn, signOutFromHeader, skipTour } from "./helpers";
 import { resetAppState } from "./reset";
 
 const dotnetDrillCount = interviewDrills["dotnet-backend-engineer"].length;
+const aiDrillCount = interviewDrills["ai-engineer"].length;
 
 test.beforeEach(async ({ request }) => {
   await resetAppState(request);
@@ -144,7 +145,7 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   // Rate a drill on a different profile, then sign out and back in.
   await page.getByRole("button", { name: "Reveal key points" }).click();
   await page.getByRole("radio", { name: "Solid" }).check();
-  await expect(page.getByText(`1 of ${dotnetDrillCount} drilled`)).toBeVisible();
+  await expect(page.getByText(`1 of ${aiDrillCount} drilled`)).toBeVisible();
   await expect(announcement).toContainText("Saved rating: Solid.");
   await expect(page.getByRole("radio", { name: "Solid" })).toBeEnabled();
 
@@ -161,7 +162,7 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await expect(page.locator("#prep-bank")).toBeHidden();
   await page.getByLabel("Career Profile", { exact: true }).selectOption("ai-engineer");
   await expect(page.getByRole("heading", { name: "Drills for AI Engineer" })).toBeVisible();
-  await expect(page.getByText(`1 of ${dotnetDrillCount} drilled`)).toBeVisible();
+  await expect(page.getByText(`1 of ${aiDrillCount} drilled`)).toBeVisible();
   const drillList = page.getByRole("complementary", { name: "Drill list" });
   await expect(drillList.getByText("Rated: Solid")).toBeVisible();
   await drillList.getByRole("button").first().click();
@@ -355,7 +356,7 @@ test("limited-mode accounts see compact answer coach notices without feedback co
   await skipTour(page);
 
   await page.goto("/drills?view=drills");
-  await expect(page.getByText(`0 of ${dotnetDrillCount} drilled`)).toBeVisible();
+  await expect(page.getByText(`0 of ${aiDrillCount} drilled`)).toBeVisible();
   const drillCoach = page.locator('section[aria-label="AI answer coach"]:visible');
   await expect(drillCoach).toBeVisible();
   await expect(drillCoach.getByRole("status")).toContainText(
