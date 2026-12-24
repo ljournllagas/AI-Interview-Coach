@@ -157,7 +157,7 @@ row_number() OVER (PARTITION BY e.user_id, e.source, e.week_start
 WHERE source NOT IN ('interview_report', 'rival_bonus') OR n <= 3
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 // unit: four rival_bonus events in one week, one more in the next week
@@ -168,9 +168,9 @@ Assert.Equal(0, LeaderboardRules.Total(events, null, "senior").Points); // R15
 Assert.Equal(15, board.GetProperty("rows")[0].GetProperty("points").GetInt32());
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*LeaderboardRulesTests"`. Expected: FAIL, `RivalBonus` does not exist.
-- [ ] **Step 3: Implement** the rule and the SQL.
-- [ ] **Step 4: See it pass.** Run the same command, then `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*BoardTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*LeaderboardRulesTests"`. Expected: FAIL, `RivalBonus` does not exist.
+- [x] **Step 3: Implement** the rule and the SQL.
+- [x] **Step 4: See it pass.** Run the same command, then `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*BoardTests"`. Expected: PASS.
 
 ### Task 3: Follow, block and the Settings lists
 

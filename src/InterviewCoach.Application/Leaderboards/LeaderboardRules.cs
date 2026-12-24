@@ -7,6 +7,8 @@ public static class ScoreSources
     public const string CodingPass = "coding_pass";
 
     public const string InterviewReport = "interview_report";
+
+    public const string RivalBonus = "rival_bonus";
 }
 
 /// <summary>One Score Event of one user on one Career Profile.</summary>
@@ -29,6 +31,10 @@ public static class LeaderboardRules
     public const int CodingPassPoints = 10;
 
     public const int CountedInterviewsPerWeek = 3;
+
+    public const int RivalBonusPoints = 5;
+
+    public const int CountedRivalBonusesPerWeek = 3;
 
     public const int MinAnsweredTurns = 3;
 
@@ -53,12 +59,17 @@ public static class LeaderboardRules
     public static IReadOnlySet<Guid> CountedIds(IReadOnlyCollection<ScoreFact> events) =>
         events
             .GroupBy(row => (row.Source, row.WeekStart))
-            .SelectMany(group => group.Key.Source == ScoreSources.InterviewReport
-                ? group.OrderByDescending(row => row.Points)
+            .SelectMany(group => group.Key.Source switch
+            {
+                ScoreSources.InterviewReport => group.OrderByDescending(row => row.Points)
                     .ThenBy(row => row.EarnedAt)
                     .ThenBy(row => row.Id)
-                    .Take(CountedInterviewsPerWeek)
-                : group.AsEnumerable())
+                    .Take(CountedInterviewsPerWeek),
+                ScoreSources.RivalBonus => group.OrderBy(row => row.EarnedAt)
+                    .ThenBy(row => row.Id)
+                    .Take(CountedRivalBonusesPerWeek),
+                _ => group.AsEnumerable(),
+            })
             .Select(row => row.Id)
             .ToHashSet();
 

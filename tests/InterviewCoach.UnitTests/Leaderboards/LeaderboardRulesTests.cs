@@ -59,6 +59,17 @@ public sealed class LeaderboardRulesTests
     }
 
     [Fact]
+    public void Only_the_first_three_rival_bonuses_of_a_week_count()
+    {
+        // Out of earned order, so that the order of the list cannot decide.
+        var events = new[] { RivalBonus(3), RivalBonus(0), RivalBonus(2), RivalBonus(1), RivalBonus(4, Week.AddDays(7)) };
+
+        Assert.Equal(20, LeaderboardRules.Total(events, null, null).Points);
+        Assert.DoesNotContain(events[0].Id, LeaderboardRules.CountedIds(events));
+        Assert.Equal(0, LeaderboardRules.Total(events, null, "senior").Points);
+    }
+
+    [Fact]
     public void Total_reports_the_latest_counted_time()
     {
         var events = new[] { CodingPass(minutes: 5), Interview(90, minutes: 1) };
@@ -154,6 +165,9 @@ public sealed class LeaderboardRulesTests
 
     private static ScoreFact CodingPass(int minutes = 0) =>
         new(Guid.NewGuid(), ScoreSources.CodingPass, null, LeaderboardRules.CodingPassPoints, Week, Base.AddMinutes(minutes));
+
+    private static ScoreFact RivalBonus(int minutes, DateOnly? week = null) =>
+        new(Guid.NewGuid(), ScoreSources.RivalBonus, null, LeaderboardRules.RivalBonusPoints, week ?? Week, Base.AddMinutes(minutes));
 
     private static MemberScore Member(string name, int points, DateTimeOffset? reachedAt, bool listed = true) =>
         new(Guid.NewGuid(), Guid.NewGuid(), name, points, points, reachedAt, listed);

@@ -256,12 +256,13 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
             counted AS (
               SELECT user_id, source, points, week_start, earned_at, target_level FROM (
                 SELECT e.*, row_number() OVER (
-                  PARTITION BY e.user_id, e.source, e.week_start ORDER BY e.points DESC, e.earned_at, e.id) AS n
+                  PARTITION BY e.user_id, e.source, e.week_start
+                  ORDER BY CASE WHEN e.source = 'interview_report' THEN e.points END DESC, e.earned_at, e.id) AS n
                 FROM score_events e
                 WHERE e.career_profile_key = {profile.ProfileKey}
                   AND (e.user_id = {viewerId} OR e.user_id IN (SELECT user_id FROM listed))
               ) ranked
-              WHERE source <> 'interview_report' OR n <= 3
+              WHERE source NOT IN ('interview_report', 'rival_bonus') OR n <= 3
             ),
             totals AS (
               SELECT user_id,

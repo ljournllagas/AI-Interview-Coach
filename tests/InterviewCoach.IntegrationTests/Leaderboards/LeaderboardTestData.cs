@@ -111,7 +111,8 @@ public abstract class LeaderboardTestData(ApiFactory factory) : InterviewTestBas
 
     /// <summary>A coding pass, or an Interview when <paramref name="level"/> is set.</summary>
     protected async Task SeedScoreAsync(
-        Guid userId, int points, DateTimeOffset? at = null, string? level = null, string profileKey = Backend)
+        Guid userId, int points, DateTimeOffset? at = null, string? level = null, string profileKey = Backend,
+        string source = ScoreSources.CodingPass)
     {
         var earnedAt = at ?? DateTimeOffset.UtcNow;
         await using var db = Factory.CreateDbContextForUser(userId);
@@ -121,7 +122,7 @@ public abstract class LeaderboardTestData(ApiFactory factory) : InterviewTestBas
             Id = Guid.NewGuid(),
             UserId = userId,
             CareerProfileKey = profileKey,
-            Source = level is null ? ScoreSources.CodingPass : ScoreSources.InterviewReport,
+            Source = level is null ? source : ScoreSources.InterviewReport,
             SourceKey = Guid.NewGuid().ToString("N"),
             InterviewId = interviewId,
             TargetLevel = level,

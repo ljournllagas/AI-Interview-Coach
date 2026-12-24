@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using InterviewCoach.Application.Leaderboards;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -97,6 +98,19 @@ public sealed class BoardTests(ApiFactory factory) : LeaderboardTestData(factory
         }
 
         Assert.Equal(240, Int(Assert.Single(Rows(await BoardAsync(viewer))), "points"));
+    }
+
+    [Fact]
+    public async Task Fourth_rival_bonus_of_a_week_does_not_count_on_the_board()
+    {
+        var viewer = await SignInMemberAsync();
+        var member = await SeedMemberAsync("Rival");
+        for (var index = 0; index < 4; index++)
+        {
+            await SeedScoreAsync(member.UserId, 5, source: ScoreSources.RivalBonus);
+        }
+
+        Assert.Equal(15, Int(Assert.Single(Rows(await BoardAsync(viewer))), "points"));
     }
 
     [Fact]
