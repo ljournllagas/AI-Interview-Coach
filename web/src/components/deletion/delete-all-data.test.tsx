@@ -49,6 +49,15 @@ it("keeps_the_delete_confirm_button_focusable_while_the_request_is_running", asy
   expect(within(dialog).getByRole("alert").textContent).toContain("Try again");
 });
 
+it("says what happens to Signal Points and leaderboard choices", async () => {
+  render(<DeleteAllData email="ada@example.com" />);
+  fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
+
+  expect((await screen.findByRole("dialog")).textContent).toContain(
+    "It also deletes your Signal Points. The app keeps your leaderboard visibility choices, any blocked names, and the list of challenges whose reference solution you have seen.",
+  );
+});
+
 it("clears saved drill progress when deleting all data succeeds", async () => {
   const assign = vi.fn();
   Object.defineProperty(window, "location", {

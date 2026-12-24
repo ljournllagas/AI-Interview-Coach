@@ -255,6 +255,51 @@ public sealed class AccountExportService(
             .OrderBy(row => row.Source, StringComparer.Ordinal)
             .ThenBy(row => row.ItemKey, StringComparer.Ordinal)
             .ToList();
+        // Projected without user ids: a block or a report row names another user (R43).
+        var leaderboardMember = await db.LeaderboardMembers.AsNoTracking()
+            .Select(row => new
+            {
+                row.PublicId,
+                row.NameOption,
+                row.GeneratedName,
+                row.Nickname,
+                row.Visible,
+                row.NoticeSeenAt,
+                row.NameChangeCount,
+                row.NameChangeWindowStart,
+                row.BlockedNicknames,
+                row.GoogleNameBlocked,
+                row.EmailBlocked,
+                row.NameResetPending,
+                row.CreatedAt,
+                row.UpdatedAt,
+            }).FirstOrDefaultAsync(ct);
+        var leaderboardProfileVisibility = await db.LeaderboardProfileVisibility.AsNoTracking()
+            .OrderBy(row => row.CareerProfileKey)
+            .Select(row => new { row.CareerProfileKey, row.Visible })
+            .ToListAsync(ct);
+        var scoreEvents = await db.ScoreEvents.AsNoTracking()
+            .OrderBy(row => row.EarnedAt)
+            .Select(row => new
+            {
+                row.Id,
+                row.CareerProfileKey,
+                row.Source,
+                row.SourceKey,
+                row.InterviewId,
+                row.TargetLevel,
+                row.Points,
+                row.WeekStart,
+                row.EarnedAt,
+            }).ToListAsync(ct);
+        var codingSolutionViews = await db.CodingSolutionOpens.AsNoTracking()
+            .OrderBy(row => row.FirstViewedAt)
+            .Select(row => new { row.CareerProfileKey, row.ChallengeKey, row.FirstViewedAt })
+            .ToListAsync(ct);
+        var leaderboardNameReports = await db.LeaderboardNameReports.AsNoTracking()
+            .OrderBy(row => row.CreatedAt)
+            .Select(row => new { row.ReportedName, row.CreatedAt })
+            .ToListAsync(ct);
         var usageLedger = await db.AiUsageLedger.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
         var auditEvents = await db.AuditEvents.AsNoTracking()
             .Where(row => row.UserId == userId)
@@ -270,6 +315,7 @@ public sealed class AccountExportService(
                 user.CreatedAt,
                 user.OnboardingCompletedAt,
                 user.IsLegacyOwner,
+                user.GoogleName,
             },
             developerProfile = profile,
             settings = new
@@ -306,6 +352,11 @@ public sealed class AccountExportService(
             glossaryTermProgress,
             answerCoachEvaluations,
             reviewCompletions,
+            leaderboardMember,
+            leaderboardProfileVisibility,
+            scoreEvents,
+            codingSolutionViews,
+            leaderboardNameReports,
             usageLedger,
             auditEvents,
         };

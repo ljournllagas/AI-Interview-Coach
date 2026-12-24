@@ -1,4 +1,5 @@
 using InterviewCoach.Application.Auth;
+using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Deletion;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
@@ -7,6 +8,7 @@ using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Interviews;
+using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -22,6 +24,7 @@ public sealed class DeletionService(
     InterviewBudget budget,
     ICurrentUser currentUser,
     TimeProvider clock,
+    LeaderboardMemberService leaderboardMembers,
     ILogger<DeletionService> logger)
 {
     private const string Reserved = "reserved";
@@ -178,6 +181,20 @@ public sealed class DeletionService(
             await budget.ReleaseAsync(interview, ct);
         }
 
+        // A passed challenge counts as seen, so that it cannot earn Signal Points again (R11).
+        var passed = CodingStatus.ToWire(CodeExecutionStatus.Passed);
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO coding_solution_views (user_id, career_profile_key, challenge_key, first_viewed_at)
+            SELECT DISTINCT user_id, career_profile_key, challenge_key, {now}::timestamptz FROM coding_attempts
+            WHERE user_id = {userId} AND status = {passed} AND passed_tests = total_tests
+            ON CONFLICT DO NOTHING
+            """, ct);
+        await db.ScoreEvents.ExecuteDeleteAsync(ct);
+        // Only the reports this user made; the query filter keys on the reporter.
+        await db.LeaderboardNameReports.ExecuteDeleteAsync(ct);
+        await ResetLeaderboardMemberAsync(userId, now, ct);
+
         await db.SkillAssessments.ExecuteDeleteAsync(ct);
         await db.CodingAttempts.ExecuteDeleteAsync(ct);
         await db.StudyWorkspaces.ExecuteDeleteAsync(ct);
@@ -267,6 +284,28 @@ public sealed class DeletionService(
         await transaction.CommitAsync(ct);
 
         return Ok();
+    }
+
+    // Visibility and name blocks stay, so that data deletion cannot undo a privacy choice or a block (R43).
+    private async Task ResetLeaderboardMemberAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
+    {
+        // Lock the row before the name lock, the same order as a name report.
+        var member = await db.LeaderboardMembers
+            .FromSql($"SELECT * FROM leaderboard_members WHERE user_id = {userId} FOR UPDATE")
+            .SingleOrDefaultAsync(ct);
+        if (member is null)
+        {
+            return;
+        }
+
+        member.NameOption = "generated";
+        member.GeneratedName = await leaderboardMembers.NewGeneratedNameAsync(ct);
+        member.Nickname = null;
+        member.NameChangeWindowStart = null;
+        member.NoticeSeenAt = null;
+        member.NameChangeCount = 0;
+        member.NameResetPending = false;
+        member.UpdatedAt = now;
     }
 
     private async Task ClearUnusedVersionsAsync(Interview interview, Guid userId, CancellationToken ct)

@@ -20,7 +20,7 @@ import { discardDrafts } from "@/lib/unsaved-drafts";
 import { isReauth, ReauthNotice } from "./delete-dialog";
 
 const body =
-  "This deletes every interview and its transcript and report, every job description, resume, Prep Brief, Practice Drill and Coding Lab attempt, all skill evidence, assessments and recommendations, and your Developer Profile and settings. Backups age out within 30 days, and deletion tombstones stop a restored backup from bringing deleted records back.";
+  "This deletes every interview and its transcript and report, every job description, resume, Prep Brief, Practice Drill and Coding Lab attempt, all skill evidence, assessments and recommendations, and your Developer Profile and settings. Backups age out within 30 days, and deletion tombstones stop a restored backup from bringing deleted records back. It also deletes your Signal Points. The app keeps your leaderboard visibility choices, any blocked names, and the list of challenges whose reference solution you have seen.";
 
 /** R8: Settings' destructive action; success reloads the app so the reset theme and consent apply. */
 export function DeleteAllData({ email }: { email: string }) {

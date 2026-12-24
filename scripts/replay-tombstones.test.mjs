@@ -295,6 +295,21 @@ test('buildReplaySql resets all data with exact reservation accounting and retai
   assert.match(sql, /UPDATE developer_profile\s+SET display_name = NULL,\s+"current_role" = NULL,\s+years_experience = NULL,\s+default_target_level = NULL,\s+updated_at = now\(\)\s+WHERE user_id = '00000000-0000-0000-0000-000000000001';/);
   assert.match(sql, /UPDATE app_settings\s+SET theme_preference = 'system',\s+monthly_budget_php = 1000,\s+default_duration_minutes = 30,\s+ai_consent_at = NULL,\s+ai_consent_version = NULL,\s+ai_consent_withdrawn_at = NULL,\s+voice_consent_at = NULL,\s+voice_consent_version = NULL,\s+voice_consent_withdrawn_at = NULL,\s+tour_seen_at = NULL,\s+whats_new_seen_id = NULL,\s+updated_at = now\(\)\s+WHERE user_id = '00000000-0000-0000-0000-000000000001';/);
 
+  const views = sql.indexOf('INSERT INTO coding_solution_views');
+  assert.notEqual(views, -1);
+  assert.ok(views < sql.indexOf(`DELETE FROM coding_attempts WHERE user_id = '${legacy}';`), 'views before attempts');
+  assert.match(sql, /WHERE user_id = '00000000-0000-0000-0000-000000000001' AND status = 'passed' AND passed_tests = total_tests\s+ON CONFLICT DO NOTHING;/);
+  assert.ok(sql.includes(`DELETE FROM score_events WHERE user_id = '${legacy}';`));
+  assert.ok(sql.includes(`DELETE FROM leaderboard_name_reports WHERE reporter_user_id = '${legacy}';`));
+  const member = sql.match(/UPDATE leaderboard_members\s+SET([\s\S]*?)WHERE user_id = '00000000-0000-0000-0000-000000000001';/);
+  assert.ok(member, 'member reset');
+  assert.match(member[1], /name_option = 'generated'/);
+  assert.match(member[1], /notice_seen_at = NULL/);
+  assert.doesNotMatch(member[1], /generated_name|blocked|visible/);
+  for (const retained of ['leaderboard_members', 'leaderboard_profile_visibility', 'coding_solution_views']) {
+    assert.equal(sql.includes(`DELETE FROM ${retained}`), false, `must retain ${retained}`);
+  }
+
   assert.match(sql, /INSERT INTO deletion_tombstones/);
   assert.match(sql, /ON CONFLICT \(entity_type, entity_id\) DO NOTHING/);
   assert.match(sql, /RETURNING id/);
