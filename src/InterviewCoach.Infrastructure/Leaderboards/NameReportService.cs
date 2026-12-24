@@ -14,6 +14,12 @@ public sealed class NameReportService(
         var reporterId = db.RequireUserId();
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Account deletion locks the user row, then the member row. The same order here prevents a deadlock.
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            SELECT 1 FROM users u JOIN leaderboard_members m ON m.user_id = u.id
+            WHERE m.public_id = {publicId} FOR KEY SHARE OF u
+            """, ct);
         // The lock makes parallel reports of one member take turns, so that the name resets once.
         var member = await db.LeaderboardMembers
             .FromSql($"SELECT * FROM leaderboard_members WHERE public_id = {publicId} FOR UPDATE")

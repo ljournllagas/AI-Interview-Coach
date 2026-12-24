@@ -148,6 +148,48 @@ public sealed class NameReportTests(ApiFactory factory) : LeaderboardTestData(fa
     }
 
     [Fact]
+    public async Task One_reporter_of_two_spellings_counts_once()
+    {
+        var target = await TargetAsync();
+        var reporters = await ReportersAsync(2);
+        await ReportAsync(reporters[0], target.MemberId, target.Name);
+        Assert.Equal(HttpStatusCode.OK, (await SaveAsync(target, new { nickname = "rude name" })).StatusCode);
+
+        await ReportAsync(reporters[0], target.MemberId, "rude name");
+        await ReportAsync(reporters[1], target.MemberId, "rude name");
+
+        var me = await GetAsync(target, "/api/v1/leaderboard/me");
+        Assert.False(me.GetProperty("nameResetPending").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_blocked_nickname_with_a_special_capital_stays_blocked()
+    {
+        const string name = "Gro\u1E9E";
+        var target = await TargetAsync();
+        Assert.Equal(HttpStatusCode.OK, (await SaveAsync(target, new { nickname = name })).StatusCode);
+        await ReportThreeTimesAsync(target.MemberId, name);
+
+        var again = await SaveAsync(target, new { nameOption = "nickname", nickname = name });
+
+        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_reported_name_shown_for_an_empty_option_blocks_nothing()
+    {
+        var target = await TargetAsync("google_name", googleName: null);
+        var name = (await GetAsync(target, "/api/v1/leaderboard/me")).GetProperty("displayName").GetString()!;
+
+        await ReportThreeTimesAsync(target.MemberId, name);
+
+        await using var db = Factory.CreateDbContext();
+        var member = await db.LeaderboardMembers.IgnoreQueryFilters().SingleAsync(row => row.UserId == target.UserId, Ct);
+        Assert.True(member.NameResetPending);
+        Assert.False(member.GoogleNameBlocked);
+    }
+
+    [Fact]
     public async Task Reported_google_name_disables_the_option()
     {
         var target = await TargetAsync("google_name", googleName: "Rude Google");

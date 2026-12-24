@@ -101,7 +101,7 @@ public sealed class LeaderboardMemberService(AppDbContext db, TimeProvider clock
         }
 
         var blockedNickname = nickname is not null
-            && member.BlockedNicknames.Contains(nickname, StringComparer.OrdinalIgnoreCase);
+            && member.BlockedNicknames.Any(blocked => blocked.ToLowerInvariant() == nickname.ToLowerInvariant());
         if (blockedNickname && (input.Nickname is not null || input.NameOption == "nickname"))
         {
             return Failed(400, "NAME_INVALID", BlockedByReports);
