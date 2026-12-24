@@ -305,6 +305,10 @@ test('buildReplaySql resets all data with exact reservation accounting and retai
   assert.ok(member, 'member reset');
   assert.match(member[1], /name_option = 'generated'/);
   assert.match(member[1], /notice_seen_at = NULL/);
+  assert.match(member[1], /nickname = NULL/);
+  assert.match(member[1], /name_change_count = 0/);
+  assert.match(member[1], /name_change_window_start = NULL/);
+  assert.match(member[1], /name_reset_pending = FALSE/);
   assert.doesNotMatch(member[1], /generated_name|blocked|visible/);
   for (const retained of ['leaderboard_members', 'leaderboard_profile_visibility', 'coding_solution_views']) {
     assert.equal(sql.includes(`DELETE FROM ${retained}`), false, `must retain ${retained}`);

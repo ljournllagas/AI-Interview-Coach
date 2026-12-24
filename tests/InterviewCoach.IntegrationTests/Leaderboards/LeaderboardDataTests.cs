@@ -83,6 +83,19 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
         await db.SaveChangesAsync(Ct);
     }
 
+    private async Task AddViewAsync(Guid userId, string challengeKey)
+    {
+        await using var db = Factory.CreateDbContextForUser(userId);
+        db.CodingSolutionOpens.Add(new CodingSolutionOpen
+        {
+            UserId = userId,
+            CareerProfileKey = Backend,
+            ChallengeKey = challengeKey,
+            FirstViewedAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+
     private async Task<(int Events, int Views, int Members, int Switches, int ReportsMade, int ReportsAbout)> CountsAsync(
         Guid userId)
     {
@@ -110,6 +123,14 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
         await PassAsync(owner);
         await AddReportAsync(owner.UserId, other.UserId, "Other Person");
         await AddReportAsync(other.UserId, owner.UserId, "Owner Nick");
+        await AddViewAsync(owner.UserId, "own-challenge");
+        await AddViewAsync(other.UserId, "other-challenge");
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.LeaderboardMembers.IgnoreQueryFilters().Where(row => row.UserId == owner.UserId)
+                .ExecuteUpdateAsync(set => set.SetProperty(
+                    row => row.BlockedNicknames, new List<string> { "old name" }), Ct);
+        }
 
         var response = await owner.Client.GetAsync("/api/v1/account/export", Ct);
 
@@ -119,14 +140,15 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
         Assert.Equal("Owner Google", export.GetProperty("account").GetProperty("googleName").GetString());
         var member = export.GetProperty("leaderboardMember");
         Assert.Equal("Owner Nick", member.GetProperty("nickname").GetString());
-        Assert.Equal(0, member.GetProperty("blockedNicknames").GetArrayLength());
+        Assert.Equal("old name", Assert.Single(member.GetProperty("blockedNicknames").EnumerateArray()).GetString());
         Assert.False(member.GetProperty("googleNameBlocked").GetBoolean());
         Assert.False(member.GetProperty("emailBlocked").GetBoolean());
         Assert.False(Assert.Single(export.GetProperty("leaderboardProfileVisibility").EnumerateArray())
             .GetProperty("visible").GetBoolean());
         Assert.Equal(10, Assert.Single(export.GetProperty("scoreEvents").EnumerateArray())
             .GetProperty("points").GetInt32());
-        Assert.Equal(JsonValueKind.Array, export.GetProperty("codingSolutionViews").ValueKind);
+        Assert.Equal("own-challenge", Assert.Single(export.GetProperty("codingSolutionViews").EnumerateArray())
+            .GetProperty("challengeKey").GetString());
         var report = Assert.Single(export.GetProperty("leaderboardNameReports").EnumerateArray());
         Assert.Equal(["reportedName", "createdAt"], report.EnumerateObject().Select(property => property.Name));
         Assert.Equal("Other Person", report.GetProperty("reportedName").GetString());
@@ -169,6 +191,50 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
 
         Assert.Equal(0, again.GetProperty("earned").GetInt32());
         Assert.Equal("solution_opened", again.GetProperty("reason").GetString());
+    }
+
+    private async Task WaitForBlockedAsync(int count)
+    {
+        await using var db = Factory.CreateDbContext();
+        for (var attempt = 0; attempt < 200; attempt++)
+        {
+            var blocked = await db.Database.SqlQuery<int>(
+                $"""
+                SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'
+                """).SingleAsync(Ct);
+            if (blocked >= count)
+            {
+                return;
+            }
+
+            await Task.Delay(50, Ct);
+        }
+
+        Assert.Fail($"Fewer than {count} database sessions are waiting for a lock.");
+    }
+
+    [Fact]
+    public async Task A_pass_submitted_during_delete_data_earns_0()
+    {
+        var owner = await OwnerAsync();
+        Assert.Equal(10, (await PassAsync(owner)).GetProperty("earned").GetInt32());
+        await using var holder = Factory.CreateDbContext();
+        await using var hold = await holder.Database.BeginTransactionAsync(Ct);
+        // Stops the deletion after it wrote the views and removed the points, before it commits.
+        await holder.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM leaderboard_members WHERE user_id = {owner.UserId} FOR UPDATE", Ct);
+        var deletion = DeleteAsync(owner, "/api/v1/data");
+        await WaitForBlockedAsync(1);
+        var submission = PassAsync(owner);
+        await WaitForBlockedAsync(2);
+
+        await hold.CommitAsync(Ct);
+        await deletion;
+        var points = await submission;
+
+        Assert.Equal(0, points.GetProperty("earned").GetInt32());
+        Assert.Equal(0, (await CountsAsync(owner.UserId)).Events);
     }
 
     [Fact]
@@ -247,17 +313,7 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
         var owner = await OwnerAsync(hiddenProfile: Ai);
         var other = await SeedMemberAsync("Other Person", points: 10);
         await PassAsync(owner);
-        await using (var db = Factory.CreateDbContextForUser(owner.UserId))
-        {
-            db.CodingSolutionOpens.Add(new CodingSolutionOpen
-            {
-                UserId = owner.UserId,
-                CareerProfileKey = Backend,
-                ChallengeKey = "another-challenge",
-                FirstViewedAt = DateTimeOffset.UtcNow,
-            });
-            await db.SaveChangesAsync(Ct);
-        }
+        await AddViewAsync(owner.UserId, "another-challenge");
 
         await AddReportAsync(owner.UserId, other.UserId, "Other Person");
         await AddReportAsync(other.UserId, owner.UserId, "Owner Nick");

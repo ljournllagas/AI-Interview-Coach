@@ -72,7 +72,6 @@ public sealed class CodingAttemptService(
                 timedOut = result.TimedOut,
             },
             JsonOptions);
-        var now = clock.GetUtcNow();
         var attempt = new CodingAttempt
         {
             Id = Guid.NewGuid(),
@@ -84,10 +83,12 @@ public sealed class CodingAttemptService(
             PassedTests = result.PassedTests,
             TotalTests = result.TotalTests,
             Result = storedResult,
-            CreatedAt = now,
         };
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
+            await ScoreEventWriter.LockAsync(db, db.RequireUserId(), ct);
+            // Read after the lock, so that a view that delete data added is older than this pass.
+            attempt.CreatedAt = clock.GetUtcNow();
             db.CodingAttempts.Add(attempt);
             await db.SaveChangesAsync(ct);
             if (PassedAllTests(attempt) && !await SolutionOpenedBeforeAsync(attempt, ct))

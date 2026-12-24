@@ -11,6 +11,13 @@ public sealed class ScoreEventWriter(AppDbContext db, ILogger<ScoreEventWriter> 
 {
     private const string Savepoint = "score_event";
 
+    /// <summary>Held to the end of the transaction, so that a pass cannot earn while delete data runs (R11).</summary>
+    public static Task LockAsync(AppDbContext db, Guid userId, CancellationToken ct)
+    {
+        var lockKey = $"signal-points:{userId}";
+        return db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+    }
+
     /// <summary>A failure here must not lose the record that earned the points (R10).</summary>
     public async Task TryRecordAsync(IDbContextTransaction transaction, ScoreEvent scoreEvent, CancellationToken ct)
     {

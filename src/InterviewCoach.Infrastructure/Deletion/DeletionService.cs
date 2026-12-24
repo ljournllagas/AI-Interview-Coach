@@ -168,6 +168,7 @@ public sealed class DeletionService(
 
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await ScoreEventWriter.LockAsync(db, userId, ct);
 
         // Reservations are released before the interviews that hold them are deleted (R5).
         var reserved = (await db.AiUsageLedger
