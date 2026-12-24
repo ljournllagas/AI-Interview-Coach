@@ -28,14 +28,34 @@ describe("BoardTable", () => {
       "Rank",
       "Name",
       "Tier",
+      "Kudos",
       "Points",
     ]);
     expect(within(lastRow()).getAllByRole("cell").map((c) => c.textContent)).toEqual([
       "1",
       "Grace",
       "Silver",
+      "0",
       "90",
     ]);
+  });
+
+  it("shows kudos in the row and says who cheered the viewer", () => {
+    const viewer = { ...viewerRow(2), kudos: 1 };
+
+    render(
+      <BoardTable
+        board={leaderboardBoard({
+          rows: [leaderboardRow({ kudos: 4 }), viewer],
+          viewer: { row: viewer, hidden: false, nextAbove: null },
+        })}
+      />,
+    );
+
+    const [, other, own] = screen.getAllByRole("row");
+    expect(within(other).getAllByRole("cell")[3].textContent).toBe("4");
+    expect(other.textContent).not.toContain("cheered");
+    expect(own.textContent).toContain("1 person cheered you this week");
   });
 
   it("adds the viewer's row below the listed rows when it is not one of them", () => {

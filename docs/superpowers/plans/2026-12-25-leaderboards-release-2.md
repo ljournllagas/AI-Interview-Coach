@@ -564,7 +564,7 @@ it("toggles Follow and Unfollow");
 - The rank card adds the same text, and "{N} open challenges" ("1 open challenge") when N is 1 or more.
 - The Progress list labels `rival_bonus` as "Rival Challenge bonus".
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```tsx
 it("asks the API for filter=following and marks the tab");
@@ -575,9 +575,9 @@ it("shows kudos in the row and the rank card");       // "1 person cheered you t
 it("labels a rival_bonus event Rival Challenge bonus");
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards src/components/progress src/app/leaderboard-page`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Call `router.refresh()` after a decline.
-- [ ] **Step 4: See it pass.** Run the same command. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/leaderboards src/components/progress src/app/leaderboard-page`. Expected: FAIL.
+- [x] **Step 3: Implement.** Call `router.refresh()` after a decline.
+- [x] **Step 4: See it pass.** Run the same command. Expected: PASS.
 
 ### Task 11: Settings lists and copy
 

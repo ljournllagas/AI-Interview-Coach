@@ -3,19 +3,21 @@ import { notFound, redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
 import { BoardTable } from "@/components/leaderboards/board-table";
+import { ChallengeList } from "@/components/leaderboards/challenge-list";
 import { NameResetNotice } from "@/components/leaderboards/name-reset-notice";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { levelLabels } from "@/lib/leaderboards/format";
-import type { LeaderboardBoard, LeaderboardMe } from "@/lib/leaderboards/types";
+import type { LeaderboardBoard, LeaderboardMe, RivalChallengesView } from "@/lib/leaderboards/types";
 import { cn } from "@/lib/utils";
 
 const help =
   "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key. In Limited Mode, Engineering Manager earns nothing.";
 
 const windowLabels = { week: "This week", all: "All time" } as const;
+const memberLabels = { all: "All members", following: "Following" } as const;
 
 function Tabs<T extends string>({
   label,
@@ -55,22 +57,28 @@ export default async function LeaderboardPage({
   searchParams,
 }: {
   params: Promise<{ profileKey: string }>;
-  searchParams: Promise<{ window?: string | string[]; level?: string | string[] }>;
+  searchParams: Promise<{ window?: string | string[]; level?: string | string[]; filter?: string | string[] }>;
 }) {
   const { profileKey } = await params;
   const search = await searchParams;
   const view = oneOf(windowLabels, search.window, "week");
   const level = oneOf(levelLabels, search.level, "all");
+  const filter = oneOf<keyof typeof memberLabels>(memberLabels, search.filter, "all");
   const key = encodeURIComponent(profileKey);
   const path = `/career-profiles/${key}/leaderboard`;
-  const href = (nextView: string, nextLevel: string) => `${path}?window=${nextView}&level=${nextLevel}`;
+  const query = (nextView: string, nextLevel: string, nextFilter: string) =>
+    `?window=${nextView}&level=${nextLevel}${nextFilter === "following" ? "&filter=following" : ""}`;
+  const href = (nextView: string, nextLevel: string, nextFilter: string) =>
+    `${path}${query(nextView, nextLevel, nextFilter)}`;
 
   let board: LeaderboardBoard | null = null;
   let me: LeaderboardMe | null = null;
+  let challenges: RivalChallengesView | null = null;
   try {
-    [board, me] = await Promise.all([
-      serverApiJson<LeaderboardBoard>(`/api/v1/leaderboards/${key}?window=${view}&level=${level}`),
+    [board, me, challenges] = await Promise.all([
+      serverApiJson<LeaderboardBoard>(`/api/v1/leaderboards/${key}${query(view, level, filter)}`),
       serverApiJson<LeaderboardMe>("/api/v1/leaderboard/me").catch(() => null),
+      serverApiJson<RivalChallengesView>("/api/v1/rival-challenges").catch(() => null),
     ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) redirect(`/signin?returnUrl=${encodeURIComponent(path)}`);
@@ -83,16 +91,18 @@ export default async function LeaderboardPage({
     <div className="flex flex-col gap-6">
       <PageHeader title={board ? `${board.profileName} leaderboard` : "Leaderboard"} description={help} />
       {me?.nameResetPending && <NameResetNotice />}
-      <Tabs label="Time window" labels={windowLabels} current={view} href={(next) => href(next, level)} />
-      <Tabs label="Target level" labels={levelLabels} current={level} href={(next) => href(view, next)} />
+      <ChallengeList challenges={challenges?.received ?? []} />
+      <Tabs label="Time window" labels={windowLabels} current={view} href={(next) => href(next, level, filter)} />
+      <Tabs label="Target level" labels={levelLabels} current={level} href={(next) => href(view, next, filter)} />
+      <Tabs label="Members" labels={memberLabels} current={filter} href={(next) => href(view, level, next)} />
       <Card>
         <CardContent>
           {board ? (
-            <BoardTable board={board} />
+            <BoardTable board={board} following={filter === "following"} />
           ) : (
             <p className="text-sm text-text-secondary">
               The leaderboard could not load.{" "}
-              <a href={href(view, level)} className="font-medium text-primary underline underline-offset-4">
+              <a href={href(view, level, filter)} className="font-medium text-primary underline underline-offset-4">
                 Retry
               </a>
             </p>

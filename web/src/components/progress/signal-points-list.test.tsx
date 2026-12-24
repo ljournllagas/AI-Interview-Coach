@@ -54,6 +54,17 @@ describe("SignalPointsList", () => {
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
+  it("labels a rival_bonus event Rival Challenge bonus", async () => {
+    vi.mocked(getScoreEvents).mockResolvedValue({
+      items: [event({ source: "rival_bonus", points: 5 })],
+      nextCursor: null,
+    });
+
+    render(<SignalPointsList />);
+
+    expect(await screen.findByText("Rival Challenge bonus")).toBeTruthy();
+  });
+
   it("says when there are none", async () => {
     vi.mocked(getScoreEvents).mockResolvedValue({ items: [], nextCursor: null });
 

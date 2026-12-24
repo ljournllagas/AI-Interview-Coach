@@ -9,6 +9,11 @@ import { getScoreEvents } from "@/lib/leaderboards/api";
 import { pointsText } from "@/lib/leaderboards/format";
 import type { ScoreEventPage } from "@/lib/leaderboards/types";
 
+const sourceLabels: Record<string, string> = {
+  coding_pass: "Coding Lab pass",
+  rival_bonus: "Rival Challenge bonus",
+};
+
 /** R47: the user's own Score Events, newest first. */
 export function SignalPointsList() {
   const [data, setData] = useState<ScoreEventPage | null>(null);
@@ -57,7 +62,7 @@ export function SignalPointsList() {
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-2"
                 >
                   <span className="font-medium text-text-primary">
-                    {item.source === "coding_pass" ? "Coding Lab pass" : "Interview"}
+                    {sourceLabels[item.source] ?? "Interview"}
                   </span>{" "}
                   <span>{item.careerProfileName}</span>{" "}
                   <span className="tabular-nums">{pointsText(item.points)}</span>{" "}

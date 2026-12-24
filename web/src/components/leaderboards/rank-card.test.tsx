@@ -60,6 +60,31 @@ describe("RankCard", () => {
     expect(text()).not.toContain("Rank");
   });
 
+  it("shows kudos and open challenges", () => {
+    const value = board(90);
+    value.viewer!.row.kudos = 1;
+    value.viewer!.openChallenges = 1;
+
+    const { rerender } = render(<RankCard board={value} />);
+
+    expect(screen.getByText("1 person cheered you this week")).toBeTruthy();
+    expect(screen.getByText("1 open challenge")).toBeTruthy();
+
+    value.viewer!.row.kudos = 3;
+    value.viewer!.openChallenges = 2;
+    rerender(<RankCard board={{ ...value }} />);
+
+    expect(screen.getByText("3 people cheered you this week")).toBeTruthy();
+    expect(screen.getByText("2 open challenges")).toBeTruthy();
+  });
+
+  it("says nothing of kudos or challenges at 0", () => {
+    render(<RankCard board={board(90)} />);
+
+    expect(text()).not.toContain("cheered");
+    expect(text()).not.toContain("challenge");
+  });
+
   it("marks a hidden viewer", () => {
     render(<RankCard board={board(90, { hidden: true })} />);
 

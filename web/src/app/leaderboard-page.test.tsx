@@ -6,7 +6,7 @@ import LeaderboardPage from "@/app/(app)/career-profiles/[profileKey]/leaderboar
 import { ApiError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { saveLeaderboardMe } from "@/lib/leaderboards/api";
-import { leaderboardBoard, leaderboardMe } from "@/lib/leaderboards/test-data";
+import { leaderboardBoard, leaderboardMe, leaderboardRow } from "@/lib/leaderboards/test-data";
 import type { LeaderboardMe } from "@/lib/leaderboards/types";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -24,6 +24,7 @@ vi.mock("@/lib/leaderboards/api", () => ({
   getMemberCard: vi.fn(),
   reportMemberName: vi.fn(),
   saveLeaderboardMe: vi.fn(),
+  declineChallenge: vi.fn(),
 }));
 
 afterEach(() => {
@@ -31,10 +32,15 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function mockApi(board: () => unknown, me: LeaderboardMe = leaderboardMe({ noticeSeen: true })) {
-  vi.mocked(serverApiJson).mockImplementation(async (path: string) =>
-    (path === "/api/v1/leaderboard/me" ? me : board()) as never,
-  );
+function mockApi(
+  board: () => unknown,
+  me: LeaderboardMe = leaderboardMe({ noticeSeen: true }),
+  challenges: () => unknown = () => ({ received: [], sent: [] }),
+) {
+  vi.mocked(serverApiJson).mockImplementation(async (path: string) => {
+    if (path === "/api/v1/leaderboard/me") return me as never;
+    return (path === "/api/v1/rival-challenges" ? challenges() : board()) as never;
+  });
 }
 
 async function open(search: Record<string, string> = {}) {
@@ -91,6 +97,66 @@ describe("leaderboard page", () => {
     expect(serverApiJson).toHaveBeenCalledWith(
       "/api/v1/leaderboards/dotnet-backend-engineer?window=week&level=all",
     );
+  });
+
+  it("asks the API for filter=following and marks the tab", async () => {
+    mockApi(() => leaderboardBoard());
+
+    await open({ filter: "following", level: "mid" });
+
+    expect(serverApiJson).toHaveBeenCalledWith(
+      "/api/v1/leaderboards/dotnet-backend-engineer?window=week&level=mid&filter=following",
+    );
+    expect(screen.getByRole("navigation", { name: "Members" })).toBeTruthy();
+    expect(link("Following").getAttribute("aria-current")).toBe("page");
+    expect(link("All members").getAttribute("href")).toBe(`${base}?window=week&level=mid`);
+    expect(link("All time").getAttribute("href")).toBe(`${base}?window=all&level=mid&filter=following`);
+    expect(link("Senior").getAttribute("href")).toBe(`${base}?window=week&level=senior&filter=following`);
+  });
+
+  it("keeps the Following filter on Retry", async () => {
+    mockApi(() => {
+      throw new ApiError(500, "Request failed with status 500");
+    });
+
+    await open({ filter: "following" });
+
+    expect(link("Retry").getAttribute("href")).toBe(`${base}?window=week&level=all&filter=following`);
+  });
+
+  it("shows the Following empty text", async () => {
+    const viewer = { row: leaderboardRow({ memberId: "me", isViewer: true }), hidden: false, nextAbove: null };
+    mockApi(() => leaderboardBoard({ rows: [viewer.row], viewer }));
+
+    await open({ filter: "following" });
+
+    expect(screen.getByText("No one you follow has points in this view.")).toBeTruthy();
+    expect(screen.queryByText(/No one has earned/)).toBeNull();
+  });
+
+  it("lists the received challenges", async () => {
+    mockApi(() => leaderboardBoard(), undefined, () => ({
+      received: [
+        { id: "c-1", from: "Grace", profileName: ".NET Backend Engineer", challengeKey: "two-sum",
+          challengeTitle: "Two Sum", expiresAt: "2026-12-30T00:00:00Z", cannotCount: null },
+      ],
+      sent: [],
+    }));
+
+    await open();
+
+    expect(screen.getByText("Grace challenged you to pass Two Sum.")).toBeTruthy();
+  });
+
+  it("shows the board and no challenge list when the challenges cannot load", async () => {
+    mockApi(() => leaderboardBoard(), undefined, () => {
+      throw new ApiError(404, "Request failed with status 404");
+    });
+
+    await open();
+
+    expect(screen.queryByRole("heading", { name: "Challenges" })).toBeNull();
+    expect(screen.getByRole("table")).toBeTruthy();
   });
 
   it("uses the not-found page for an unknown profile", async () => {

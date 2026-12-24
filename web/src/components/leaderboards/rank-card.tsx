@@ -1,6 +1,6 @@
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { pointsText } from "@/lib/leaderboards/format";
+import { cheerText, pointsText } from "@/lib/leaderboards/format";
 import type { LeaderboardBoard } from "@/lib/leaderboards/types";
 
 /** R45: the viewer's row on the board of the Primary Career Profile. */
@@ -27,6 +27,12 @@ export function RankCard({ board }: { board: LeaderboardBoard | null }) {
         {points > 0 && viewer.nextAbove && (
           <p>
             {pointsText(viewer.nextAbove.points)} behind {viewer.nextAbove.name}
+          </p>
+        )}
+        {!!viewer.row.kudos && <p>{cheerText(viewer.row.kudos)}</p>}
+        {!!viewer.openChallenges && (
+          <p>
+            {viewer.openChallenges} open {viewer.openChallenges === 1 ? "challenge" : "challenges"}
           </p>
         )}
         <LinkButton
