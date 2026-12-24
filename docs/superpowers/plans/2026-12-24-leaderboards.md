@@ -727,7 +727,7 @@ Rules:
 - With `nameResetPending`: show "Your Leaderboard Name was reset because other users reported it." and **Dismiss** (`dismissNameReset: true`).
 - With `initial` null: show "Leaderboard settings could not load." and keep the rest of the page.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```ts
 // unconfirmed → "Continue" button; no profile switches
@@ -736,9 +736,9 @@ Rules:
 // a 409 NAME_TAKEN error shows its detail text
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/settings/leaderboards-section`. Expected: FAIL.
-- [ ] **Step 3: Implement** the component and add the section.
-- [ ] **Step 4: See it pass.** Run `rtk npm --prefix web run test`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/components/settings/leaderboards-section`. Expected: FAIL.
+- [x] **Step 3: Implement** the component and add the section.
+- [x] **Step 4: See it pass.** Run `rtk npm --prefix web run test`. Expected: PASS.
 
 ### Task 13: Board page, top 5 and player card
 

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { leaderboardMe } from "@/lib/leaderboards/test-data";
 
 import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
 
@@ -79,6 +80,8 @@ const onboardingView = {
 function mockSettings(bootstrapOverride: Record<string, unknown> | null = null) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     switch (path) {
+      case "/api/v1/leaderboard/me":
+        return leaderboardMe({ noticeSeen: true }) as never;
       case "/api/v1/settings":
         return settingsView as never;
       case "/api/v1/developer-profile":
@@ -489,6 +492,30 @@ describe("SettingsPage", () => {
     );
     expect(invalidateBootstrapMock).toHaveBeenCalled();
     expect(assign).toHaveBeenCalledWith("/");
+  });
+
+  it("shows the Leaderboards section", async () => {
+    mockSettings();
+
+    render(await SettingsPage());
+
+    expect(document.getElementById("leaderboards")).not.toBeNull();
+    expect(screen.getByRole("switch", { name: "Show me on leaderboards" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Leaderboards" })).toBeTruthy();
+  });
+
+  it("keeps the rest of the page when the leaderboard settings fail", async () => {
+    mockSettings();
+    const base = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/leaderboard/me") throw new ApiError(500, "x");
+      return base(path);
+    });
+
+    render(await SettingsPage());
+
+    expect(screen.getByText("Leaderboard settings could not load.")).toBeTruthy();
+    expect(screen.getByText("Privacy & AI")).toBeTruthy();
   });
 
   it("marks_a_profile_edit_as_unsaved_for_in_app_navigation", async () => {
