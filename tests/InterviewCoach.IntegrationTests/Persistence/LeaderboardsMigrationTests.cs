@@ -106,6 +106,42 @@ public sealed class LeaderboardsMigrationTests(ApiFactory factory) : InterviewTe
         await AssertSqlStateAsync("23505", other.SaveChangesAsync(Ct));
     }
 
+    [Theory]
+    [InlineData("generated_name", "ix_leaderboard_members_generated_name")]
+    [InlineData("public_id", "ix_leaderboard_members_public_id")]
+    [InlineData("name_option", "ck_leaderboard_members_name_option")]
+    public async Task Member_constraints_reject_bad_rows(string field, string constraint)
+    {
+        var first = Member(null);
+        await using (var db = Factory.CreateDbContextForUser(await AddUserAsync()))
+        {
+            db.LeaderboardMembers.Add(first);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using var other = Factory.CreateDbContextForUser(await AddUserAsync());
+        var member = Member(null);
+        if (field == "generated_name") member.GeneratedName = first.GeneratedName;
+        if (field == "public_id") member.PublicId = first.PublicId;
+        if (field == "name_option") member.NameOption = "other";
+        other.LeaderboardMembers.Add(member);
+
+        var exception = await Assert.ThrowsAsync<DbUpdateException>(() => other.SaveChangesAsync(Ct));
+        Assert.Equal(constraint, Assert.IsType<PostgresException>(exception.InnerException).ConstraintName);
+    }
+
+    [Fact]
+    public async Task Unknown_score_source_throws()
+    {
+        await using var db = Factory.CreateDbContextForUser(await AddUserAsync());
+        var scoreEvent = CodingPass();
+        scoreEvent.Source = "kudos";
+        db.ScoreEvents.Add(scoreEvent);
+
+        var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
+        Assert.Equal("ck_score_events_source", Assert.IsType<PostgresException>(exception.InnerException).ConstraintName);
+    }
+
     [Fact]
     public async Task Deleting_an_interview_deletes_its_score_event()
     {
