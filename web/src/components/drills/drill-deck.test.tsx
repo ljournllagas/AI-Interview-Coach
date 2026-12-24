@@ -2478,6 +2478,37 @@ describe("DrillDeck", () => {
     expect(window.location.hash).toBe("");
   });
 
+  it("tops the wide drill list column with the level filter and keeps Save draft beside its note", async () => {
+    mockWideLayout(true);
+    await renderReadyDeck("ai-engineer");
+    const level = screen.getByLabelText("Level", { selector: "#drills-level" });
+    const list = screen.getByRole("complementary", { name: "Drill list" });
+    const card = screen.getByRole("heading", { level: 2, name: aiDrills[0].title });
+    // Filter and list share one column, so the drill card starts level with the filter.
+    expect(level.parentElement?.parentElement?.parentElement).toBe(list.parentElement);
+    expect(level.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list.parentElement?.contains(card)).toBe(false);
+    const draftSection = screen.getByRole("region", { name: "Answer draft" });
+    const save = within(draftSection).getByRole("button", { name: "Save draft" });
+    expect(save.parentElement).toBe(
+      within(draftSection).getByText(
+        "Saved to your account so you can compare it with the model answer.",
+      ).parentElement,
+    );
+  });
+
+  it("keeps the level filter above the drill list disclosure below xl", async () => {
+    mockWideLayout(false);
+    await renderReadyDeck("ai-engineer");
+    const level = screen.getByLabelText("Level", { selector: "#drills-level" });
+    const disclosure = screen
+      .getByRole("complementary", { name: "Drill list", hidden: true })
+      .closest("details") as HTMLElement;
+    expect(disclosure).toBeTruthy();
+    expect(disclosure.contains(level)).toBe(false);
+    expect(level.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("omits the skip link when the drill list is a closed phone disclosure", async () => {
     mockWideLayout(false);
     await renderReadyDeck("ai-engineer");

@@ -78,7 +78,14 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   ).toBeVisible();
   await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
 
+  // Prep Bank opens at the learner's target level; the junior question needs all levels.
+  const prepBank = page.locator("#prep-bank");
   const draftBox = page.getByLabel("Write your answer first (optional)");
+  await expect(prepBank.getByText(/starting at your target level: Senior\.$/)).toBeVisible();
+  await expect(draftBox).toHaveAttribute("id", /:senior:/);
+  await prepBank.getByRole("button", { name: "Show all levels" }).click();
+  await expect(prepBank.getByRole("button", { name: "Show all levels" })).toHaveCount(0);
+  await expect(prepBank.getByLabel("Level", { exact: true })).toHaveValue("all");
   await expect(draftBox).toHaveAttribute("id", `prep-bank-draft-${QuestionId}`);
 
   const bankResponse = await page.request.get(`/api/v1/interview-prep/${Dotnet}`);

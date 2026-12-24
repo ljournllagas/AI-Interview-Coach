@@ -218,7 +218,7 @@ test("prep bank active practice works without an AI key and persists across relo
       questionList.getByRole("button").first().getByText("Needs practice", { exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Reveal model answer" }).click();
-    await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Needs practice", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -257,9 +257,9 @@ test("prep bank active practice works without an AI key and persists across relo
   await expect(unratedRow).not.toContainText("Needs practice");
   await expect(unratedRow).not.toContainText("Got it");
 
-  await page.getByRole("button", { name: "Needs practice" }).click();
+  await page.getByRole("button", { name: "Needs practice", exact: true }).click();
   await expect(practiceAnnouncement).toHaveText("Saved rating: Needs practice.");
-  await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Needs practice", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -303,7 +303,7 @@ test("prep bank active practice works without an AI key and persists across relo
   // After clearing, the list row drops the status pill; only the detail header shows Not practiced.
   await expect(questionList.getByRole("button").first()).not.toContainText("Not practiced");
   await expect(page.locator("#prep-bank").getByText("Not practiced", { exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Needs practice" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Needs practice", exact: true })).toHaveAttribute(
     "aria-pressed",
     "false",
   );

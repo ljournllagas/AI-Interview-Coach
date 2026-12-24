@@ -57,7 +57,7 @@ test("glossary practice saves, filters, reveals, rates and deep links from Today
   await revealButton.click();
   await expect(panel.getByText(DEFINITION)).toBeVisible();
   await expect(panel.getByText(DEFINITION)).toBeFocused();
-  await expect(panel.getByText("Example")).toBeVisible();
+  await expect(panel.getByText("Example", { exact: true })).toBeVisible();
 
   await panel
     .getByRole("button", { name: "Needs practice for Retrieval and search" })

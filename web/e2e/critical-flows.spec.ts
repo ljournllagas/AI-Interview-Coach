@@ -107,8 +107,12 @@ test("coding lab: run the first challenge, reload history and load the attempt",
   await moreExamples.locator("summary").click();
   await expect(moreExamples).toHaveJSProperty("open", false);
   await expect(firstCard.getByRole("heading", { name: "Hints" })).toBeVisible();
+  // The reference solution stays locked until the learner runs their own (changed) code.
   await expect(
-    firstCard.getByText("Run tests at least once to unlock the reference solution."),
+    firstCard.getByText(
+      "Change the starter code and run the tests to unlock the reference solution.",
+      { exact: true },
+    ),
   ).toBeVisible();
   await expect(firstCard.getByRole("button", { name: "Reveal reference solution" })).toHaveCount(0);
   await firstCard.getByRole("button", { name: "Show hint 1" }).click();
@@ -120,6 +124,21 @@ test("coding lab: run the first challenge, reload history and load the attempt",
   await expect(result).toBeVisible();
   await expect(firstCard.getByRole("alert")).toHaveCount(0);
   await expect(firstCard.getByRole("heading", { name: "Attempt history" })).toBeVisible();
+
+  // A run of the unchanged starter code does not unlock it; with hints left, "I'm stuck" is not offered yet.
+  await expect(
+    firstCard.getByText(
+      "Change the starter code and run the tests to unlock the reference solution. Trying it yourself first helps you remember it.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    firstCard.getByText("Still stuck? Work through the hints first.", { exact: true }),
+  ).toBeVisible();
+  await expect(firstCard.getByRole("button", { name: "Reveal reference solution" })).toHaveCount(0);
+  await expect(
+    firstCard.getByRole("button", { name: "I'm stuck, show the reference solution" }),
+  ).toHaveCount(0);
 
   const passingSolution = [
     "import math",

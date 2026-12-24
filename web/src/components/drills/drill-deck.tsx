@@ -984,6 +984,71 @@ export function DrillDeck({
     openDrill(drillId, undefined, true);
   };
 
+  const levelFilterControls = (
+    <div
+      className={wideLayout ? "flex flex-col gap-1.5" : "flex flex-wrap items-end gap-x-3 gap-y-2"}
+    >
+      <div
+        className={
+          wideLayout ? "flex flex-col gap-1" : "flex min-w-[9.5rem] flex-col gap-1 sm:max-w-[12rem]"
+        }
+      >
+        <label htmlFor="drills-level" className="text-sm font-medium text-text-primary">
+          Level
+        </label>
+        <select
+          ref={levelSelectRef}
+          id="drills-level"
+          value={levelFilter}
+          disabled={resetting}
+          onChange={(event) => chooseLevel(event.target.value as LevelFilter)}
+          className="field-input min-h-11 text-sm"
+        >
+          {levelFilters.map((level) => {
+            const count =
+              level === "all"
+                ? drills.length
+                : drills.filter((drill) => drillSuitsLevel(drill.id, level)).length;
+            if (level !== "all" && count === 0) return null;
+            return (
+              <option key={level} value={level}>
+                {level === "all" ? "All levels" : levelLabel(level)} ({count})
+              </option>
+            );
+          })}
+        </select>
+      </div>
+      <div
+        className={
+          wideLayout
+            ? "flex flex-wrap items-center gap-x-2"
+            : "flex min-h-11 flex-wrap items-center gap-x-2"
+        }
+      >
+        <p className="text-sm text-text-secondary">
+          Showing {visibleDrills.length} of {drills.length} drills
+          {levelFilter === "all"
+            ? "."
+            : levelFromDefault
+              ? `, starting at your target level: ${levelLabel(levelFilter)}.`
+              : ` at ${levelLabel(levelFilter)} level.`}
+        </p>
+        {levelFromDefault && (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            // In the narrow list column the link wraps under the line; keep its text aligned.
+            className={wideLayout ? "-ml-3.5" : undefined}
+            onClick={() => chooseLevel("all", true)}
+          >
+            Show all levels
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
   const drillList = (
     <ol className="flex flex-col gap-2">
       {visibleDrills.map((drill, index) => {
@@ -1230,63 +1295,21 @@ export function DrillDeck({
                 Skip to current drill
               </a>
             )}
-            <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2">
-              <div className="flex min-w-[9.5rem] flex-col gap-1 sm:max-w-[12rem]">
-                <label htmlFor="drills-level" className="text-sm font-medium text-text-primary">
-                  Level
-                </label>
-                <select
-                  ref={levelSelectRef}
-                  id="drills-level"
-                  value={levelFilter}
-                  disabled={resetting}
-                  onChange={(event) => chooseLevel(event.target.value as LevelFilter)}
-                  className="field-input min-h-11 text-sm"
-                >
-                  {levelFilters.map((level) => {
-                    const count =
-                      level === "all"
-                        ? drills.length
-                        : drills.filter((drill) => drillSuitsLevel(drill.id, level)).length;
-                    if (level !== "all" && count === 0) return null;
-                    return (
-                      <option key={level} value={level}>
-                        {level === "all" ? "All levels" : levelLabel(level)} ({count})
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-              <div className="flex min-h-11 flex-wrap items-center gap-x-2">
-                <p className="text-sm text-text-secondary">
-                  Showing {visibleDrills.length} of {drills.length} drills
-                  {levelFilter === "all"
-                    ? "."
-                    : levelFromDefault
-                      ? `, starting at your target level: ${levelLabel(levelFilter)}.`
-                      : ` at ${levelLabel(levelFilter)} level.`}
-                </p>
-                {levelFromDefault && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    onClick={() => chooseLevel("all", true)}
-                  >
-                    Show all levels
-                  </Button>
-                )}
-              </div>
-            </div>
+            {!wideLayout && <div className="mb-3">{levelFilterControls}</div>}
             <div className="grid gap-5 xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start">
               {wideLayout ? (
-                <aside
-                  aria-label="Drill list"
-                  data-profile-accent={presentation.accent}
-                  className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-24"
-                >
-                  {drillList}
-                </aside>
+                // The level filter tops the list column so the prompt, answer field and
+                // Reveal key points stay in the first screen at 1280 and 1440 wide.
+                <div className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-24">
+                  {levelFilterControls}
+                  <aside
+                    aria-label="Drill list"
+                    data-profile-accent={presentation.accent}
+                    className="flex min-w-0 flex-col gap-2"
+                  >
+                    {drillList}
+                  </aside>
+                </div>
               ) : (
                 <details
                   className="group rounded-tile border border-border bg-surface"
@@ -1353,8 +1376,7 @@ export function DrillDeck({
                   </p>
                   {!revealed && (
                     <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-                      Think through your answer out loud or jot down your structure before revealing
-                      the key points.
+                      Plan your answer out loud or in notes before you reveal the key points.
                     </p>
                   )}
                 </div>
@@ -1379,10 +1401,8 @@ export function DrillDeck({
                     rows={4}
                     className="field-textarea"
                   />
-                  <p className="text-sm leading-relaxed text-text-muted">
-                    Saved to your account so you can compare it with the model answer.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
+                  {/* One compact row keeps Reveal key points in the first screen on desktop. */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     {/* Stays focusable when it turns disabled after a save, so focus is not lost. */}
                     <Button
                       type="button"
@@ -1394,6 +1414,9 @@ export function DrillDeck({
                     >
                       {draftSaving ? "Saving…" : "Save draft"}
                     </Button>
+                    <p className="text-sm leading-relaxed text-text-muted">
+                      Saved to your account so you can compare it with the model answer.
+                    </p>
                   </div>
                   {draftErrorMessage && (
                     <p role="alert" className="text-sm text-danger">
