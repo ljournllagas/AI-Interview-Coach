@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using InterviewCoach.Application.Leaderboards;
+using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.Domain.Users;
@@ -19,6 +20,12 @@ public abstract class LeaderboardTestData(ApiFactory factory) : InterviewTestBas
     protected sealed record Seeded(Guid UserId, Guid MemberId, string Name, string Email);
 
     protected sealed record Viewer(HttpClient Client, string Token, Guid UserId, Guid MemberId, string Name, string Email);
+
+    /// <summary>Noon on the Monday of this Manila week: a few seconds before or after it stay in the week.</summary>
+    protected static DateTimeOffset ThisWeek() =>
+        new DateTimeOffset(
+            LeaderboardRules.WeekStart(DateTimeOffset.UtcNow).ToDateTime(new TimeOnly(12, 0)),
+            ProgressActivityRules.ManilaOffset).ToUniversalTime();
 
     protected async Task<Seeded> SeedUserAsync(string name, string? googleName = null)
     {

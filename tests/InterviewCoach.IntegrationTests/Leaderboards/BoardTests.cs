@@ -30,7 +30,7 @@ public sealed class BoardTests(ApiFactory factory) : LeaderboardTestData(factory
     public async Task Board_orders_by_points_then_time_then_name()
     {
         var viewer = await SignInMemberAsync();
-        var now = DateTimeOffset.UtcNow;
+        var now = ThisWeek();
         await SeedScoreAsync((await SeedMemberAsync("Later")).UserId, 30, now);
         await SeedScoreAsync((await SeedMemberAsync("Earlier")).UserId, 30, now.AddSeconds(-5));
         await SeedScoreAsync((await SeedMemberAsync("Top")).UserId, 40, now);
@@ -371,7 +371,7 @@ public sealed class BoardTests(ApiFactory factory) : LeaderboardTestData(factory
     {
         var viewer = await SignInMemberAsync();
         var member = await SeedMemberAsync("Counted", points: 10);
-        var now = DateTimeOffset.UtcNow;
+        var now = ThisWeek();
         // This week: the earlier of the two 70s counts, and the 60 does not.
         await SeedScoreAsync(member.UserId, 90, now, "senior");
         await SeedScoreAsync(member.UserId, 80, now, "mid");
