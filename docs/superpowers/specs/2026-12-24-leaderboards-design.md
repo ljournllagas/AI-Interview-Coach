@@ -280,6 +280,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 - **(user)** A hidden member's name leaves other users' exports and challenge lists (R51). A filed name report keeps its name.
 - **(default)** A name report between the two users of a block returns 404 `MEMBER_NOT_FOUND`, as the player card does (R42).
 - **(default)** When the only points on a board are those of the hidden viewer, the board and the top 5 show the viewer's row and no "No one has earned" text, which would be false (R26).
+- **(user)** When the only points on a board belong to the other member of a block and the viewer has none, the board keeps the empty-board text. The text is then not true. The case is rare, and a different text could tell the blocked user about the block (R42).
 
 ## Open items for review
 
