@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { ConnectingShell } from "@/components/connecting-shell";
-import { BoardTable, levelLabels } from "@/components/leaderboards/board-table";
+import { BoardTable } from "@/components/leaderboards/board-table";
 import { NameResetNotice } from "@/components/leaderboards/name-reset-notice";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
+import { levelLabels } from "@/lib/leaderboards/format";
 import type { LeaderboardBoard, LeaderboardMe } from "@/lib/leaderboards/types";
 import { cn } from "@/lib/utils";
 

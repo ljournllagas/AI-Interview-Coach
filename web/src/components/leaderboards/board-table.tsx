@@ -3,18 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { levelLabels } from "@/lib/leaderboards/format";
 import type { LeaderboardBoard, LeaderboardRow } from "@/lib/leaderboards/types";
 import { cn } from "@/lib/utils";
 
 import { PlayerCard } from "./player-card";
-
-export const levelLabels = {
-  all: "All levels",
-  junior: "Junior",
-  mid: "Mid-level",
-  senior: "Senior",
-  architect: "Architect",
-} as const;
 
 function emptyText({ level, window, profileKey }: LeaderboardBoard): string {
   const when = window === "all" ? "yet" : "this week";

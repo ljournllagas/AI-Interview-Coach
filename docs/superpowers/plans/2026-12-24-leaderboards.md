@@ -860,7 +860,7 @@ ORDER BY last_report DESC;
 
 **Ruling:** also change the AI Consent version to `2026-12-24-leaderboards` in `docs/setup/foundation-setup.md`, `docs/AI_INTEGRATION.md`, `docs/PRODUCT_SPEC.md` and `docs/SECURITY_PRIVACY.md` — they give the old version as current, and a deploy that follows them would ask for the old notice.
 
-- [ ] **Step 1: Write the failing test** `leaderboards.spec.ts`. Use `resetAppState` and `signIn` as the other specs do.
+- [x] **Step 1: Write the failing test** `leaderboards.spec.ts`. Use `resetAppState` and `signIn` as the other specs do.
 
 ```ts
 // 1. existing user (completeOnboardingViaApi with leaderboardNotice: false): dialog shows; Escape; reload → dialog shows again; Continue → gone after reload
@@ -870,6 +870,6 @@ ORDER BY last_report DESC;
 // 5. Settings: hide → board shows "You are hidden from leaderboards"
 ```
 
-- [ ] **Step 2: Run it.** Start the API with `scripts/e2e-up.ps1`. Run `rtk npm --prefix web run e2e -- leaderboards`. Expected: PASS. Fix the product code if it fails.
-- [ ] **Step 3: Write** the documents above.
-- [ ] **Step 4: Check all.** Run `rtk dotnet test InterviewCoach.slnx`, `rtk npm --prefix web run test`, `lint`, `build` and `e2e`. Expected: PASS.
+- [x] **Step 2: Run it.** Start the API with `scripts/e2e-up.ps1`. Run `rtk npm --prefix web run e2e -- leaderboards`. Expected: PASS. Fix the product code if it fails.
+- [x] **Step 3: Write** the documents above.
+- [x] **Step 4: Check all.** Run `rtk dotnet test InterviewCoach.slnx`, `rtk npm --prefix web run test`, `lint`, `build` and `e2e`. Expected: PASS.

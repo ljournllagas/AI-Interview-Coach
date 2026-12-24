@@ -1,6 +1,6 @@
 # AI Interview Coach
 
-A multi-user coach that runs realistic technical interviews for chosen career paths and turns them into evidence-based feedback and progress, with each account isolated and AI calls paid through the user's own Gemini API key (the legacy owner may use the app-managed key).
+A multi-user coach that runs realistic technical interviews for chosen career paths and turns them into evidence-based feedback and progress, with each account isolated (except the public leaderboard fields) and AI calls paid through the user's own Gemini API key (the legacy owner may use the app-managed key).
 
 ## Language
 
@@ -159,6 +159,14 @@ _Avoid_: Question template, sample question
 **Rubric**:
 The versioned set of scoring dimensions, weights and anchors carried inside a Career Profile version and used to score an Interview.
 _Avoid_: Global rubric, fallback rubric
+
+**Signal Points**:
+A practice score that only server-graded results earn: a Coding Lab pass and an Interview Mode report. It orders the leaderboards. It is not mastery, Proficiency, a Learning Activity count or a hiring prediction, and it never changes any of them.
+_Avoid_: Readiness score, skill score, XP
+
+**Player Tier**:
+Bronze, Silver, Gold, Platinum or Diamond, computed on read from a member's counted all-time Signal Points on one Career Profile. It shows how much graded practice the member did there, never a skill level.
+_Avoid_: Level, rank, Proficiency
 
 **Proficiency**:
 A user's level in one skill within one Career Profile: Beginner, Basic, Intermediate, Advanced or Expert; independent of Target Level and of rubric scores.
