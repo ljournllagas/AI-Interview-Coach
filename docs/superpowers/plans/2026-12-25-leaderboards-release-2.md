@@ -313,6 +313,8 @@ BoardAsync(string profileKey, string window, string level, string filter, Cancel
 
 Rank all listed members first. Then remove blocked members from the rows and from `nextAbove`. For `filter=following`, keep the followed members and the viewer, without the limit of 50. `ReadBoard` accepts the query key `filter` with `all` or `following`. A card of a blocked pair returns 404 `MEMBER_NOT_FOUND`. The own card has `Following` false and `KudosSent` false.
 
+**Ruling:** `NameReportService` also returns 404 for a blocked pair — the report is a player card action, and the review found it open.
+
 - [ ] **Step 1: Write the failing tests** `SocialBoardTests : LeaderboardTestData`.
 
 ```csharp

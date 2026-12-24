@@ -31,7 +31,10 @@ public sealed class NameReportService(
             return Failed(400, "CANNOT_REPORT_SELF", "You cannot report your own name. Change it in Settings.");
         }
 
-        if (member is null || (await reads.ProfilesOfAsync(member, own: false, ct)).Count == 0)
+        // A report is a player card action, so a blocked pair gets the answer of the card.
+        if (member is null
+            || (await reads.ProfilesOfAsync(member, own: false, ct)).Count == 0
+            || (await reads.BlockedPairsAsync(reporterId, ct)).Contains(member.UserId))
         {
             return Failed(404, "MEMBER_NOT_FOUND", LeaderboardReadService.MemberNotFound);
         }

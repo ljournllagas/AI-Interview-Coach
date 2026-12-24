@@ -22,6 +22,12 @@ public sealed class SocialBoardTests(ApiFactory factory) : LeaderboardTestData(f
         Assert.Equal(["Two", "Third"], Names(await BoardAsync(two)));
         await AssertProblemAsync(one, Card(two.MemberId), HttpStatusCode.NotFound, "MEMBER_NOT_FOUND");
         await AssertProblemAsync(two, Card(one.MemberId), HttpStatusCode.NotFound, "MEMBER_NOT_FOUND");
+        await AssertProblemAsync(
+            await SendAsync(one, HttpMethod.Post, $"{Card(two.MemberId)}/report", new { name = "Two" }),
+            HttpStatusCode.NotFound, "MEMBER_NOT_FOUND");
+        await AssertProblemAsync(
+            await SendAsync(two, HttpMethod.Post, $"{Card(one.MemberId)}/report", new { name = "One" }),
+            HttpStatusCode.NotFound, "MEMBER_NOT_FOUND");
         await GetAsync(two, Card(third.MemberId));
     }
 
@@ -64,6 +70,23 @@ public sealed class SocialBoardTests(ApiFactory factory) : LeaderboardTestData(f
     }
 
     [Fact]
+    public async Task Following_filter_leaves_out_hidden_members_and_a_hidden_viewer()
+    {
+        var ada = await SeedMemberAsync("Ada", points: 30);
+        var viewer = await SignInMemberAsync(points: 5);
+        await SucceedAsync(viewer, HttpMethod.Put, $"{Card(ada.MemberId)}/follow");
+        await using var db = Factory.CreateDbContext();
+
+        await db.Database.ExecuteSqlAsync(
+            $"UPDATE leaderboard_members SET visible = FALSE WHERE user_id = {viewer.UserId}", Ct);
+        Assert.Equal(["Ada"], Names(await BoardAsync(viewer, "?filter=following")));
+
+        await db.Database.ExecuteSqlAsync(
+            $"UPDATE leaderboard_members SET visible = FALSE WHERE user_id = {ada.UserId}", Ct);
+        Assert.Empty(Names(await BoardAsync(viewer, "?filter=following")));
+    }
+
+    [Fact]
     public async Task Following_filter_shows_a_followed_member_below_rank_50()
     {
         var viewer = await SignInMemberAsync();
@@ -85,8 +108,9 @@ public sealed class SocialBoardTests(ApiFactory factory) : LeaderboardTestData(f
     public async Task Rows_and_card_show_kudos_of_this_week_only()
     {
         var viewer = await SignInMemberAsync(points: 5, selected: [Backend, Ai]);
-        var other = await SignInMemberAsync(name: "Other");
+        var other = await SignInMemberAsync(name: "Other", selected: [Backend, Ai]);
         var ada = await SeedMemberAsync("Ada", points: 30, selected: [Backend, Ai]);
+        await SucceedAsync(other, HttpMethod.Post, $"{Card(ada.MemberId)}/kudos?profile={Ai}");
         await SucceedAsync(viewer, HttpMethod.Post, $"{Card(ada.MemberId)}/kudos?profile={Backend}");
         await SucceedAsync(other, HttpMethod.Post, $"{Card(viewer.MemberId)}/kudos?profile={Backend}");
         await using (var db = Factory.CreateDbContext())
@@ -108,7 +132,7 @@ public sealed class SocialBoardTests(ApiFactory factory) : LeaderboardTestData(f
 
         var profiles = (await GetAsync(viewer, Card(ada.MemberId))).GetProperty("profiles").EnumerateArray()
             .ToDictionary(row => row.GetProperty("profileKey").GetString()!, row => row.GetProperty("kudos").GetInt32());
-        Assert.Equal((1, 0), (profiles[Backend], profiles[Ai]));
+        Assert.Equal((1, 1), (profiles[Backend], profiles[Ai]));
     }
 
     [Fact]

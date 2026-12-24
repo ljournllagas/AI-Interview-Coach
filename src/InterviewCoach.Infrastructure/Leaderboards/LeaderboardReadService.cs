@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace InterviewCoach.Infrastructure.Leaderboards;
 
 /// <summary>
-/// Reads that cross users. They read member rows, profile switches, selected Career Profiles, Score Events
-/// and only the name a member chose to show, always with an explicit user id.
+/// Reads that cross users. They read member rows, profile switches, selected Career Profiles, Score Events,
+/// kudos, follows, blocks and only the name a member chose to show. Each cross-user query names its filter.
 /// </summary>
 public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
 {
@@ -59,6 +59,7 @@ public sealed class LeaderboardReadService(AppDbContext db, TimeProvider clock)
         var mine = confirmed && selected ? ranked.Single(row => row.Member.UserId == viewerId) : null;
         var blocked = await BlockedPairsAsync(viewerId, ct);
         var thisWeek = LeaderboardRules.WeekStart(clock.GetUtcNow());
+        // shortcut: no index starts with (career_profile_key, week_start); add one when the board read slows.
         var kudos = await db.LeaderboardKudos.IgnoreQueryFilters()
             .Where(row => row.CareerProfileKey == profile.ProfileKey && row.WeekStart == thisWeek)
             .GroupBy(row => row.ReceiverUserId)
