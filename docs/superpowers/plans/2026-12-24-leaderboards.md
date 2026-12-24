@@ -1,6 +1,6 @@
 # Signal Points and Leaderboards (Release 1) Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 
 **Spec:** docs/superpowers/specs/2026-12-24-leaderboards-design.md
 
