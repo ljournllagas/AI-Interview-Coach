@@ -1,12 +1,14 @@
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Leaderboards;
+using InterviewCoach.Application.Progress;
+using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.Infrastructure.Leaderboards;
 
 /// <summary>
-/// Follows and blocks. A query that ignores the owner filter must name the user ids itself.
+/// Follows, blocks and kudos. A query that ignores the owner filter must name the user ids itself.
 /// </summary>
 public sealed class SocialService(AppDbContext db, LeaderboardReadService reads, TimeProvider clock)
 {
@@ -99,6 +101,77 @@ public sealed class SocialService(AppDbContext db, LeaderboardReadService reads,
             await db.LeaderboardBlocks.Where(row => row.BlockedUserId == otherId).ExecuteDeleteAsync(ct);
         }
     }
+
+    public async Task<DocumentOutcome<bool>> SendKudosAsync(Guid publicId, string profileKey, CancellationToken ct)
+    {
+        var userId = db.RequireUserId();
+        var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var member = await SocialLocks.LockPairAsync(db, publicId, ct);
+        if (member is null)
+        {
+            return NotFound();
+        }
+
+        if (member.UserId == userId)
+        {
+            return Self();
+        }
+
+        if ((await reads.BlockedPairsAsync(userId, ct)).Contains(member.UserId)
+            || !await IsVisibleOnAsync(member, profileKey, ct))
+        {
+            return NotFound();
+        }
+
+        var mine = await db.LeaderboardMembers.AsNoTracking().SingleOrDefaultAsync(ct);
+        if (mine is null || !await IsVisibleOnAsync(mine, profileKey, ct))
+        {
+            return Failed(409, "SENDER_NOT_VISIBLE",
+                "Show yourself on this leaderboard to send kudos and challenges.");
+        }
+
+        var week = LeaderboardRules.WeekStart(now);
+        var sent = await db.LeaderboardKudos.AnyAsync(row => row.ReceiverUserId == member.UserId
+            && row.CareerProfileKey == profileKey && row.WeekStart == week, ct);
+        if (!sent)
+        {
+            var midnight = new DateTimeOffset(
+                now.ToOffset(ProgressActivityRules.ManilaOffset).Date,
+                ProgressActivityRules.ManilaOffset).ToUniversalTime();
+            if (await db.LeaderboardKudos.CountAsync(row => row.CreatedAt >= midnight, ct)
+                >= LeaderboardRules.KudosPerDay)
+            {
+                return Failed(429, "KUDOS_LIMIT", "You sent 30 kudos today. Try again tomorrow.");
+            }
+
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO leaderboard_kudos
+                  (giver_user_id, receiver_user_id, career_profile_key, week_start, created_at)
+                VALUES ({userId}, {member.UserId}, {profileKey}, {week}, {now})
+                """, ct);
+            await transaction.CommitAsync(ct);
+        }
+
+        return new DocumentOutcome<bool>.Ok(true);
+    }
+
+    /// <summary>Removes the caller's kudos of this week. A removed kudos no longer counts for today.</summary>
+    public async Task TakeBackKudosAsync(Guid publicId, string profileKey, CancellationToken ct)
+    {
+        if (await UserIdOfAsync(publicId, ct) is { } otherId)
+        {
+            var week = LeaderboardRules.WeekStart(clock.GetUtcNow());
+            await db.LeaderboardKudos
+                .Where(row => row.ReceiverUserId == otherId
+                    && row.CareerProfileKey == profileKey && row.WeekStart == week)
+                .ExecuteDeleteAsync(ct);
+        }
+    }
+
+    private async Task<bool> IsVisibleOnAsync(LeaderboardMember member, string profileKey, CancellationToken ct) =>
+        (await reads.ProfilesOfAsync(member, own: false, ct)).Any(profile => profile.ProfileKey == profileKey);
 
     private Task<Guid?> UserIdOfAsync(Guid publicId, CancellationToken ct) =>
         db.LeaderboardMembers.IgnoreQueryFilters()

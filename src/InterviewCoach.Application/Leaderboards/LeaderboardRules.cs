@@ -42,6 +42,8 @@ public static class LeaderboardRules
 
     public const int MaxFollows = 100;
 
+    public const int KudosPerDay = 30;
+
     private static readonly (string Name, int From)[] Tiers =
     [
         ("Bronze", 0),

@@ -21,6 +21,8 @@ public static class LeaderboardEndpoints
         cards.MapDelete("/{publicId:guid}/follow", Unfollow).AddEndpointFilter<AntiforgerySetup.Filter>();
         cards.MapPut("/{publicId:guid}/block", Block).AddEndpointFilter<AntiforgerySetup.Filter>();
         cards.MapDelete("/{publicId:guid}/block", Unblock).AddEndpointFilter<AntiforgerySetup.Filter>();
+        cards.MapPost("/{publicId:guid}/kudos", SendKudos).AddEndpointFilter<AntiforgerySetup.Filter>();
+        cards.MapDelete("/{publicId:guid}/kudos", TakeBackKudos).AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 
     private static async Task<IResult> Follow(
@@ -69,13 +71,41 @@ public static class LeaderboardEndpoints
             || window is not ("week" or "all")
             || level is not ("all" or "junior" or "mid" or "senior" or "architect"))
         {
-            return ProblemMapping.Problem(400, "INVALID_QUERY", "This leaderboard view does not exist. Reload the page.");
+            return InvalidView();
         }
 
         return DocumentResults.ToHttp(
             await service.BoardAsync(profileKey, window, level, cancellationToken),
             view => Results.Ok(view));
     }
+
+    private static async Task<IResult> SendKudos(
+        Guid publicId, HttpRequest request, SocialService service, CancellationToken cancellationToken) =>
+        ProfileOf(request) is not { } profileKey
+            ? InvalidView()
+            : DocumentResults.ToHttp(
+                await service.SendKudosAsync(publicId, profileKey, cancellationToken), _ => Results.NoContent());
+
+    private static async Task<IResult> TakeBackKudos(
+        Guid publicId, HttpRequest request, SocialService service, CancellationToken cancellationToken)
+    {
+        if (ProfileOf(request) is not { } profileKey)
+        {
+            return InvalidView();
+        }
+
+        await service.TakeBackKudosAsync(publicId, profileKey, cancellationToken);
+        return Results.NoContent();
+    }
+
+    /// <summary>The profile key, or null when the query is not exactly one profile.</summary>
+    private static string? ProfileOf(HttpRequest request) =>
+        request.Query.Keys.All(key => key == "profile") && request.Query["profile"].ToString() is { Length: > 0 } key
+            ? key
+            : null;
+
+    private static IResult InvalidView() =>
+        ProblemMapping.Problem(400, "INVALID_QUERY", "This leaderboard view does not exist. Reload the page.");
 
     private static async Task<IResult> ReadCard(
         Guid publicId,
