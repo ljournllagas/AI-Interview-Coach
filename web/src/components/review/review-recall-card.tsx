@@ -1,17 +1,24 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import {
+  checklistSuggestion,
   EMPTY_CHECKLIST,
   KeyPointsChecklist,
   toggleChecklist,
   type ChecklistState,
 } from "@/components/drills/key-points-checklist";
 import { rubricSignalParts } from "@/components/drills/prep-bank-panel";
+import {
+  glossaryRecallLegend,
+  glossaryRecallPoints,
+} from "@/components/glossary/glossary-recall-points";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { QuizOptionRationales } from "@/components/study/quiz-option-rationales";
 import { Button } from "@/components/ui/button";
+import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { formatManilaDate } from "@/lib/dates";
@@ -33,6 +40,7 @@ import {
   type PrepBankProgressEntry,
   type PrepBankRating,
 } from "@/lib/prep-bank/types";
+import { manilaDayKey, ratedOnDay } from "@/lib/review/plan-drills";
 import {
   reviewRatingLabel,
   type ReviewCompletionRequest,
@@ -50,6 +58,12 @@ export type ReviewRecallResult = {
   /** Short visible and announced summary, e.g. "Saved rating: Solid. Next review on Jan 3, 2027." */
   message: string;
   nextReviewAt: string;
+};
+
+/** The board's "Next item" control, shown in the item once its recall is saved. */
+export type ReviewRecallNext = {
+  label: string;
+  onNext: () => void;
 };
 
 type RatingChoice<T extends string> = { value: T; label: string };
@@ -88,6 +102,11 @@ function useChecklist() {
     touched: state.touched,
     onCheckedChange: (index: number, value: boolean) =>
       setState((previous) => toggleChecklist(previous, index, value)),
+    /** The rating the ticks suggest, from the same rule as the checklist's own line. */
+    suggest: <T extends string>(options: readonly RatingChoice<T>[], total: number): T | null => {
+      const index = checklistSuggestion(state, total, options.length);
+      return index === null ? null : (options[index]?.value ?? null);
+    },
   };
 }
 
@@ -145,22 +164,35 @@ function validExplainBackContent(
   return { prompt, keyPoints, modelAnswer };
 }
 
-function findDrill(item: ReviewItemView): InterviewDrill | null {
+/**
+ * The drill an item recalls. A Learning Plan item recalls the drill of its competency that the board
+ * picked for this session (`planDrillId`; null when none is eligible). Without a pick it falls back
+ * to the first drill of the competency.
+ */
+function findDrill(item: ReviewItemView, planDrillId?: string | null): InterviewDrill | null {
   const profileKey = nonEmpty(item.profileKey);
   if (!profileKey) return null;
   if (item.source === "learning_plan") {
-    // A Learning Plan item recalls the first drill of its competency.
     const competencyKey = nonEmpty(item.competencyKey);
-    if (!competencyKey) return null;
-    return drillsForProfile(profileKey).find((row) => row.competencyKey === competencyKey) ?? null;
+    if (!competencyKey || planDrillId === null) return null;
+    return (
+      drillsForProfile(profileKey).find(
+        (row) =>
+          row.competencyKey === competencyKey &&
+          (planDrillId === undefined || row.id === planDrillId),
+      ) ?? null
+    );
   }
   const drillId = nonEmpty(item.drillId);
   if (!drillId) return null;
   return drillsForProfile(profileKey).find((row) => row.id === drillId) ?? null;
 }
 
-/** True when the item can be practised in place on Today's review. */
-export function reviewRecallAvailable(item: ReviewItemView): boolean {
+/**
+ * True when the item can be practised in place on Today's review. For a Learning Plan item, pass the
+ * board's drill pick for this session; null means no drill is eligible, so there's no in-place recall.
+ */
+export function reviewRecallAvailable(item: ReviewItemView, planDrillId?: string | null): boolean {
   switch (item.source) {
     case "quiz_miss":
       return (
@@ -176,7 +208,7 @@ export function reviewRecallAvailable(item: ReviewItemView): boolean {
       );
     case "drill":
     case "learning_plan":
-      return findDrill(item) !== null;
+      return findDrill(item, planDrillId) !== null;
     case "glossary":
       return nonEmpty(item.itemKey) !== null && validGlossaryContent(item.glossaryContent) !== null;
     case "explain_back":
@@ -203,6 +235,10 @@ async function postReviewResult(
 
 function nextReviewCopy(nextReviewAt: string): string {
   return `Next review on ${formatManilaDate(nextReviewAt)}.`;
+}
+
+function planReturnCopy(nextReviewAt: string): string {
+  return `This learning plan item comes back on ${formatManilaDate(nextReviewAt)}.`;
 }
 
 /** Tracks mount state and stale async epochs for one recall card. */
@@ -318,6 +354,7 @@ function RecallRatingGroup<T extends string>({
   locked,
   ariaSuffix,
   hint,
+  suggested = null,
   onRate,
 }: {
   options: readonly RatingChoice<T>[];
@@ -327,9 +364,12 @@ function RecallRatingGroup<T extends string>({
   ariaSuffix: string;
   /** Short context under the question, such as the rating saved before this visit. */
   hint?: string | null;
+  /** The rating the key-point ticks suggest; marked with a "Suggested" pill, as in Prep Bank. */
+  suggested?: T | null;
   onRate: (value: T) => void;
 }) {
   const inactive = saving || locked;
+  const suggestedId = `${useId().replace(/[^a-zA-Z0-9_-]/g, "")}-suggested`;
   return (
     <div role="group" aria-label={`Rate your recall ${ariaSuffix}`} className="flex flex-col gap-2">
       <div className="flex flex-col gap-0.5">
@@ -347,12 +387,20 @@ function RecallRatingGroup<T extends string>({
             aria-pressed={selected === option.value}
             aria-disabled={inactive || undefined}
             aria-label={`${option.label} ${ariaSuffix}`}
+            aria-describedby={suggested === option.value ? suggestedId : undefined}
             onClick={() => {
               if (inactive) return;
               onRate(option.value);
             }}
           >
             {option.label}
+            {suggested === option.value && (
+              <span aria-hidden>
+                <StatusPill tone="primary" className="ml-0.5">
+                  <span id={suggestedId}>Suggested</span>
+                </StatusPill>
+              </span>
+            )}
           </Button>
         ))}
       </div>
@@ -414,14 +462,19 @@ function useRecallRecorder(
 function RecallFeedback({
   recorded,
   error,
+  messageId,
 }: {
   recorded: ReviewRecallResult | null;
   error: string | null;
+  /** Lets the "Next item" control point at the saved message as its description. */
+  messageId?: string;
 }) {
   return (
     <>
       {recorded !== null && (
-        <p className="text-sm font-medium text-text-primary">{recorded.message}</p>
+        <p id={messageId} className="text-sm font-medium text-text-primary">
+          {recorded.message}
+        </p>
       )}
       {error !== null && (
         <p role="alert" className="text-sm text-danger">
@@ -432,20 +485,68 @@ function RecallFeedback({
   );
 }
 
+/**
+ * Shown once this visit's recall is saved. It takes focus when it appears, so the next Tab doesn't
+ * land on another rating, and the board moves focus on to the next open item when it's pressed.
+ */
+function RecallNextButton({
+  next,
+  ariaSuffix,
+  describedBy,
+}: {
+  next: ReviewRecallNext | undefined;
+  ariaSuffix: string;
+  describedBy?: string;
+}) {
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    buttonRef.current?.focus();
+  }, []);
+  if (!next) return null;
+  return (
+    <div>
+      <Button
+        ref={buttonRef}
+        type="button"
+        variant="outline"
+        size="sm"
+        className="min-h-11"
+        aria-label={`${next.label} after ${ariaSuffix}`}
+        aria-describedby={describedBy}
+        onClick={next.onNext}
+      >
+        {next.label}
+        <ArrowRight aria-hidden />
+      </Button>
+    </div>
+  );
+}
+
 type RecallProps = {
   item: ReviewItemView;
   ariaSuffix: string;
   onReviewed?: (result: ReviewRecallResult) => void;
   onAnnounce?: (message: string) => void;
+  next?: ReviewRecallNext;
 };
 
 /**
  * The in-place recall panel for one review item. The board owns the `Practice question` toggle and
  * mounts this panel only while it is open, so each visit starts with the answer hidden.
  */
-export function ReviewRecallCard({ item, ariaSuffix, onReviewed, onAnnounce }: RecallProps) {
-  if (!reviewRecallAvailable(item)) return null;
-  const shared = { item, ariaSuffix, onReviewed, onAnnounce };
+export function ReviewRecallCard({
+  item,
+  ariaSuffix,
+  onReviewed,
+  onAnnounce,
+  next,
+  planDrillId,
+}: RecallProps & {
+  /** The board's drill pick for a Learning Plan item; see `reviewRecallAvailable`. */
+  planDrillId?: string | null;
+}) {
+  if (!reviewRecallAvailable(item, planDrillId)) return null;
+  const shared = { item, ariaSuffix, onReviewed, onAnnounce, next };
   let body: ReactNode = null;
   if (item.source === "quiz_miss") {
     body = (
@@ -471,7 +572,7 @@ export function ReviewRecallCard({ item, ariaSuffix, onReviewed, onAnnounce }: R
       <DrillRecall {...shared} profileKey={nonEmpty(item.profileKey)!} drillId={drill.id} drill={drill} />
     );
   } else if (item.source === "learning_plan") {
-    const drill = findDrill(item)!;
+    const drill = findDrill(item, planDrillId)!;
     body = (
       <DrillRecall
         {...shared}
@@ -503,6 +604,7 @@ function ExplainBackRecall({
   ariaSuffix,
   onReviewed,
   onAnnounce,
+  next,
   content,
 }: RecallProps & { content: ReviewExplainBackContent }) {
   const [answer, setAnswer] = useState("");
@@ -511,14 +613,15 @@ function ExplainBackRecall({
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const requestFocus = useFocusOnReveal(revealed, headingRef);
   const pointsId = useId();
+  const messageId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
 
   const rate = (value: TwoLevelRating) => {
     setSelected(value);
     void recorder
-      .record({ outcome: value === "got-it" ? "recalled" : "missed" }, (next) =>
-        `Saved rating: ${twoLevelLabel(value)}. ${nextReviewCopy(next)}`,
+      .record({ outcome: value === "got-it" ? "recalled" : "missed" }, (nextReviewAt) =>
+        `Saved rating: ${twoLevelLabel(value)}. ${nextReviewCopy(nextReviewAt)}`,
       )
       .then((saved) => {
         if (!saved) setSelected(null);
@@ -568,9 +671,13 @@ function ExplainBackRecall({
               saving={recorder.saving}
               locked={recorder.recorded !== null}
               ariaSuffix={ariaSuffix}
+              suggested={checklist.suggest(twoLevelRatings, content.keyPoints.length)}
               onRate={rate}
             />
-            <RecallFeedback recorded={recorder.recorded} error={recorder.error} />
+            <RecallFeedback recorded={recorder.recorded} error={recorder.error} messageId={messageId} />
+            {recorder.recorded !== null && (
+              <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
+            )}
             <section
               aria-label="Model answer"
               className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
@@ -590,6 +697,7 @@ function GlossaryRecall({
   ariaSuffix,
   onReviewed,
   onAnnounce,
+  next,
   content,
 }: RecallProps & { content: ReviewGlossaryContent }) {
   const [answer, setAnswer] = useState("");
@@ -598,12 +706,19 @@ function GlossaryRecall({
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const requestFocus = useFocusOnReveal(revealed, headingRef);
   const definitionId = useId();
+  const messageId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
+  const checklist = useChecklist();
+  // The same "Tick what you recalled" points as the glossary practice.
+  const recallPoints = glossaryRecallPoints(content);
 
   const rate = (value: TwoLevelRating) => {
     setSelected(value);
     void recorder
-      .record({ rating: value }, (next) => `Saved rating: ${twoLevelLabel(value)}. ${nextReviewCopy(next)}`)
+      .record(
+        { rating: value },
+        (nextReviewAt) => `Saved rating: ${twoLevelLabel(value)}. ${nextReviewCopy(nextReviewAt)}`,
+      )
       .then((saved) => {
         if (!saved) setSelected(null);
       });
@@ -651,15 +766,28 @@ function GlossaryRecall({
                 </p>
               )}
             </section>
+            <KeyPointsChecklist
+              idPrefix={checklist.idPrefix}
+              legend={glossaryRecallLegend}
+              points={recallPoints}
+              checked={checklist.checked}
+              touched={checklist.touched}
+              ratingLabels={twoLevelLabels}
+              onCheckedChange={checklist.onCheckedChange}
+            />
             <RecallRatingGroup
               options={twoLevelRatings}
               selected={selected}
               saving={recorder.saving}
               locked={recorder.recorded !== null}
               ariaSuffix={ariaSuffix}
+              suggested={checklist.suggest(twoLevelRatings, recallPoints.length)}
               onRate={rate}
             />
-            <RecallFeedback recorded={recorder.recorded} error={recorder.error} />
+            <RecallFeedback recorded={recorder.recorded} error={recorder.error} messageId={messageId} />
+            {recorder.recorded !== null && (
+              <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
+            )}
           </>
         )}
       </div>
@@ -672,6 +800,7 @@ function QuizRecall({
   ariaSuffix,
   onReviewed,
   onAnnounce,
+  next,
   lessonId,
   questionId,
   content,
@@ -682,6 +811,7 @@ function QuizRecall({
   const [busy, setBusy] = useState(false);
   const guard = useAsyncGuard();
   const groupName = useId();
+  const messageId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
 
   const checkAnswer = async () => {
@@ -702,8 +832,8 @@ function QuizRecall({
       setResult(checked);
       // Only the first check of this visit counts toward the review schedule; Try again is practice.
       if (recorder.recorded === null) {
-        void recorder.record({ outcome: checked.correct ? "recalled" : "missed" }, (next) =>
-          `${checked.correct ? "Correct" : "Incorrect"}. ${nextReviewCopy(next)}`,
+        void recorder.record({ outcome: checked.correct ? "recalled" : "missed" }, (nextReviewAt) =>
+          `${checked.correct ? "Correct" : "Incorrect"}. ${nextReviewCopy(nextReviewAt)}`,
         );
       }
     } catch (caught) {
@@ -807,7 +937,7 @@ function QuizRecall({
         </p>
       )}
       {recorder.recorded !== null && (
-        <p className="text-sm text-text-secondary">
+        <p id={messageId} className="text-sm text-text-secondary">
           {nextReviewCopy(recorder.recorded.nextReviewAt)}
         </p>
       )}
@@ -815,6 +945,9 @@ function QuizRecall({
         <p role="alert" className="text-sm text-danger">
           {recorder.error}
         </p>
+      )}
+      {recorder.recorded !== null && (
+        <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
       )}
     </>
   );
@@ -825,6 +958,7 @@ function PrepBankRecall({
   ariaSuffix,
   onReviewed,
   onAnnounce,
+  next,
   profileKey,
   itemKey,
   content,
@@ -841,6 +975,7 @@ function PrepBankRecall({
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const requestFocus = useFocusOnReveal(revealed, headingRef);
   const answerId = useId();
+  const messageId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
   const signalParts = rubricSignalParts(content.rubricSignal);
@@ -915,7 +1050,10 @@ function PrepBankRecall({
   const rate = (value: PrepBankRating) => {
     setSelected(value);
     void recorder
-      .record({ rating: value }, (next) => `Saved rating: ${twoLevelLabel(value)}. ${nextReviewCopy(next)}`)
+      .record(
+        { rating: value },
+        (nextReviewAt) => `Saved rating: ${twoLevelLabel(value)}. ${nextReviewCopy(nextReviewAt)}`,
+      )
       .then((saved) => {
         if (!saved) {
           setSelected(null);
@@ -926,7 +1064,7 @@ function PrepBankRecall({
       });
   };
 
-  const savedLabel = entry?.saved ? "Saved" : "Save question";
+  const savedLabel = entry?.saved ? "Bookmarked" : "Bookmark";
 
   return (
     <>
@@ -1044,9 +1182,10 @@ function PrepBankRecall({
                     : "Not rated yet."
                   : null
               }
+              suggested={checklist.suggest(twoLevelRatings, signalParts.points.length)}
               onRate={rate}
             />
-            <RecallFeedback recorded={recorder.recorded} error={recorder.error} />
+            <RecallFeedback recorded={recorder.recorded} error={recorder.error} messageId={messageId} />
             <div>
               <Button
                 type="button"
@@ -1063,6 +1202,9 @@ function PrepBankRecall({
                 {savedLabel}
               </Button>
             </div>
+            {recorder.recorded !== null && (
+              <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
+            )}
           </>
         )}
       </div>
@@ -1080,6 +1222,7 @@ function DrillRecall({
   ariaSuffix,
   onReviewed,
   onAnnounce,
+  next,
   profileKey,
   drillId,
   drill,
@@ -1090,7 +1233,8 @@ function DrillRecall({
   drill: InterviewDrill;
   /**
    * True for a Learning Plan item: the rating is saved as this drill's rating, then the plan item is
-   * marked reviewed, which keeps the evidence-based Learning Plan schedule.
+   * marked reviewed, which keeps the evidence-based Learning Plan schedule. A drill rating saved
+   * earlier today is never overwritten from here.
    */
   planReview?: boolean;
 }) {
@@ -1105,6 +1249,7 @@ function DrillRecall({
   const requestFocus = useFocusOnReveal(showPoints, headingRef);
   const pointsId = useId();
   const outlineId = useId();
+  const messageId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
   // The drill rating already saved in this visit, so a retry after a failed plan update doesn't save it twice.
@@ -1133,19 +1278,39 @@ function DrillRecall({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A plan recall must not overwrite a drill rating saved today (on Interview Drills or earlier in
+  // this session), so it waits for saved progress before it can rate.
+  const keptRating =
+    planReview &&
+    progressStatus === "ready" &&
+    entry !== null &&
+    ratedOnDay(entry.updatedAt, manilaDayKey(new Date()) ?? "")
+      ? entry.rating
+      : null;
+  const planWaiting = planReview && progressStatus !== "ready";
+
   const rate = (value: DrillRating) => {
+    if (planWaiting) return;
     setSelected(value);
     const label = reviewRatingLabel(value);
-    const describe = (next: string) => `Saved rating: ${label}. ${nextReviewCopy(next)}`;
     const saved = planReview
-      ? recorder.recordWith(async () => {
-          if (savedPlanRatingRef.current !== value) {
-            await saveDrillRating(profileKey, drillId, value);
-            savedPlanRatingRef.current = value;
-          }
-          return postReviewResult(item, {});
-        }, describe)
-      : recorder.record({ rating: value }, describe);
+      ? recorder.recordWith(
+          async () => {
+            if (keptRating === null && savedPlanRatingRef.current !== value) {
+              await saveDrillRating(profileKey, drillId, value);
+              savedPlanRatingRef.current = value;
+            }
+            return postReviewResult(item, {});
+          },
+          (nextReviewAt) =>
+            keptRating === null
+              ? `Saved drill rating: ${label}. ${planReturnCopy(nextReviewAt)}`
+              : `Today's drill rating stays ${reviewRatingLabel(keptRating)}. ${planReturnCopy(nextReviewAt)}`,
+        )
+      : recorder.record(
+          { rating: value },
+          (nextReviewAt) => `Saved rating: ${label}. ${nextReviewCopy(nextReviewAt)}`,
+        );
     void saved.then((ok) => {
       if (!ok) setSelected(null);
     });
@@ -1158,6 +1323,18 @@ function DrillRecall({
         ? `Saved rating: ${reviewRatingLabel(entry.rating)}`
         : "Not rated yet."
       : null;
+  let ratingHint = savedRatingHint;
+  if (planReview && recorder.recorded === null) {
+    ratingHint =
+      keptRating !== null
+        ? `You rated this drill ${reviewRatingLabel(keptRating)} today, so that rating stays. Rating here only marks the learning plan item reviewed.`
+        : [
+            savedRatingHint && !savedRatingHint.endsWith(".") ? `${savedRatingHint}.` : savedRatingHint,
+            "Your rating updates this drill. The learning plan item comes back on its own schedule.",
+          ]
+            .filter(Boolean)
+            .join(" ");
+  }
 
   return (
     <>
@@ -1230,12 +1407,16 @@ function DrillRecall({
               options={drillRatings}
               selected={selected}
               saving={recorder.saving}
-              locked={recorder.recorded !== null}
+              locked={recorder.recorded !== null || planWaiting}
               ariaSuffix={ariaSuffix}
-              hint={savedRatingHint}
+              hint={ratingHint}
+              suggested={checklist.suggest(drillRatings, drill.keyPoints.length)}
               onRate={rate}
             />
-            <RecallFeedback recorded={recorder.recorded} error={recorder.error} />
+            <RecallFeedback recorded={recorder.recorded} error={recorder.error} messageId={messageId} />
+            {recorder.recorded !== null && (
+              <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
+            )}
           </>
         )}
       </div>

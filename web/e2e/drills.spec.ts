@@ -44,14 +44,14 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   ).toHaveCount(0);
   await expect(page.getByText(`0 of ${dotnetDrillCount} drilled`)).toBeVisible();
 
-  // The owner account has AI available, and the optional answer draft stays local until requested.
+  // The owner account has AI available, and the optional answer draft saves to the account.
   const drillDraft = page.getByLabel("Write your answer (optional)");
   await expect(drillDraft).toBeVisible();
   await expect(drillDraft).toHaveAttribute("maxlength", "2000");
   await expect(
-    page.getByText(
-      "Your draft stays on this page until you request AI feedback. Requesting feedback saves your answer with the feedback.",
-    ),
+    page
+      .locator('section[aria-label="Answer draft"]:visible')
+      .getByText("Saved to your account so you can compare it with the model answer."),
   ).toBeVisible();
   const drillCoach = page.locator('section[aria-label="AI answer coach"]:visible');
   await expect(drillCoach).toBeVisible();
@@ -212,7 +212,7 @@ test("prep bank active practice works without an AI key and persists across relo
       questionList.getByRole("button").first().getByText("Needs practice", { exact: true }),
     ).toBeVisible();
     await statusSelect.selectOption("needs-review");
-    await page.getByRole("button", { name: "Saved only" }).click();
+    await page.getByRole("button", { name: "Bookmarked only" }).click();
     await expect(questionList.getByRole("button")).toHaveCount(1);
     await expect(
       questionList.getByRole("button").first().getByText("Needs practice", { exact: true }),
@@ -222,7 +222,7 @@ test("prep bank active practice works without an AI key and persists across relo
       "aria-pressed",
       "true",
     );
-    const savedToggle = page.locator("#prep-bank").getByRole("button", { name: "Saved", exact: true });
+    const savedToggle = page.locator("#prep-bank").getByRole("button", { name: "Bookmarked", exact: true });
     await expect(savedToggle).toHaveAttribute("aria-pressed", "true");
   };
 
@@ -267,15 +267,15 @@ test("prep bank active practice works without an AI key and persists across relo
     questionList.getByRole("button").first().getByText("Needs practice", { exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Save question" }).click();
-  await expect(practiceAnnouncement).toHaveText("Question saved.");
-  const savedToggle = page.locator("#prep-bank").getByRole("button", { name: "Saved", exact: true });
+  await page.getByRole("button", { name: "Bookmark", exact: true }).click();
+  await expect(practiceAnnouncement).toHaveText("Question bookmarked.");
+  const savedToggle = page.locator("#prep-bank").getByRole("button", { name: "Bookmarked", exact: true });
   await expect(savedToggle).toHaveAttribute("aria-pressed", "true");
 
   await statusSelect.selectOption("needs-review");
-  await page.getByRole("button", { name: "Saved only" }).click();
+  await page.getByRole("button", { name: "Bookmarked only" }).click();
   await expect(questionList.getByRole("button")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Saved only" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Bookmarked only" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -290,8 +290,8 @@ test("prep bank active practice works without an AI key and persists across relo
   await assertPersistedPractice();
 
   await statusSelect.selectOption("all");
-  await page.getByRole("button", { name: "Saved only" }).click();
-  await expect(page.getByRole("button", { name: "Saved only" })).toHaveAttribute(
+  await page.getByRole("button", { name: "Bookmarked only" }).click();
+  await expect(page.getByRole("button", { name: "Bookmarked only" })).toHaveAttribute(
     "aria-pressed",
     "false",
   );

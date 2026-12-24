@@ -31,6 +31,8 @@ import {
   type GlossaryProgressRating,
 } from "@/lib/glossary/types";
 
+import { glossaryRecallLegend, glossaryRecallPoints } from "./glossary-recall-points";
+
 type LoadState = "ready" | "loading" | "error";
 type ProgressState = "ready" | "loading" | "error";
 
@@ -48,12 +50,6 @@ type PracticeState = {
 
 const glossaryRatingLabels = ["Needs practice", "Got it"] as const;
 const glossaryRatingValues: readonly GlossaryProgressRating[] = ["needs-practice", "got-it"];
-
-function recallPoints(term: GlossaryEntryView): string[] {
-  return term.example
-    ? ["I explained what it means in my own words", "I gave an example of it in use"]
-    : ["I explained what it means in my own words"];
-}
 
 function hashEntryId(): string {
   const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
@@ -469,7 +465,7 @@ export function GlossaryBrowser({
     practice && practice.session.length > 0 ? practice.session[practice.index] : null;
   const practiceEntryProgress = practiceTerm ? progress?.[practiceTerm.id] : undefined;
   const practiceBusy = practice !== null && (practice.pending || pendingTermId !== null);
-  const practicePoints = practiceTerm ? recallPoints(practiceTerm) : [];
+  const practicePoints = practiceTerm ? glossaryRecallPoints(practiceTerm) : [];
   const practiceSuggestionIndex =
     practice && practiceTerm
       ? checklistSuggestion(practice.checklist, practicePoints.length, glossaryRatingValues.length)
@@ -693,7 +689,7 @@ export function GlossaryBrowser({
                   )}
                   <KeyPointsChecklist
                     idPrefix={`glossary-practice-${practiceTerm.id}`}
-                    legend="Tick what you recalled"
+                    legend={glossaryRecallLegend}
                     points={practicePoints}
                     checked={practice.checklist?.checked ?? []}
                     touched={practice.checklist?.touched ?? false}

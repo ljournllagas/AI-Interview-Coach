@@ -746,9 +746,6 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      {/* Points come after the learning track, the next step and today's review. */}
-      <RankCard board={board} />
-
       {(completed.length > 0 || latestReport !== undefined) && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           <StatCard
@@ -779,6 +776,9 @@ export default async function DashboardPage() {
           />
         </div>
       )}
+
+      {/* Points come after the learning track, the next step, today's review and the score cards. */}
+      <RankCard board={board} />
 
       {(!isNewLearner || !aiBlocked || improvements.length > 0) && (
         <div

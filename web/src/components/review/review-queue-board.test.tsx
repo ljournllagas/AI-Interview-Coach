@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
+import type { DrillProgress } from "@/lib/drills/progress";
 import type {
   ReviewCompletionView,
   ReviewItemView,
@@ -129,6 +130,7 @@ function renderBoard(
     loadFailed?: boolean;
     learningLevel?: "junior" | "mid" | "senior" | "architect";
     practiceAccess?: ReviewPracticeAccess;
+    drillProgress?: DrillProgress | null;
   } = {},
 ) {
   return render(
@@ -137,6 +139,7 @@ function renderBoard(
       loadFailed={extras.loadFailed ?? initialQueue === null}
       learningLevel={extras.learningLevel ?? "mid"}
       practiceAccess={extras.practiceAccess ?? { available: true }}
+      initialDrillProgress={extras.drillProgress ?? null}
     />,
   );
 }
@@ -184,16 +187,24 @@ describe("ReviewQueueBoard session", () => {
       }),
     );
 
-    expect(screen.getByText("0 of 3 done")).toBeTruthy();
+    expect(screen.getByText("0 of 3 handled")).toBeTruthy();
     expect(screen.getByText("· about 7 min left")).toBeTruthy();
     expect(screen.getByText("7 due today · showing 3")).toBeTruthy();
-    expect(screen.getByText("3 quiz misses · 2 drills · 2 Prep Bank questions")).toBeTruthy();
+    // The breakdown counts the items shown, not every item due.
+    expect(screen.getByText("This session: 1 quiz miss · 1 drill · 1 Prep Bank question")).toBeTruthy();
+    expect(screen.queryByText(/3 quiz misses/)).toBeNull();
+  });
+
+  it("drops the session prefix from the breakdown when every due item is shown", () => {
+    renderBoard(queue({ totalCount: 2, items: [quizItem(), drillItem()] }));
+
+    expect(screen.getByText("1 quiz miss · 1 drill")).toBeTruthy();
   });
 
   it("omits the estimate when an item sends the learner to another page", () => {
     renderBoard(queue({ totalCount: 2, items: [quizItem(), codingItem()] }));
 
-    expect(screen.getByText("0 of 2 done")).toBeTruthy();
+    expect(screen.getByText("0 of 2 handled")).toBeTruthy();
     expect(screen.queryByText(/min left/)).toBeNull();
     expect(screen.getByText("2 due today")).toBeTruthy();
   });
@@ -275,29 +286,79 @@ describe("ReviewQueueBoard actions", () => {
     ]);
   });
 
-  it("leads a learning plan item with an in-place drill recall and keeps Mark reviewed secondary", () => {
+  it("leads a learning plan item with an in-place drill recall, then Study, Mock interview and a quiet Mark reviewed", () => {
     renderBoard(queue({ items: [item()] }));
 
     const [first] = screen.getAllByRole("listitem");
     const practice = within(first).getByRole("button", { name: "Practice question Async and concurrency" });
     expect(practice.classList.contains("bg-primary")).toBe(true);
     expect(
-      within(first).getByRole("link", { name: "Practice Async and concurrency" }).classList.contains("bg-primary"),
-    ).toBe(false);
-    expect(
       within(first)
-        .getByRole("button", { name: "Mark reviewed Async and concurrency" })
+        .getByRole("link", { name: "Mock interview Async and concurrency" })
         .classList.contains("bg-primary"),
     ).toBe(false);
+    expect(within(first).queryByRole("link", { name: "Practice Async and concurrency" })).toBeNull();
+    const mark = within(first).getByRole("button", { name: "Mark reviewed Async and concurrency" });
+    expect(mark.classList.contains("bg-primary")).toBe(false);
+    // Text-style (ghost), not an outlined button.
+    expect(mark.classList.contains("border-border-control")).toBe(false);
+    expect(mark.classList.contains("text-text-secondary")).toBe(true);
   });
 
-  it("keeps Practice as the first action of a learning plan item with no drill for its competency", () => {
+  it("makes Study the first action of a learning plan item with no drill for its competency", () => {
     renderBoard(queue({ items: [item({ competencyKey: "dotnet.unknown-competency" })] }));
 
     expect(screen.queryByRole("button", { name: /Practice question/ })).toBeNull();
     expect(
-      screen.getByRole("link", { name: "Practice Async and concurrency" }).classList.contains("bg-primary"),
+      screen.getByRole("link", { name: "Study Async and concurrency" }).classList.contains("bg-primary"),
     ).toBe(true);
+    expect(
+      screen.getByRole("link", { name: "Mock interview Async and concurrency" }).classList.contains("bg-primary"),
+    ).toBe(false);
+  });
+
+  it("does not recall a plan drill that is already in the session; Study leads instead", () => {
+    // The .NET profile has one Async and concurrency drill, and it is already a drill item here.
+    const asyncDrill = drillItem({
+      itemKey: "dotnet-backend-engineer:dotnet-async-threadpool",
+      profileKey: "dotnet-backend-engineer",
+      competencyKey: "dotnet.async-concurrency",
+      title: "Async all the way under load",
+      drillId: "dotnet-async-threadpool",
+    });
+    renderBoard(queue({ totalCount: 2, items: [asyncDrill, item()] }));
+
+    const [, plan] = screen.getAllByRole("listitem");
+    expect(within(plan).queryByRole("button", { name: /Practice question/ })).toBeNull();
+    expect(within(plan).getByRole("link", { name: "Study Async and concurrency" })).toBeTruthy();
+    // With no in-place recall for the plan item there is no honest time estimate.
+    expect(screen.queryByText(/min left/)).toBeNull();
+  });
+
+  it("does not recall a plan drill rated earlier today", () => {
+    renderBoard(queue({ items: [item()] }), {
+      drillProgress: {
+        "dotnet-backend-engineer": {
+          // 16:30 UTC on Dec 20 is Dec 21 in Manila, the queue's today.
+          "dotnet-async-threadpool": { rating: "solid", updatedAt: "2026-12-20T16:30:00Z" },
+        },
+      },
+    });
+
+    expect(screen.queryByRole("button", { name: /Practice question/ })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Study Async and concurrency" }).classList.contains("bg-primary"),
+    ).toBe(true);
+
+    cleanup();
+    renderBoard(queue({ items: [item()] }), {
+      drillProgress: {
+        "dotnet-backend-engineer": {
+          "dotnet-async-threadpool": { rating: "solid", updatedAt: "2026-12-19T10:00:00Z" },
+        },
+      },
+    });
+    expect(screen.getByRole("button", { name: "Practice question Async and concurrency" })).toBeTruthy();
   });
 
   it("puts the primary action full width and secondary actions two to a row on phones", () => {
@@ -313,7 +374,7 @@ describe("ReviewQueueBoard actions", () => {
     expect(secondary.contains(practice)).toBe(false);
     expect(
       Array.from(secondary.children).map((child) => child.textContent),
-    ).toEqual(["Practice", "Study", "Mark reviewed"]);
+    ).toEqual(["Study", "Mock interview", "Mark reviewed"]);
   });
 
   it("opens the recall panel in place and keeps answers hidden until reveal", () => {
@@ -344,7 +405,9 @@ describe("ReviewQueueBoard actions", () => {
       { learningLevel: "senior" },
     );
 
-    expect(screen.getByRole("link", { name: "Practice Async and concurrency" }).getAttribute("href")).toBe(
+    expect(
+      screen.getByRole("link", { name: "Mock interview Async and concurrency" }).getAttribute("href"),
+    ).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=dotnet.async-concurrency",
     );
     expect(screen.getByRole("link", { name: "Study Async and concurrency" }).getAttribute("href")).toBe(
@@ -381,7 +444,7 @@ describe("ReviewQueueBoard actions", () => {
     ).toBe(
       "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
     );
-    expect(screen.queryByRole("link", { name: "Practice Async and concurrency" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mock interview Async and concurrency" })).toBeNull();
   });
 
   it("skips an item for today, marks it skipped and moves focus to the next item", async () => {
@@ -405,7 +468,9 @@ describe("ReviewQueueBoard actions", () => {
     expect(within(first).queryByRole("link")).toBeNull();
     expect(within(first).queryByRole("button")).toBeNull();
     expect(screen.getByRole("status").textContent).toBe(back);
-    expect(screen.getByText("1 of 2 done")).toBeTruthy();
+    expect(screen.getByText("1 of 2 handled")).toBeTruthy();
+    // Skipped items are counted apart from rated ones.
+    expect(screen.getByText("(1 skipped)")).toBeTruthy();
     expect(
       screen
         .getByRole("link", { name: "Open challenge Distinct values in order" })
@@ -417,10 +482,10 @@ describe("ReviewQueueBoard actions", () => {
     apiFetchMock.mockResolvedValueOnce(completion());
     renderBoard(queue({ totalCount: 3, items: [quizItem(), glossaryItem(), codingItem()] }));
 
-    expect(screen.getByText("0 of 3 done")).toBeTruthy();
+    expect(screen.getByText("0 of 3 handled")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Skip for today Distinct values in order" }));
 
-    await waitFor(() => expect(screen.getByText("1 of 3 done")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("1 of 3 handled")).toBeTruthy());
     expect(screen.getByText("· about 2 min left")).toBeTruthy();
   });
 
@@ -474,7 +539,7 @@ describe("ReviewQueueBoard actions", () => {
     expect(screen.queryByText("Skipped")).toBeNull();
   });
 
-  it("marks an item done after an in-place rating without moving focus", async () => {
+  it("marks an item done after an in-place rating and moves focus to Next item, then to the next item", async () => {
     apiFetchMock.mockImplementation(async (path: string) => {
       if (path === "/api/v1/interview-drill-progress") return [] as never;
       if (path === "/api/v1/review/complete") {
@@ -502,14 +567,20 @@ describe("ReviewQueueBoard actions", () => {
     await waitFor(() =>
       expect(screen.getAllByRole("status").map((status) => status.textContent)).toContain(message),
     );
-    expect(document.activeElement).toBe(solid);
+    // Focus moves from the rating to the item's Next item control, so the next Tab leaves the ratings.
+    const next = screen.getByRole("button", { name: "Next item after A confidently wrong RAG answer" });
+    await waitFor(() => expect(document.activeElement).toBe(next));
+    expect(solid.getAttribute("aria-pressed")).toBe("true");
     const [first] = screen.getAllByRole("listitem");
     expect(within(first).getByText("Done")).toBeTruthy();
     expect(within(first).getByText(message)).toBeTruthy();
     expect(within(first).queryByRole("button", { name: /Skip for today/ })).toBeNull();
     // The stale rating description gives way to the new result.
     expect(within(first).queryByText("Rated Needs practice.")).toBeNull();
-    expect(screen.getByText("1 of 2 done")).toBeTruthy();
+    expect(screen.getByText("1 of 2 handled")).toBeTruthy();
+    expect(screen.getByText("(1 rated)")).toBeTruthy();
+    fireEvent.click(next);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice question Lesson A q1" }));
     fireEvent.click(
       within(first).getByRole("button", { name: "Hide practice A confidently wrong RAG answer" }),
     );
@@ -540,15 +611,69 @@ describe("ReviewQueueBoard actions", () => {
 
     const done = await screen.findByRole("heading", { name: "Review session done" });
     await waitFor(() => expect(document.activeElement).toBe(done));
-    expect(screen.getByText("All 1 item done")).toBeTruthy();
+    expect(screen.getByText("All 1 item handled")).toBeTruthy();
     expect(screen.getByText("1 more item is due today.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Load next items" }));
 
-    await waitFor(() => expect(screen.getByText("0 of 1 done")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("0 of 1 handled")).toBeTruthy());
     expect(apiFetchMock).toHaveBeenLastCalledWith("/api/v1/review");
     expect(screen.queryByRole("heading", { name: "Review session done" })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(headings()[0]));
+  });
+
+  it("labels the control Finish review on the last open item and moves focus to the summary", async () => {
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") {
+        return completion({ source: "glossary", itemKey: "async-await" }) as never;
+      }
+      throw new Error(`Unexpected ${path}`);
+    });
+    renderBoard(queue({ totalCount: 1, items: [glossaryItem()] }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Practice question Async and await" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal definition Async and await" }));
+    fireEvent.click(screen.getByRole("button", { name: "Got it Async and await" }));
+
+    const finish = await screen.findByRole("button", { name: "Finish review after Async and await" });
+    await waitFor(() => expect(document.activeElement).toBe(finish));
+    fireEvent.click(finish);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Review session done" }));
+  });
+
+  it("refreshes drill progress with the next items when they include a learning plan item", async () => {
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/review/complete") return completion() as never;
+      if (path === "/api/v1/review") {
+        return queue({ totalCount: 1, items: [item()] }) as never;
+      }
+      if (path === "/api/v1/interview-drill-progress") {
+        return [
+          {
+            profileKey: "dotnet-backend-engineer",
+            drillId: "dotnet-async-threadpool",
+            rating: "solid",
+            updatedAt: "2026-12-20T16:30:00Z",
+          },
+        ] as never;
+      }
+      throw new Error(`Unexpected ${path}`);
+    });
+    renderBoard(
+      queue({
+        totalCount: 2,
+        counts: { learningPlan: 1, quizMiss: 0, drill: 0, prepBank: 0, codingAttempt: 1, total: 2 },
+        items: [codingItem()],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip for today Distinct values in order" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Load next items" }));
+
+    await waitFor(() => expect(screen.getByText("0 of 1 handled")).toBeTruthy());
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interview-drill-progress");
+    // Rated earlier today, so the plan item gets no in-place recall of that drill.
+    expect(screen.queryByRole("button", { name: /Practice question/ })).toBeNull();
   });
 
   it("says nothing else is due when the last shown item was the last due item", async () => {

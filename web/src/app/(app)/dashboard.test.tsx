@@ -1461,7 +1461,7 @@ describe("Dashboard rank card", () => {
     );
   });
 
-  it("comes_after_the_learning_track_and_todays_review", async () => {
+  it("comes_after_the_learning_track_todays_review_and_the_score_cards", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === "/api/v1/developer-profile") return { displayName: null };
       if (path === "/api/v1/interviews") return [interview("ended")];
@@ -1506,6 +1506,9 @@ describe("Dashboard rank card", () => {
     const review = screen.getByRole("region", { name: "Due for review" });
     expect(nextStep.compareDocumentPosition(leaderboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(review.compareDocumentPosition(leaderboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The sparse points card sits below the score cards, not above them.
+    const scoreCard = screen.getByText("Interviews completed");
+    expect(scoreCard.compareDocumentPosition(leaderboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("keeps the page when the leaderboard fails", async () => {

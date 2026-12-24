@@ -405,7 +405,7 @@ describe("ReviewRecallCard Prep Bank recall", () => {
     expect(document.activeElement).toBe(gotIt);
     expect(onReviewed).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: `Save question ${prepTitle}` }));
+    fireEvent.click(screen.getByRole("button", { name: `Bookmark ${prepTitle}` }));
     await waitFor(() => expect(puts).toHaveLength(2));
     expect(puts[1]).toEqual({ rating: "got-it", answerDraft: "Better draft", saved: true });
   });
@@ -509,6 +509,19 @@ describe("ReviewRecallCard glossary recall", () => {
     await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByText("Repeating it has the same effect.")).toBeTruthy();
     expect(screen.getByText(/Example:/)).toBeTruthy();
+    // The same "Tick what you recalled" checklist as the glossary practice, above the ratings.
+    const checklist = screen.getByRole("group", { name: "Tick what you recalled" });
+    expect(
+      screen.getAllByRole("checkbox").map((box) => box.closest("label")?.textContent),
+    ).toEqual(["I explained what it means in my own words", "I gave an example of it in use"]);
+    expect(checklist.nextElementSibling).toBe(
+      screen.getByRole("group", { name: "Rate your recall Idempotency" }),
+    );
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    expect(checklist.textContent).toContain("You covered 1 of 2. Suggested rating: Needs practice.");
+    expect(
+      screen.getByRole("button", { name: "Needs practice Idempotency" }).textContent,
+    ).toContain("Suggested");
 
     fireEvent.click(screen.getByRole("button", { name: "Needs practice Idempotency" }));
     await waitFor(() =>
@@ -604,10 +617,20 @@ describe("ReviewRecallCard Learning Plan recall", () => {
     expect(screen.getByText(planDrill.prompt)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points Async and concurrency" }));
     expect(screen.getAllByRole("checkbox")).toHaveLength(planDrill.keyPoints.length);
+    // The panel says what the rating changes before the learner rates.
+    expect(
+      await screen.findByText(
+        "Not rated yet. Your rating updates this drill. The learning plan item comes back on its own schedule.",
+      ),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Solid Async and concurrency" }));
 
     await waitFor(() =>
-      expect(screen.getByText("Saved rating: Solid. Next review on Dec 24, 2026.")).toBeTruthy(),
+      expect(
+        screen.getByText(
+          "Saved drill rating: Solid. This learning plan item comes back on Dec 24, 2026.",
+        ),
+      ).toBeTruthy(),
     );
     expect(order).toEqual(["drill", "plan"]);
     const put = apiFetchMock.mock.calls.find(([path]) => path === drillPutPath)!;
@@ -635,6 +658,7 @@ describe("ReviewRecallCard Learning Plan recall", () => {
     });
     render(<ReviewRecallCard item={baseItem()} ariaSuffix="Async and concurrency" />);
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points Async and concurrency" }));
+    await screen.findByText(/^Not rated yet\./);
     const needs = screen.getByRole("button", { name: "Needs practice Async and concurrency" });
 
     fireEvent.click(needs);
@@ -642,10 +666,153 @@ describe("ReviewRecallCard Learning Plan recall", () => {
     fireEvent.click(needs);
 
     await waitFor(() =>
-      expect(screen.getByText("Saved rating: Needs practice. Next review on Dec 24, 2026.")).toBeTruthy(),
+      expect(
+        screen.getByText(
+          "Saved drill rating: Needs practice. This learning plan item comes back on Dec 24, 2026.",
+        ),
+      ).toBeTruthy(),
     );
     expect(apiFetchMock.mock.calls.filter(([path]) => path === drillPutPath)).toHaveLength(1);
     expect(planAttempts).toBe(2);
+  });
+});
+
+describe("ReviewRecallCard Learning Plan drill pick", () => {
+  const asyncDrills = drillsForProfile("dotnet-backend-engineer").filter(
+    (drill) => drill.competencyKey === "dotnet.async-concurrency",
+  );
+
+  it("recalls the drill the board picked, and offers no recall when none is eligible", () => {
+    const picked = asyncDrills[asyncDrills.length - 1];
+    expect(reviewRecallAvailable(baseItem(), picked.id)).toBe(true);
+    expect(reviewRecallAvailable(baseItem(), null)).toBe(false);
+    // A pick from another competency is never used.
+    const otherDrill = drillsForProfile("dotnet-backend-engineer").find(
+      (drill) => drill.competencyKey !== "dotnet.async-concurrency",
+    )!;
+    expect(reviewRecallAvailable(baseItem(), otherDrill.id)).toBe(false);
+
+    routeApi({ "/api/v1/interview-drill-progress": () => [] });
+    render(
+      <ReviewRecallCard item={baseItem()} ariaSuffix="Async and concurrency" planDrillId={picked.id} />,
+    );
+    expect(screen.getByText(`Drill: ${picked.title}`)).toBeTruthy();
+
+    cleanup();
+    const { container } = render(
+      <ReviewRecallCard item={baseItem()} ariaSuffix="Async and concurrency" planDrillId={null} />,
+    );
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("never overwrites a drill rating saved today and says the rating stays", async () => {
+    const drill = asyncDrills[0];
+    routeApi({
+      "/api/v1/interview-drill-progress": () => [
+        {
+          profileKey: "dotnet-backend-engineer",
+          drillId: drill.id,
+          rating: "solid",
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+      [completePath]: () => ({
+        source: "learning_plan",
+        itemKey: "key-1",
+        completedAt: "2026-12-21T00:00:00Z",
+        nextReviewAt,
+      }),
+    });
+    render(
+      <ReviewRecallCard item={baseItem()} ariaSuffix="Async and concurrency" planDrillId={drill.id} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points Async and concurrency" }));
+    expect(
+      await screen.findByText(
+        "You rated this drill Solid today, so that rating stays. Rating here only marks the learning plan item reviewed.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Strong Async and concurrency" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "Today's drill rating stays Solid. This learning plan item comes back on Dec 24, 2026.",
+        ),
+      ).toBeTruthy(),
+    );
+    expect(
+      apiFetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "PUT"),
+    ).toHaveLength(0);
+    expect(completionCalls()).toEqual([{ source: "learning_plan", itemKey: "key-1" }]);
+  });
+
+  it("waits for saved drill progress before a plan recall can rate", async () => {
+    const progress = deferred<unknown>();
+    routeApi({ "/api/v1/interview-drill-progress": () => progress.promise });
+    render(<ReviewRecallCard item={baseItem()} ariaSuffix="Async and concurrency" />);
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points Async and concurrency" }));
+    const solid = screen.getByRole("button", { name: "Solid Async and concurrency" });
+    expect(solid.getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(solid);
+    await act(async () => {});
+    expect(completionCalls()).toHaveLength(0);
+
+    await act(async () => progress.resolve([]));
+    expect(solid.getAttribute("aria-disabled")).toBeNull();
+  });
+});
+
+describe("ReviewRecallCard suggested rating and Next item", () => {
+  it("marks the suggested rating button with a Suggested pill, as Prep Bank does", async () => {
+    routeApi({ "/api/v1/interview-drill-progress": () => [] });
+    render(<ReviewRecallCard item={drillItem()} ariaSuffix={drillTitle} />);
+    fireEvent.click(screen.getByRole("button", { name: `Reveal key points ${drillTitle}` }));
+    const strong = screen.getByRole("button", { name: `Strong ${drillTitle}` });
+    expect(screen.queryByText("Suggested")).toBeNull();
+
+    for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
+
+    expect(strong.textContent).toContain("Suggested");
+    const describedBy = strong.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy!)?.textContent).toBe("Suggested");
+    expect(
+      screen.getByRole("button", { name: `Solid ${drillTitle}` }).getAttribute("aria-describedby"),
+    ).toBeNull();
+  });
+
+  it("moves focus to Next item after the save, describes it with the saved message and runs it", async () => {
+    routeApi({
+      [completePath]: () => ({
+        source: "glossary",
+        itemKey: "idempotency",
+        completedAt: "2026-12-20T10:00:00Z",
+        nextReviewAt,
+      }),
+    });
+    const onNext = vi.fn();
+    render(
+      <ReviewRecallCard
+        item={glossaryItem()}
+        ariaSuffix="Idempotency"
+        next={{ label: "Next item", onNext }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal definition Idempotency" }));
+    expect(screen.queryByRole("button", { name: "Next item after Idempotency" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it Idempotency" }));
+
+    const next = await screen.findByRole("button", { name: "Next item after Idempotency" });
+    await waitFor(() => expect(document.activeElement).toBe(next));
+    expect(
+      document.getElementById(next.getAttribute("aria-describedby")!)?.textContent,
+    ).toBe("Saved rating: Got it. Next review on Dec 24, 2026.");
+    fireEvent.click(next);
+    expect(onNext).toHaveBeenCalledTimes(1);
   });
 });
 

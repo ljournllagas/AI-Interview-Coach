@@ -81,7 +81,7 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                 {`Rating: ${answerLibraryRatingLabel(entry.item.rating)}`}
               </p>
             )}
-            {entry.item.saved && <p className="text-sm text-text-secondary">Saved</p>}
+            {entry.item.saved && <p className="text-sm text-text-secondary">Bookmarked</p>}
             <div className="flex flex-wrap gap-2">
               <LinkButton
                 href={entry.item.deepLink}

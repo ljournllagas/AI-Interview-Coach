@@ -292,6 +292,29 @@ export function reviewSourceLabel(source: string): string {
   return sourceLabels[source] ?? source;
 }
 
+const countKeyBySource: Record<string, Exclude<keyof ReviewSourceCounts, "total">> = {
+  learning_plan: "learningPlan",
+  quiz_miss: "quizMiss",
+  drill: "drill",
+  prep_bank: "prepBank",
+  glossary: "glossary",
+  explain_back: "explainBack",
+  coding_attempt: "codingAttempt",
+  practice_drill: "practiceDrill",
+};
+
+/** Per-source counts of the given items, so a breakdown can describe exactly the items shown. */
+export function countReviewSources(items: readonly Pick<ReviewItemView, "source">[]): ReviewSourceCounts {
+  const counts: ReviewSourceCounts = { ...emptyQueue().counts };
+  for (const item of items) {
+    const key = countKeyBySource[item.source];
+    if (!key) continue;
+    counts[key] = (counts[key] ?? 0) + 1;
+    counts.total += 1;
+  }
+  return counts;
+}
+
 export function formatReviewBreakdown(counts: ReviewSourceCounts): string {
   const parts: string[] = [];
   if (counts.learningPlan > 0) {

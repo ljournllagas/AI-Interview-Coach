@@ -141,7 +141,7 @@ function dimensionExplainerChoices(
     }));
 }
 
-/** The rubric band and the next band, shown open for the weakest dimensions. */
+/** The rubric band and the next band, shown open for the weakest dimension (all on request). */
 function RubricBandGuidance({
   rubric,
   dimensionKey,
@@ -224,6 +224,8 @@ export function ReportView({
   const [allGuidanceTurnIds, setAllGuidanceTurnIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  // Whether the learner asked for rubric guidance on every report dimension, not just the weakest.
+  const [allDimensionGuidance, setAllDimensionGuidance] = useState(false);
   const report = live ?? initialReport;
   const pending = report?.status === "pending";
 
@@ -299,13 +301,27 @@ export function ReportView({
       evaluation.dimensions.some((dimension) => dimension.key === dimensionKey),
     )?.turnId;
 
-  // Rubric band guidance stays open only for the one or two weakest assessed dimensions.
-  const weakestDimensionKeys = new Set(
-    [...ranked]
-      .reverse()
-      .slice(0, ranked.length >= 3 ? 2 : 1)
-      .map((dimension) => dimension.key),
-  );
+  // Rubric band guidance stays open only for the weakest assessed technical dimension that has
+  // guidance (the first of a tie), as in the per-question view; the rest wait behind one control.
+  const hasDimensionGuidance = (
+    dimension: InterviewReportDocument["dimensions"][number],
+  ): dimension is InterviewReportDocument["dimensions"][number] & { score: number } =>
+    dimension.assessed &&
+    dimension.score !== null &&
+    hasRubricGuidance(rubric, dimension.key, dimension.score);
+  const weakestGuidedDimension = technicalDimensions
+    .filter(hasDimensionGuidance)
+    .reduce<(InterviewReportDocument["dimensions"][number] & { score: number }) | null>(
+      (weakest, dimension) =>
+        weakest === null || dimension.score < weakest.score ? dimension : weakest,
+      null,
+    );
+  const otherGuidedDimensionCount = [...technicalDimensions, ...languageDimensions].filter(
+    (dimension) =>
+      hasDimensionGuidance(dimension) && dimension.key !== weakestGuidedDimension?.key,
+  ).length;
+  const showDimensionGuidance = (dimension: InterviewReportDocument["dimensions"][number]) =>
+    allDimensionGuidance || dimension.key === weakestGuidedDimension?.key;
 
   const competencyName = (key: string) =>
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ??
@@ -1032,7 +1048,7 @@ export function ReportView({
               </p>
             </CardHeader>
             <CardContent className="flex flex-col gap-1">
-              <div className="flex flex-col divide-y divide-border">
+              <div id="report-technical-dimensions" className="flex flex-col divide-y divide-border">
                 {technicalDimensions.map((dimension) => (
                   <div key={dimension.key} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -1077,34 +1093,27 @@ export function ReportView({
                         </a>
                       )}
                     </p>
-                    <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
-                      {dimension.assessed &&
-                        dimension.score !== null &&
-                        (weakestDimensionKeys.has(dimension.key) ? (
+                    {dimension.assessed &&
+                      dimension.score !== null &&
+                      showDimensionGuidance(dimension) && (
+                        <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
                           <RubricBandGuidance
                             rubric={rubric}
                             dimensionKey={dimension.key}
                             displayName={dimension.displayName}
                             score={dimension.score}
                           />
-                        ) : (
-                          <RubricBandExplainer
-                            rubric={rubric}
-                            dimensionKey={dimension.key}
-                            displayName={dimension.displayName}
-                            score={dimension.score}
-                          />
-                        ))}
-                    </div>
+                        </div>
+                      )}
                   </div>
                 ))}
               </div>
-              <p className="pt-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
-                Technical subtotal:{" "}
+              <p className="pt-2 text-xs text-text-muted">
+                Technical dimensions:{" "}
                 {Math.round(
                   technicalDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
                 )}
-                % of 100%
+                % of the overall weight
               </p>
               {languageDimensions.length > 0 && (
                 <section
@@ -1122,7 +1131,10 @@ export function ReportView({
                     Scored separately from technical depth, so language never reads as an
                     engineering verdict.
                   </p>
-                  <div className="flex flex-col divide-y divide-border pt-2">
+                  <div
+                    id="report-language-dimensions"
+                    className="flex flex-col divide-y divide-border pt-2"
+                  >
                     {languageDimensions.map((dimension) => (
                       <div
                         key={dimension.key}
@@ -1153,28 +1165,55 @@ export function ReportView({
                             View questions
                           </a>
                         </p>
-                        <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
-                          {dimension.assessed && dimension.score !== null && (
-                            <RubricBandExplainer
-                              rubric={rubric}
-                              dimensionKey={dimension.key}
-                              displayName={dimension.displayName}
-                              score={dimension.score}
-                            />
+                        {dimension.assessed &&
+                          dimension.score !== null &&
+                          showDimensionGuidance(dimension) && (
+                            <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
+                              <RubricBandGuidance
+                                rubric={rubric}
+                                dimensionKey={dimension.key}
+                                displayName={dimension.displayName}
+                                score={dimension.score}
+                              />
+                            </div>
                           )}
-                        </div>
                       </div>
                     ))}
                   </div>
-                  <p className="pt-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
-                    Language subtotal:{" "}
+                  <p className="pt-2 text-xs text-text-muted">
+                    Language dimensions:{" "}
                     {Math.round(
                       languageDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) *
                         100,
                     )}
-                    % of 100%
+                    % of the overall weight
                   </p>
                 </section>
+              )}
+              {otherGuidedDimensionCount > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={allDimensionGuidance}
+                  aria-controls={
+                    languageDimensions.length > 0
+                      ? "report-technical-dimensions report-language-dimensions"
+                      : "report-technical-dimensions"
+                  }
+                  onClick={() => setAllDimensionGuidance((current) => !current)}
+                  className="mt-2 inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background print:hidden"
+                >
+                  <ChevronRight
+                    aria-hidden
+                    className={`size-4 shrink-0 transition-transform ${allDimensionGuidance ? "rotate-90" : ""}`}
+                  />
+                  {allDimensionGuidance
+                    ? weakestGuidedDimension
+                      ? "Hide guidance for other dimensions"
+                      : "Hide rubric guidance"
+                    : weakestGuidedDimension
+                      ? "Show guidance for all dimensions"
+                      : "Show rubric guidance"}
+                </button>
               )}
               {report?.status === "completed" && (
                 <div className="pt-2">

@@ -144,8 +144,8 @@ export function GuidedPath({
           <CardTitle>Start here</CardTitle>
           <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
             {storageKey
-              ? "Follow this short path at your own pace. Practice steps check themselves when you have drill, Coding Lab, interview or study evidence. Steps you check are saved in this browser for your account. The checklist is not mastery, Proficiency, Prep Bank progress or review evidence."
-              : "Follow this short path at your own pace. Practice steps check themselves when you have drill, Coding Lab, interview or study evidence. Steps you check stay on this page only. The checklist is not mastery, Proficiency, Prep Bank progress or review evidence."}
+              ? "Pick a session length and work down the steps; practice you have already done is checked for you, and your checks are saved in this browser."
+              : "Pick a session length and work down the steps; practice you have already done is checked for you, and your checks stay on this page only."}
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

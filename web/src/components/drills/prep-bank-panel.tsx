@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, ExternalLink, Lightbulb } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronRight, ExternalLink, Lightbulb } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
@@ -103,7 +103,7 @@ type ActionError = {
 
 const actionErrorMessages: Record<ActionSection, string> = {
   draft: "Couldn't save your draft. Try again.",
-  saved: "Couldn't update saved questions. Try again.",
+  saved: "Couldn't update your bookmarks. Try again.",
   rating: "Couldn't save your rating. Try again.",
 };
 
@@ -478,7 +478,7 @@ export function PrepBankPanel({
       selected.id,
       "saved",
       { rating: entry.rating, answerDraft: entry.answerDraft, saved: !entry.saved },
-      entry.saved ? "Question removed from saved." : "Question saved.",
+      entry.saved ? "Bookmark removed." : "Question bookmarked.",
     );
   };
 
@@ -683,7 +683,7 @@ export function PrepBankPanel({
                 : "border-border-control bg-surface text-text-primary hover:border-primary/45 hover:bg-primary-subtle",
             )}
           >
-            Saved only
+            Bookmarked only
           </button>
         </>
       )}
@@ -724,7 +724,7 @@ export function PrepBankPanel({
                   </StatusPill>
                 )}
                 {ready && itemEntry.saved && (
-                  <span className="text-xs font-medium text-text-secondary">Saved</span>
+                  <span className="text-xs font-medium text-text-secondary">Bookmarked</span>
                 )}
               </span>
             </button>
@@ -754,7 +754,7 @@ export function PrepBankPanel({
               {`${items.length} questions across ${competencyOptions.length} competencies and ${hasArchitect ? "junior, mid, senior and architect" : "junior, mid and senior"} levels. `}
               <span className="hidden sm:inline">
                 Write a draft answer, reveal the model answer, rubric signal and source, then rate
-                and save questions you want to revisit.
+                and bookmark questions you want to revisit.
               </span>
             </>
           ) : (
@@ -924,7 +924,7 @@ export function PrepBankPanel({
                           {prepBankStatusLabel(selectedEntry.rating)}
                         </StatusPill>
                         {selectedEntry.saved && (
-                          <span className="text-xs font-medium text-text-secondary">Saved</span>
+                          <span className="text-xs font-medium text-text-secondary">Bookmarked</span>
                         )}
                       </>
                     )}
@@ -992,7 +992,13 @@ export function PrepBankPanel({
                         disabled={!ready || selectedPending}
                         onClick={handleToggleSaved}
                       >
-                        {selectedEntry.saved ? "Saved" : "Save question"}
+                        {/* A bookmark, named apart from Save draft so it never reads as a second save. */}
+                        {selectedEntry.saved ? (
+                          <BookmarkCheck aria-hidden className="size-4" />
+                        ) : (
+                          <Bookmark aria-hidden className="size-4" />
+                        )}
+                        {selectedEntry.saved ? "Bookmarked" : "Bookmark"}
                       </Button>
                     </div>
                     {selectedError?.section === "draft" && (

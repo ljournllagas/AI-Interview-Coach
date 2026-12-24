@@ -143,7 +143,7 @@ describe("CompetencyHubPage", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "EF Core data access" })).toBeTruthy();
     // The account scopes the saved "Start here" checks.
-    expect(screen.getByText(/Steps you check are saved in this browser for your account\./)).toBeTruthy();
+    expect(screen.getByText(/your checks are saved in this browser\./)).toBeTruthy();
     expect(screen.getAllByText("Senior").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Senior expectation.").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Practice" }).getAttribute("href")).toBe(

@@ -345,6 +345,19 @@ describe("OnboardingFlow", () => {
     );
   });
 
+  it("lists target levels with the labels used elsewhere and explains AI-assessed", () => {
+    renderFlow(onboardingView("profile"));
+    const level = screen.getByLabelText("Default target level (optional)") as HTMLSelectElement;
+    expect([...level.options].map((option) => [option.value, option.textContent])).toEqual([
+      ["", "No default"],
+      ["junior", "Junior"],
+      ["mid", "Mid-level"],
+      ["senior", "Senior"],
+      ["architect", "Architect"],
+      ["ai_assessed", "AI-assessed (level set from your answers)"],
+    ]);
+  });
+
   it("never replaces a saved target level with the one the role suggests", () => {
     renderFlow(onboardingView("profile"), {
       profile: { displayName: "Ada", currentRole: "Junior developer", yearsExperience: null, defaultTargetLevel: "mid" },

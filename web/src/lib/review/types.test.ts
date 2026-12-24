@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countReviewSources,
   estimateReviewMinutes,
   formatReviewBreakdown,
   formatReviewDueLabel,
@@ -466,5 +467,19 @@ describe("review history, glossary content and estimates", () => {
     expect(reviewRatingLabel("solid")).toBe("Solid");
     expect(reviewRatingLabel("strong")).toBe("Strong");
     expect(reviewRatingLabel("got-it")).toBe("Got it");
+  });
+});
+
+describe("countReviewSources", () => {
+  it("counts the given items by source, ignoring unknown sources", () => {
+    const counts = countReviewSources([
+      { source: "drill" },
+      { source: "drill" },
+      { source: "learning_plan" },
+      { source: "glossary" },
+      { source: "unknown" },
+    ]);
+    expect(counts).toMatchObject({ drill: 2, learningPlan: 1, glossary: 1, prepBank: 0, total: 4 });
+    expect(formatReviewBreakdown(counts)).toBe("1 learning plan · 2 drills · 1 glossary term");
   });
 });

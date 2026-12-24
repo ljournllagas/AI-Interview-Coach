@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch, getBootstrap, invalidateBootstrap, type AiAccess } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
+import { levelsForDrill } from "@/lib/drills/drill-levels";
 import { interviewDrills } from "@/lib/drills/interview-drills";
 import { serverApiJson } from "@/lib/api/server-fetch";
 
@@ -133,6 +134,13 @@ function prepBankFor(profileKey: string) {
   };
 }
 
+/** The Prep Bank's own level filter; the drills view has a level select too. */
+function prepLevelSelect() {
+  return within(document.getElementById("prep-bank") as HTMLElement).getByLabelText(
+    "Level",
+  ) as HTMLSelectElement;
+}
+
 function mockApi(primaryCareerProfileKey: string | null, profileList = profiles) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/career-profiles") return profileList as never;
@@ -173,6 +181,7 @@ beforeEach(() => {
   apiFetchMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/answer-coach/evaluations") return [] as never;
     if (path === "/api/v1/interview-drill-progress") return [] as never;
+    if (path === "/api/v1/interview-drill-progress/drafts") return [] as never;
     if (path === "/api/v1/prep-bank-progress") return [] as never;
     if (path.startsWith("/api/v1/interview-prep/")) {
       return prepBankFor(decodeURIComponent(path.split("/").pop() ?? "")) as never;
@@ -286,6 +295,30 @@ describe("DrillsPage", () => {
     expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interview-prep/ai-engineer");
   });
 
+  it("opens Interview Drills on the learner's default target level", async () => {
+    mockApi("ai-engineer");
+    const base = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { defaultTargetLevel: "junior" } as never;
+      if (path === "/auth/me") return { email: "learner@example.com" } as never;
+      return base(path);
+    });
+
+    render(await DrillsPage({ searchParams: Promise.resolve({ profile: "ai-engineer" }) }));
+
+    const drills = interviewDrills["ai-engineer"];
+    const juniorCount = drills.filter((drill) => levelsForDrill(drill.id).includes("junior")).length;
+    expect(await screen.findByText(`0 of ${drills.length} drilled`)).toBeTruthy();
+    const level = screen.getByLabelText("Level", { selector: "#drills-level" }) as HTMLSelectElement;
+    expect(level.value).toBe("junior");
+    expect(
+      screen.getByText(
+        `Showing ${juniorCount} of ${drills.length} drills, starting at your target level: Junior.`,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show all levels" })).toBeTruthy();
+  });
+
   it("opens the Prep Bank on the learner's default target level", async () => {
     mockApi("engineering-manager");
     const base = serverApiJsonMock.getMockImplementation()!;
@@ -302,7 +335,7 @@ describe("DrillsPage", () => {
     );
 
     await screen.findByRole("combobox", { name: "Status" });
-    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("senior");
+    expect(prepLevelSelect().value).toBe("senior");
     expect(
       screen.getByRole("heading", { level: 3, name: "Other competency question?" }),
     ).toBeTruthy();
@@ -327,12 +360,12 @@ describe("DrillsPage", () => {
     ).toBeTruthy();
     await screen.findByRole("combobox", { name: "Status" });
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
-    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
+    expect(prepLevelSelect().value).toBe("all");
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "sample.competency",
     );
     expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("all");
-    expect(screen.getByRole("button", { name: "Saved only" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "Bookmarked only" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
     expect(

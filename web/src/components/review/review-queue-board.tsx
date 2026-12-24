@@ -2,7 +2,7 @@
 
 import { CheckCircle2, ListChecks } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,11 +11,14 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { apiFetch } from "@/lib/api/client";
 import type { LearningLevel } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
+import { loadDrillProgress, type DrillProgress } from "@/lib/drills/progress";
 import {
   renderInlineCode,
   stripInlineCodeDelimiters,
 } from "@/lib/glossary/inline-code";
+import { assignPlanDrills, manilaDayKey, planItemId } from "@/lib/review/plan-drills";
 import {
+  countReviewSources,
   estimateReviewMinutes,
   formatReviewBreakdown,
   formatReviewDueLabel,
@@ -29,7 +32,12 @@ import {
 } from "@/lib/review/types";
 import { cn } from "@/lib/utils";
 
-import { ReviewRecallCard, reviewRecallAvailable, type ReviewRecallResult } from "./review-recall-card";
+import {
+  ReviewRecallCard,
+  reviewRecallAvailable,
+  type ReviewRecallNext,
+  type ReviewRecallResult,
+} from "./review-recall-card";
 
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -81,23 +89,36 @@ function itemLinks(
   const links: ReactNode[] = [];
   const variant = () => (links.length === 0 ? firstVariant : "outline");
   if (item.source === "learning_plan" && item.profileKey && item.competencyKey) {
+    // Study leads when there's no in-place recall; a full mock interview is the costlier, secondary step.
+    links.push(
+      <LinkButton
+        key="study"
+        href={`/study?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
+        variant={variant()}
+        size="sm"
+        className={actionClassName}
+        aria-label={`Study ${suffix}`}
+      >
+        Study
+      </LinkButton>,
+    );
     links.push(
       practiceAccess.available ? (
         <LinkButton
           key="practice"
           href={`/interviews/new?profile=${encodeURIComponent(item.profileKey)}&level=${learningLevel}&mode=learning&competency=${encodeURIComponent(item.competencyKey)}`}
-          variant={variant()}
+          variant="outline"
           size="sm"
           className={actionClassName}
-          aria-label={`Practice ${suffix}`}
+          aria-label={`Mock interview ${suffix}`}
         >
-          Practice
+          Mock interview
         </LinkButton>
       ) : (
         <LinkButton
           key="practice"
           href={`/drills?view=prep-bank&profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
-          variant={variant()}
+          variant="outline"
           size="sm"
           className={actionClassName}
           aria-label={`Practice questions ${suffix}`}
@@ -105,18 +126,6 @@ function itemLinks(
           Practice questions
         </LinkButton>
       ),
-    );
-    links.push(
-      <LinkButton
-        key="study"
-        href={`/study?profile=${encodeURIComponent(item.profileKey)}&competency=${encodeURIComponent(item.competencyKey)}`}
-        variant="outline"
-        size="sm"
-        className={actionClassName}
-        aria-label={`Study ${suffix}`}
-      >
-        Study
-      </LinkButton>,
     );
   }
   if (
@@ -247,6 +256,8 @@ function ReviewItemCard({
   learningLevel,
   practiceAccess,
   actionBusy,
+  planDrillId,
+  next,
   onSkip,
   onMarkReviewed,
   onReviewed,
@@ -258,6 +269,9 @@ function ReviewItemCard({
   learningLevel: LearningLevel;
   practiceAccess: ReviewPracticeAccess;
   actionBusy: string | null;
+  /** For a Learning Plan item, the drill picked for this session (null: none eligible). */
+  planDrillId: string | null | undefined;
+  next: ReviewRecallNext;
   onSkip: () => void;
   onMarkReviewed: () => void;
   onReviewed: (result: ReviewRecallResult) => void;
@@ -267,7 +281,7 @@ function ReviewItemCard({
   const panelId = useId();
   const suffix = itemAriaSuffix(item);
   const key = itemId(item);
-  const hasRecall = reviewRecallAvailable(item);
+  const hasRecall = reviewRecallAvailable(item, planDrillId);
   const skipped = done?.kind === "skipped";
   const firstVariant = current && !done ? "default" : "outline";
   const saving = actionBusy === key;
@@ -303,7 +317,8 @@ function ReviewItemCard({
       <Button
         key="secondary"
         type="button"
-        variant="outline"
+        // Mark reviewed clears a plan item without recall, so it stays a quiet, text-style action.
+        variant={isPlan ? "ghost" : "outline"}
         size="sm"
         className={cn(actionClassName, "aria-disabled:cursor-not-allowed")}
         aria-disabled={busy || undefined}
@@ -359,7 +374,10 @@ function ReviewItemCard({
         )}
       </div>
       {actions.length > 0 && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div
+          data-review-actions=""
+          className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+        >
           {actions[0]}
           {actions.length > 1 && <div className={secondaryGridClassName}>{actions.slice(1)}</div>}
         </div>
@@ -370,6 +388,8 @@ function ReviewItemCard({
             <ReviewRecallCard
               item={item}
               ariaSuffix={suffix}
+              planDrillId={planDrillId}
+              next={next}
               onReviewed={onReviewed}
               onAnnounce={onAnnounce}
             />
@@ -385,15 +405,19 @@ export function ReviewQueueBoard({
   loadFailed,
   learningLevel,
   practiceAccess,
+  initialDrillProgress = null,
 }: {
   initialQueue: ReviewQueueView | null;
   loadFailed: boolean;
   learningLevel: LearningLevel;
   practiceAccess: ReviewPracticeAccess;
+  /** Saved drill ratings, used to pick each Learning Plan item's drill; null when unavailable. */
+  initialDrillProgress?: DrillProgress | null;
 }) {
   const [queue, setQueue] = useState<ReviewQueueView | null>(() =>
     loadFailed || !initialQueue ? null : normalizeReviewQueue(initialQueue),
   );
+  const [drillProgress, setDrillProgress] = useState<DrillProgress | null>(initialDrillProgress);
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -454,11 +478,16 @@ export function ReviewQueueBoard({
     setActionError(null);
     setActionBusy(null);
     try {
-      const next = await apiFetch<ReviewQueueView>("/api/v1/review");
+      const next = normalizeReviewQueue(await apiFetch<ReviewQueueView>("/api/v1/review"));
+      // Fresh ratings for picking plan drills, so a drill rated earlier today isn't picked again.
+      const progress = next.items.some((item) => item.source === "learning_plan")
+        ? await loadDrillProgress().catch(() => null)
+        : drillProgress;
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
       pendingFocusRef.current = { kind: "reload", failed: false };
       setDone({});
-      setQueue(normalizeReviewQueue(next));
+      setDrillProgress(progress);
+      setQueue(next);
     } catch {
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
       pendingFocusRef.current = { kind: "reload", failed: true };
@@ -469,7 +498,14 @@ export function ReviewQueueBoard({
     }
   };
 
-  const items = queue?.items ?? [];
+  const items = useMemo(() => queue?.items ?? [], [queue]);
+  const today = queue?.today || manilaDayKey(new Date()) || "";
+  const planDrills = useMemo(
+    () => assignPlanDrills(items, drillProgress, today),
+    [items, drillProgress, today],
+  );
+  const planDrillFor = (item: ReviewItemView): string | null | undefined =>
+    item.source === "learning_plan" ? (planDrills[planItemId(item)] ?? null) : undefined;
 
   /** Index of the next item still to do after `fromIndex`, wrapping to earlier items. */
   const nextPendingIndex = (doneAfter: Record<string, DoneState>, fromIndex: number): number | null => {
@@ -524,12 +560,34 @@ export function ReviewQueueBoard({
     }
   };
 
-  const doneCount = items.filter((item) => done[itemId(item)]).length;
-  const allDone = items.length > 0 && doneCount === items.length;
+  /** The "Next item" control: focus moves to the next open item's primary action, or to the summary. */
+  const focusNextItem = (fromIndex: number) => {
+    const nextIndex = nextPendingIndex(done, fromIndex);
+    if (nextIndex === null) {
+      completeRef.current?.focus();
+      return;
+    }
+    const card = listRef.current?.children[nextIndex] as HTMLElement | undefined;
+    const target =
+      card?.querySelector<HTMLElement>("[data-review-actions] a, [data-review-actions] button") ??
+      card?.querySelector<HTMLElement>("h2");
+    target?.focus();
+  };
+
+  const handledCount = items.filter((item) => done[itemId(item)]).length;
+  const ratedCount = items.filter((item) => done[itemId(item)]?.kind === "reviewed").length;
+  const markedCount = items.filter((item) => done[itemId(item)]?.kind === "marked").length;
+  const skippedCount = items.filter((item) => done[itemId(item)]?.kind === "skipped").length;
+  const handledParts = [
+    ratedCount > 0 ? `${ratedCount} rated` : null,
+    markedCount > 0 ? `${markedCount} marked reviewed` : null,
+    skippedCount > 0 ? `${skippedCount} skipped` : null,
+  ].filter((part): part is string => part !== null);
+  const allDone = items.length > 0 && handledCount === items.length;
   const currentIndex = items.findIndex((item) => !done[itemId(item)]);
   const pendingItems = items.filter((item) => !done[itemId(item)]);
   // A Learning Plan item with in-place recall is one drill recall.
-  const estimate = pendingItems.every(reviewRecallAvailable)
+  const estimate = pendingItems.every((item) => reviewRecallAvailable(item, planDrillFor(item)))
     ? estimateReviewMinutes(
         pendingItems.map((item) => (item.source === "learning_plan" ? { source: "drill" } : item)),
       )
@@ -620,8 +678,11 @@ export function ReviewQueueBoard({
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <p className="font-medium text-text-primary">
                 {allDone
-                  ? `All ${items.length} ${items.length === 1 ? "item" : "items"} done`
-                  : `${doneCount} of ${items.length} done`}
+                  ? `All ${items.length} ${items.length === 1 ? "item" : "items"} handled`
+                  : `${handledCount} of ${items.length} handled`}
+                {handledParts.length > 0 && (
+                  <span className="font-normal text-text-secondary">{` (${handledParts.join(" · ")})`}</span>
+                )}
                 {!allDone && estimate !== null && (
                   <span className="font-normal text-text-secondary">{` · about ${estimate} min left`}</span>
                 )}
@@ -632,8 +693,13 @@ export function ReviewQueueBoard({
                   : `${queue.totalCount} due today`}
               </p>
             </div>
-            <ScoreBar value={doneCount} max={items.length} />
-            <p className="text-sm text-text-secondary">{formatReviewBreakdown(queue.counts)}</p>
+            <ScoreBar value={handledCount} max={items.length} />
+            {/* The breakdown describes the items shown, not every item due. */}
+            <p className="text-sm text-text-secondary">
+              {remainingDue > 0
+                ? `This session: ${formatReviewBreakdown(countReviewSources(items))}`
+                : formatReviewBreakdown(countReviewSources(items))}
+            </p>
           </div>
           {!practiceAccess.available && (
             <Link
@@ -697,6 +763,15 @@ export function ReviewQueueBoard({
                   learningLevel={learningLevel}
                   practiceAccess={practiceAccess}
                   actionBusy={actionBusy}
+                  planDrillId={planDrillFor(item)}
+                  next={{
+                    label: items.some(
+                      (other, otherIndex) => otherIndex !== index && !done[itemId(other)],
+                    )
+                      ? "Next item"
+                      : "Finish review",
+                    onNext: () => focusNextItem(index),
+                  }}
                   onSkip={() => {
                     void postAction(item, index, { outcome: "skip" }, "skipped");
                   }}

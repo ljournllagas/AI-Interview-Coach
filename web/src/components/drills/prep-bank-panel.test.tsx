@@ -275,7 +275,7 @@ describe("PrepBankPanel", () => {
       expect(select.tagName).toBe("SELECT");
       expect(select.className).toContain("field-input");
     }
-    expect(within(filterRow).getByRole("button", { name: "Saved only" })).toBeTruthy();
+    expect(within(filterRow).getByRole("button", { name: "Bookmarked only" })).toBeTruthy();
     expect(optionText("Level", "all")).toBe("All levels (3)");
     expect(optionText("Level", "mid")).toBe("Mid (1)");
     expect(optionText("Status", "all")).toBe("All statuses (3)");
@@ -575,7 +575,7 @@ describe("PrepBankPanel", () => {
     );
     expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
     expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("all");
-    expect(screen.getByRole("button", { name: "Saved only" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "Bookmarked only" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
     expect(screen.getByText("Showing 1 of 3 questions for AI Engineer.")).toBeTruthy();
@@ -753,9 +753,9 @@ describe("PrepBankPanel", () => {
     expect(within(panel).getAllByRole("status")).toHaveLength(2);
     expect(screen.queryByLabelText("Prep Bank practice updates")).toBeNull();
     expect(screen.queryByLabelText("Status")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Saved only" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bookmarked only" })).toBeNull();
     expect(screen.queryByText("Not practiced")).toBeNull();
-    expect(screen.queryByText("Saved")).toBeNull();
+    expect(screen.queryByText("Bookmarked")).toBeNull();
 
     const textarea = screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement;
     expect(textarea.disabled).toBe(true);
@@ -764,7 +764,7 @@ describe("PrepBankPanel", () => {
       true,
     );
     expect(
-      (screen.getByRole("button", { name: "Save question" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Bookmark" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
     expect((screen.getByRole("button", { name: "Needs practice" }) as HTMLButtonElement).disabled).toBe(
@@ -874,7 +874,7 @@ describe("PrepBankPanel", () => {
     await waitReady();
     expect(textarea().value).toBe("Typed while loading");
     expect(screen.getAllByText("Needs practice").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Saved").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Bookmarked").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /2\. Debug a request/ }));
     expect(textarea().value).toBe("Stored second");
@@ -913,7 +913,7 @@ describe("PrepBankPanel", () => {
     expect(screen.getByRole("button", { name: "Saving…" })).toBeTruthy();
     expect(textarea.disabled).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Saved" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Bookmarked" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     const putCall = putCalls()[0];
     expect(putCall?.[0]).toBe(`${progressPath}/ai-engineer/ai-engineer%3Aai.llm-mechanics%3Ajunior%3A1`);
@@ -983,39 +983,39 @@ describe("PrepBankPanel", () => {
     fireEvent.change(screen.getByLabelText("Write your answer first (optional)"), {
       target: { value: "Unsaved local text" },
     });
-    const saveQuestion = screen.getByRole("button", { name: "Save question" });
+    const saveQuestion = screen.getByRole("button", { name: "Bookmark" });
     expect(saveQuestion.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(saveQuestion);
     expect(
       (await screen.findByRole("status", { name: "Prep Bank practice updates" })).textContent,
-    ).toBe("Question saved.");
-    expect(screen.getAllByText("Saved").length).toBeGreaterThan(0);
+    ).toBe("Question bookmarked.");
+    expect(screen.getAllByText("Bookmarked").length).toBeGreaterThan(0);
     expect(putCalls()[0]?.[1]).toEqual({
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rating: "needs-practice", answerDraft: "Stored draft", saved: true }),
     });
 
-    const savedButton = screen.getByRole("button", { name: "Saved" });
+    const savedButton = screen.getByRole("button", { name: "Bookmarked" });
     expect(savedButton.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(savedButton);
     expect(
       (await screen.findByRole("status", { name: "Prep Bank practice updates" })).textContent,
-    ).toBe("Question removed from saved.");
+    ).toBe("Bookmark removed.");
     expect(putCalls()[1]?.[1]).toEqual({
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rating: "needs-practice", answerDraft: "Stored draft", saved: false }),
     });
-    expect(screen.getByRole("button", { name: "Save question" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "Bookmark" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Save question" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bookmark" }));
     expect(
       (await screen.findByRole("alert")).textContent,
-    ).toBe("Couldn't update saved questions. Try again.");
-    expect(screen.getByRole("button", { name: "Save question" }).getAttribute("aria-pressed")).toBe(
+    ).toBe("Couldn't update your bookmarks. Try again.");
+    expect(screen.getByRole("button", { name: "Bookmark" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
   });
@@ -1126,7 +1126,7 @@ describe("PrepBankPanel", () => {
       (screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement).disabled,
     ).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Saved" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Bookmarked" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     expect(
       (screen.getByRole("button", { name: "Needs practice" }) as HTMLButtonElement).disabled,
@@ -1182,8 +1182,8 @@ describe("PrepBankPanel", () => {
     expect(screen.getByRole("button", { name: /1\. Explain how tokens/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /2\. Debug a request/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Saved only" }));
-    expect(screen.getByRole("button", { name: "Saved only" }).getAttribute("aria-pressed")).toBe(
+    fireEvent.click(screen.getByRole("button", { name: "Bookmarked only" }));
+    expect(screen.getByRole("button", { name: "Bookmarked only" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
     expect(optionText("Status", "all")).toBe("All statuses (1)");
@@ -1191,7 +1191,7 @@ describe("PrepBankPanel", () => {
     expect(optionText("Status", "needs-review")).toBe("Needs practice (1)");
     expect(optionText("Status", "strong")).toBe("Got it (0)");
 
-    fireEvent.click(screen.getByRole("button", { name: "Saved only" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bookmarked only" }));
     chooseStatus("all");
     chooseLevel("mid");
     expect(optionText("Status", "all")).toBe("All statuses (1)");
@@ -1335,8 +1335,8 @@ describe("PrepBankPanel", () => {
       target: { value: "ai.llm-mechanics" },
     });
     chooseStatus("all");
-    fireEvent.click(screen.getByRole("button", { name: "Saved only" }));
-    fireEvent.click(screen.getByRole("button", { name: "Saved only" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bookmarked only" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bookmarked only" }));
     expect(calls).toBe(1);
 
     first.rerender(
@@ -1413,7 +1413,7 @@ describe("PrepBankPanel", () => {
 
     const textarea = screen.getByLabelText("Write your answer first (optional)");
     const saveDraft = screen.getByRole("button", { name: "Save draft" });
-    const saveQuestion = screen.getByRole("button", { name: "Save question" });
+    const saveQuestion = screen.getByRole("button", { name: "Bookmark" });
     const reveal = screen.getByRole("button", { name: "Reveal model answer" });
     expect(reveal.className.split(/\s+/)).toContain("bg-primary");
     const panel = screen.getByRole("region", { name: "AI answer coach" });

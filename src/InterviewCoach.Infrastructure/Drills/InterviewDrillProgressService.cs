@@ -104,6 +104,104 @@ public sealed class InterviewDrillProgressService(AppDbContext db, TimeProvider 
         return new DocumentOutcome<bool>.Ok(true);
     }
 
+    public async Task<DocumentOutcome<IReadOnlyList<InterviewDrillDraftView>>> ListDraftsAsync(
+        CancellationToken ct)
+    {
+        var rows = await db.InterviewDrillDrafts.AsNoTracking().ToListAsync(ct);
+        IReadOnlyList<InterviewDrillDraftView> views = rows
+            .OrderBy(row => row.ProfileKey, StringComparer.Ordinal)
+            .ThenBy(row => row.DrillId, StringComparer.Ordinal)
+            .Select(DraftView)
+            .ToList();
+        return new DocumentOutcome<IReadOnlyList<InterviewDrillDraftView>>.Ok(views);
+    }
+
+    /// <summary>
+    /// Saves or clears the learner's answer draft for one drill. The rating row is untouched, so
+    /// a draft never changes the rating time that spaced review and activity read.
+    /// </summary>
+    public async Task<DocumentOutcome<InterviewDrillDraftView>> SaveDraftAsync(
+        string profileKey,
+        string drillId,
+        InterviewDrillDraftInput? input,
+        CancellationToken ct)
+    {
+        if (!InterviewDrillCatalog.HasProfile(profileKey))
+        {
+            return Failed<InterviewDrillDraftView>(InterviewDrillProgressErrors.ProfileNotFound);
+        }
+
+        if (InterviewDrillCatalog.Find(profileKey, drillId) is null)
+        {
+            return Invalid<InterviewDrillDraftView>("drillId", "Choose an interview drill.");
+        }
+
+        if (!InterviewDrillDraftRules.TryNormalizeAnswerDraft(input?.AnswerDraft, out var draft))
+        {
+            return Invalid<InterviewDrillDraftView>(
+                "answerDraft",
+                $"Keep your draft answer to {InterviewDrillDraftRules.MaxAnswerDraftLength} characters or fewer.");
+        }
+
+        var row = await db.InterviewDrillDrafts.FirstOrDefaultAsync(
+            item => item.ProfileKey == profileKey && item.DrillId == drillId, ct);
+        if (draft is null)
+        {
+            if (row is not null)
+            {
+                db.InterviewDrillDrafts.Remove(row);
+                await db.SaveChangesAsync(ct);
+            }
+
+            return new DocumentOutcome<InterviewDrillDraftView>.Ok(
+                new InterviewDrillDraftView(profileKey, drillId, null, null));
+        }
+
+        var now = clock.GetUtcNow();
+        if (row is not null)
+        {
+            row.AnswerDraft = draft;
+            row.UpdatedAt = now;
+            await db.SaveChangesAsync(ct);
+            return new DocumentOutcome<InterviewDrillDraftView>.Ok(DraftView(row));
+        }
+
+        var created = new InterviewDrillDraft
+        {
+            Id = Guid.NewGuid(),
+            ProfileKey = profileKey,
+            DrillId = drillId,
+            AnswerDraft = draft,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.InterviewDrillDrafts.Add(created);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return new DocumentOutcome<InterviewDrillDraftView>.Ok(DraftView(created));
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            // A concurrent save won the unique key; drop the failed insert and update that row.
+            db.Entry(created).State = EntityState.Detached;
+            var winner = await db.InterviewDrillDrafts.FirstOrDefaultAsync(
+                item => item.ProfileKey == profileKey && item.DrillId == drillId, ct);
+            if (winner is null)
+            {
+                throw;
+            }
+
+            winner.AnswerDraft = draft;
+            winner.UpdatedAt = now;
+            await db.SaveChangesAsync(ct);
+            return new DocumentOutcome<InterviewDrillDraftView>.Ok(DraftView(winner));
+        }
+    }
+
+    private static InterviewDrillDraftView DraftView(InterviewDrillDraft row) =>
+        new(row.ProfileKey, row.DrillId, row.AnswerDraft, row.UpdatedAt);
+
     private static InterviewDrillProgressView View(InterviewDrillProgress row) =>
         new(row.ProfileKey, row.DrillId, row.CompetencyKey, row.Rating, row.UpdatedAt);
 

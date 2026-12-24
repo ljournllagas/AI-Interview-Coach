@@ -73,7 +73,7 @@ export default async function DrillsPage(props?: {
       serverApiJson<{ defaultTargetLevel?: string | null }>("/api/v1/developer-profile").catch(
         () => null,
       ),
-      // Without an account key drafts stay in page memory only.
+      // Without an account key the level choice is not kept for the tab.
       serverApiJson<{ email?: string | null }>("/auth/me").catch(() => null),
     ]);
     profiles = Array.isArray(loadedProfiles) ? loadedProfiles : [];

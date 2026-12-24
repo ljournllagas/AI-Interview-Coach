@@ -484,6 +484,11 @@ describe("StudyWorkspace", () => {
     expect(row.getAttribute("data-scroll-cue")).toBe("none");
     expect(row.className).toContain("overflow-x-auto");
     expect(nav.className).toContain("sticky");
+    const edges = () =>
+      [...nav.querySelectorAll("[data-scroll-edge]")].map((edge) =>
+        edge.getAttribute("data-scroll-edge"),
+      );
+    expect(edges()).toEqual([]);
 
     let scrollLeft = 0;
     Object.defineProperty(row, "scrollWidth", { configurable: true, get: () => 700 });
@@ -492,17 +497,26 @@ describe("StudyWorkspace", () => {
     fireEvent.scroll(row);
     expect(row.getAttribute("data-scroll-cue")).toBe("right");
     expect(row.className).toContain("mask-image:linear-gradient(to_right");
+    // A chevron marks the hidden edge too; it is decorative and never takes a click.
+    expect(edges()).toEqual(["right"]);
+    const right = nav.querySelector('[data-scroll-edge="right"]') as HTMLElement;
+    expect(right.getAttribute("aria-hidden")).toBe("true");
+    expect(right.className).toContain("pointer-events-none");
+    expect(right.className).toContain("from-background");
+    expect(right.querySelector("svg")).not.toBeNull();
 
     scrollLeft = 150;
     fireEvent.scroll(row);
     expect(row.getAttribute("data-scroll-cue")).toBe("both");
+    expect(edges()).toEqual(["left", "right"]);
 
     scrollLeft = 310;
     fireEvent.scroll(row);
     expect(row.getAttribute("data-scroll-cue")).toBe("left");
+    expect(edges()).toEqual(["left"]);
   });
 
-  it("shows the key's billing tier next to the lesson and reference generators", () => {
+  it("shows the key's billing tier once, next to the lesson generator", () => {
     render(
       <AiAccessProvider
         initialAiAccess={{
@@ -520,10 +534,15 @@ describe("StudyWorkspace", () => {
     );
 
     const notices = screen.getAllByText("Gemini key is on the free tier");
+    // One notice per page, with the first AI action group; Reference does not repeat it.
     expect(notices.map((notice) => notice.closest("section[id]")?.id)).toEqual([
       "study-lessons",
-      "study-reference",
     ]);
+    expect(
+      within(document.getElementById("study-reference") as HTMLElement).queryByText(
+        /Gemini key/,
+      ),
+    ).toBeNull();
     // Nothing sits between the section row and the Mission card any more.
     const mission = document.getElementById("study-mission") as HTMLElement;
     for (const notice of notices) {

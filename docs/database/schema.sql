@@ -739,6 +739,19 @@ CREATE TABLE practice_drills (
 );
 
 
+CREATE TABLE interview_drill_drafts (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    profile_key character varying(80) NOT NULL,
+    drill_id character varying(80) NOT NULL,
+    answer_draft character varying(2000) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_interview_drill_drafts PRIMARY KEY (id),
+    CONSTRAINT fk_interview_drill_drafts_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE interview_drill_progress (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -825,8 +838,10 @@ CREATE TABLE review_completions (
     item_key character varying(200) NOT NULL,
     completed_at timestamp with time zone NOT NULL,
     next_review_at timestamp with time zone NOT NULL,
+    step integer NOT NULL DEFAULT 0,
     CONSTRAINT pk_review_completions PRIMARY KEY (id),
     CONSTRAINT ck_review_completions_source CHECK (source IN ('learning_plan','quiz_miss','drill','prep_bank','glossary','explain_back','coding_attempt','practice_drill')),
+    CONSTRAINT ck_review_completions_step CHECK (step BETWEEN 0 AND 4),
     CONSTRAINT fk_review_completions_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
@@ -938,6 +953,12 @@ CREATE INDEX ix_glossary_term_progress_user_id ON glossary_term_progress (user_i
 
 
 CREATE UNIQUE INDEX ux_glossary_term_progress_user_term ON glossary_term_progress (user_id, term_id);
+
+
+CREATE INDEX ix_interview_drill_drafts_user_id ON interview_drill_drafts (user_id);
+
+
+CREATE UNIQUE INDEX ux_interview_drill_drafts_user_profile_drill ON interview_drill_drafts (user_id, profile_key, drill_id);
 
 
 CREATE INDEX ix_interview_drill_progress_user_id ON interview_drill_progress (user_id);

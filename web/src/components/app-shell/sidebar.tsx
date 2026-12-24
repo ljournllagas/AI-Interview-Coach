@@ -103,7 +103,8 @@ export function Sidebar({
                         href={item.href}
                         data-tour={item.tourId}
                         aria-current={current ? "page" : undefined}
-                        aria-label={collapsed ? navItemName(item) : undefined}
+                        // Named like the rail ("Coding Lab (optional)") so the marker never runs into the label.
+                        aria-label={collapsed || item.hint ? navItemName(item) : undefined}
                         data-tooltip={collapsed ? navItemName(item) : undefined}
                         className={cn(
                           "relative flex min-h-11 min-w-11 shrink-0 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none transition-colors",

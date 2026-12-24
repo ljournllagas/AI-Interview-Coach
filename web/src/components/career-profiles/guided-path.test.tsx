@@ -110,9 +110,13 @@ describe("GuidedPath", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Start here" })).toBeTruthy();
     expect(
       screen.getByText(
-        "Follow this short path at your own pace. Practice steps check themselves when you have drill, Coding Lab, interview or study evidence. Steps you check stay on this page only. The checklist is not mastery, Proficiency, Prep Bank progress or review evidence.",
+        "Pick a session length and work down the steps; practice you have already done is checked for you, and your checks stay on this page only.",
       ),
     ).toBeTruthy();
+    // One plain sentence: no internal terms in the intro.
+    const intro = screen.getByText(/^Pick a session length/).textContent ?? "";
+    expect(intro).not.toMatch(/mastery|Proficiency|evidence|Prep Bank/);
+    expect(intro.match(/\./g)).toHaveLength(1);
 
     const tenMin = screen.getByRole("button", { name: "10 min" });
     expect(tenMin.getAttribute("aria-pressed")).toBe("true");
@@ -128,7 +132,7 @@ describe("GuidedPath", () => {
 
   it("saves_checked_steps_per_account_and_competency_and_restores_them", () => {
     const first = renderPath({ account: "ada@example.com" });
-    expect(screen.getByText(/Steps you check are saved in this browser for your account\./)).toBeTruthy();
+    expect(screen.getByText(/your checks are saved in this browser\./)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Know the target" }));
     expect(screen.getByRole("status").textContent).toBe("Next step: Learn");

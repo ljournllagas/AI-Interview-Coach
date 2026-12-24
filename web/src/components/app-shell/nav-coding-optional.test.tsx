@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { MobileDrawer } from "./mobile-drawer";
 import { codingLabOptional, interviewOnlyProfileKeys, navGroupsFor, navGroups } from "./nav";
 import { Sidebar } from "./sidebar";
 import { TabletRail } from "./tablet-rail";
@@ -82,8 +83,19 @@ describe("navGroupsFor with optional coding", () => {
     const links = within(practice).getAllByRole("link");
     expect(links.at(-1)?.getAttribute("href")).toBe("/coding");
     expect(links.at(-1)?.textContent).toContain("Optional");
+    // The marker is named apart from the label, as on the rail.
+    expect(within(practice).getByRole("link", { name: "Coding Lab (optional)" })).toBe(links.at(-1));
 
     const rail = screen.getByRole("complementary", { name: "Compact navigation" });
     expect(within(rail).getByRole("link", { name: "Coding Lab (optional)" })).toBeTruthy();
+  });
+
+  it("names the marked item apart from its marker in the mobile drawer", () => {
+    render(<MobileDrawer open onOpenChange={vi.fn()} codingOptional />);
+    const drawer = document.querySelector('[data-slot="sheet-content"]') as HTMLElement;
+    const practice = within(drawer).getByRole("list", { name: "Practice" });
+    expect(within(practice).getByRole("link", { name: "Coding Lab (optional)" }).getAttribute("href")).toBe(
+      "/coding",
+    );
   });
 });

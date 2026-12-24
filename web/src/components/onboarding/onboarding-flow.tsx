@@ -47,7 +47,14 @@ type CareerProfileOption = { key: string; displayName: string; description: stri
 
 type KeyChoice = "key" | "limited";
 
-const levels = ["junior", "mid", "senior", "architect", "ai_assessed"];
+// The labels used across the app; AI-assessed says in plain words what it does.
+const levels = [
+  { value: "junior", label: "Junior" },
+  { value: "mid", label: "Mid-level" },
+  { value: "senior", label: "Senior" },
+  { value: "architect", label: "Architect" },
+  { value: "ai_assessed", label: "AI-assessed (level set from your answers)" },
+];
 
 /** One line per onboarding step, so the left panel lists the same steps the stepper counts. */
 const stageExpectations: Record<OnboardingStep, string> = {
@@ -630,9 +637,9 @@ export function OnboardingFlow({
                       }}
                     >
                       <option value="">No default</option>
-                      {levels.map((level) => (
-                        <option key={level} value={level}>
-                          {level.replace("_", "-")}
+                      {levels.map(({ value, label }) => (
+                        <option key={value} value={value}>
+                          {label}
                         </option>
                       ))}
                     </select>

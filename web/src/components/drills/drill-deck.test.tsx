@@ -7,6 +7,8 @@ import { apiFetch } from "@/lib/api/client";
 import { getBootstrap, invalidateBootstrap, type AiAccess } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { AnswerCoachEvaluation } from "@/lib/answer-coach/types";
+import { learningLevels } from "@/lib/career-profiles/types";
+import { levelsForDrill } from "@/lib/drills/drill-levels";
 import { interviewDrills } from "@/lib/drills/interview-drills";
 import type { PrepBank } from "@/lib/prep-bank/types";
 
@@ -72,6 +74,11 @@ type ProgressRow = {
 };
 
 let progressRows: ProgressRow[] = [];
+
+type DraftRow = { profileKey: string; drillId: string; answerDraft: string; updatedAt: string };
+
+let draftRows: DraftRow[] = [];
+const draftsPath = `${progressPath}/drafts`;
 
 function progressRow(
   profileKey: string,
@@ -189,6 +196,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/drills");
   progressRows = [];
+  draftRows = [];
   getBootstrapMock.mockReset();
   invalidateBootstrapMock.mockReset();
   getBootstrapMock.mockResolvedValue({
@@ -202,6 +210,26 @@ beforeEach(() => {
     }
     if (path === progressPath) {
       return progressRows;
+    }
+    if (path === draftsPath) {
+      return draftRows;
+    }
+    if (path.startsWith(`${progressPath}/`) && path.endsWith("/draft") && init?.method === "PUT") {
+      const segments = path.split("/");
+      segments.pop();
+      const drillId = decodeURIComponent(segments.pop() ?? "");
+      const profileKey = decodeURIComponent(segments.pop() ?? "");
+      const body = JSON.parse(String(init.body ?? "{}")) as { answerDraft?: string };
+      const text = (body.answerDraft ?? "").trim();
+      draftRows = draftRows.filter(
+        (row) => !(row.profileKey === profileKey && row.drillId === drillId),
+      );
+      if (text.length === 0) {
+        return { profileKey, drillId, answerDraft: null, updatedAt: null };
+      }
+      const saved = { profileKey, drillId, answerDraft: text, updatedAt: "2026-12-24T10:00:00.000Z" };
+      draftRows = [...draftRows, saved];
+      return saved;
     }
     if (path === "/api/v1/prep-bank-progress") {
       return [];
@@ -312,6 +340,13 @@ function propsFromLocation(fallbackProfileKey: string) {
     initialCompetencyKey: params.get("competency")?.trim() || null,
     initialQuestionId: params.get("question")?.trim() || null,
   };
+}
+
+/** The Prep Bank's own level filter; the drills view has a level select too. */
+function prepLevelSelect() {
+  return within(document.getElementById("prep-bank") as HTMLElement).getByLabelText(
+    "Level",
+  ) as HTMLSelectElement;
 }
 
 function chooseProfile(key: string) {
@@ -436,6 +471,10 @@ function renderDeckWithAccess(aiAccess: AiAccess, initialProfileKey = "ai-engine
       />
     </AiAccessProvider>,
   );
+}
+
+function sessionStorageKeys() {
+  return Object.keys(window.sessionStorage).sort();
 }
 
 function drillAnswerTextarea() {
@@ -737,12 +776,12 @@ describe("DrillDeck", () => {
     );
     await waitForPanelReady();
 
-    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
+    expect(prepLevelSelect().value).toBe("all");
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "sample.competency",
     );
     expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("all");
-    expect(screen.getByRole("button", { name: "Saved only" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "Bookmarked only" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
     expect(
@@ -824,7 +863,7 @@ describe("DrillDeck", () => {
     });
     renderDeck("ai-engineer", null, withArchitect, null, null, "prep-bank");
     await waitForPanelReady();
-    const level = () => screen.getByLabelText("Level") as HTMLSelectElement;
+    const level = prepLevelSelect;
     fireEvent.change(level(), { target: { value: "architect" } });
     expect(level().value).toBe("architect");
 
@@ -1507,7 +1546,7 @@ describe("DrillDeck", () => {
     expect(textarea.className).not.toContain("field-input");
     expect(
       within(draftSection).getByText(
-        "Your draft stays on this page until you request AI feedback. Requesting feedback saves your answer with the feedback.",
+        "Saved to your account so you can compare it with the model answer.",
       ),
     ).toBeTruthy();
     expect(document.getElementById(helperId)?.textContent).toBe(
@@ -1618,6 +1657,7 @@ describe("DrillDeck", () => {
     apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path === coachPath) return [];
       if (path === progressPath) return [];
+      if (path === draftsPath) return [];
       if (path === "/api/v1/prep-bank-progress") return [];
       if (path.startsWith("/api/v1/interview-prep/")) {
         return prepBankFor(decodeURIComponent(path.split("/").pop() ?? ""));
@@ -1735,6 +1775,7 @@ describe("DrillDeck", () => {
     apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path === coachPath) return [];
       if (path === progressPath) return [];
+      if (path === draftsPath) return [];
       if (path === "/api/v1/prep-bank-progress") return [];
       if (path.startsWith("/api/v1/interview-prep/")) {
         return prepBankFor(decodeURIComponent(path.split("/").pop() ?? ""));
@@ -1815,6 +1856,7 @@ describe("DrillDeck", () => {
     apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path === coachPath) return [];
       if (path === progressPath) return [];
+      if (path === draftsPath) return [];
       if (path === "/api/v1/prep-bank-progress") return [];
       if (path.startsWith("/api/v1/interview-prep/")) {
         return prepBankFor(decodeURIComponent(path.split("/").pop() ?? ""));
@@ -1880,6 +1922,7 @@ describe("DrillDeck", () => {
       if (path === coachPath) return [];
       if (path.startsWith(`${progressPath}/`) && init?.method === "DELETE") return undefined;
       if (path === progressPath) return [progressRow("ai-engineer", drill.id, "solid")];
+      if (path === draftsPath) return [];
       if (path === "/api/v1/prep-bank-progress") return [];
       if (path.startsWith(coachPostPrefix) && init?.method === "POST") {
         postedAnswerId = (JSON.parse(String(init.body)) as { answerId: string }).answerId;
@@ -2441,54 +2484,9 @@ describe("DrillDeck", () => {
     expect(screen.queryByRole("link", { name: "Skip to current drill" })).toBeNull();
   });
 
-  it("keeps an account-scoped drill draft in this tab across a remount and clears it after AI feedback", async () => {
+  it("saves a drill draft to the account, keeps focus on Save draft and restores it after a remount", async () => {
+    const drill = aiDrills[0];
     const view = render(
-      <AiAccessProvider initialAiAccess={activeAiAccess}>
-        <DrillDeck
-          profiles={profiles}
-          initialProfileKey="ai-engineer"
-          initialPrepBank={prepBankFor("ai-engineer")}
-          accountKey="acct1"
-        />
-      </AiAccessProvider>,
-    );
-    await screen.findByText(/^\d+ of \d+ drilled$/);
-    await waitForCoachReady();
-    expect(screen.getByText(/Your draft stays in this browser tab until you request AI feedback or sign out\./)).toBeTruthy();
-    fireEvent.change(drillAnswerTextarea(), { target: { value: "Draft kept in the tab" } });
-    expect(Object.keys(window.sessionStorage).some((key) => key.includes("acct1"))).toBe(true);
-    view.unmount();
-
-    render(
-      <AiAccessProvider initialAiAccess={activeAiAccess}>
-        <DrillDeck
-          profiles={profiles}
-          initialProfileKey="ai-engineer"
-          initialPrepBank={prepBankFor("ai-engineer")}
-          accountKey="acct1"
-        />
-      </AiAccessProvider>,
-    );
-    await waitFor(() => expect(drillAnswerTextarea().value).toBe("Draft kept in the tab"));
-    await waitForCoachReady();
-
-    overrideApiFetch((path, init) => {
-      if (!(path.startsWith(coachPostPrefix) && init?.method === "POST")) return undefined;
-      const { answerId } = JSON.parse(String(init.body)) as { answerId: string };
-      return Promise.resolve(
-        coachEvaluation({ sourceItemId: aiDrills[0].id, answer: "Draft kept in the tab", answerId }),
-      );
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Get AI feedback" }));
-    await waitFor(() => expect(coachPostCalls()).toHaveLength(1));
-    expect(await screen.findByLabelText("AI answer feedback")).toBeTruthy();
-    await waitFor(() =>
-      expect(Object.keys(window.sessionStorage).some((key) => key.includes("acct1"))).toBe(false),
-    );
-  });
-
-  it("does not read another account's drill draft", async () => {
-    render(
       <DrillDeck
         profiles={profiles}
         initialProfileKey="ai-engineer"
@@ -2497,17 +2495,282 @@ describe("DrillDeck", () => {
       />,
     );
     await screen.findByText(/^\d+ of \d+ drilled$/);
-    fireEvent.change(drillAnswerTextarea(), { target: { value: "Account one draft" } });
-    cleanup();
+    const draftSection = screen.getByRole("region", { name: "Answer draft" });
+    expect(
+      within(draftSection).getByText("Saved to your account so you can compare it with the model answer."),
+    ).toBeTruthy();
+    const save = within(draftSection).getByRole("button", { name: "Save draft" });
+    await waitFor(() => expect(save.getAttribute("aria-disabled")).toBe("true"));
+
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "  Block on .Result starves the pool.  " } });
+    expect(save.getAttribute("aria-disabled")).not.toBe("true");
+    save.focus();
+    fireEvent.click(save);
+
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Draft answer saved."));
+    const put = apiFetchMock.mock.calls.find(
+      ([path, init]) =>
+        path === `${progressPath}/ai-engineer/${drill.id}/draft` &&
+        (init as RequestInit | undefined)?.method === "PUT",
+    );
+    expect(JSON.parse(String((put?.[1] as RequestInit).body))).toEqual({
+      answerDraft: "  Block on .Result starves the pool.  ",
+    });
+    expect(save.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(save);
+    expect(sessionStorageKeys()).toEqual([]);
+    view.unmount();
+
+    renderDeck("ai-engineer");
+    await waitFor(() =>
+      expect(drillAnswerTextarea().value).toBe("Block on .Result starves the pool."),
+    );
+  });
+
+  it("clears the account draft when the box is emptied and saved, without bringing back older text", async () => {
+    const drill = aiDrills[0];
+    draftRows = [
+      { profileKey: "ai-engineer", drillId: drill.id, answerDraft: "Old draft", updatedAt: "2026-12-23T10:00:00.000Z" },
+    ];
+    renderDeck("ai-engineer");
+    await waitFor(() => expect(drillAnswerTextarea().value).toBe("Old draft"));
+
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Draft answer cleared."));
+    expect(draftRows).toEqual([]);
+    expect(drillAnswerTextarea().value).toBe("");
+  });
+
+  it("shows an alert when saving a draft fails and keeps the text", async () => {
+    overrideApiFetch((path, init) =>
+      path.endsWith("/draft") && init?.method === "PUT"
+        ? Promise.reject(new Error("offline"))
+        : undefined,
+    );
+    renderDeck("ai-engineer");
+    await screen.findByText(/^\d+ of \d+ drilled$/);
+    const save = screen.getByRole("button", { name: "Save draft" });
+    await waitFor(() => expect(save.getAttribute("aria-disabled")).toBe("true"));
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Unsaved idea" } });
+    fireEvent.click(save);
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Couldn't save your draft. Try again.");
+    expect(drillAnswerTextarea().value).toBe("Unsaved idea");
+    expect(save.getAttribute("aria-disabled")).not.toBe("true");
+  });
+
+  it("offers a retry when saved drafts fail to load and keeps focus in the answer box", async () => {
+    let failDrafts = true;
+    overrideApiFetch((path) =>
+      path === draftsPath && failDrafts ? Promise.reject(new Error("offline")) : undefined,
+    );
+    renderDeck("ai-engineer");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Couldn't load your saved drafts. Try again.",
+    );
+    expect(screen.getByRole("button", { name: "Save draft" }).getAttribute("aria-disabled")).toBe("true");
+
+    failDrafts = false;
+    draftRows = [
+      { profileKey: "ai-engineer", drillId: aiDrills[0].id, answerDraft: "Recovered", updatedAt: "2026-12-23T10:00:00.000Z" },
+    ];
+    fireEvent.click(screen.getByRole("button", { name: "Retry drafts" }));
+    expect(document.activeElement).toBe(drillAnswerTextarea());
+    await waitFor(() => expect(drillAnswerTextarea().value).toBe("Recovered"));
+    expect(screen.queryByRole("button", { name: "Retry drafts" })).toBeNull();
+  });
+
+  it("moves a draft that an earlier version kept in this tab to the account once", async () => {
+    const drill = aiDrills[0];
+    window.sessionStorage.setItem(
+      `unsaved-draft:drill-answer:acct1:ai-engineer:${drill.id}`,
+      JSON.stringify("Draft from the tab"),
+    );
+    window.sessionStorage.setItem(
+      `unsaved-draft:drill-answer:acct2:ai-engineer:${drill.id}`,
+      JSON.stringify("Another account's draft"),
+    );
     render(
       <DrillDeck
         profiles={profiles}
         initialProfileKey="ai-engineer"
         initialPrepBank={prepBankFor("ai-engineer")}
-        accountKey="acct2"
+        accountKey="acct1"
       />,
     );
-    await screen.findByText(/^\d+ of \d+ drilled$/);
-    expect(drillAnswerTextarea().value).toBe("");
+
+    await waitFor(() => expect(drillAnswerTextarea().value).toBe("Draft from the tab"));
+    expect(draftRows).toEqual([
+      expect.objectContaining({ profileKey: "ai-engineer", drillId: drill.id, answerDraft: "Draft from the tab" }),
+    ]);
+    await waitFor(() => expect(sessionStorageKeys()).toEqual([`unsaved-draft:drill-answer:acct2:ai-engineer:${drill.id}`]));
+    expect(screen.getByRole("button", { name: "Save draft" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("keeps the account draft and drops the tab copy when both exist", async () => {
+    const drill = aiDrills[0];
+    draftRows = [
+      { profileKey: "ai-engineer", drillId: drill.id, answerDraft: "Account draft", updatedAt: "2026-12-23T10:00:00.000Z" },
+    ];
+    window.sessionStorage.setItem(
+      `unsaved-draft:drill-answer:acct1:ai-engineer:${drill.id}`,
+      JSON.stringify("Tab draft"),
+    );
+    render(
+      <DrillDeck
+        profiles={profiles}
+        initialProfileKey="ai-engineer"
+        initialPrepBank={prepBankFor("ai-engineer")}
+        accountKey="acct1"
+      />,
+    );
+
+    await waitFor(() => expect(drillAnswerTextarea().value).toBe("Account draft"));
+    await waitFor(() => expect(sessionStorageKeys()).toEqual([]));
+    expect(
+      apiFetchMock.mock.calls.some(([path]) => typeof path === "string" && path.endsWith("/draft")),
+    ).toBe(false);
+  });
+
+  describe("levels", () => {
+    const juniorAiDrills = aiDrills.filter((drill) => levelsForDrill(drill.id).includes("junior"));
+    const seniorOnlyAiDrill = aiDrills.find(
+      (drill) => !levelsForDrill(drill.id).includes("junior"),
+    )!;
+
+    function renderLevelDeck(options: {
+      defaultLevel?: string | null;
+      accountKey?: string | null;
+      initialDrillId?: string | null;
+    }) {
+      return render(
+        <DrillDeck
+          profiles={profiles}
+          initialProfileKey="ai-engineer"
+          initialPrepBank={prepBankFor("ai-engineer")}
+          initialDrillId={options.initialDrillId ?? null}
+          defaultLevel={options.defaultLevel ?? null}
+          accountKey={options.accountKey ?? null}
+        />,
+      );
+    }
+
+    function levelsText(drillId: string) {
+      return levelsForDrill(drillId)
+        .map((level) => learningLevels.find((entry) => entry.value === level)?.label)
+        .join(", ");
+    }
+
+    function drillLevelSelect() {
+      return screen.getByLabelText("Level", { selector: "#drills-level" }) as HTMLSelectElement;
+    }
+
+    function listedTitles() {
+      const list = screen.getByRole("complementary", { name: "Drill list" });
+      return within(list)
+        .getAllByRole("button")
+        .map((button) => button.textContent ?? "");
+    }
+
+    it("opens at the target level with a count line, level labels and Show all levels", async () => {
+      renderLevelDeck({ defaultLevel: "junior" });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+
+      expect(juniorAiDrills.length).toBeGreaterThan(0);
+      expect(juniorAiDrills.length).toBeLessThan(aiDrills.length);
+      expect(drillLevelSelect().value).toBe("junior");
+      expect(
+        screen.getByText(
+          `Showing ${juniorAiDrills.length} of ${aiDrills.length} drills, starting at your target level: Junior.`,
+        ),
+      ).toBeTruthy();
+      const titles = listedTitles();
+      expect(titles).toHaveLength(juniorAiDrills.length);
+      expect(titles[0]).toContain(`1. ${juniorAiDrills[0].title}`);
+      expect(titles[0]).toContain(`Levels: ${levelsText(juniorAiDrills[0].id)}`);
+      expect(screen.getByRole("heading", { level: 2, name: juniorAiDrills[0].title })).toBeTruthy();
+      // The drilled count still covers every drill for the profile.
+      expect(screen.getByText(`0 of ${aiDrills.length} drilled`)).toBeTruthy();
+
+      const showAll = screen.getByRole("button", { name: "Show all levels" });
+      fireEvent.click(showAll);
+      expect(drillLevelSelect().value).toBe("all");
+      expect(listedTitles()).toHaveLength(aiDrills.length);
+      expect(screen.getByText(`Showing ${aiDrills.length} of ${aiDrills.length} drills.`)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Show all levels" })).toBeNull();
+      expect(document.activeElement).toBe(drillLevelSelect());
+      expect(screen.getByRole("status").textContent).toBe(`Showing all ${aiDrills.length} drills.`);
+    });
+
+    it("lists every drill when no default level is set and hides levels with no drills", async () => {
+      renderLevelDeck({ defaultLevel: null });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      expect(drillLevelSelect().value).toBe("all");
+      expect(listedTitles()).toHaveLength(aiDrills.length);
+      expect(screen.queryByRole("button", { name: "Show all levels" })).toBeNull();
+      const options = [...drillLevelSelect().options].map((option) => option.textContent);
+      expect(options[0]).toBe(`All levels (${aiDrills.length})`);
+      expect(options).toContain(`Junior (${juniorAiDrills.length})`);
+    });
+
+    it("moves to a drill of the chosen level and remembers the choice for the account in this tab", async () => {
+      const view = renderLevelDeck({ defaultLevel: "junior", accountKey: "acct1" });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      const architectDrills = aiDrills.filter((drill) =>
+        levelsForDrill(drill.id).includes("architect"),
+      );
+      fireEvent.change(drillLevelSelect(), { target: { value: "architect" } });
+      expect(listedTitles()).toHaveLength(architectDrills.length);
+      expect(screen.getByRole("heading", { level: 2, name: architectDrills[0].title })).toBeTruthy();
+      expect(
+        screen.getByText(
+          `Showing ${architectDrills.length} of ${aiDrills.length} drills at Architect level.`,
+          { selector: "p:not([role='status'])" },
+        ),
+      ).toBeTruthy();
+      view.unmount();
+
+      renderLevelDeck({ defaultLevel: "junior", accountKey: "acct1" });
+      await waitFor(() => expect(drillLevelSelect().value).toBe("architect"));
+      cleanup();
+
+      renderLevelDeck({ defaultLevel: "junior", accountKey: "acct2" });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      expect(drillLevelSelect().value).toBe("junior");
+    });
+
+    it("opens a deep-linked drill outside the target level with all levels listed", async () => {
+      renderLevelDeck({ defaultLevel: "junior", initialDrillId: seniorOnlyAiDrill.id });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      expect(screen.getByRole("heading", { level: 2, name: seniorOnlyAiDrill.title })).toBeTruthy();
+      expect(drillLevelSelect().value).toBe("all");
+      expect(screen.queryByRole("button", { name: "Show all levels" })).toBeNull();
+    });
+
+    it("keeps the target level for a deep-linked drill that suits it", async () => {
+      renderLevelDeck({ defaultLevel: "junior", initialDrillId: juniorAiDrills[1].id });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      expect(screen.getByRole("heading", { level: 2, name: juniorAiDrills[1].title })).toBeTruthy();
+      expect(drillLevelSelect().value).toBe("junior");
+    });
+
+    it("opens a drill from a later link even when it is outside the level shown", async () => {
+      window.history.replaceState(null, "", "/drills?view=drills&profile=ai-engineer");
+      renderLevelDeck({ defaultLevel: "junior" });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      expect(drillLevelSelect().value).toBe("junior");
+
+      await navigateTo(`/drills?view=drills&profile=ai-engineer&drill=${seniorOnlyAiDrill.id}`);
+      expect(screen.getByRole("heading", { level: 2, name: seniorOnlyAiDrill.title })).toBeTruthy();
+      expect(drillLevelSelect().value).toBe("all");
+    });
+
+    it("shows the current drill's levels beside its rubric focus", async () => {
+      renderLevelDeck({ defaultLevel: null, initialDrillId: seniorOnlyAiDrill.id });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      expect(screen.getByText(`Levels: ${levelsText(seniorOnlyAiDrill.id)}`)).toBeTruthy();
+    });
   });
 });

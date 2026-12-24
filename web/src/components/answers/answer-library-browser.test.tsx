@@ -587,7 +587,7 @@ describe("AnswerLibraryBrowser cards", () => {
     const draftLine = within(prepCard).getByText("Your draft: Draft mentions alpha.");
     expect(draftLine.className.split(/\s+/)).toContain("break-words");
     expect(within(prepCard).getByText("Rating: Needs practice")).toBeTruthy();
-    expect(within(prepCard).getByText("Saved")).toBeTruthy();
+    expect(within(prepCard).getByText("Bookmarked")).toBeTruthy();
     const prepLink = within(prepCard).getByRole("link", {
       name: `Open question: ${prepTitle}`,
     });
@@ -605,7 +605,7 @@ describe("AnswerLibraryBrowser cards", () => {
     ).toBeTruthy();
     expect(within(prepSecondCard).queryByText(/Your draft:/)).toBeNull();
     expect(within(prepSecondCard).queryByText(/Rating:/)).toBeNull();
-    expect(within(prepSecondCard).queryByText("Saved")).toBeNull();
+    expect(within(prepSecondCard).queryByText("Bookmarked")).toBeNull();
 
     const drillAnsweredCard = cardFor("How does hybrid retrieval work?");
     expect(

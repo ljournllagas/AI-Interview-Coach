@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronRight, Dumbbell, Pencil } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Dumbbell, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -225,8 +225,8 @@ const scrollCueMask: Record<ScrollCue, string> = {
 };
 
 /**
- * A row that scrolls sideways on narrow screens. The edge that hides more links fades out, so
- * the learner can see that the row scrolls (the scrollbar itself is hidden).
+ * A row that scrolls sideways on narrow screens. The edge that hides more links fades out and
+ * shows a chevron, so the learner can see that the row scrolls (the scrollbar itself is hidden).
  */
 function SideScrollRow({ children }: { children: ReactNode }) {
   const rowRef = useRef<HTMLDivElement>(null);
@@ -250,13 +250,36 @@ function SideScrollRow({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const edgeCue =
+    "pointer-events-none absolute inset-y-0 flex w-10 items-center from-background to-transparent text-text-secondary";
+
   return (
-    <div
-      ref={rowRef}
-      data-scroll-cue={cue}
-      className={`flex flex-nowrap gap-2 overflow-x-auto scroll-px-12 px-4 py-2 [scrollbar-width:none] sm:px-6 md:px-8 lg:px-10 [&::-webkit-scrollbar]:hidden ${scrollCueMask[cue]}`}
-    >
-      {children}
+    <div className="relative">
+      <div
+        ref={rowRef}
+        data-scroll-cue={cue}
+        className={`flex flex-nowrap gap-2 overflow-x-auto scroll-px-12 px-4 py-2 [scrollbar-width:none] sm:px-6 md:px-8 lg:px-10 [&::-webkit-scrollbar]:hidden ${scrollCueMask[cue]}`}
+      >
+        {children}
+      </div>
+      {(cue === "left" || cue === "both") && (
+        <span
+          aria-hidden
+          data-scroll-edge="left"
+          className={`${edgeCue} left-0 justify-start bg-linear-to-r pl-1`}
+        >
+          <ChevronLeft className="size-5" />
+        </span>
+      )}
+      {(cue === "right" || cue === "both") && (
+        <span
+          aria-hidden
+          data-scroll-edge="right"
+          className={`${edgeCue} right-0 justify-end bg-linear-to-l pr-1`}
+        >
+          <ChevronRight className="size-5" />
+        </span>
+      )}
     </div>
   );
 }
@@ -870,7 +893,8 @@ export function StudyWorkspace({
           Generating lesson from your saved resources.
         </p>
       )}
-      {/* The key's billing tier sits with the actions that send content to Gemini. */}
+      {/* The key's billing tier shows once per page, with the first actions that send content
+          to Gemini (the lesson generator always renders before Reference). */}
       {!aiBlocked && <AiTierNotice />}
     </div>
   );
@@ -1514,7 +1538,7 @@ export function StudyWorkspace({
                 Generating reference from your saved resources.
               </p>
             )}
-            {!aiBlocked && <AiTierNotice />}
+            {/* The key's billing tier shows once per page, beside the lesson generator. */}
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {workspace.referenceDocs.length === 0 ? (

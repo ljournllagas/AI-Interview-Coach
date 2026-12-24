@@ -96,8 +96,8 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   await page.getByRole("button", { name: "Reveal model answer" }).click();
   await page.getByRole("button", { name: "Needs practice" }).click();
   await expect(announcement).toHaveText("Saved rating: Needs practice.");
-  await page.getByRole("button", { name: "Save question" }).click();
-  await expect(announcement).toHaveText("Question saved.");
+  await page.getByRole("button", { name: "Bookmark", exact: true }).click();
+  await expect(announcement).toHaveText("Question bookmarked.");
 
   await page.goto("/progress");
   await page.getByRole("link", { name: "My Answers" }).click();
@@ -133,7 +133,7 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   ]);
   await expect(card.getByText(`Your draft: ${draftText}`)).toBeVisible();
   await expect(card.getByText("Rating: Needs practice")).toBeVisible();
-  await expect(card.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(card.getByText("Bookmarked", { exact: true })).toBeVisible();
   const openLink = page.getByRole("link", { name: /^Open question:/ });
   await expect(openLink).toBeVisible();
   await expect(openLink).toHaveText("Open question");

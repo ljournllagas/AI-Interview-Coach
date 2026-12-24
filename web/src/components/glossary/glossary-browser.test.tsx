@@ -901,11 +901,14 @@ describe("GlossaryBrowser practice mode", () => {
         saved: true,
       }),
     );
-    expect(
-      within(panel).getByRole("button", { name: "Got it for Beta Target" }).getAttribute(
-        "aria-pressed",
-      ),
-    ).toBe("true");
+    // The pressed state follows the saved response, so wait for the save to settle.
+    await waitFor(() =>
+      expect(
+        within(panel).getByRole("button", { name: "Got it for Beta Target" }).getAttribute(
+          "aria-pressed",
+        ),
+      ).toBe("true"),
+    );
 
     saveGlossaryProgressMock.mockClear();
     fireEvent.click(within(panel).getByRole("button", { name: "Got it for Beta Target" }));
@@ -914,6 +917,13 @@ describe("GlossaryBrowser practice mode", () => {
         rating: null,
         saved: true,
       }),
+    );
+    await waitFor(() =>
+      expect(
+        within(panel).getByRole("button", { name: "Got it for Beta Target" }).getAttribute(
+          "aria-pressed",
+        ),
+      ).toBe("false"),
     );
 
     fireEvent.click(within(panel).getByRole("button", { name: "Next term" }));
