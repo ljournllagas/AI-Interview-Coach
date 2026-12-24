@@ -21,7 +21,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewCoach.IntegrationTests.Progress;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string Dotnet = "dotnet-backend-engineer";

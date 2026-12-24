@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-interviews")]
 public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

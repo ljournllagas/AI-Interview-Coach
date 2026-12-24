@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-interviews")]
 public sealed class HistoryTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     private static readonly DateTimeOffset EndedAt = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);

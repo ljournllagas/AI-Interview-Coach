@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Study;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class StudyTests(ApiFactory factory) : IAsyncLifetime
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

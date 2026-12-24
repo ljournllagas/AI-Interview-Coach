@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Documents;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class SkillEndpointTests(ApiFactory factory)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

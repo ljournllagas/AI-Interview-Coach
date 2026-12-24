@@ -4,7 +4,7 @@ using InterviewCoach.IntegrationTests.Infrastructure;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-interviews")]
 public sealed class BudgetGuardTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     [Fact]

@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewCoach.IntegrationTests.Drills;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class InterviewDrillProgressTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string BasePath = "/api/v1/interview-drill-progress";

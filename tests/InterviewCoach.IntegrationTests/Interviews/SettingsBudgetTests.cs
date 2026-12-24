@@ -3,7 +3,7 @@ using InterviewCoach.IntegrationTests.Infrastructure;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-interviews")]
 public sealed class SettingsBudgetTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     [Fact]

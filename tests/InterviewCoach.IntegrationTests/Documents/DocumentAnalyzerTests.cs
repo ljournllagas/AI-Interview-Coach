@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InterviewCoach.IntegrationTests.Documents;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class DocumentAnalyzerTests(ApiFactory factory)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

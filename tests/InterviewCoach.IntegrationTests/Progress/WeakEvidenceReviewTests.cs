@@ -17,7 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewCoach.IntegrationTests.Progress;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class WeakEvidenceReviewTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string CodingKey = "dotnet-backend-engineer:distinct-in-order";

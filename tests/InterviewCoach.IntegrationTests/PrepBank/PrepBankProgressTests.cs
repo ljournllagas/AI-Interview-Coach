@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InterviewCoach.IntegrationTests.PrepBank;
 
-[Collection("api")]
+[Collection("api-progress")]
 public sealed class PrepBankProgressTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string BasePath = "/api/v1/prep-bank-progress";

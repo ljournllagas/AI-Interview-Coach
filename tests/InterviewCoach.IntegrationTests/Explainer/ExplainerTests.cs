@@ -23,7 +23,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InterviewCoach.IntegrationTests.Explainer;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string BasePath = "/api/v1/explainer";

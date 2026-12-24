@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InterviewCoach.IntegrationTests.Search;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class SearchEndpointTests(ApiFactory factory)
 {
     private const string CurrentConsent = "2026-12-23-report-explainer";

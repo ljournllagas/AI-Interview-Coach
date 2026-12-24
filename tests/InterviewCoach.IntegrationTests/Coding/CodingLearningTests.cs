@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Coding;
 
-[Collection("api")]
+[Collection("api-study")]
 public sealed class CodingLearningTests(ApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

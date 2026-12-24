@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewCoach.IntegrationTests.Interviews;
 
-[Collection("api")]
+[Collection("api-interviews")]
 public sealed class ComparableTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     private const string Profile = "dotnet-backend-engineer";

@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace InterviewCoach.IntegrationTests.Interviews;
 
 // A stale tracked entity must never overwrite a transition another request already committed (R6).
-[Collection("api")]
+[Collection("api-interviews")]
 public sealed class InterviewConcurrencyTests(ApiFactory factory) : InterviewTestBase(factory)
 {
     private static readonly InterviewPlanner Planner = new();
