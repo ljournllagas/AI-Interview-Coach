@@ -489,7 +489,7 @@ In the export, add the four keys after `leaderboardNameReports` and before `usag
 
 `DeleteAllAsync` takes `SocialLocks.LockAsync` after the `signal-points` lock. It deletes challenges (sent and received), kudos sent, follows and blocks. The challenge delete must run **before** the Score Event delete, so that a completion in progress cannot leave a bonus. It keeps kudos received, follows of the user and blocks against the user. `buildAllResetSql` deletes the same rows in the same order. Account deletion needs no code: the cascades cover it.
 
-- [ ] **Step 1: Write the failing tests.** Add to `LeaderboardDataTests`:
+- [x] **Step 1: Write the failing tests.** Add to `LeaderboardDataTests`:
 
 ```csharp
 Export_holds_kudos_sent_follows_blocks_and_challenges_without_user_ids();
@@ -501,9 +501,9 @@ Delete_account_removes_the_user_from_others_lists();
 
 In `replay-tombstones.test.mjs`, assert that the `all` SQL deletes from the four tables, and that `rival_challenges` comes before `score_events`.
 
-- [ ] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*LeaderboardDataTests"` and `rtk node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the three changes.
-- [ ] **Step 4: See it pass.** Run both commands again. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk proxy dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*LeaderboardDataTests"` and `rtk node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the three changes.
+- [x] **Step 4: See it pass.** Run both commands again. Expected: PASS.
 
 ### Task 9: Player card actions
 
