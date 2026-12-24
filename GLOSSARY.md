@@ -217,11 +217,11 @@ A validated reachable source (kind `knowledge` or `community`, title, http/https
 _Avoid_: Placeholder resource, sample resource
 
 **Interview Prep Bank**:
-The versioned content catalog of source-validated Interview Prep Questions covering every competency of every latest published Career Profile at junior, mid and senior levels, each with a question, model answer, rubric signal, level tag and authoritative citation; served read-only per profile and surfaced in the Interview Drills page for every Career Profile with level and competency filters. The revealed Prep Bank question, model answer and rubric signal can be explained on explicit request through the Grounded Explainer (never automatic, never changing progress).
+The versioned content catalog of source-validated Interview Prep Questions covering every competency of every latest published Career Profile at junior, mid and senior levels (and at architect level where the profile has an architect set, which then covers every competency), each with a question, model answer, rubric signal, level tag and authoritative citation; served read-only per profile and surfaced in the Interview Drills page for every Career Profile with level and competency filters. The revealed Prep Bank question, model answer and rubric signal can be explained on explicit request through the Grounded Explainer (never automatic, never changing progress).
 _Avoid_: Question dump, scraped question bank
 
 **Interview Prep Question**:
-One entry in the Interview Prep Bank: an interview question, accurate model answer, rubric signal naming the rubric dimension and observable evidence, level tag (`junior`/`mid`/`senior`) and one live authoritative source citation. After reveal, an explicit Grounded Explainer mode click can explain the question, model answer and rubric signal using only that server-resolved content with a validated citation; explanations are not persisted beyond the existing usage-ledger row and never change the question, draft, rating or saved state.
+One entry in the Interview Prep Bank: an interview question, accurate model answer, rubric signal naming the rubric dimension and observable evidence, level tag (`junior`/`mid`/`senior`/`architect`) and one live authoritative source citation. After reveal, an explicit Grounded Explainer mode click can explain the question, model answer and rubric signal using only that server-resolved content with a validated citation; explanations are not persisted beyond the existing usage-ledger row and never change the question, draft, rating or saved state.
 _Avoid_: Flashcard, AI-generated question
 
 **Prep Bank Practice Progress**:

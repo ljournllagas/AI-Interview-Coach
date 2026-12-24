@@ -323,6 +323,36 @@ describe("PrepBankPanel", () => {
     ).toBeTruthy();
   });
 
+  it("offers the architect level only when the profile has architect questions", async () => {
+    const { unmount } = renderPanel();
+    await waitReady();
+    expect(optionText("Level", "architect")).toBeUndefined();
+    expect(
+      screen.getByText(/3 questions across 2 competencies and junior, mid and senior levels\./),
+    ).toBeTruthy();
+    unmount();
+
+    const architectItem = {
+      ...bank.items[0],
+      id: "ai-engineer:ai.llm-mechanics:architect:1",
+      level: "architect",
+      question: "Which model standard do you set for ten teams?",
+    };
+    renderPanel({}, { ...bank, items: [...bank.items, architectItem] });
+    await waitReady();
+    expect(optionText("Level", "architect")).toBe("Architect (1)");
+    expect(
+      screen.getByText(
+        /4 questions across 2 competencies and junior, mid, senior and architect levels\./,
+      ),
+    ).toBeTruthy();
+
+    chooseLevel("architect");
+    expect(screen.getByText("Showing 1 of 4 questions for AI Engineer.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: architectItem.question })).toBeTruthy();
+    expect(screen.getAllByText("Architect").length).toBeGreaterThan(0);
+  });
+
   it("puts filters and the question list in closed phone disclosures and focuses the picked question", async () => {
     mockWideLayout(false);
     const scrollIntoView = vi.fn();

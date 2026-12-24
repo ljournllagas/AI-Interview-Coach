@@ -633,6 +633,7 @@ describe("GlobalSearch", () => {
       "Junior",
       "Mid-level",
       "Senior",
+      "Architect",
     ]);
 
     fireEvent.change(typeSelect, { target: { value: "drill" } });

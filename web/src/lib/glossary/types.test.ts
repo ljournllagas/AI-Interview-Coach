@@ -81,6 +81,7 @@ describe("normalizeGlossaryEntries", () => {
           { ...validEntry().relatedQuestions[0], level: "expert" },
           { ...validEntry().relatedQuestions[0], question: "" },
           { ...validEntry().relatedQuestions[0], id: "b", extra: "dropped" },
+          { ...validEntry().relatedQuestions[0], id: "c", level: "architect" },
         ],
       }),
       validEntry({
@@ -96,10 +97,11 @@ describe("normalizeGlossaryEntries", () => {
     expect(entry.relatedTermIds).toEqual(["retry"]);
     expect(entry.example).toBeNull();
     expect(entry.relatedCompetencies).toHaveLength(1);
-    expect(entry.relatedQuestions).toHaveLength(2);
+    expect(entry.relatedQuestions).toHaveLength(3);
     expect(entry.relatedQuestions.map((question) => question.id)).toEqual([
       "dotnet-backend-engineer:dotnet.consistency-idempotency:junior:1",
       "b",
+      "c",
     ]);
     expect("extra" in entry.relatedQuestions[1]).toBe(false);
     expect(entry.relatedCompetencies[0]).toEqual(validEntry().relatedCompetencies[0]);

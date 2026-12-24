@@ -23,7 +23,7 @@ public sealed class PrepBankTests(ApiFactory factory)
         (string Key, int Version, int Count)[] expected =
         [
             ("ai-engineer", 2, 66),
-            ("cloud-solutions-architect", 6, 66),
+            ("cloud-solutions-architect", 6, 88),
             ("data-engineer", 6, 66),
             ("dotnet-backend-engineer", 3, 57),
             ("engineering-manager", 6, 69),
@@ -53,7 +53,7 @@ public sealed class PrepBankTests(ApiFactory factory)
                 Assert.NotEqual(
                     item.GetProperty("competencyKey").GetString(),
                     item.GetProperty("competencyDisplayName").GetString());
-                Assert.Contains(item.GetProperty("level").GetString(), new[] { "junior", "mid", "senior" });
+                Assert.Contains(item.GetProperty("level").GetString(), new[] { "junior", "mid", "senior", "architect" });
                 Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("question").GetString()));
                 Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("modelAnswer").GetString()));
                 Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("rubricSignal").GetString()));
@@ -66,7 +66,7 @@ public sealed class PrepBankTests(ApiFactory factory)
             }
         }
 
-        Assert.Equal(720, totalItems);
+        Assert.Equal(742, totalItems);
 
         var missing = await client.GetAsync("/api/v1/interview-prep/missing-profile", Ct);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);

@@ -10,6 +10,7 @@ public sealed class InterviewPrepBankTests
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] Levels = ["junior", "mid", "senior"];
+    private static readonly string[] AllLevels = [.. Levels, "architect"];
 
     [Fact]
     public void Embedded_catalog_serves_every_latest_profile_prep_bank()
@@ -30,7 +31,9 @@ public sealed class InterviewPrepBankTests
             Assert.NotNull(bank);
             Assert.Equal(profileKey, bank.ProfileKey);
             Assert.Equal(version.Version, bank.ProfileVersion);
-            Assert.Equal(version.Competencies.Count * Levels.Length, bank.Items.Count);
+            Assert.Equal(
+                version.Competencies.Count * RequiredLevels(bank.Items.Select(item => item.Level)).Length,
+                bank.Items.Count);
             Assert.All(bank.Items, item =>
             {
                 Assert.False(string.IsNullOrWhiteSpace(item.Id));
@@ -64,7 +67,7 @@ public sealed class InterviewPrepBankTests
                     Assert.False(string.IsNullOrEmpty(segment), item.Id);
                     Assert.DoesNotContain(segment, char.IsWhiteSpace);
                 });
-                Assert.Contains(segments[2], Levels);
+                Assert.Contains(segments[2], AllLevels);
                 Assert.Matches("^[1-9][0-9]*$", segments[3]);
                 Assert.True(ReviewQueueRules.IsPrepBankKeySyntax(item.Id), item.Id);
                 Assert.True(
@@ -77,7 +80,7 @@ public sealed class InterviewPrepBankTests
             }
         }
 
-        Assert.Equal(720, count);
+        Assert.Equal(742, count);
     }
 
     [Fact]
@@ -111,25 +114,16 @@ public sealed class InterviewPrepBankTests
 
             var competencyKeys = version.Competencies.Select(competency => competency.Key).ToList();
             var rubricDimensions = version.Rubric.Dimensions.Select(dimension => dimension.DisplayName).ToList();
-            var cells = bank.Items
-                .GroupBy(item => (item.CompetencyKey, item.Level))
-                .ToDictionary(group => group.Key, group => group.ToList());
-            foreach (var competencyKey in competencyKeys)
-            {
-                foreach (var level in Levels)
-                {
-                    Assert.True(
-                        cells.TryGetValue((competencyKey, level), out var cell) && cell.Count >= 1,
-                        $"{profileKey} is missing {level} interview prep questions for {competencyKey}.");
-                }
-            }
+            Assert.Empty(CoverageGaps(
+                competencyKeys,
+                bank.Items.Select(item => (item.CompetencyKey, item.Level)).ToList()));
 
             foreach (var item in bank.Items)
             {
                 Assert.False(string.IsNullOrWhiteSpace(item.Id));
                 Assert.True(itemIds.Add(item.Id), $"Duplicate interview prep item id '{item.Id}'.");
                 Assert.Contains(item.CompetencyKey, competencyKeys);
-                Assert.Contains(item.Level, Levels);
+                Assert.Contains(item.Level, AllLevels);
                 Assert.False(string.IsNullOrWhiteSpace(item.Question));
                 Assert.True(item.Question.Length >= 20, $"{item.Id} question is too short.");
                 Assert.False(string.IsNullOrWhiteSpace(item.ModelAnswer));
@@ -160,6 +154,33 @@ public sealed class InterviewPrepBankTests
         Assert.True(
             totalItems >= latest.Values.Sum(version => version.Competencies.Count) * Levels.Length,
             $"Expected at least one question per competency-level cell, found {totalItems}.");
+    }
+
+    [Fact]
+    public void Coverage_requires_architect_questions_for_all_competencies_or_none()
+    {
+        string[] competencies = ["a", "b"];
+        var core = competencies
+            .SelectMany(key => Levels.Select(level => (key, level)))
+            .ToList();
+
+        Assert.Empty(CoverageGaps(competencies, core));
+        Assert.Empty(CoverageGaps(competencies, [.. core, ("a", "architect"), ("b", "architect")]));
+        Assert.Equal(["b:architect"], CoverageGaps(competencies, [.. core, ("a", "architect")]));
+        Assert.Equal(["a:senior"], CoverageGaps(competencies, core.Where(cell => cell != ("a", "senior")).ToList()));
+    }
+
+    private static string[] RequiredLevels(IEnumerable<string> levels) =>
+        levels.Contains("architect") ? AllLevels : Levels;
+
+    private static List<string> CoverageGaps(
+        IEnumerable<string> competencyKeys,
+        IReadOnlyCollection<(string CompetencyKey, string Level)> items)
+    {
+        var required = RequiredLevels(items.Select(item => item.Level));
+        return competencyKeys
+            .SelectMany(key => required.Where(level => !items.Contains((key, level))).Select(level => $"{key}:{level}"))
+            .ToList();
     }
 
     [Fact]

@@ -465,6 +465,16 @@ public sealed class CompetencyHubTests(ApiFactory factory) : InterviewTestBase(f
                 manager.GetProperty("drills").EnumerateArray()
                     .Select(item => item.GetProperty("id").GetString()).ToArray());
             Assert.Equal(3, manager.GetProperty("prepQuestions").GetArrayLength());
+
+            // This profile has architect questions, which must come after senior.
+            var cloudResponse = await client.GetAsync(
+                HubPath("cloud-solutions-architect", "cloud.cost-finops"), Ct);
+            Assert.Equal(HttpStatusCode.OK, cloudResponse.StatusCode);
+            var cloud = await ApiClient.ReadJson(cloudResponse);
+            Assert.Equal(
+                ["junior", "mid", "senior", "architect"],
+                cloud.GetProperty("prepQuestions").EnumerateArray()
+                    .Select(item => item.GetProperty("level").GetString()).ToArray());
             Assert.True(manager.GetProperty("studyResources").GetArrayLength() > 0);
         }
     }

@@ -201,7 +201,7 @@ describe("DrillsPage", () => {
       screen.getByText(/Practice role-specific interview answers.*No Gemini API key needed\./),
     ).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Drills for Engineering Manager" })).toBeTruthy();
-    expect(await screen.findByText("0 of 9 drilled")).toBeTruthy();
+    expect(await screen.findByText(`0 of ${interviewDrills["engineering-manager"].length} drilled`)).toBeTruthy();
     await screen.findByRole("combobox", {
       name: "Status",
       hidden: true,
@@ -244,7 +244,7 @@ describe("DrillsPage", () => {
         {await DrillsPage()}
       </AiAccessProvider>,
     );
-    await screen.findByText("0 of 8 drilled");
+    await screen.findByText(`0 of ${interviewDrills["ai-engineer"].length} drilled`);
     await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
     const drillPanel = screen.getByRole("region", { name: "AI answer coach" });
     expect(within(drillPanel).getByRole("status").textContent).toContain(
@@ -271,7 +271,7 @@ describe("DrillsPage", () => {
     render(await DrillsPage({ searchParams: Promise.resolve({ profile: "ai-engineer" }) }));
 
     expect(screen.getByRole("heading", { level: 2, name: "Drills for AI Engineer" })).toBeTruthy();
-    expect(await screen.findByText("0 of 8 drilled")).toBeTruthy();
+    expect(await screen.findByText(`0 of ${interviewDrills["ai-engineer"].length} drilled`)).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Prep Bank" }).getAttribute("href"),
     ).toBe("/drills?view=prep-bank&profile=ai-engineer");
@@ -361,7 +361,7 @@ describe("DrillsPage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Drills for .NET Backend Engineer" }),
     ).toBeTruthy();
-    expect(await screen.findByText("0 of 8 drilled")).toBeTruthy();
+    expect(await screen.findByText(`0 of ${interviewDrills["dotnet-backend-engineer"].length} drilled`)).toBeTruthy();
   });
 
   it("focuses the requested drill from the query string", async () => {

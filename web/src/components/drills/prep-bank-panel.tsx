@@ -35,11 +35,12 @@ import {
   type PrepBankRating,
   type PrepBankStatus,
 } from "@/lib/prep-bank/types";
+import { isLearningLevel } from "@/lib/career-profiles/types";
 import { cn } from "@/lib/utils";
 
 import { useWideLayout } from "./use-wide-layout";
 
-const levelFilters = ["all", "junior", "mid", "senior"] as const;
+const levelFilters = ["all", "junior", "mid", "senior", "architect"] as const;
 type LevelFilter = (typeof levelFilters)[number];
 
 const statusFilters: readonly ("all" | PrepBankStatus)[] = [
@@ -74,7 +75,7 @@ const actionErrorMessages: Record<ActionSection, string> = {
 
 function levelLabel(level: string): string {
   const normalized = level.toLowerCase();
-  if (normalized === "junior" || normalized === "mid" || normalized === "senior") {
+  if (isLearningLevel(normalized)) {
     return normalized[0].toUpperCase() + normalized.slice(1);
   }
   return level;
@@ -240,6 +241,7 @@ export function PrepBankPanel({
     }
     return options;
   }, []);
+  const hasArchitect = items.some((item) => item.level === "architect");
   const scopedItems = items.filter(
     (item) =>
       (levelFilter === "all" || item.level === levelFilter) &&
@@ -523,6 +525,7 @@ export function PrepBankPanel({
           {levelFilters.map((level) => {
             const count =
               level === "all" ? items.length : items.filter((item) => item.level === level).length;
+            if (level === "architect" && !hasArchitect) return null;
             return (
               <option key={level} value={level}>
                 {level === "all" ? "All levels" : levelLabel(level)} ({count})
@@ -664,7 +667,7 @@ export function PrepBankPanel({
             "The prep bank could not be loaded for this Career Profile."
           ) : bank && items.length > 0 ? (
             <>
-              {`${items.length} questions across ${competencyOptions.length} competencies and junior, mid and senior levels. `}
+              {`${items.length} questions across ${competencyOptions.length} competencies and ${hasArchitect ? "junior, mid, senior and architect" : "junior, mid and senior"} levels. `}
               <span className="hidden sm:inline">
                 Write a draft answer, reveal the model answer, rubric signal and source, then rate
                 and save questions you want to revisit.

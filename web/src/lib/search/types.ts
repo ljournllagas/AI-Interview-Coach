@@ -1,3 +1,5 @@
+import { isLearningLevel, type LearningLevel } from "@/lib/career-profiles/types";
+
 export type SearchItemType =
   | "prep_question"
   | "drill"
@@ -37,7 +39,7 @@ export const searchTypeLabels: Record<SearchItemType, string> = {
 };
 
 export type SearchFilterType = SearchItemType | "all";
-export type SearchLevel = "junior" | "mid" | "senior";
+export type SearchLevel = LearningLevel;
 export type SearchDifficulty = "easy" | "medium" | "hard";
 export type SearchLanguage = "csharp" | "python";
 
@@ -85,7 +87,6 @@ export type SearchFilters = {
 };
 
 const itemTypes = new Set<string>(searchTypeOrder);
-const levels = new Set<string>(["junior", "mid", "senior"]);
 const difficulties = new Set<string>(["easy", "medium", "hard"]);
 const languages = new Set<string>(["csharp", "python"]);
 
@@ -129,10 +130,7 @@ function normalizeItem(value: unknown): SearchItem | null {
     profileDisplayName: nonEmptyString(value.profileDisplayName),
     competencyKey: nonEmptyString(value.competencyKey),
     competencyDisplayName: nonEmptyString(value.competencyDisplayName),
-    level:
-      typeof value.level === "string" && levels.has(value.level)
-        ? (value.level as SearchLevel)
-        : null,
+    level: isLearningLevel(value.level) ? value.level : null,
     difficulty:
       typeof value.difficulty === "string" && difficulties.has(value.difficulty)
         ? (value.difficulty as SearchDifficulty)

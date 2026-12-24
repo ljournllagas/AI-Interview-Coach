@@ -43,6 +43,7 @@ const levelLabels: Record<SearchLevel, string> = {
   junior: "Junior",
   mid: "Mid-level",
   senior: "Senior",
+  architect: "Architect",
 };
 
 const difficultyLabels: Record<SearchDifficulty, string> = {
@@ -61,6 +62,7 @@ const levelOptions: readonly { value: "all" | SearchLevel; label: string }[] = [
   { value: "junior", label: "Junior" },
   { value: "mid", label: "Mid-level" },
   { value: "senior", label: "Senior" },
+  { value: "architect", label: "Architect" },
 ];
 
 function OptionBadges({ item }: { item: SearchItem }) {

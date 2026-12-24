@@ -1,4 +1,6 @@
-export type GlossaryLevel = "junior" | "mid" | "senior";
+import { isLearningLevel, type LearningLevel } from "@/lib/career-profiles/types";
+
+export type GlossaryLevel = LearningLevel;
 
 export type GlossaryRelatedCompetency = {
   profileKey: string;
@@ -42,7 +44,6 @@ export type GlossaryProgressEntry = {
 export type GlossaryProgress = Record<string, GlossaryProgressEntry>;
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const levels = new Set<string>(["junior", "mid", "senior"]);
 const progressRatings = new Set<string>(["needs-practice", "got-it"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -77,7 +78,7 @@ function normalizeQuestion(value: unknown): GlossaryRelatedQuestion | null {
   if (!isRecord(value)) return null;
   const id = nonEmptyString(value.id);
   const question = nonEmptyString(value.question);
-  const level = typeof value.level === "string" && levels.has(value.level) ? value.level : null;
+  const level = isLearningLevel(value.level) ? value.level : null;
   const profileKey = nonEmptyString(value.profileKey);
   const profileDisplayName = nonEmptyString(value.profileDisplayName);
   const competencyKey = nonEmptyString(value.competencyKey);
@@ -98,7 +99,7 @@ function normalizeQuestion(value: unknown): GlossaryRelatedQuestion | null {
   return {
     id,
     question,
-    level: level as GlossaryLevel,
+    level,
     profileKey,
     profileDisplayName,
     competencyKey,

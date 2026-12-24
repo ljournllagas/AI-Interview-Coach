@@ -192,5 +192,6 @@ describe("glossary helpers", () => {
     expect(glossaryLevelLabel("junior")).toBe("Junior");
     expect(glossaryLevelLabel("mid")).toBe("Mid-level");
     expect(glossaryLevelLabel("senior")).toBe("Senior");
+    expect(glossaryLevelLabel("architect")).toBe("Architect");
   });
 });

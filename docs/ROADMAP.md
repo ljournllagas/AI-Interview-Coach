@@ -278,6 +278,8 @@
 - [x] A worker that did not write the item checked each item against its source and tested its reasoning. The results are in `docs/CONTENT_VALIDATION.md`.
 - [x] Grew the cloud, data, ML platform, SRE and security Coding Lab tracks from 4 to 8 challenges, 80 in total (D-127).
 - [x] Added 3 curated drills to each of 10 profiles, 89 in total (D-127).
+- [x] Added the architect level to the Prep Bank, with 22 questions for Cloud & Solutions Architect (D-129).
+- [ ] Add architect questions to the other 10 profiles.
 - [ ] Add more drills: most competencies still have none, and Full-Stack Product Engineer got none in this round.
 
 ## Later (not MVP)

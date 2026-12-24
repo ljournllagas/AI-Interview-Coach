@@ -146,7 +146,7 @@ public static class ReviewQueueRules
         var segments = trimmed.Split(':');
         if (segments.Length != 4
             || segments.Any(segment => !IsSegmentToken(segment))
-            || segments[2] is not ("junior" or "mid" or "senior"))
+            || segments[2] is not ("junior" or "mid" or "senior" or "architect"))
         {
             return false;
         }

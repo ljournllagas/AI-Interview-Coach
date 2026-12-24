@@ -38,6 +38,7 @@ const prepLevelLabels: Record<string, string> = {
   junior: "Junior",
   mid: "Mid",
   senior: "Senior",
+  architect: "Architect",
 };
 
 const resourceKindLabels: Record<string, string> = {

@@ -68,6 +68,11 @@ function hub(overrides: Partial<CompetencyHubView> = {}): CompetencyHubView {
         level: "mid",
         question: "How do you avoid N+1 queries?",
       },
+      {
+        id: "dotnet-backend-engineer:dotnet.efcore-data-access:architect:1",
+        level: "architect",
+        question: "Which data access standard do you set for ten teams?",
+      },
     ],
     drills: [{ id: "dotnet-ef-n-plus-one", title: "Diagnosing an N+1 query" }],
     codingChallenges: [
@@ -283,6 +288,7 @@ describe("CompetencyHub", () => {
     );
     expect(within(prepCard).getByText("Junior")).toBeTruthy();
     expect(within(prepCard).getByText("Mid")).toBeTruthy();
+    expect(within(prepCard).getByText("Architect")).toBeTruthy();
     expect(within(prepCard).queryByText(/Model answer/i)).toBeNull();
     expect(
       within(prepCard).getByRole("link", { name: "Review questions" }).getAttribute("href"),

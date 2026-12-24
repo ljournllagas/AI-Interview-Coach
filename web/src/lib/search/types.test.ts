@@ -151,7 +151,7 @@ describe("search types", () => {
           profileDisplayName: null,
           competencyKey: 7,
           competencyDisplayName: "   ",
-          level: "architect",
+          level: "principal",
           difficulty: "insane",
           language: "ruby",
           deepLink: "/coding?challenge=x",
@@ -182,6 +182,11 @@ describe("search types", () => {
     expect(view.items[1].level).toBe("senior");
     expect(view.items[1].difficulty).toBe("medium");
     expect(view.items[1].language).toBe("python");
+  });
+
+  it("keeps the architect level", () => {
+    const view = normalizeSearchView({ items: [{ ...validItem, level: "architect" }] });
+    expect(view.items[0].level).toBe("architect");
   });
 
   it("normalizes_groups_dropping_invalid_types_and_coercing_counts", () => {

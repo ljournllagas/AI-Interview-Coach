@@ -153,7 +153,8 @@ public sealed class CompetencyHubService(
         "junior" => 0,
         "mid" => 1,
         "senior" => 2,
-        _ => 3,
+        "architect" => 3,
+        _ => 4,
     };
 
     private static DocumentOutcome<CompetencyHubView> Failed((int Status, string Code, string Detail) error) =>

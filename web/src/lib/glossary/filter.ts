@@ -36,7 +36,8 @@ function compareText(left: string, right: string): number {
 export function glossaryLevelLabel(level: GlossaryLevel): string {
   if (level === "junior") return "Junior";
   if (level === "mid") return "Mid-level";
-  return "Senior";
+  if (level === "senior") return "Senior";
+  return "Architect";
 }
 
 function competencyOptionValue(profileKey: string, competencyKey: string): string {

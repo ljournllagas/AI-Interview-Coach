@@ -28,7 +28,7 @@ public static class SearchRules
         "interview_report",
     ];
 
-    public static readonly IReadOnlyList<string> Levels = ["junior", "mid", "senior"];
+    public static readonly IReadOnlyList<string> Levels = ["junior", "mid", "senior", "architect"];
 
     private static readonly HashSet<string> KnownKeys = new(StringComparer.Ordinal)
     {
@@ -479,7 +479,8 @@ public static class SearchRules
         "junior" => 0,
         "mid" => 1,
         "senior" => 2,
-        _ => 3,
+        "architect" => 3,
+        _ => 4,
     };
 
     private static string Escape(string? value) => Uri.EscapeDataString(value ?? string.Empty);

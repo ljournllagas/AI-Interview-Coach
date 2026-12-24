@@ -213,4 +213,4 @@ Each track gets four challenges on competencies that its track does not cover:
 - Create: `docs/superpowers/specs/2026-12-24-architect-prep-bank-design.md`
 
 - [x] **Step 1: Write the spec** with `/speccing` and get a clean `spec-reviewer` result. If the result is not clean or the time is 11:00, stop and report the item as incomplete.
-- [ ] **Step 2: Build it** by `/planning` if time remains before 11:00.
+- [x] **Step 2: Build it** by `/planning` if time remains before 11:00. (Built Spec-only from its Implementation notes.)

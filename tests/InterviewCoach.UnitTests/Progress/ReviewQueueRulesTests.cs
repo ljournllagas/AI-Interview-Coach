@@ -181,6 +181,8 @@ public sealed class ReviewQueueRulesTests
             "ai-engineer:ai.llm-mechanics:mid:1"));
         Assert.True(ReviewQueueRules.IsPrepBankKeySyntax(
             " ai-engineer:ai.llm-mechanics:senior:23 "));
+        Assert.True(ReviewQueueRules.IsPrepBankKeySyntax(
+            "cloud-solutions-architect:cloud.resilience-dr:architect:1"));
         var atLimit = $"p:c:junior:{new string('1', 200 - 11)}";
         Assert.Equal(200, atLimit.Length);
         Assert.True(ReviewQueueRules.IsPrepBankKeySyntax(atLimit));
@@ -198,7 +200,7 @@ public sealed class ReviewQueueRulesTests
                      "a b:c:junior:1",
                      "a:b :junior:1",
                      "a:b:Junior:1",
-                     "a:b:architect:1",
+                     "a:b:principal:1",
                      "a:b:junior:0",
                      "a:b:junior:-1",
                      "a:b:junior:01",

@@ -1,6 +1,8 @@
 // Shapes for /api/v1/interview-prep/{profileKey} and /api/v1/prep-bank-progress, matching camelCase JSON.
 
-export type PrepBankLevel = "junior" | "mid" | "senior";
+import type { LearningLevel } from "@/lib/career-profiles/types";
+
+export type PrepBankLevel = LearningLevel;
 
 export type PrepBankSource = {
   title: string;

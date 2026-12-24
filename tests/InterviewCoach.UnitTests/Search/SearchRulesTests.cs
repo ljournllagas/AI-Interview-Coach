@@ -239,6 +239,7 @@ public sealed class SearchRulesTests
     [InlineData("junior")]
     [InlineData("mid")]
     [InlineData("senior")]
+    [InlineData("architect")]
     public void ParseQuery_AcceptsValidLevels(string value)
     {
         var validation = SearchRules.ParseQuery($"?q=x&level={value}", PublishedProfiles);
@@ -385,6 +386,8 @@ public sealed class SearchRulesTests
     {
         var candidates = new[]
         {
+            new SearchCandidate(Item("q-a0", "prep_question", "ai-engineer"), 0),
+            new SearchCandidate(Item("q-a1", "prep_question", "ai-engineer", "architect"), 0),
             new SearchCandidate(Item("q-b", "prep_question", "ai-engineer", "senior"), 0),
             new SearchCandidate(Item("q-c", "prep_question", "ai-engineer", "mid"), 0),
             new SearchCandidate(Item("q-d", "prep_question", "ai-engineer", "junior"), 1),
@@ -395,7 +398,7 @@ public sealed class SearchRulesTests
         var sorted = SearchRules.SortCandidates("prep_question", candidates);
 
         Assert.Equal(
-            ["q-a", "q-c", "q-b", "q-0", "q-d"],
+            ["q-a", "q-c", "q-b", "q-a1", "q-a0", "q-0", "q-d"],
             sorted.Select(candidate => candidate.Item.Id));
     }
 

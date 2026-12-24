@@ -1,6 +1,6 @@
 # Architect questions in the Prep Bank
 
-**Tier:** Spec-only · **Status:** reviewed · **Branch:** feat/three-career-profiles (from main)
+**Tier:** Spec-only · **Status:** built · **Branch:** feat/three-career-profiles (from main)
 
 ## Goal
 
