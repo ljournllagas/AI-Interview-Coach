@@ -583,7 +583,7 @@ The `all` replay does the same, but it keeps the generated name. `account` and `
 
 Add to the delete dialog body: "It also deletes your Signal Points. The app keeps your leaderboard visibility choices, any blocked names, and the list of challenges whose reference solution you have seen."
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 Export_contains_the_new_keys_for_this_user_only()      // no other user's id or name
@@ -598,9 +598,9 @@ Interview_replay_removes_points():   run the DELETE of the interview replay → 
 ```
 In `replay-tombstones.test.mjs`, assert that the `all` SQL has the `coding_solution_views` insert before `DELETE FROM coding_attempts`, deletes `score_events` and the user's reports, and updates `leaderboard_members` without `generated_name`.
 
-- [ ] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*LeaderboardDataTests"` and `rtk node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the changes above.
-- [ ] **Step 4: See it pass.** Run both commands, then `--filter-namespace "InterviewCoach.IntegrationTests.Deletion"` and `--filter-class "*MultiUserFeatureTests"`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*LeaderboardDataTests"` and `rtk node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the changes above.
+- [x] **Step 4: See it pass.** Run both commands, then `--filter-namespace "InterviewCoach.IntegrationTests.Deletion"` and `--filter-class "*MultiUserFeatureTests"`. Expected: PASS.
 
 ### Task 10: AI Consent version and isolation copy
 
@@ -626,7 +626,7 @@ Copy:
 - In `privacy/page.tsx`, set `consentVersion` to the new version and add the Choice 16 paragraph.
 - Do not change the voice consent version.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```ts
 const notice = getNotice("2026-12-24-leaderboards")!;
@@ -642,9 +642,9 @@ expect(screen.getByText(/Other signed-in users can see these details of a leader
 expect(screen.getByText(/You can hide yourself in Settings/)).toBeInTheDocument();
 ```
 
-- [ ] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/lib/consent src/app/signin src/app/privacy src/components/onboarding`. Expected: FAIL.
-- [ ] **Step 3: Implement** the copy and version changes.
-- [ ] **Step 4: See it pass.** Run `rtk npm --prefix web run test` and `rtk dotnet test InterviewCoach.slnx`. Expected: PASS.
+- [x] **Step 2: See it fail.** Run `rtk npm --prefix web run test -- src/lib/consent src/app/signin src/app/privacy src/components/onboarding`. Expected: FAIL.
+- [x] **Step 3: Implement** the copy and version changes.
+- [x] **Step 4: See it pass.** Run `rtk npm --prefix web run test` and `rtk dotnet test InterviewCoach.slnx`. Expected: PASS.
 
 ### Task 11: Web notice at onboarding and for existing users
 
@@ -857,6 +857,8 @@ JOIN leaderboard_members m ON m.user_id = r.reported_user_id
 GROUP BY r.reported_name, m.public_id
 ORDER BY last_report DESC;
 ```
+
+**Ruling:** also change the AI Consent version to `2026-12-24-leaderboards` in `docs/setup/foundation-setup.md`, `docs/AI_INTEGRATION.md`, `docs/PRODUCT_SPEC.md` and `docs/SECURITY_PRIVACY.md` — they give the old version as current, and a deploy that follows them would ask for the old notice.
 
 - [ ] **Step 1: Write the failing test** `leaderboards.spec.ts`. Use `resetAppState` and `signIn` as the other specs do.
 
