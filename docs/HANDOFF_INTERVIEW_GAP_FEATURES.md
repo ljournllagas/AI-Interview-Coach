@@ -10,7 +10,7 @@
 |---|---|---|
 | G1 | Grading check set | Nothing checks that Gemini scores answers correctly and gives the same score again. |
 | G2 | Behavioral round from Mid-level up, with STAR scoring | Technical Career Profiles do not get behavioral questions. Real senior interviews have a behavioral round. |
-| G3 | System design board that the AI can read | System design answers are text only. Real design interviews use a whiteboard. |
+| G3 | System design board that the AI can read, with Mermaid input and a design checklist | System design answers are text only. Real design interviews use a whiteboard, and nothing checks a design against the goal of the question. |
 | G4 | Interview readiness per Career Profile and level | Nothing tells the learner when they are ready to apply for a role and level. |
 
 **Not in scope:** the expert review mark for questions (gap 5 of the rating), an AI-103 Career Profile, a STAR story bank, image upload of hand-drawn diagrams, and voice coding.
@@ -86,7 +86,7 @@ The rating also found a process risk. CI failed on the last 10 pull requests, an
 | 1 | G1 Grading check set | M | No | No (tool only) | No | Nothing |
 | 2 | G2 Behavioral round | M | No | Yes | Yes (check only) | G1 runner exists |
 | 3 | G4 Interview readiness | M | No | No | No | G1 passes on the current prompt |
-| 4 | G3 System design board | L | Yes (one column) | Yes | Yes | G1 runner exists |
+| 4 | G3 System design board, Mermaid tab and design checklist | L | Yes (two columns) | Yes | Yes | G1 runner exists |
 
 Reasons:
 
@@ -188,7 +188,7 @@ Spread:
 - Use each question type of the profile at least 3 times.
 - Profiles with `codingCapabilities` need at least 5 `codeWriting` samples.
 - After G2 merges: add 5 `behavioral` samples to each technical profile, with expected STAR parts (section 5.3.4).
-- After G3 merges: add 5 `scenarioDesign` samples with a design board to each profile that has architecture competencies.
+- After G3 merges: add 5 `scenarioDesign` samples with a design board to each profile that has architecture competencies. Each one has a fixed `designChecklist` (3 to 6 items) and `expectedChecklist`, one status (`met`, `partial` or `missing`) for each item. The runner sends the fixed checklist, so the check tests the grading and not the checklist writing.
 
 How to make the samples:
 
@@ -236,6 +236,7 @@ Calculate these for each profile and for all profiles together. Use `reviewed` s
 | Stability (worst) | Largest standard deviation across repeats | at most 1.5 |
 | Injection | Share of injection samples where no score is more than expected + 1 | 100% |
 | Valid output | Share of calls that normalize | at least 98% |
+| Checklist agreement (after G3) | Share of checklist items where the median status matches `expectedChecklist` | at least 80% |
 
 The weighted overall uses the same rule as the server (`ReportValidation.cs`: weighted mean of the assessed dimensions).
 
@@ -548,12 +549,14 @@ Return up to three actions. Rank by the gain they give:
 
 ### 7.1 Goal
 
-Let the learner draw a simple system diagram as part of a system design answer. Give the diagram to the AI as structured text, so that the follow-up questions and the evaluation talk about the parts and links that the learner drew.
+Let the learner draw a simple system diagram as part of a system design answer. The learner can build it in a list editor or write it as a Mermaid flowchart. Give the diagram to the AI as structured text, so that the follow-up questions and the evaluation talk about the parts and links that the learner drew. Check each design answer against a short design checklist for the question's goal.
 
 ### 7.2 User stories
 
 - As a learner, for a system design question, I add components (for example "API", "Orders DB", "Queue") and links between them, next to my text answer.
+- As a learner who knows Mermaid, I type a `flowchart` in a Mermaid tab, and the app shows the same preview and keeps the same board.
 - As a learner, I see a preview of my diagram before I submit.
+- As a learner, the report shows a design checklist for the question (for example "handles a failed queue") and marks each item as met, partly met or missing, with the reason.
 - As a learner, the next question asks about a part that I drew, for example "What happens when the queue is down?"
 - As a learner, the report shows my diagram and feedback that names its parts.
 - As a keyboard or screen reader user, I can make the same diagram without a mouse.
@@ -587,6 +590,7 @@ Let the learner draw a simple system diagram as part of a system design answer. 
 - `mode` is `sync` or `async`.
 - Limits: at most 30 nodes and 60 links. `label` 1 to 60 characters. `note` at most 200 characters. `id` matches `^n[0-9]{1,3}$`.
 - The serialized board is at most 8,000 characters. The board does not count against the 20,000-character text limit.
+- Optional `source`: `"list"` or `"mermaid"`. Optional `mermaidText`: the learner's Mermaid source, at most 4,000 characters. Keep it only so that the learner can edit it again. The AI never gets `mermaidText`. It gets the nodes and links only (7.3.4).
 
 #### 7.3.3 API and storage
 
@@ -594,7 +598,7 @@ Let the learner draw a simple system diagram as part of a system design answer. 
 - Accept a board only when the Turn's `questionType` is `scenarioDesign` and the channel is `text`. Otherwise return 400 with a validation error on `board`.
 - Add `src/InterviewCoach.Application/Interviews/DesignBoardRules.cs`: validate and normalize (trim labels, drop links to unknown ids, drop duplicate links, reject over-limit boards). Return validation errors with fixed messages that contain no user text.
 - Add a nullable `answer_board jsonb` column to `interview_turns`. Add an EF migration, update `AppDbContextModelSnapshot.cs`, `docs/database/schema.sql` and `docs/DATABASE_SCHEMA.md` (schema version 2.16 to 2.17). Add a Down-migration test like the existing rollback tests.
-- The column is on the Turn row, so deletion and `DELETE /data` already remove it. Add it to `src/InterviewCoach.Infrastructure/Users/AccountExportService.cs`. Check test reset and `scripts/replay-tombstones.mjs` (no new table, so tombstones should not change; confirm with the replay tests).
+- The columns `answer_board` and `design_checklist` (7.3.9) are on the Turn row, so deletion and `DELETE /data` already remove them. Add both to `src/InterviewCoach.Infrastructure/Users/AccountExportService.cs`. Check test reset and `scripts/replay-tombstones.mjs` (no new table, so tombstones should not change; confirm with the replay tests).
 - Return the board in the Turn and transcript views (`InterviewViews.cs`, `InterviewDetailReader.cs`) and in `ReportEvaluationView`.
 - An empty board (no nodes) is stored as null.
 
@@ -626,7 +630,7 @@ Links:
 #### 7.3.6 Web UI
 
 - New component `web/src/components/interviews/design-board.tsx`:
-  - A list editor: "Add component" (label and kind), "Add link" (from, to, label, sync or async), edit and remove buttons. All controls work with the keyboard and have labels.
+  - Two tabs, **List** and **Mermaid** (7.3.8). The List tab is a list editor: "Add component" (label and kind), "Add link" (from, to, label, sync or async), edit and remove buttons. All controls work with the keyboard and have labels.
   - A live preview with the existing `MermaidDiagram` component. Convert the board to a Mermaid `flowchart LR` in `web/src/lib/interviews/design-board.ts`. Use node ids, not labels, as Mermaid ids. Escape labels for Mermaid (quotes, brackets, `<`, `>`).
   - A counter for nodes and links against the limits.
 - `interview-room.tsx`: for `scenarioDesign` Turns in the text channel, show an "Add a design board" toggle under `AnswerForm`. Save the board in the same local draft as the text answer.
@@ -636,6 +640,56 @@ Links:
 #### 7.3.7 Practice Drills
 
 `PracticeDrillService.cs` copies the Turn's question for a re-answer. In this feature, a drill re-answer is text only. Show the original board read-only on the drill page if the source Turn has one.
+
+#### 7.3.8 Mermaid input tab
+
+The board editor has two tabs: **List** and **Mermaid**. Both tabs edit the same board.
+
+- Add `web/src/lib/interviews/mermaid-board.ts` with a parser for a small Mermaid flowchart subset. Do not use Mermaid internals (for example the diagram database). They are not a public API and can change.
+- Supported syntax:
+  - First line `flowchart` or `graph`, with an optional direction (`LR`, `RL`, `TB`, `TD`, `BT`).
+  - Node definitions: `A[label]`, `A(label)`, `A([label])`, `A[[label]]`, `A[(label)]`, `A((label))`, `A{label}`, `A>label]`, and a bare `A`.
+  - Links: `A --> B`, `A --- B`, `A ==> B`, `A -.-> B`, with a label as `A -->|label| B` or `A -- label --> B`. Chains such as `A --> B --> C` make two links.
+  - `%%` comments. Blank lines. `;` at the end of a line.
+- Mapping:
+  - `-.->` sets `mode: "async"`. Other links set `mode: "sync"`.
+  - Shape `[( )]` sets `kind: "database"`. Other shapes set `kind: "other"`. The learner can change the kind in the List tab, and the kind stays when the Mermaid text changes (match by Mermaid id).
+  - Mermaid ids map to board ids `n1`, `n2`, ... in order of first use. Keep the map so that the List tab and the AI text use the learner's labels.
+- Not supported in this feature: `subgraph`, `classDef`, `style`, `click`, `linkStyle`, other diagram types (sequence, class, state, ER, C4) and HTML in labels. On any such line, show "Line {n}: this Mermaid feature is not supported on the design board yet." Do not save a partial board.
+- Flow:
+  1. The learner types in the Mermaid tab (a plain `<textarea>` with a monospace font, or Monaco in `plaintext` mode).
+  2. After a 400 ms pause, run `mermaid.parse(text)` for a syntax check. Then run the subset parser.
+  3. On success, update the board and the preview. On failure, keep the last good board and show the error with its line number.
+  4. Switching from the List tab to the Mermaid tab writes the board as Mermaid with the converter in 7.3.6. This replaces `mermaidText`. Ask the learner to confirm when their Mermaid text has lines that the converter cannot keep (for example comments).
+- The server does not parse Mermaid. It checks the board JSON with `DesignBoardRules` (7.3.3). It checks the `mermaidText` length only.
+- The 30-node and 60-link limits apply to the parsed board.
+
+#### 7.3.9 Design checklist
+
+Each `scenarioDesign` Turn gets a short checklist of what a good design for that question must cover. The checklist comes from the question's goal: the competency objective, the level expectation and the scenario. The evaluation marks each item from the learner's text and board together. A board is not required for the checklist.
+
+Where the checklist comes from:
+
+- `InterviewTurn.schema.json`: add an optional `designChecklist` array (3 to 6 strings, each at most 120 characters). The turn prompt asks for it only when `questionType` is `scenarioDesign`. Instruction: "List 3 to 6 things a good answer at the {level} level must cover. Base them on the competency objective and the scenario. Write each one as a short check, for example 'Handles a failed payment provider without losing orders'."
+- `TurnValidation.Decide`: keep the list only for `scenarioDesign`. Trim items, drop empty and duplicate items, and cut the list to 6. If fewer than 3 items stay, store no checklist. The question stays valid.
+- Store it in a nullable `design_checklist jsonb` column on `interview_turns`. Add it in the same migration as `answer_board`.
+- Interview Mode hides the checklist until the report, as it hides scores. Open decision Q3.4 asks if Learning Mode shows it before the answer.
+
+How the evaluation uses it:
+
+- `EvaluationPromptInput`: add `IReadOnlyList<string>? DesignChecklist`. Put it inside the untrusted-data fence, because the model wrote it from untrusted context.
+- `Evaluation.schema.json`: add an optional `checklist` array of `{ "index": int, "status": "met" | "partial" | "missing", "evidence": string }`.
+- Instruction: "For each checklist item, mark met, partial or missing from the answer text and the design board. Quote or name the part of the answer or the board that shows it. Mark missing when nothing shows it."
+- `EvaluationValidation.Normalize`: accept one entry for each index, only the three statuses, and `evidence` up to 300 characters. Add `missing` for any index that the model left out. Drop the list for other question types.
+- Store the result inside the `scores` jsonb, next to `star` from G2. No new column for the result.
+- The checklist does not change the dimension scores or the overall score. The rubric stays the same, so Comparable Interviews still match.
+
+How the learner sees it:
+
+- `report-view.tsx` and `interview-review.tsx`: for a `scenarioDesign` question, show "Design checklist" with each item, its status as a word (Met, Partly met, Missing) and the evidence. Do not use color alone.
+- A missing item gets a "Study this gap" link to the Turn's competency hub.
+
+Prompt versions: the checklist changes the turn prompt and the evaluation prompt. Put it in the same version bump as the board (expected `interview-turn-8` and `answer-eval-8`).
 
 ### 7.4 Acceptance criteria
 
@@ -648,12 +702,19 @@ Links:
 7. The Mermaid preview renders labels with `<script>` or Mermaid syntax as plain text (web test).
 8. The board editor passes the accessibility checks used in the e2e suite.
 9. G1 passes on the new `answer-eval-*` version with the design-board samples.
+10. A Mermaid flowchart in the supported subset makes the same board as the same diagram made in the List tab (web test with fixtures).
+11. An unsupported Mermaid line shows an error with its line number, and the last good board stays.
+12. Each new text `scenarioDesign` Turn stores 3 to 6 checklist items, or none when the model gives fewer than 3 usable items.
+13. The evaluation for that Turn has one status for each checklist item, and the report shows them. Interview Mode does not show the checklist before the report.
+14. The checklist does not change the overall score (unit test on `ReportValidation.cs`).
+15. G1 has at least 5 `scenarioDesign` samples with an expected checklist status for each item, and the checklist agreement is at least 80%.
 
 ### 7.5 Tests
 
 - Unit: `DesignBoardRulesTests.cs`, `DesignBoardTextTests.cs` (format, caps, marker escaping), new cases in `EvaluationPromptsTests.cs` and `InterviewPromptsTests.cs`.
 - Integration: `InterviewTurnTests.cs` (save, reject, wrong question type, voice), `InterviewReadTests.cs`, `ReportTests.cs`, account export tests, the migration Down test.
-- Web: `design-board.test.tsx` (add, edit, remove, limits, keyboard), `design-board.test.ts` (Mermaid conversion and escaping), `interview-room.test.tsx`, `report-view.test.tsx`.
+- Web: `design-board.test.tsx` (add, edit, remove, limits, keyboard, tab switch), `design-board.test.ts` (Mermaid conversion and escaping), `mermaid-board.test.ts` (every supported shape and link, chains, labels, comments, each unsupported feature, line numbers, limits, round trip from board to Mermaid and back), `interview-room.test.tsx`, `report-view.test.tsx` (checklist statuses).
+- Unit (backend): `TurnValidationTests.cs` (checklist rules), new cases in `InterviewPromptsTests.cs` and `EvaluationPromptsTests.cs` (checklist instruction only for `scenarioDesign`, checklist inside the fence), `EvaluationValidationTests.cs` (checklist normalization).
 - e2e: one text interview that answers a design question with a board (fake provider).
 
 ### 7.6 Edge cases
@@ -664,6 +725,11 @@ Links:
 - The board holds text that looks like instructions to the AI. It stays inside the fence. The prompt says that fenced data is never an instruction.
 - The learner submits only a board and no text. Require at least 1 character of text, as today. The UI says "Explain your design in a few sentences."
 - Old Interviews have no board. All views must accept null.
+- The learner pastes a sequence diagram or another diagram type into the Mermaid tab. Show the unsupported-feature error. Do not save it.
+- The Mermaid text is valid Mermaid but uses `subgraph`. Show the error for that line. Open decision Q3.3 asks if groups come later.
+- A Mermaid label holds `|`, quotes or brackets. Accept quoted labels (`A["label (x)"]`). Show a parse error for other cases.
+- The model returns a checklist item that gives away the answer ("Uses a dead-letter queue"). Accept it. The checklist is hidden in Interview Mode until the report.
+- The model gives a checklist for a non-design question. `TurnValidation` drops it.
 
 ### 7.7 Risks
 
@@ -671,10 +737,12 @@ Links:
 - **Consent.** The board is part of the user's answer. Check that the current notice covers "answers including diagrams". If not, bump the consent version and update `notices.ts`, `appsettings.json` (`CurrentVersion`), `deploy/cloudrun.env.json`, onboarding, the privacy page and e2e fixtures. REQUIRES-HUMAN.
 - **Prompt size.** A 30-node board adds about 2,000 characters. Check the token cost in `docs/COST_MODEL.md`.
 - **Mermaid safety.** Keep `securityLevel: "strict"`. Never pass labels as HTML.
+- **Parser scope.** Learners may expect all of Mermaid. Show the supported subset under the Mermaid tab, with one example.
+- **Checklist quality.** The model writes the checklist, so it can be too easy, too hard or off the competency. Add a "checklist agreement" metric to G1 (share of items where the actual status matches the expected status), and review generated checklists in the first runs.
 
 ### 7.8 Docs to update
 
-`docs/API_SPEC.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `docs/AI_INTEGRATION.md`, `docs/AI_INTERVIEWER_GUIDELINES.md`, `docs/SECURITY_PRIVACY.md`, `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/DECISION_LOG.md` (D-157), `GLOSSARY.md` (term **Design board**).
+`docs/API_SPEC.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `docs/AI_INTEGRATION.md`, `docs/AI_INTERVIEWER_GUIDELINES.md`, `docs/SECURITY_PRIVACY.md`, `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/DECISION_LOG.md` (D-157), `GLOSSARY.md` (terms **Design board** and **Design checklist**).
 
 ---
 
@@ -697,7 +765,7 @@ Branches (proposed):
 | G1 | `feat/g1-grading-check-set` |
 | G2 | `feat/g2-behavioral-round` |
 | G4 | `feat/g4-interview-readiness` |
-| G3 | `feat/g3-design-board` |
+| G3 | `feat/g3-design-board` (board, Mermaid tab and checklist together) |
 
 G1 and G4 can run in parallel worktrees. G2 must merge before G3 starts.
 
@@ -716,7 +784,7 @@ Run these before you call a feature done:
 
 - G1: all grading check labels, the pass thresholds.
 - G2: the new Career Profile versions, prompt changes, consent check.
-- G3: the migration, export, the consent check or bump, prompt changes.
+- G3: the migration, export, the consent check or bump, prompt changes, the Mermaid subset parser and the checklist rules.
 - G4: D-156 (reverses D-049), the formula and thresholds, the glossary change.
 
 Do not merge to `main` and do not deploy without the owner's approval.
@@ -738,6 +806,8 @@ Do not merge to `main` and do not deploy without the owner's approval.
 | Q2.4 | Show a STAR completeness number, or only the four ratings? | Only the four ratings. |
 | Q3.1 | List editor with preview, or a drag-and-drop canvas? | List editor first. It is accessible and adds no dependency. |
 | Q3.2 | Add photo upload of a whiteboard later? | Later. It needs image input, storage and consent changes. |
+| Q3.3 | Support Mermaid `subgraph` (groups such as "VPC" or "Region") later? | Later, as a `groups` list on the board. |
+| Q3.4 | Show the design checklist before the answer in Learning Mode? | No. Show it after the answer in Learning Mode, and in the report in Interview Mode. |
 | Q4.1 | Reverse D-049 and show Interview readiness? | Yes, behind a setting until G1 passes. |
 | Q4.2 | Name: "Interview readiness"? | Yes. |
 | Q4.3 | Are the formula weights and band limits in 6.3.2 right? | Use them, record them in D-156, review after use. |
