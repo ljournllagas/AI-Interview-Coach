@@ -181,3 +181,90 @@ Round 0 findings: P1-1 to P1-4 are fixed (P1-2 keeps a level defect). P2-2, P2-4
 - Another process reset and used the test database during the run. I waited for it to stop and re-seeded; checks made before the reset (A1, A2, B1, C2, C3, D1, D2, finish blocks, draft guard, 820 blocks) were not repeated.
 - No Gemini key; no certification content; Next dev server with test sign-in; performance not judged.
 - Not checked: screen reader output, reduced motion, dark mode by eye (axe only), keyboard-only walks of Prep Bank, glossary, review, Study and Coding Lab (drill rating only), Leaderboard.
+
+## Round 2 (after "Practice for {level}", changed screens)
+
+**Overall: 7.8 / 10 (R0 7.2, R1 7.8). Learning effectiveness: 7.5 / 10 (R0 5.5, R1 7.5).** Persona tasks: 15 of 15 pass (R0 9, R1 14); all were re-run after a fresh reset. No P1 found.
+
+The overall score did not move although the changed features work. This round also checked things earlier rounds did not (typed text on review and Coding Lab, Tab after a term preview), and those defects are older than this round. R1 should have found them.
+
+### Scores
+
+| Criterion | R0 | R1 | R2 | Evidence and what blocks the next level |
+|---|---|---|---|---|
+| Learning effectiveness | 5.5 | 7.5 | **7.5** | Ranked level list with one "Practice next"; Coding Lab offers the next challenge. Not 8: Coding Lab still has no rating or return date. |
+| Career-specific UX | 7.0 | 7.5 | **8.0** | List and card "Practice" links open the question at the learner's level. Not 9: Search ignores the profile ("caching" offers an AI Engineer question first to a Full-Stack learner). |
+| Readability | 7.5 | 7.5 | **7.5** | "did" and "unknown" no longer link; DI terms link. Not 8: Prep Bank intro is still about 105 characters a line or more; many prompt terms are not linked. |
+| Visual hierarchy | 7.0 | 8.0 | **8.0** | Progress has one clear primary, in the first screen at all three widths. Not 9: at 390 "Reveal key points" is below the first screen and "Reset progress" sits above the task. |
+| Consistency with design system | 7.5 | 8.0 | **8.0** | Not 9: more than two small departures remain (backlog 9, 11, 13, 16). |
+| Alignment | 8.0 | 8.0 | **8.0** | Level rows align at all widths. Not 9: rule line, ragged explorer hero buttons at 390, "Add Gemini API key" spilling over its pill. |
+| Responsiveness | 8.0 | 8.5 | **8.5** | No page overflow at 390 or 820; every control in the level list is 44px high. The pill spill (3px, nothing cut off) is treated as cosmetic. Not 9: first action below the fold at 390. |
+| Accessibility | 8.0 | 7.5 | **7.5** | axe clean on 11 views in 1440 light, 1440 dark and 390 light (hub fixed). Keyboard rating works. Not 8: with a term preview open, Tab drops focus to `body`, so no focus is visible. |
+| Usability | 6.5 | 7.5 | **7.5** | All tasks pass; drill and Prep Bank drafts survive a profile switch and still trigger the leave warning. Not 8: typed text is lost with no warning in Today's review and Coding Lab. |
+
+### Persona tasks
+
+| Task | R1 | R2 | Steps | What happened |
+|---|---|---|---|---|
+| A1 | PASS | PASS | 1 | Dashboard "Practice it". |
+| A2 | PASS | PASS | 1 after rating | "Rating saved. ... Changes to your answer aren't saved yet: use Save draft." |
+| A3 | FAIL | **PASS** | 2 | "singleton" and "scoped" link; popover, Escape; same page, draft intact. |
+| B1 | PASS | PASS | 1 to open, 21 for 5 | Unchanged. |
+| B2 | PASS | PASS | 2 | Tests ran; next challenge button appears and focuses the new title. |
+| B3 | PASS | PASS | 2 | First result is still another profile's question. |
+| C1 | PASS | PASS | 1 | Profile and Architect level shown. |
+| C2 | PASS (narrow) | PASS | 2 | Level list "Practice next". The weak drill it opens is a Mid-level/Senior one. |
+| C3 | PASS | PASS | 2 (was 1) | Practised ("Solid so far") rows sit behind "17 more competencies". Drill ratings count. |
+| D1 | PASS | PASS | 1 | |
+| D2 | PASS | PASS | in place | |
+| D3 | PASS | PASS | 4 | Explorer, competency, hub, resource. |
+| E1 | PASS | PASS | 11 taps | |
+| E2 | PASS | PASS | 1 to drill, 1 to next | |
+| E3 | PASS | PASS | 2 taps | "Practice next" is in the first screen and opens the drill. |
+
+Level list at 390 and 820: no overflow; "Practice next" 119x44, "Practice" 86x44, "Study" 94x44. On Progress it starts in the first screen. On the explorer it starts about 1,500px down at 390 and 1,100px at 820, after the Learning Map.
+
+Spot check, unchanged screens (Settings, Interview History, Job Descriptions, My Answers at 1440 and 390): no overflow, console errors or axe violations.
+
+### Findings: P2
+
+| # | Seen | Smallest fix | Files (under `web/src/`) |
+|---|---|---|---|
+| R2-1 | Today's review: a typed answer is lost on sidebar navigation with no warning (drill and Prep Bank items). The helper line discloses that it is not saved yet. | Use the existing unsaved-changes hook. | `components/review/review-recall-card.tsx`, `lib/use-unsaved-changes.ts` |
+| R2-2 | Coding Lab: edited code is lost on leaving the page or reload, with no warning. It does survive switching challenge. | Same hook while the code differs from the starter; keeping it in the browser would also cover reload. | `components/coding/coding-lab.tsx` |
+| R2-3 | Tab with a glossary preview open lands on `body` for one press. | Let Tab move to the next control when closing the preview. | `components/glossary/glossary-term.tsx` |
+| R2-4 | "0 of 1 item practiced · 3 need practice" contradicts itself: the first count is for the level, the second for all levels. A competency rated "Got it" at Junior and Mid shows "Not practiced" at Architect. | Say "at this level" and "need practice at any level". | `components/progress/level-practice-list.tsx`, `lib/progress/level-practice.ts` |
+| R2-5 | Search offers another profile's content first. | Rank the learner's profile first. | `components/search/global-search.tsx`, `src/InterviewCoach.Api/Endpoints/SearchEndpoints.cs` |
+| R2-6 | Coding Lab has no self-rating or return date (backlog 20). | Product decision, then schema change. | `components/coding/coding-lab.tsx`, API |
+| R2-7 | Term links are still sparse: 3 to 6 of each persona's drill prompts have one. | Glossary aliases and terms. | glossary content |
+
+### Findings: P3
+
+- Prep Bank intro line length: add a prose width. (`prep-bank-panel.tsx`)
+- Explorer at 390: "Add Gemini API key" spills over its button. (`career-profile-explorer.tsx`)
+- After Enter on a term, Tab stays on "Open in glossary" until Escape. (`glossary-term.tsx`)
+- "Skip to next challenge" is below the fold after a run at 1440.
+- Onboarding steps still drop focus to `body` (backlog 3).
+- Backlog item 8 is fixed but still marked Open.
+
+### Why not 9.0
+
+**Learning effectiveness (7.5)**
+
+- Fixable in one more low-risk round: nothing that raises the score. The one failed level-8 test is the missing Coding Lab rating.
+- Needs a product decision, schema or content work: Coding Lab rating and return date (reaches 8). For 9: glossary and coding results must also change what is recommended next, and a miss must say what to do differently.
+- Cannot be verified here: AI answer coach feedback, interview loop, lessons and quizzes (no Gemini key); certification readiness (no certification content).
+
+**Overall (7.8)**
+
+- Fixable in one more low-risk round: R2-1 and R2-2 (Usability to 8.5), R2-3 (Accessibility to 8.5), intro width and count copy (Readability, possibly 8), search ranking (Career, up to 9), the small consistency and alignment items (8.5 to 9), first action in the first screen at 390 (Hierarchy and Responsiveness to 9).
+- Needs a product decision, schema or content work: Learning effectiveness as above; term coverage.
+- Cannot be verified here: AI screens and certification content.
+- Arithmetic: with Learning effectiveness at 7.5, even 9.0 on all eight other criteria gives 8.8. Overall 9.0 needs the Coding Lab decision.
+
+### Limitations
+
+- No Gemini key; no certification content; Next dev server with test sign-in; performance not judged.
+- Not checked: screen reader output, reduced motion, dark mode by eye (axe only), Study keyboard walk, Leaderboard, what a profile with no coding challenges shows in Coding Lab, Coding Lab code across a profile switch.
+- Seeding as in round 1. Task runs changed some ratings and added the persona `mo`.
+- The rule line, second "Next step" card and "question"/"term" wording (Consistency, Alignment) were carried over from round 1 and the backlog, not looked at again.
