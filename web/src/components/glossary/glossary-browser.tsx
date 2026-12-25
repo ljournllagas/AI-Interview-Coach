@@ -682,7 +682,7 @@ export function GlossaryBrowser({
                 <h3
                   ref={practiceTermHeadingRef}
                   tabIndex={-1}
-                  className="scroll-mt-24 font-heading text-lg font-semibold text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                  className="scroll-mt-4 font-heading text-lg font-semibold text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   {practiceTerm.term}
                 </h3>
@@ -919,7 +919,7 @@ export function GlossaryBrowser({
               >
                 <h2
                   id={`glossary-letter-${group.letter}`}
-                  className="scroll-mt-36 font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary"
+                  className="scroll-mt-16 font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary"
                 >
                   {group.letter}
                 </h2>
@@ -934,7 +934,7 @@ export function GlossaryBrowser({
                       id={entry.id}
                       aria-labelledby={`glossary-term-${entry.id}`}
                       tabIndex={-1}
-                      className="scroll-mt-36 max-w-[68ch] rounded-panel border border-border bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
+                      className="scroll-mt-16 max-w-[68ch] rounded-panel border border-border bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
                     >
                       <div className="flex flex-col gap-2.5">
                         <h3

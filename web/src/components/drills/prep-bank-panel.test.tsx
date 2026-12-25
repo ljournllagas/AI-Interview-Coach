@@ -575,7 +575,7 @@ describe("PrepBankPanel", () => {
 
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).className).toContain(
-      "scroll-mt-32",
+      "scroll-mt-12",
     );
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "ai.rag-ingestion-chunking",

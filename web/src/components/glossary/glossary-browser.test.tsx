@@ -120,7 +120,7 @@ describe("GlossaryBrowser rendering and filters", () => {
       ["glossary-letter-B", "B"],
     ]);
     for (const heading of headings) {
-      expect(heading.className).toContain("scroll-mt-36");
+      expect(heading.className).toContain("scroll-mt-16");
     }
     const letters = screen.getByRole("navigation", { name: "Glossary letters" });
     expect(letters.className.split(/\s+/)).toContain("flex-wrap");
@@ -142,7 +142,7 @@ describe("GlossaryBrowser rendering and filters", () => {
     const sourceArticle = container.querySelector("#source-entry") as HTMLElement;
     expect(sourceArticle.getAttribute("aria-labelledby")).toBe("glossary-term-source-entry");
     expect(sourceArticle.getAttribute("tabindex")).toBe("-1");
-    expect(sourceArticle.className).toContain("scroll-mt-36");
+    expect(sourceArticle.className).toContain("scroll-mt-16");
     expect(sourceArticle.className).toContain("focus-visible");
     expect(within(sourceArticle).getByRole("heading", { level: 3, name: "Alpha Source" }).id).toBe(
       "glossary-term-source-entry",
@@ -1224,7 +1224,7 @@ describe("GlossaryBrowser practice mode", () => {
     // Nothing was rated in this attempt, and focus goes back to the button to retry with.
     const retry = within(panel).getByRole("button", { name: "Got it for Alpha Source" });
     expect(retry.getAttribute("aria-pressed")).toBe("false");
-    expect(document.activeElement).toBe(retry);
+    await waitFor(() => expect(document.activeElement).toBe(retry));
 
     fireEvent.click(within(panel).getByRole("button", { name: "Exit practice" }));
     expect(within(article("source-entry")).getByText("Progress: Needs practice · Saved")).toBeTruthy();

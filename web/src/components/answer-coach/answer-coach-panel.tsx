@@ -81,7 +81,7 @@ export function AnswerCoachPanel({
         <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
           AI answer coach
         </h4>
-        <p className="text-sm leading-relaxed text-text-secondary">
+        <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
           Uses your Gemini API key and monthly AI budget. Your question, answer and rubric
           guidance are sent to Gemini only when you request feedback.
         </p>

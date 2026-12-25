@@ -844,8 +844,8 @@ describe("PrepBriefPanel", () => {
 
     const root = document.getElementById("prep-brief");
     expect(root).toBeTruthy();
-    expect(root?.className).toContain("scroll-mt-32");
-    expect(root?.className).toContain("xl:scroll-mt-24");
+    expect(root?.className).toContain("scroll-mt-12");
+    expect(root?.className).toContain("xl:scroll-mt-4");
     expect(
       screen.getByRole("button", { name: "Practice this: How do you handle retries?" }),
     ).toBeTruthy();

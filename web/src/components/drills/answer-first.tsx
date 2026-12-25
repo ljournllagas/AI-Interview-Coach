@@ -11,7 +11,7 @@ export function SkipToAnswer({ targetId }: { targetId: string }) {
         answer?.scrollIntoView?.({ block: "start" });
         answer?.focus({ preventScroll: true });
       }}
-      className="inline-flex min-h-11 w-fit items-center rounded-field text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:not-focus:sr-only"
+      className="-my-3 inline-flex min-h-11 w-fit items-center rounded-field text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:not-focus:sr-only"
     >
       Skip to answer
     </a>
@@ -25,7 +25,7 @@ export function SkipToAnswer({ targetId }: { targetId: string }) {
  */
 export function RevealRow({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-(--card-spacing) -my-2 bg-card px-(--card-spacing) py-2 group-has-[:is(a,button,textarea):focus:not([data-reveal])]/card:static">
+    <div className="sticky bottom-0 z-10 -mx-(--card-spacing) -my-2 border-t border-border bg-card px-(--card-spacing) py-2 group-has-[:is(a,button,textarea):focus:not([data-reveal])]/card:static">
       {children}
     </div>
   );

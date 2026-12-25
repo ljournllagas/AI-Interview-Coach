@@ -414,7 +414,7 @@ test("Coding Lab and drills keep their key-free layout at 1280 and 1440", async 
   await expect(prepQuestion).toBeInViewport({ ratio: 1 });
 
   await page.goto("/drills?view=drills");
-  const prompt = page.getByText("Interview prompt").locator("..").locator("p").nth(1);
+  const prompt = page.getByText("Interview prompt").locator("../..").locator("p").nth(1);
   await expect(prompt).toBeVisible();
   await expect(prompt).toBeInViewport({ ratio: 1 });
   await expect(page.getByLabel("Write your answer (optional)")).toBeInViewport({ ratio: 1 });
@@ -457,7 +457,7 @@ test("drills and Prep Bank start with the question on a phone", async ({ page })
   // R41: the drill prompt starts inside the first screen, and the list is a closed disclosure above it.
   await page.goto("/drills?view=drills");
   await expect(page.getByRole("heading", { level: 1, name: "Interview Drills" })).toBeVisible();
-  const prompt = page.getByText("Interview prompt").locator("..").locator("p").nth(1);
+  const prompt = page.getByText("Interview prompt").locator("../..").locator("p").nth(1);
   await expect(prompt).toBeVisible();
   const promptBox = await box(prompt);
   expect(promptBox.y).toBeGreaterThanOrEqual(0);

@@ -522,7 +522,7 @@ export function NewInterviewForm({
             </li>
           ))}
         </ol>
-        <section id="setup-step-1" className="scroll-mt-24 p-5 sm:p-7">
+        <section id="setup-step-1" className="scroll-mt-4 p-5 sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <span
@@ -606,7 +606,7 @@ export function NewInterviewForm({
           </fieldset>
         </section>
 
-        <section id="setup-step-2" className="scroll-mt-24 border-t border-border p-5 sm:p-7">
+        <section id="setup-step-2" className="scroll-mt-4 border-t border-border p-5 sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <span
@@ -663,7 +663,7 @@ export function NewInterviewForm({
           </fieldset>
         </section>
 
-        <section id="setup-step-3" className="scroll-mt-24 border-t border-border p-5 sm:p-7">
+        <section id="setup-step-3" className="scroll-mt-4 border-t border-border p-5 sm:p-7">
           <div className="mb-5 flex items-start gap-3.5">
             <span
               aria-hidden
@@ -811,7 +811,7 @@ export function NewInterviewForm({
           </div>
         </section>
 
-        <section id="setup-step-4" className="scroll-mt-24 border-t border-border p-5 sm:p-7">
+        <section id="setup-step-4" className="scroll-mt-4 border-t border-border p-5 sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <span

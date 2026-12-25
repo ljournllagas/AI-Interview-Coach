@@ -866,7 +866,7 @@ export function PrepBankPanel({
       id="prep-bank"
       tabIndex={-1}
       aria-label="Interview Prep Bank"
-      className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:pt-3"
+      className="flex scroll-mt-12 flex-col gap-2 border-t border-border pt-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:pt-3"
     >
       {/* On phones the heading and count would push the answer box off the first screen. */}
       <div className="flex flex-col gap-1 max-sm:sr-only">
@@ -980,7 +980,7 @@ export function PrepBankPanel({
           )}
 
           <div className="flex flex-wrap items-center gap-x-2 sm:basis-full">
-            <p className="text-sm text-text-secondary max-sm:sr-only">
+            <p className="max-w-[60ch] text-sm text-text-secondary max-sm:sr-only">
               Showing {filteredItems.length} of {items.length} questions for {profileName}
               {levelFromDefault ? `, starting at your target level: ${levelLabel(levelFilter)}.` : "."}
             </p>
@@ -1057,15 +1057,19 @@ export function PrepBankPanel({
                   </div>
                 </CardHeader>
                 <CardContent className="flex min-w-0 flex-col gap-3">
-                  <SkipToAnswer targetId={`prep-bank-draft-${selected.id}`} />
                   <div className="rounded-tile border border-border bg-background/50 p-3.5">
-                    <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase max-sm:sr-only">
-                      Interview question
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3">
+                      <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase max-sm:sr-only">
+                        Interview question
+                      </p>
+                      <span className="ml-auto">
+                        <SkipToAnswer targetId={`prep-bank-draft-${selected.id}`} />
+                      </span>
+                    </div>
                     <h3
                       ref={questionHeadingRef}
                       tabIndex={-1}
-                      className="scroll-mt-24 font-heading text-lg leading-relaxed font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:mt-1.5 sm:text-xl"
+                      className="max-w-[54ch] scroll-mt-4 font-heading text-lg leading-relaxed font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:mt-1.5 sm:text-xl"
                     >
                       <GlossaryText
                         text={selected.question}
@@ -1096,7 +1100,7 @@ export function PrepBankPanel({
                       maxLength={PrepBankDraftMaxLength}
                       disabled={!ready || selectedPending}
                       rows={4}
-                      className="field-textarea scroll-mt-32"
+                      className="field-textarea scroll-mt-12"
                     />
                     <p className="text-sm leading-relaxed text-text-muted">
                       Saved to your account so you can compare it with the model answer.
@@ -1193,7 +1197,7 @@ export function PrepBankPanel({
                         {signalParts.points.length > 0 ? (
                           <>
                             {signalParts.dimensions && (
-                              <p className="text-sm leading-relaxed text-text-secondary">
+                              <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
                                 {renderInlineCode(signalParts.dimensions)}
                               </p>
                             )}
@@ -1212,7 +1216,7 @@ export function PrepBankPanel({
                             />
                           </>
                         ) : (
-                          <p className="text-sm leading-relaxed text-text-secondary">
+                          <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
                             {renderInlineCode(selected.rubricSignal)}
                           </p>
                         )}

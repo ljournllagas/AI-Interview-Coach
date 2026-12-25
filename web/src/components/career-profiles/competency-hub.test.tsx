@@ -175,7 +175,7 @@ describe("CompetencyHub", () => {
 
     const targetCard = cardFor("Target-level expectation");
     expect(targetCard.id).toBe("hub-target-expectation");
-    expect(targetCard.className).toContain("scroll-mt-32");
+    expect(targetCard.className).toContain("scroll-mt-12");
     expect(within(targetCard).getAllByText("Mid-level").length).toBeGreaterThanOrEqual(1);
     expect(within(targetCard).getAllByText("Mid expectation.").length).toBeGreaterThanOrEqual(1);
     const details = within(targetCard)
@@ -287,7 +287,7 @@ describe("CompetencyHub", () => {
 
     const resourcesCard = cardFor("Curated study resources");
     expect(resourcesCard.id).toBe("hub-resources");
-    expect(resourcesCard.className).toContain("scroll-mt-32");
+    expect(resourcesCard.className).toContain("scroll-mt-12");
     const firstLink = within(resourcesCard).getByRole("link", {
       name: /Efficient Querying - EF Core/,
     });

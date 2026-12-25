@@ -904,7 +904,7 @@ export function StudyWorkspace({
   );
 
   const resourcesSection = (
-    <section key="resources" id="study-resources" aria-label="Resources" className="scroll-mt-36">
+    <section key="resources" id="study-resources" aria-label="Resources" className="scroll-mt-16">
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -958,7 +958,7 @@ export function StudyWorkspace({
                     key={resource.id}
                     id={`study-resource-${resource.id}`}
                     tabIndex={-1}
-                    className="flex scroll-mt-36 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="flex scroll-mt-16 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     {editingResourceId === resource.id ? (
                       <ResourceForm
@@ -1222,7 +1222,7 @@ export function StudyWorkspace({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-5">
         <div className="flex min-w-0 flex-col gap-4">
       {aiBlocked && resourcesSection}
-      <section id="study-mission" aria-label="Mission" className="scroll-mt-36">
+      <section id="study-mission" aria-label="Mission" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1266,7 +1266,7 @@ export function StudyWorkspace({
         </Card>
       </section>
 
-      <section id="study-lessons" aria-label="Lessons" className="scroll-mt-36">
+      <section id="study-lessons" aria-label="Lessons" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-col gap-0.5">
@@ -1325,7 +1325,7 @@ export function StudyWorkspace({
                     key={lesson.id}
                     id={`study-lesson-${lesson.id}`}
                     tabIndex={-1}
-                    className="flex scroll-mt-36 flex-col rounded-tile border border-border p-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
+                    className="flex scroll-mt-16 flex-col rounded-tile border border-border p-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
                   >
                     <details
                       open={openLessonIds.has(lesson.id)}
@@ -1502,7 +1502,7 @@ export function StudyWorkspace({
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-32 xl:self-start">
-      <section id="study-reference" aria-label="Reference" className="scroll-mt-36">
+      <section id="study-reference" aria-label="Reference" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1567,7 +1567,7 @@ export function StudyWorkspace({
                       key={doc.id}
                       id={`study-reference-${doc.id}`}
                       tabIndex={-1}
-                      className="flex scroll-mt-36 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      className="flex scroll-mt-16 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       <h3 className="font-heading text-lg font-semibold text-text-primary">
                         {doc.title}
@@ -1589,7 +1589,7 @@ export function StudyWorkspace({
         </Card>
       </section>
 
-      <section id="study-records" aria-label="Learning records" className="scroll-mt-36">
+      <section id="study-records" aria-label="Learning records" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1651,7 +1651,7 @@ export function StudyWorkspace({
                       key={record.id}
                       id={`study-record-${record.id}`}
                       tabIndex={-1}
-                      className="flex scroll-mt-36 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      className="flex scroll-mt-16 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       {editingRecordId === record.id ? (
                         <RecordForm
@@ -1730,7 +1730,7 @@ export function StudyWorkspace({
         </Card>
       </section>
 
-      <section id="study-notes" aria-label="Notes" className="scroll-mt-36">
+      <section id="study-notes" aria-label="Notes" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">

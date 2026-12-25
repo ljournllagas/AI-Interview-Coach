@@ -281,7 +281,7 @@ describe("StudyWorkspace", () => {
       const target = document.getElementById(item.targetId);
       expect(target).toBeTruthy();
       expect(target?.getAttribute("tabindex")).toBe("-1");
-      expect(target?.className).toContain("scroll-mt-36");
+      expect(target?.className).toContain("scroll-mt-16");
       expect(target?.className).toContain("focus-visible:ring-2");
       expect(document.activeElement).toBe(target);
       expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
@@ -1376,7 +1376,7 @@ describe("StudyWorkspace", () => {
     const target = document.getElementById("study-lesson-lesson-1")!;
     expect(target.tagName).toBe("LI");
     expect(target.tabIndex).toBe(-1);
-    expect(target.className).toContain("scroll-mt-36");
+    expect(target.className).toContain("scroll-mt-16");
     expect(target.className).toContain("focus-visible:ring-2");
     fireEvent.click(link);
     expect(document.activeElement).toBe(target);

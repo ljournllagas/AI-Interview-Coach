@@ -396,7 +396,7 @@ export function PrepBriefPanel({
     )?.challengeKey ?? null;
 
   return (
-    <div id="prep-brief" className="scroll-mt-32 xl:scroll-mt-24">
+    <div id="prep-brief" className="scroll-mt-12 xl:scroll-mt-4">
       <Card>
       <CardHeader>
         <CardTitle>Prep brief</CardTitle>

@@ -1438,7 +1438,7 @@ export function DrillDeck({
                   ref={drillTitleRef}
                   id="current-drill"
                   tabIndex={-1}
-                  className="scroll-mt-24 text-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-2xl"
+                  className="scroll-mt-4 text-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-2xl"
                 >
                   {currentDrill.title}
                 </CardTitle>
@@ -1459,33 +1459,38 @@ export function DrillDeck({
                 {levelGap && isLearningLevel(targetLevel) && (
                   <p className="text-sm text-text-secondary">
                     {`There is no ${levelLabel(targetLevel)} drill for this competency. This one is written for ${levelGap}.`}
-                  </p>
-                )}
-                {levelQuestion && isLearningLevel(targetLevel) && (
-                  <Link
-                    href={prepBankQuestionHref(
-                      activeProfileKey,
-                      levelQuestion.competencyKey,
-                      levelQuestion.id,
+                    {levelQuestion && (
+                      <>
+                        {" "}
+                        <Link
+                          href={prepBankQuestionHref(
+                            activeProfileKey,
+                            levelQuestion.competencyKey,
+                            levelQuestion.id,
+                          )}
+                          data-keeps-drafts
+                          onClick={(event) => {
+                            const href = event.currentTarget.getAttribute("href")!;
+                            if (openInPage(event, href)) focusPrepBankRef.current = true;
+                          }}
+                          className="rounded-field font-medium text-primary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                        >
+                          {`${levelLabel(targetLevel)} question`}
+                        </Link>
+                      </>
                     )}
-                    data-keeps-drafts
-                    onClick={(event) => {
-                      const href = event.currentTarget.getAttribute("href")!;
-                      if (openInPage(event, href)) focusPrepBankRef.current = true;
-                    }}
-                    className="inline-flex min-h-11 w-fit items-center rounded-field text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
-                  >
-                    {`${levelLabel(targetLevel)} question`}
-                  </Link>
+                  </p>
                 )}
               </CardHeader>
               <CardContent className="flex min-w-0 flex-col gap-3">
-                <SkipToAnswer targetId={`drill-answer-${activeProfileKey}-${currentDrill.id}`} />
                 <div className="rounded-tile border border-border bg-background/50 p-3.5">
-                  <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-                    Interview prompt
-                  </p>
-                  <p className="mt-1.5 text-base leading-relaxed text-text-primary">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3">
+                    <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                      Interview prompt
+                    </p>
+                    <SkipToAnswer targetId={`drill-answer-${activeProfileKey}-${currentDrill.id}`} />
+                  </div>
+                  <p className="mt-1.5 max-w-[60ch] text-base leading-relaxed text-text-primary">
                     <GlossaryText
                       text={currentDrill.prompt}
                       codeClassName={inlineCodeHeadingClassName}
@@ -1511,7 +1516,7 @@ export function DrillDeck({
                     }}
                     maxLength={DrillDraftMaxLength}
                     rows={4}
-                    className="field-textarea scroll-mt-32"
+                    className="field-textarea scroll-mt-12"
                   />
                   {/* One compact row keeps Reveal key points in the first screen on desktop. */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -1526,7 +1531,7 @@ export function DrillDeck({
                     >
                       {draftSaving ? "Saving…" : "Save draft"}
                     </Button>
-                    <p className="text-sm leading-relaxed text-text-muted">
+                    <p className="max-w-[60ch] text-sm leading-relaxed text-text-muted">
                       Saved to your account so you can compare it with the model answer.
                     </p>
                   </div>
@@ -1555,7 +1560,7 @@ export function DrillDeck({
 
                 {!revealed ? (
                   <>
-                    <p className="text-sm leading-relaxed text-text-secondary">
+                    <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
                       Plan your answer out loud or in notes before you reveal the key points.
                     </p>
                     <RevealRow>
@@ -1610,7 +1615,7 @@ export function DrillDeck({
                         </h3>
                         <ul className="flex flex-col gap-1.5">
                           {currentDrill.sources.map((source) => (
-                            <li key={source.url} className="text-sm leading-relaxed text-text-secondary">
+                            <li key={source.url} className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
                               <a
                                 href={source.url}
                                 target="_blank"
@@ -1632,7 +1637,7 @@ export function DrillDeck({
                         <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                           Follow-up probe
                         </h3>
-                        <p className="text-sm leading-relaxed text-text-secondary">
+                        <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
                           {renderInlineCode(currentDrill.followUp)}
                         </p>
                       </section>
@@ -1650,13 +1655,13 @@ export function DrillDeck({
                       <legend className="font-heading text-lg font-semibold tracking-[-0.02em] text-text-primary">
                         How did that answer compare?
                       </legend>
-                      <p className="text-sm leading-relaxed text-text-muted">
+                      <p className="max-w-[60ch] text-sm leading-relaxed text-text-muted">
                         {suggestedRating
                           ? "The suggested rating comes from the points you ticked. Pick the closest match to save it and see your next step."
                           : "Pick the closest match to save it and see your next step."}
                       </p>
                       {storedRating && !currentAttempt && (
-                        <p className="text-sm leading-relaxed text-text-secondary">
+                        <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
                           Last time: {drillRatingOption(storedRating).label}
                         </p>
                       )}
@@ -1705,7 +1710,7 @@ export function DrillDeck({
                                 </span>
                                 <span
                                   id={descriptionId}
-                                  className="text-sm leading-relaxed text-text-secondary"
+                                  className="max-w-[60ch] text-sm leading-relaxed text-text-secondary"
                                 >
                                   {option.definition}
                                 </span>
@@ -1745,7 +1750,7 @@ export function DrillDeck({
                         <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                           Next step
                         </h3>
-                        <p className="text-sm leading-relaxed text-text-secondary">
+                        <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
                           {ratingCopy.coaching} Keep the rubric focus in mind:{" "}
                           <span className="font-medium text-text-primary">
                             {currentDrill.rubricFocus}

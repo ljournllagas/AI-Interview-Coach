@@ -852,7 +852,7 @@ export function CodingLab({
             id={`challenge-${activeChallenge.key}`}
             data-profile-accent={preparation.accent}
             className={cn(
-              "min-w-0 scroll-mt-32 xl:scroll-mt-24",
+              "min-w-0 scroll-mt-12 xl:scroll-mt-4",
               focusChallengeKey === activeChallenge.key ? "ring-2 ring-focus-ring" : undefined,
             )}
           >
@@ -1025,7 +1025,7 @@ export function CodingLab({
                       <div
                         id={`code-editor-${challenge.key}`}
                         tabIndex={-1}
-                        className="min-w-0 scroll-mt-24 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                        className="min-w-0 scroll-mt-4 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                       >
                         <CodeEditor
                           value={draft}
@@ -1100,7 +1100,7 @@ export function CodingLab({
                           tabIndex={-1}
                           role="status"
                           aria-live="polite"
-                          className="flex scroll-mt-32 flex-col gap-3 rounded-tile border border-border p-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] xl:scroll-mt-24"
+                          className="flex scroll-mt-12 flex-col gap-3 rounded-tile border border-border p-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] xl:scroll-mt-4"
                         >
                           <p className="text-sm font-medium text-text-primary">
                             {codingStatusSummary(

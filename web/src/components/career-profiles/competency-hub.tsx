@@ -139,7 +139,7 @@ export function CompetencyHub({
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card id="hub-target-expectation" className="scroll-mt-32 xl:scroll-mt-24">
+        <Card id="hub-target-expectation" className="scroll-mt-12 xl:scroll-mt-4">
           <CardHeader>
             <CardTitle>Target-level expectation</CardTitle>
           </CardHeader>
@@ -290,7 +290,7 @@ export function CompetencyHub({
       </section>
 
       {hub.studyResources.length > 0 && (
-        <Card id="hub-resources" className="scroll-mt-32 xl:scroll-mt-24">
+        <Card id="hub-resources" className="scroll-mt-12 xl:scroll-mt-4">
           <CardHeader>
             <CardTitle>Curated study resources</CardTitle>
             <p className="max-w-prose text-sm leading-relaxed text-text-secondary">

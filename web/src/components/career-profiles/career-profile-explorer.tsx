@@ -712,7 +712,7 @@ export function CareerProfileExplorer({
               <section
                 key={group.category}
                 id={categoryAnchor(group.category)}
-                className="flex scroll-mt-24 flex-col gap-2.5"
+                className="flex scroll-mt-4 flex-col gap-2.5"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-heading text-lg font-semibold tracking-[-0.02em] text-text-primary">

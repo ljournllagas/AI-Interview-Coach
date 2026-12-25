@@ -520,7 +520,7 @@ export function ReportView({
           <div
             id="report-score"
             tabIndex={-1}
-            className="grid scroll-mt-32 gap-4 lg:grid-cols-[1.15fr_1fr] xl:scroll-mt-24 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="grid scroll-mt-12 gap-4 lg:grid-cols-[1.15fr_1fr] xl:scroll-mt-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <Card className="studio-panel border-signal/25">
               <CardContent className="flex flex-col gap-4 pt-5">
@@ -687,7 +687,7 @@ export function ReportView({
             </Card>
           </div>
 
-          <div id="report-plan" className="grid scroll-mt-32 gap-4 md:grid-cols-2 xl:scroll-mt-24">
+          <div id="report-plan" className="grid scroll-mt-12 gap-4 md:grid-cols-2 xl:scroll-mt-4">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -753,7 +753,7 @@ export function ReportView({
           </div>
 
           {report != null && report.evaluations.length > 0 && (
-            <Card id="report-questions" className="scroll-mt-32 xl:scroll-mt-24">
+            <Card id="report-questions" className="scroll-mt-12 xl:scroll-mt-4">
               <CardHeader>
                 <CardTitle>Per-question review</CardTitle>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
@@ -808,7 +808,7 @@ export function ReportView({
                         key={evaluation.turnId}
                         id={`review-${evaluation.turnId}`}
                         tabIndex={-1}
-                        className="scroll-mt-32 border-t border-border py-4 outline-none first:border-t-0 first:pt-0 last:pb-0 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:scroll-mt-24"
+                        className="scroll-mt-12 border-t border-border py-4 outline-none first:border-t-0 first:pt-0 last:pb-0 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:scroll-mt-4"
                       >
                         <details open={index === initialOpenQuestionIndex} className="group">
                           <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
@@ -1040,7 +1040,7 @@ export function ReportView({
             </Card>
           )}
 
-          <Card id="report-dimensions" className="scroll-mt-32 xl:scroll-mt-24">
+          <Card id="report-dimensions" className="scroll-mt-12 xl:scroll-mt-4">
             <CardHeader>
               <CardTitle>Dimensions</CardTitle>
               <p className="max-w-prose text-sm text-text-muted">
@@ -1119,7 +1119,7 @@ export function ReportView({
                 <section
                   id="report-language"
                   aria-labelledby="report-language-title"
-                  className="mt-4 flex scroll-mt-32 flex-col gap-1 border-t border-border pt-4 xl:scroll-mt-24"
+                  className="mt-4 flex scroll-mt-12 flex-col gap-1 border-t border-border pt-4 xl:scroll-mt-4"
                 >
                   <h3
                     id="report-language-title"
@@ -1248,7 +1248,7 @@ export function ReportView({
             </Card>
 
             {studyPrompt && (
-              <Card id="report-study" className="scroll-mt-32 xl:scroll-mt-24 print:hidden">
+              <Card id="report-study" className="scroll-mt-12 xl:scroll-mt-4 print:hidden">
                 <CardHeader>
                   <CardTitle>Study prompt</CardTitle>
                   <p className="max-w-prose text-sm text-text-muted">
