@@ -846,25 +846,20 @@ export function PrepBankPanel({
     <section
       id="prep-bank"
       aria-label="Interview Prep Bank"
-      className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-2 sm:gap-3 sm:pt-5"
+      className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-2 sm:pt-3"
     >
-      <div className="flex flex-col gap-1">
+      {/* On phones the heading and count would push the answer box off the first screen. */}
+      <div className="flex flex-col gap-1 max-sm:sr-only">
         <h2 className="font-heading text-xl leading-snug font-semibold tracking-[-0.03em] text-text-primary sm:text-2xl">
           Interview Prep Bank <span className="hidden sm:inline">for {profileName}</span>
         </h2>
-        <p className="text-sm leading-relaxed text-text-secondary">
+        <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">
           {loading ? (
             "Loading prep questions for this Career Profile."
           ) : error ? (
             "The prep bank could not be loaded for this Career Profile."
           ) : bank && items.length > 0 ? (
-            <>
-              {`${items.length} questions across ${competencyOptions.length} competencies and ${hasArchitect ? "junior, mid, senior and architect" : "junior, mid and senior"} levels. `}
-              <span className="hidden sm:inline">
-                Write a draft answer, reveal the model answer, rubric signal and source, then rate
-                and bookmark questions you want to revisit.
-              </span>
-            </>
+            `${items.length} questions across ${competencyOptions.length} competencies and ${hasArchitect ? "junior, mid, senior and architect" : "junior, mid and senior"} levels.`
           ) : (
             "No prep questions are available for this Career Profile yet."
           )}
@@ -926,17 +921,19 @@ export function PrepBankPanel({
         </Card>
       ) : bank && items.length > 0 ? (
         <>
+          {/* On phones "Show all levels" sits beside the closed filters. */}
+          <div className="flex flex-wrap items-start gap-2">
           {wideLayout ? (
             <div
               role="group"
               aria-label="Filter prep questions"
-              className="flex flex-wrap items-end gap-2.5"
+              className="flex basis-full flex-wrap items-end gap-2.5"
             >
               {filterControls}
             </div>
           ) : (
             <details
-              className="group rounded-tile border border-border bg-surface"
+              className="group min-w-0 flex-1 rounded-tile border border-border bg-surface open:basis-full sm:basis-full"
               open={filtersOpen}
             >
               <summary
@@ -962,7 +959,7 @@ export function PrepBankPanel({
             </details>
           )}
 
-          <div className="flex flex-wrap items-center gap-x-2">
+          <div className="flex flex-wrap items-center gap-x-2 sm:basis-full">
             <p className="text-sm text-text-secondary max-sm:sr-only">
               Showing {filteredItems.length} of {items.length} questions for {profileName}
               {levelFromDefault ? `, starting at your target level: ${levelLabel(levelFilter)}.` : "."}
@@ -972,6 +969,7 @@ export function PrepBankPanel({
                 Show all levels
               </Button>
             )}
+          </div>
           </div>
 
           {selected ? (
@@ -1053,12 +1051,6 @@ export function PrepBankPanel({
                         codeClassName={inlineCodeHeadingClassName}
                       />
                     </h3>
-                    {!revealed && (
-                      <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-                        Draft your answer out loud or in notes before revealing the model answer and
-                        rubric signal.
-                      </p>
-                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5">
@@ -1128,7 +1120,11 @@ export function PrepBankPanel({
                   </div>
 
                   {!revealed ? (
-                    <div>
+                    <div className="flex flex-col items-start gap-2">
+                      <p className="text-sm leading-relaxed text-text-secondary">
+                        Draft your answer out loud or in notes before revealing the model answer and
+                        rubric signal.
+                      </p>
                       <Button
                         ref={revealButtonRef}
                         type="button"

@@ -109,7 +109,7 @@ describe("levelPractice", () => {
       ["b", "needs-practice", ["glossary"]],
       ["a", "needs-practice", ["coding"]],
     ]);
-    expect(list[0].href).toBe("/glossary?profile=p&competency=b");
+    expect(list[0].href).toBe("/glossary?profile=p&competency=b&practice=t");
     expect(list[1].href).toBe("/coding?challenge=c#challenge-c");
 
     const [withDrill] = rows(

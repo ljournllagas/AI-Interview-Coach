@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { levelName, otherLevelsText } from "@/components/drills/level-gap";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -66,6 +67,10 @@ export function LevelPracticeList({
             : "Rated “Needs practice” at another level"),
     ];
 
+    // "Practice next" can open a weak drill written for other levels.
+    const drillId = new URLSearchParams(row.href?.split("?")[1]).get("drill");
+    const writtenFor = otherLevelsText(drillId ?? "", level);
+
     return (
       <li
         key={row.competencyKey}
@@ -79,6 +84,11 @@ export function LevelPracticeList({
             )}
           </div>
           <p className="text-sm text-text-secondary">{details.filter(Boolean).join(" · ")}</p>
+          {writtenFor && (
+            <p className="text-sm text-text-secondary">
+              {`The linked drill has no ${levelName(level)} version. It is written for ${writtenFor}.`}
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
           {row.href !== null && (

@@ -287,6 +287,7 @@ export function CodingLab({
   initialHistory,
   historyLoadFailedKeys = [],
   focusChallengeKey,
+  fromReview = false,
   jobContext,
   defaultProfileKey = null,
   defaultProfileName = null,
@@ -295,6 +296,7 @@ export function CodingLab({
   initialHistory?: Record<string, CodingAttemptHistoryView[]>;
   historyLoadFailedKeys?: readonly string[];
   focusChallengeKey?: string | null;
+  fromReview?: boolean;
   jobContext?: CodingJobContext | null;
   defaultProfileKey?: string | null;
   defaultProfileName?: string | null;
@@ -343,6 +345,15 @@ export function CodingLab({
   const [difficultyFilter, setDifficultyFilter] = useState("all");
   const [activeKey, setActiveKey] = useState<string | null>(initialChallenge?.key ?? null);
 
+  // Opened from Today's review, or by link while it needs practice: the old answer stays hidden
+  // until the learner runs code again.
+  const [recallKey, setRecallKey] = useState(() =>
+    focusedChallenge &&
+    (fromReview || initialHistory?.[focusedChallenge.key]?.[0]?.rating === "needs-practice")
+      ? focusedChallenge.key
+      : null,
+  );
+
   const [history, setHistory] = useState<Record<string, CodingAttemptHistoryView[]>>(
     () => initialHistory ?? {},
   );
@@ -351,14 +362,16 @@ export function CodingLab({
     Object.fromEntries(
       challenges.map((challenge) => [
         challenge.key,
-        rowsFor(challenge.key)[0]?.code ?? challenge.starterCode,
+        challenge.key === recallKey
+          ? challenge.starterCode
+          : (rowsFor(challenge.key)[0]?.code ?? challenge.starterCode),
       ]),
     ),
   );
   const [results, setResults] = useState<Record<string, CodingAttemptView>>(() =>
     Object.fromEntries(
       challenges.flatMap((challenge) => {
-        const latest = rowsFor(challenge.key)[0];
+        const latest = challenge.key === recallKey ? undefined : rowsFor(challenge.key)[0];
         return latest ? [[challenge.key, toAttemptView(latest)] as const] : [];
       }),
     ),
@@ -504,6 +517,13 @@ export function CodingLab({
     const code = (drafts[challenge.key] ?? "").trim();
     if (code.length === 0 || code.length > maxCodeLength) return;
     runningRef.current = true;
+    const runButton = document.getElementById(`run-tests-${challenge.key}`);
+    const fromButton = runButton !== null && document.activeElement === runButton;
+    // Disabling the button would drop focus to the body, so its row holds it during the run.
+    if (fromButton) {
+      document.getElementById(`run-tests-row-${challenge.key}`)?.focus({ preventScroll: true });
+    }
+    let ran = false;
     setRunningKey(challenge.key);
     setErrors((current) => ({ ...current, [challenge.key]: null }));
     setConsentErrors((current) => ({ ...current, [challenge.key]: false }));
@@ -513,6 +533,8 @@ export function CodingLab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ challengeKey: challenge.key, code }),
       });
+      ran = true;
+      setRecallKey((current) => (current === challenge.key ? null : current));
       setResults((current) => ({ ...current, [challenge.key]: attempt }));
       setHistory((current) => ({
         ...current,
@@ -528,7 +550,20 @@ export function CodingLab({
       }));
     } finally {
       runningRef.current = false;
-      setRunningKey(null);
+      // Flushed so the result exists and the button is enabled before focus moves.
+      flushSync(() => setRunningKey(null));
+      const active = document.activeElement;
+      const row = document.getElementById(`run-tests-row-${challenge.key}`);
+      // Leave focus alone if the learner moved on during the run.
+      if (
+        fromButton &&
+        activeKeyRef.current === challenge.key &&
+        (active === row || active === document.body)
+      ) {
+        const result = ran ? document.getElementById(`result-${challenge.key}`) : null;
+        result?.scrollIntoView?.({ block: "start" });
+        (result ?? runButton)?.focus({ preventScroll: result !== null });
+      }
     }
   };
 
@@ -571,7 +606,10 @@ export function CodingLab({
       activeKeyRef.current === challengeKey &&
       (active === pressedButton || active === document.body)
     ) {
-      const next = save.error ? null : document.getElementById(`next-challenge-${challengeKey}`);
+      const next = save.error
+        ? null
+        : (document.getElementById(`back-to-review-${challengeKey}`) ??
+          document.getElementById(`next-challenge-${challengeKey}`));
       (next ?? pressedButton)?.focus();
     }
   };
@@ -882,6 +920,7 @@ export function CodingLab({
                   const error = errors[challenge.key];
                   const previous = result?.previousAttempt;
                   const historyRows = rowsFor(challenge.key);
+                  const recalling = recallKey === challenge.key;
                   const failureGuidance = result ? codingFailureGuidance(result.status) : null;
                   const solutionView = solutionViews[challenge.key];
                   const solutionStatus = solutionStatuses[challenge.key];
@@ -977,6 +1016,12 @@ export function CodingLab({
                       >
                         Skip to Run tests
                       </a>
+                      {recalling && (
+                        <p className="text-sm text-text-secondary">
+                          Write it again from the starter code. Your earlier attempts and the
+                          reference solution show after you run the tests.
+                        </p>
+                      )}
                       <div
                         id={`code-editor-${challenge.key}`}
                         tabIndex={-1}
@@ -1050,9 +1095,11 @@ export function CodingLab({
                       )}
                       {result && (
                         <div
+                          id={`result-${challenge.key}`}
+                          tabIndex={-1}
                           role="status"
                           aria-live="polite"
-                          className="flex flex-col gap-3 rounded-tile border border-border p-3"
+                          className="flex scroll-mt-32 flex-col gap-3 rounded-tile border border-border p-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] xl:scroll-mt-24"
                         >
                           <p className="text-sm font-medium text-text-primary">
                             {codingStatusSummary(
@@ -1172,6 +1219,16 @@ export function CodingLab({
                               </Button>
                             ))}
                           </div>
+                          {fromReview && ratingSave?.returns !== undefined && (
+                            <LinkButton
+                              id={`back-to-review-${challenge.key}`}
+                              href="/review"
+                              size="sm"
+                              className="min-h-11 w-fit"
+                            >
+                              Back to today&apos;s review
+                            </LinkButton>
+                          )}
                           {ratingSave?.error && (
                             <p role="alert" className="text-sm text-danger">
                               {ratingSave.error}
@@ -1306,7 +1363,7 @@ export function CodingLab({
                           )}
                         </div>
                       )}
-                      {rowsFor(challenge.key).length > 0 && (
+                      {!recalling && rowsFor(challenge.key).length > 0 && (
                         <section className="flex flex-col gap-2">
                           <h3 className="font-heading text-sm font-semibold text-text-primary">
                             Attempt history
@@ -1352,7 +1409,7 @@ export function CodingLab({
                           </ul>
                         </section>
                       )}
-                      <section className="flex flex-col gap-2">
+                      <section hidden={recalling} className={cn(!recalling && "flex flex-col gap-2")}>
                         <h3 className="font-heading text-sm font-semibold text-text-primary">
                           Reference solution
                         </h3>

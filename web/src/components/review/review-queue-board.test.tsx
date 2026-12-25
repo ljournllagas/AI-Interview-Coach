@@ -448,7 +448,7 @@ describe("ReviewQueueBoard actions", () => {
     );
     expect(
       screen.getByRole("link", { name: "Open challenge Distinct values in order" }).getAttribute("href"),
-    ).toBe("/coding?challenge=distinct-in-order");
+    ).toBe("/coding?challenge=distinct-in-order&from=review");
     expect(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Skip for today Async and concurrency" })).toBeNull();
     expect(screen.getByRole("button", { name: "Skip for today Distinct values in order" })).toBeTruthy();

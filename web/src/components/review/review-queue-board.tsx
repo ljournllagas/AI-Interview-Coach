@@ -193,7 +193,7 @@ function itemLinks(
     links.push(
       <LinkButton
         key="coding"
-        href={`/coding?challenge=${encodeURIComponent(item.codingChallengeKey)}`}
+        href={`/coding?challenge=${encodeURIComponent(item.codingChallengeKey)}&from=review`}
         variant={variant()}
         size="sm"
         className={actionClassName}

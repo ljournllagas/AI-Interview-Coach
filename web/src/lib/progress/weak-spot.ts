@@ -185,7 +185,9 @@ export function weakSpotHref(profileKey: string, spot: SelfRatedCompetency): str
     return `/drills?view=prep-bank&profile=${encodeURIComponent(profileKey)}&question=${encodeURIComponent(spot.weakQuestionId)}`;
   }
   if (spot.weakChallengeKey) return codingChallengeHref(spot.weakChallengeKey);
-  return glossaryCompetencyHref(profileKey, spot.competencyKey);
+  const terms = glossaryCompetencyHref(profileKey, spot.competencyKey);
+  // Glossary Practice mode, starting on the weak term, so no definition shows before an attempt.
+  return spot.weakTermId ? `${terms}&practice=${encodeURIComponent(spot.weakTermId)}` : terms;
 }
 
 export function selfRatedCounts(practised: number, needsPractice: number): string {

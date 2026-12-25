@@ -825,19 +825,7 @@ export function GlossaryBrowser({
                 >
                   {practiceEntryProgress?.saved ? "Saved" : "Save term"}
                 </Button>
-                {practice.revealed ? (
-                  <Button
-                    ref={practiceNextRef}
-                    type="button"
-                    variant={practice.rated ? "default" : "outline"}
-                    size="sm"
-                    className="min-h-11"
-                    disabled={practiceBusy}
-                    onClick={advancePractice}
-                  >
-                    {practice.index >= practice.session.length - 1 ? "Finish practice" : "Next term"}
-                  </Button>
-                ) : (
+                {!practice.revealed && (
                   // Before reveal the only forward action is Reveal definition; skipping stays
                   // possible but quiet so it doesn't invite skipping the recall.
                   <Button
@@ -867,6 +855,21 @@ export function GlossaryBrowser({
                 <p role="alert" className="text-sm text-danger">
                   {practice.error}
                 </p>
+              )}
+              {practice.revealed && (
+                <div>
+                  <Button
+                    ref={practiceNextRef}
+                    type="button"
+                    variant={practice.rated ? "default" : "outline"}
+                    size="sm"
+                    className="min-h-11"
+                    disabled={practiceBusy}
+                    onClick={advancePractice}
+                  >
+                    {practice.index >= practice.session.length - 1 ? "Finish practice" : "Next term"}
+                  </Button>
+                </div>
               )}
             </>
           ) : null}

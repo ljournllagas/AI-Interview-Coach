@@ -1579,7 +1579,7 @@ describe("Dashboard weakest topic", () => {
     render(await DashboardPage());
 
     const region = block() as HTMLElement;
-    expect(region.textContent).toContain("Self-rated: 1 drill, 2 questions Needs practice");
+    expect(region.textContent).toContain("From your ratings and code runs: 1 drill, 2 questions Needs practice");
     const action = within(region).getByRole("link", { name: /Practice it/ });
     expect(action.getAttribute("href")).toBe(
       "/drills?profile=dotnet-backend-engineer&drill=dotnet-async-deadlock",
@@ -1623,7 +1623,7 @@ describe("Dashboard weakest topic", () => {
 
     const region = block() as HTMLElement;
     expect(region.textContent).toContain(
-      "Self-rated: 1 coding challenge, 1 glossary term Needs practice",
+      "From your ratings and code runs: 1 coding challenge, 1 glossary term Needs practice",
     );
     expect(within(region).getByRole("link", { name: /Practice it/ }).getAttribute("href")).toBe(
       "/coding?challenge=retry-delays#challenge-retry-delays",

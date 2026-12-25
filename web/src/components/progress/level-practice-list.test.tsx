@@ -111,6 +111,27 @@ describe("LevelPracticeList", () => {
     );
   });
 
+  it("says when a row's link opens a drill written for other levels", () => {
+    const href = (id: string) => `/drills?profile=dotnet-backend-engineer&drill=${id}`;
+    render(
+      <LevelPracticeList
+        level="architect"
+        primary
+        rows={[
+          row("Gap", { href: href("dotnet-async-threadpool") }),
+          row("Written", { href: href("dotnet-month-end-import-isolation") }),
+          row("Bank", { href: "/drills?view=prep-bank&profile=dotnet-backend-engineer&question=q" }),
+        ]}
+      />,
+    );
+
+    expect(itemOf("Gap").textContent).toContain(
+      "The linked drill has no Architect version. It is written for Mid-level and Senior.",
+    );
+    expect(itemOf("Written").textContent).not.toContain("linked drill");
+    expect(itemOf("Bank").textContent).not.toContain("linked drill");
+  });
+
   it("gives the first row with a target the only Practice next button", () => {
     render(
       <LevelPracticeList

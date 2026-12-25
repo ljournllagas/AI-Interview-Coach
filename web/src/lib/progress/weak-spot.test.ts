@@ -127,7 +127,7 @@ describe("selfRatedPractice", () => {
     // Dated by ratedAt, not by the progress row's updatedAt.
     expect(practice[1].lastRatedAt).toBe(Date.parse("2026-12-05T00:00:00Z"));
     expect(weakSpotHref("p", practice[0])).toBe("/coding?challenge=old#challenge-old");
-    expect(weakSpotHref("p", practice[1])).toBe("/glossary?profile=p&competency=three");
+    expect(weakSpotHref("p", practice[1])).toBe("/glossary?profile=p&competency=three&practice=shared");
   });
 
   it("opens the drill, then the question, then the challenge, then the glossary", () => {
@@ -146,7 +146,7 @@ describe("selfRatedPractice", () => {
     expect(href({ ...all, drills: [] })).toBe("/drills?view=prep-bank&profile=p&question=q");
     expect(href({ ...all, drills: [], prep: [] })).toBe("/coding?challenge=c#challenge-c");
     expect(href({ ...all, drills: [], prep: [], coding: [] })).toBe(
-      "/glossary?profile=p&competency=one",
+      "/glossary?profile=p&competency=one&practice=t",
     );
   });
 

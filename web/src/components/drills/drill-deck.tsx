@@ -15,6 +15,7 @@ import {
   toggleChecklist,
   type ChecklistState,
 } from "@/components/drills/key-points-checklist";
+import { otherLevelsText } from "@/components/drills/level-gap";
 import { MissNote, missNoteText } from "@/components/drills/miss-note";
 import { PrepBankPanel, type PrepDrafts } from "@/components/drills/prep-bank-panel";
 import { profileSampleLanguage } from "@/components/markdown/code-samples";
@@ -29,7 +30,7 @@ import { requestAnswerCoachFeedback } from "@/lib/answer-coach/client";
 import { answerCoachEvaluationKey } from "@/lib/answer-coach/types";
 import { useAnswerCoachEvaluations } from "@/lib/answer-coach/use-evaluations";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
-import { learningLevels, type LearningLevel } from "@/lib/career-profiles/types";
+import { isLearningLevel, learningLevels, type LearningLevel } from "@/lib/career-profiles/types";
 import {
   clearLegacyDrillDraft,
   DrillDraftMaxLength,
@@ -545,6 +546,17 @@ export function DrillDeck({
     visibleDrills.find((drill) => drill.id === activeDrillId) ?? visibleDrills[0] ?? null;
   const currentIndex = currentDrill ? visibleDrills.indexOf(currentDrill) : -1;
   const currentKey = currentDrill ? `${activeProfileKey}:${currentDrill.id}` : "";
+  const targetLevel = defaultLevel?.trim().toLowerCase() ?? "";
+  // Only when no drill of the competency is written for the target level.
+  const levelGap =
+    currentDrill &&
+    isLearningLevel(targetLevel) &&
+    !drills.some(
+      (drill) =>
+        drill.competencyKey === currentDrill.competencyKey && drillSuitsLevel(drill.id, targetLevel),
+    )
+      ? otherLevelsText(currentDrill.id, targetLevel)
+      : null;
   const revealed = currentKey !== "" && revealedFor === currentKey;
   const storedRating = currentDrill ? (profileProgress[currentDrill.id]?.rating ?? null) : null;
   // Radios, coaching and the finish block speak for this attempt only, so the same rating saves again.
@@ -1248,7 +1260,7 @@ export function DrillDeck({
 
       <section
         aria-label="Career Profile and drill progress"
-        className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-3 shadow-[var(--shadow-low)] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-3.5"
+        className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-3 shadow-[var(--shadow-low)] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-3.5"
       >
         {wideLayout ? (
           profilePicker
@@ -1318,68 +1330,11 @@ export function DrillDeck({
                 </Button>
               </div>
             )}
-            {progressState === "ready" &&
-              drilledCount > 0 &&
-              (confirmingReset ? (
-                <div
-                  role="group"
-                  aria-label="Confirm reset progress"
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      event.preventDefault();
-                      cancelReset();
-                    }
-                  }}
-                  className="flex flex-wrap items-center justify-end gap-2"
-                >
-                  <span className="text-xs text-text-secondary">
-                    Reset {resetCount} saved {resetCount === 1 ? "rating" : "ratings"} for{" "}
-                    {profileName}?
-                  </span>
-                  <Button
-                    ref={keepProgressRef}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={cancelReset}
-                    disabled={resetting}
-                  >
-                    Keep progress
-                  </Button>
-                  <Button
-                    ref={confirmResetButtonRef}
-                    type="button"
-                    variant="destructiveOutline"
-                    size="sm"
-                    onClick={resetProgress}
-                    disabled={resetting || savingKeys.size > 0}
-                  >
-                    Reset progress
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  ref={resetTriggerRef}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={openResetConfirm}
-                  disabled={savingKeys.size > 0}
-                >
-                  <RotateCcw aria-hidden className="size-4" />
-                  Reset progress
-                </Button>
-              ))}
           </div>
         )}
         {view === "drills" && saveError && (
           <p role="alert" className="text-sm text-danger">
             Couldn&apos;t save your rating. Try again.
-          </p>
-        )}
-        {view === "drills" && resetError && (
-          <p role="alert" className="text-sm text-danger">
-            Couldn&apos;t reset progress. Try again.
           </p>
         )}
         <p role="status" aria-live="polite" className="sr-only">
@@ -1481,9 +1436,18 @@ export function DrillDeck({
                   <span>{currentDrill.competencyName}</span>
                   <span aria-hidden>·</span>
                   <span>Rubric focus: {currentDrill.rubricFocus}</span>
-                  <span aria-hidden>·</span>
-                  <span>Levels: {drillLevelsText(currentDrill.id)}</span>
+                  {!levelGap && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span>Levels: {drillLevelsText(currentDrill.id)}</span>
+                    </>
+                  )}
                 </div>
+                {levelGap && isLearningLevel(targetLevel) && (
+                  <p className="text-sm text-text-secondary">
+                    {`There is no ${levelLabel(targetLevel)} drill for this competency. This one is written for ${levelGap}.`}
+                  </p>
+                )}
               </CardHeader>
               <CardContent className="flex min-w-0 flex-col gap-3">
                 <div className="rounded-tile border border-border bg-background/50 p-3.5">
@@ -1496,11 +1460,6 @@ export function DrillDeck({
                       codeClassName={inlineCodeHeadingClassName}
                     />
                   </p>
-                  {!revealed && (
-                    <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-                      Plan your answer out loud or in notes before you reveal the key points.
-                    </p>
-                  )}
                 </div>
 
                 <section aria-label="Answer draft" className="flex flex-col gap-1.5">
@@ -1564,7 +1523,10 @@ export function DrillDeck({
                 </section>
 
                 {!revealed ? (
-                  <div>
+                  <div className="flex flex-col items-start gap-2">
+                    <p className="text-sm leading-relaxed text-text-secondary">
+                      Plan your answer out loud or in notes before you reveal the key points.
+                    </p>
                     <Button ref={revealButtonRef} type="button" onClick={reveal}>
                       <Lightbulb aria-hidden />
                       Reveal key points
@@ -1741,7 +1703,8 @@ export function DrillDeck({
                       />
                     )}
 
-                    {ratingCopy && (
+                    {/* After a miss the "Next time" note says what to do; no second card. */}
+                    {ratingCopy && currentAttempt?.rating !== "needs-practice" && (
                       <section
                         aria-label="Coaching feedback"
                         className="flex flex-col gap-1 rounded-tile border border-border bg-surface p-3.5"
@@ -1781,6 +1744,66 @@ export function DrillDeck({
                 />
               </CardContent>
             </Card>
+            </div>
+            {/* Below the drill task, so it never pushes the prompt and answer box down. */}
+            <div className="mt-3 flex flex-col items-start gap-2">
+              {progressState === "ready" &&
+                drilledCount > 0 &&
+                (confirmingReset ? (
+                  <div
+                    role="group"
+                    aria-label="Confirm reset progress"
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        cancelReset();
+                      }
+                    }}
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    <span className="text-xs text-text-secondary">
+                      Reset {resetCount} saved {resetCount === 1 ? "rating" : "ratings"} for{" "}
+                      {profileName}?
+                    </span>
+                    <Button
+                      ref={keepProgressRef}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={cancelReset}
+                      disabled={resetting}
+                    >
+                      Keep progress
+                    </Button>
+                    <Button
+                      ref={confirmResetButtonRef}
+                      type="button"
+                      variant="destructiveOutline"
+                      size="sm"
+                      onClick={resetProgress}
+                      disabled={resetting || savingKeys.size > 0}
+                    >
+                      Reset progress
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    ref={resetTriggerRef}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={openResetConfirm}
+                    disabled={savingKeys.size > 0}
+                  >
+                    <RotateCcw aria-hidden className="size-4" />
+                    Reset progress
+                  </Button>
+                ))}
+              {resetError && (
+                <p role="alert" className="text-sm text-danger">
+                  Couldn&apos;t reset progress. Try again.
+                </p>
+              )}
             </div>
           </>
         )}

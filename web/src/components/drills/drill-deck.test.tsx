@@ -2975,11 +2975,52 @@ describe("DrillDeck", () => {
       expect(drillLevelSelect().value).toBe("all");
     });
 
+    it("says when the target level has no drill for the competency, and filters nothing", async () => {
+      const gap = aiDrills.find(
+        (drill) =>
+          !aiDrills.some(
+            (other) =>
+              other.competencyKey === drill.competencyKey &&
+              levelsForDrill(other.id).includes("architect"),
+          ),
+      )!;
+      renderLevelDeck({ defaultLevel: "architect", initialDrillId: gap.id });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+
+      expect(screen.getByRole("heading", { level: 2, name: gap.title })).toBeTruthy();
+      expect(listedTitles()).toHaveLength(aiDrills.length);
+      const line = screen.getByText(/^There is no Architect drill for this competency\./);
+      for (const level of levelsText(gap.id).split(", ")) expect(line.textContent).toContain(level);
+      expect(screen.queryByText(`Levels: ${levelsText(gap.id)}`)).toBeNull();
+
+      cleanup();
+      const architect = aiDrills.find((drill) => levelsForDrill(drill.id).includes("architect"))!;
+      renderLevelDeck({ defaultLevel: "architect", initialDrillId: architect.id });
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      expect(screen.queryByText(/^There is no /)).toBeNull();
+    });
+
     it("shows the current drill's levels beside its rubric focus", async () => {
       renderLevelDeck({ defaultLevel: null, initialDrillId: seniorOnlyAiDrill.id });
       await screen.findByText(/^\d+ of \d+ drilled$/);
       expect(screen.getByText(`Levels: ${levelsText(seniorOnlyAiDrill.id)}`)).toBeTruthy();
     });
+  });
+});
+
+describe("DrillDeck drill task order", () => {
+  it("puts Reset progress below the answer box and drill task", async () => {
+    overrideApiFetch((path) =>
+      path === progressPath
+        ? Promise.resolve([progressRow("ai-engineer", aiDrills[0].id, "solid")])
+        : undefined,
+    );
+    await renderReadyDeck("ai-engineer");
+    const reset = await screen.findByRole("button", { name: "Reset progress" });
+    expect(
+      screen.getByRole("button", { name: "Reveal key points" }).compareDocumentPosition(reset) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 
@@ -3004,11 +3045,15 @@ describe("DrillDeck Next time note", () => {
     expect(note.previousElementSibling?.textContent).toMatch(/^Saved\./);
     expect(within(note).getAllByRole("listitem")).toHaveLength(aiDrills[0].keyPoints.length - 1);
     expect(screen.getByText(/^Saved rating: /).textContent).toContain("Next time, add: ");
+    // The note replaces the "Next step" card; Replay drill stays.
+    expect(screen.queryByRole("region", { name: "Coaching feedback" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Replay drill" })).toBeTruthy();
 
     rating = "solid";
     fireEvent.click(screen.getByRole("radio", { name: "Solid" }));
     await screen.findByText(/^Saved rating: Solid/);
     expect(screen.queryByText("Next time, add:")).toBeNull();
+    expect(screen.getByRole("region", { name: "Coaching feedback" })).toBeTruthy();
     expect(screen.getByText(/^Saved rating: Solid/).textContent).not.toContain("Next time");
   });
 });

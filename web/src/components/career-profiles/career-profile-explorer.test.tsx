@@ -404,6 +404,9 @@ describe("CareerProfileExplorer", () => {
     expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
     expect(unlock.className.split(/\s+/)).toContain("bg-surface");
     expect(unlock.className.split(/\s+/)).not.toContain("bg-primary");
+    // Wraps inside its half of a narrow screen.
+    expect(unlock.className.split(/\s+/)).toContain("whitespace-normal");
+    expect(unlock.className.split(/\s+/)).not.toContain("whitespace-nowrap");
     const drills = screen.getByRole("link", { name: "Interview Drills" });
     expect(drills.getAttribute("href")).toBe("/drills?profile=dotnet-backend-engineer");
     expect(drills.className.split(/\s+/)).toContain("bg-primary");

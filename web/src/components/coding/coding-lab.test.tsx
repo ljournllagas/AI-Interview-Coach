@@ -2236,6 +2236,58 @@ describe("CodingLab rating and return date", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next challenge" }));
   });
 
+  it("hides the old answer when opened from review, until a run, then links back", async () => {
+    const solved = historyItem({ rating: "got-it", code: "old answer" });
+    installApiMock((_url, init) =>
+      init?.method === "POST" ? attempt({ id: "attempt-2" }) : ratingView("got-it"),
+    );
+    render(
+      <CodingLab
+        challenges={[...challenges, second]}
+        initialHistory={{ "distinct-in-order": [solved] }}
+        focusChallengeKey="distinct-in-order"
+        fromReview
+      />,
+    );
+    const editor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    expect((editor as HTMLTextAreaElement).value).toBe(challenges[0].starterCode);
+    noChoice();
+    expect(screen.queryByText("All tests passed.")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Attempt history" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Reference solution" })).toBeNull();
+
+    const run = screen.getByRole("button", { name: "Run tests for Distinct values in order" });
+    run.focus();
+    fireEvent.click(run);
+    await screen.findByRole("button", { name: "Got it" });
+    expect(document.activeElement?.id).toBe("result-distinct-in-order");
+    expect(screen.getByRole("heading", { name: "Attempt history" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Back to today's review" })).toBeNull();
+
+    choice("Got it").focus();
+    fireEvent.click(choice("Got it"));
+    const back = await screen.findByRole("link", { name: "Back to today's review" });
+    expect(back.getAttribute("href")).toBe("/review");
+    expect(document.activeElement).toBe(back);
+  });
+
+  it("starts from the starter code for a linked challenge that needs practice", async () => {
+    installApiMock(() => null);
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{
+          "distinct-in-order": [historyItem({ rating: "needs-practice", code: "old answer" })],
+        }}
+        focusChallengeKey="distinct-in-order"
+      />,
+    );
+    const editor = await screen.findByTestId("editor-coding/distinct-in-order.cs");
+    expect((editor as HTMLTextAreaElement).value).toBe(challenges[0].starterCode);
+    noChoice();
+    expect(screen.queryByRole("heading", { name: "Attempt history" })).toBeNull();
+  });
+
   it("shows a saved rating as pressed after a reload, and a second choice overwrites it", async () => {
     renderRows([historyItem({ rating: "needs-practice", ratedAt: "2026-12-20T00:00:00Z" })], () =>
       ratingView("got-it", "2000-01-01T00:00:00Z"),

@@ -260,8 +260,13 @@ describe("PrepBankPanel", () => {
     });
     expect(prepHeading).toBeTruthy();
     expect(prepHeading.querySelector("span")?.className).toContain("hidden");
-    expect(screen.getByText(/3 questions across 2 competencies/)).toBeTruthy();
-    expect(screen.getByText(/Write a draft answer, reveal the model answer/)).toBeTruthy();
+    const intro = screen.getByText(/3 questions across 2 competencies/);
+    expect(intro.className).toContain("max-w-2xl");
+    // The reminder to draft first sits with Reveal, below the answer box.
+    const hint = screen.getByText(/Draft your answer out loud or in notes/);
+    expect(
+      screen.getByRole("textbox").compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText("Showing 3 of 3 questions for AI Engineer.")).toBeTruthy();
     expect(screen.getByText("Explain how tokens shape model behaviour.")).toBeTruthy();
     expect(screen.getByText(/Debug a request that overflows the context window\./)).toBeTruthy();

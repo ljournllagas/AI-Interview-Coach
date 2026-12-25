@@ -39,7 +39,7 @@ export function WeakSpot({
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="font-medium text-text-primary">{`Weakest so far: ${name}`}</p>
-        <p className="text-sm text-text-secondary">{`Self-rated: ${evidence} Needs practice`}</p>
+        <p className="text-sm text-text-secondary">{`From your ratings and code runs: ${evidence} Needs practice`}</p>
       </div>
       <LinkButton
         href={weakSpotHref(profileKey, spot)}

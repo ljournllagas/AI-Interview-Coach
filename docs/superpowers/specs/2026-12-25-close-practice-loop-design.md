@@ -49,6 +49,10 @@ Guidance after a miss
 - **R17** After `Needs practice` on a passed Coding Lab run the note reads `Next time, write it again from a blank editor without hints.` A failed run keeps the D-122 checklist and gets no new note.
 - **R18** The note is absent after `Solid`, `Strong` or `Got it`. Quiz-miss guidance (D-121) stays.
 
+### Added after the round 3 audit
+
+- **R19** A challenge opened from Today's review (`from=review`), or by link while its latest run is rated `Needs practice`, starts from the starter code. The earlier result, rating, attempt history and reference solution stay hidden until the learner runs the tests. After the learner saves a rating, a `Back to today's review` link shows and takes focus. (Default: recall comes before the answer.)
+
 ## Decisions
 
 - The rating is stored on the attempt, not in a new table, because the review queue already reads the latest attempt per challenge. (default)

@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { getBootstrap } from "@/lib/api/client";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
 import { searchContent } from "@/lib/search/client";
 import { notifySearchNavigation } from "@/lib/search/navigation";
@@ -100,6 +101,7 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [view, setView] = useState<SearchView | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [myProfileKeys, setMyProfileKeys] = useState<readonly string[]>([]);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const setInputNode = useCallback((node: HTMLInputElement | null) => {
@@ -258,6 +260,14 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
   }, [open]);
 
   useEffect(() => {
+    if (!open) return;
+    getBootstrap()
+      .then((bootstrap) => setMyProfileKeys(bootstrap.selectedCareerProfileKeys ?? []))
+      // Without the learner's Career Profiles the results stand on their own.
+      .catch(() => {});
+  }, [open]);
+
+  useEffect(() => {
     if (status === "loading" && retryFocusRef.current) {
       retryFocusRef.current = false;
       inputRef.current?.focus();
@@ -292,6 +302,12 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
 
   const orderedOptions = useMemo(() => orderedGroups.flatMap((group) => group.options), [orderedGroups]);
   const listboxVisible = status === "ready" && orderedOptions.length > 0;
+  // The server ranks the learner's profiles before the limit, so a group with none shown has none.
+  const otherProfilesOnly = (options: readonly { item: SearchItem }[]) =>
+    profile === "all" &&
+    myProfileKeys.length > 0 &&
+    options.every(({ item }) => item.profileKey && !myProfileKeys.includes(item.profileKey));
+  const noneForMyProfile = orderedGroups.every((group) => otherProfilesOnly(group.options));
   const activeOptionId =
     listboxVisible && activeIndex >= 0 && activeIndex < orderedOptions.length
       ? `search-option-${activeIndex}`
@@ -516,10 +532,16 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                       {`Showing ${view.items.length} of ${view.totalCount} results. Refine your search to see more.`}
                     </p>
                   )}
+                  {noneForMyProfile && (
+                    <p id="search-other-profiles" className="text-sm text-text-secondary">
+                      Nothing for your Career Profile; showing other profiles.
+                    </p>
+                  )}
                   <div
                     id="search-results"
                     role="listbox"
                     aria-label="Search results"
+                    aria-describedby={noneForMyProfile ? "search-other-profiles" : undefined}
                     className="flex flex-col gap-3"
                   >
                     {orderedGroups.map((group) => (
@@ -527,6 +549,11 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                         key={group.type}
                         role="group"
                         aria-labelledby={`search-group-${group.type}`}
+                        aria-describedby={
+                          !noneForMyProfile && otherProfilesOnly(group.options)
+                            ? `search-group-${group.type}-others`
+                            : undefined
+                        }
                         className="flex flex-col gap-1"
                       >
                         <p
@@ -535,6 +562,14 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                         >
                           {`${searchTypeLabels[group.type]} (${group.count})`}
                         </p>
+                        {!noneForMyProfile && otherProfilesOnly(group.options) && (
+                          <p
+                            id={`search-group-${group.type}-others`}
+                            className="px-1 text-sm text-text-secondary"
+                          >
+                            Nothing for your Career Profile here; showing other profiles.
+                          </p>
+                        )}
                         {group.options.map((option) => (
                           <Link
                             key={option.item.id}

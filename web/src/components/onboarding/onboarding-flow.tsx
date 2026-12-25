@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronRight, ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { GeminiTierDisclosure } from "@/components/ai/gemini-tier-disclosure";
 import { BrandLockup } from "@/components/app-shell/brand-mark";
@@ -231,6 +231,13 @@ export function OnboardingFlow({
   const notice = getNotice(onboarding.steps.consent.currentVersion);
   const [leaderboardValue, setLeaderboardValue] = useState(() => (leaderboard ? choiceFrom(leaderboard) : null));
   const [namePending, setNamePending] = useState(false);
+  // A step change removes the control that had focus. First load is left alone.
+  const shownStepRef = useRef(initialStep);
+  useEffect(() => {
+    if (shownStepRef.current === step) return;
+    shownStepRef.current = step;
+    document.getElementById("onboarding-step-title")?.focus();
+  }, [step]);
 
   const stepComplete: Record<OnboardingStep, boolean> = {
     profile: onboarding.steps.profile.complete,
@@ -564,7 +571,8 @@ export function OnboardingFlow({
                 <div className="flex flex-col gap-1">
                   <h2
                     id="onboarding-step-title"
-                    className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary"
+                    tabIndex={-1}
+                    className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                   >
                     Profile basics
                   </h2>
@@ -674,7 +682,8 @@ export function OnboardingFlow({
                 <div className="flex flex-col gap-1">
                   <h2
                     id="onboarding-step-title"
-                    className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary"
+                    tabIndex={-1}
+                    className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                   >
                     Choose your Career Profiles
                   </h2>
@@ -867,7 +876,8 @@ export function OnboardingFlow({
                 <div className="flex flex-col gap-1">
                   <h2
                     id="onboarding-step-title"
-                    className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary"
+                    tabIndex={-1}
+                    className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                   >
                     Your Gemini API key
                   </h2>
@@ -967,7 +977,8 @@ export function OnboardingFlow({
                 <div className="flex flex-col gap-1">
                   <h2
                     id="onboarding-step-title"
-                    className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary"
+                    tabIndex={-1}
+                    className="font-heading text-2xl font-semibold tracking-[-0.03em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                   >
                     What is sent to Gemini and what stays private
                   </h2>

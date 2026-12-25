@@ -510,7 +510,8 @@ export function CareerProfileExplorer({
                 <LinkButton
                   href={unlockHref}
                   variant="outline"
-                  className="w-full justify-center sm:w-auto"
+                  // Half of a 390px screen is narrower than this label, so it wraps.
+                  className="h-auto min-h-11 w-full justify-center px-3 text-center whitespace-normal sm:w-auto"
                 >
                   <Sparkles aria-hidden />
                   {unlockLabel}

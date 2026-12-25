@@ -1087,8 +1087,10 @@ describe("GlossaryBrowser practice mode", () => {
         rated: true,
       });
       expect(gotIt.getAttribute("aria-pressed")).toBe("true");
-      expect(document.activeElement).toBe(
-        within(panel).getByRole("button", { name: "Next term" }),
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(panel).getByRole("button", { name: "Next term" }),
+        ),
       );
 
       fireEvent.click(within(panel).getByRole("button", { name: "Next term" }));
@@ -1602,6 +1604,13 @@ describe("GlossaryBrowser Next time note", () => {
         .some((region) => region.textContent === `Saved. ${text}`),
     ).toBe(true);
 
+    // The note sits above the next button, as on the other practice screens.
+    expect(
+      within(panel)
+        .getByText(text, { selector: "p" })
+        .compareDocumentPosition(within(panel).getByRole("button", { name: "Next term" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button", { name: "Next term" }));
     expect(within(panel).queryByText(/Next time/)).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: `Reveal definition for ${term()}` }));
