@@ -126,10 +126,10 @@ Prep Bank content IDs are unchanged by active practice mode and no `web/scripts/
 |---|---:|---:|---:|---:|
 | .NET Backend Engineer | 3 | 19 | 55 | 65 |
 | AI Engineer | 2 | 22 | 34 | 34 |
-| Cloud & Solutions Architect | 6 | 22 | 23 | 23 |
+| Cloud & Solutions Architect | 6 | 22 | 23 | 42 |
 | Data Engineer | 6 | 22 | 24 | 24 |
-| Engineering Manager | 6 | 23 | 23 | 23 |
-| ML & AI Platform Engineer | 6 | 22 | 22 | 22 |
+| Engineering Manager | 6 | 23 | 23 | 46 |
+| ML & AI Platform Engineer | 6 | 22 | 22 | 43 |
 | Platform & Site Reliability Engineer | 6 | 22 | 34 | 37 |
 | Security Engineer | 6 | 22 | 26 | 28 |
 | **Total** | | **174** | **221 entries (241 profile links)** | **256 references** |
@@ -198,24 +198,24 @@ The curated resources (item 1) and interview prep bank (item 2) are scored by a 
 
 ## Three new Career Profiles (2026-12-24)
 
-This section holds the current totals. It covers `full-stack-product-engineer`, `data-scientist` and `forward-deployed-ai-engineer` (D-126).
+This section holds the current totals. Glossary links reflect the daily audit of 2026-12-25 (D-149). It covers `full-stack-product-engineer`, `data-scientist` and `forward-deployed-ai-engineer` (D-126).
 
 | Profile | Version | Competencies | Prep | Resources | Drills | Competencies with a drill | Coding (easy/medium/hard) | Glossary links |
 |---|---:|---:|---:|---:|---:|---:|---|---:|
-| AI Engineer | 2 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 28 |
-| Cloud & Solutions Architect | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 23 |
-| Data Engineer | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 23 |
-| Data Scientist | 1 | 22 | 88 | 88 | 22 | 22 | 8 (2/4/2) | 66 |
-| .NET Backend Engineer | 3 | 19 | 76 | 59 | 19 | 19 | 9 (2/5/2) | 51 |
-| Engineering Manager | 6 | 23 | 92 | 70 | 23 | 23 | 0 (0/0/0) | 23 |
-| Forward-Deployed AI Engineer | 1 | 22 | 88 | 88 | 22 | 22 | 8 (2/4/2) | 52 |
-| Full-Stack Product Engineer | 1 | 22 | 88 | 88 | 22 | 22 | 8 (2/4/2) | 68 |
-| ML & AI Platform Engineer | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 22 |
-| Platform & Site Reliability Engineer | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 32 |
-| Security Engineer | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 25 |
-| **Total** | | **240** | **960** | **789** | **240** | **240** | **81** | **407 entries** |
+| AI Engineer | 2 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 50 |
+| Cloud & Solutions Architect | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 42 |
+| Data Engineer | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 44 |
+| Data Scientist | 1 | 22 | 88 | 88 | 22 | 22 | 8 (2/4/2) | 68 |
+| .NET Backend Engineer | 3 | 19 | 76 | 59 | 19 | 19 | 9 (2/5/2) | 64 |
+| Engineering Manager | 6 | 23 | 92 | 70 | 23 | 23 | 0 (0/0/0) | 46 |
+| Forward-Deployed AI Engineer | 1 | 22 | 88 | 88 | 22 | 22 | 8 (2/4/2) | 54 |
+| Full-Stack Product Engineer | 1 | 22 | 88 | 88 | 22 | 22 | 8 (2/4/2) | 69 |
+| ML & AI Platform Engineer | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 43 |
+| Platform & Site Reliability Engineer | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 51 |
+| Security Engineer | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 46 |
+| **Total** | | **240** | **960** | **789** | **240** | **240** | **81** | **548 entries** |
 
-- **Five later glossary entries (2026-12-25):** Dependency injection, Singleton lifetime, Scoped lifetime, Transient lifetime and Boxing bring the glossary to 412 entries (the table shows the 407 before them). Each cites a .NET Backend Engineer junior Prep Bank question. **No independent checker has checked these five against their sources.**
+- **Five later glossary entries (2026-12-25):** Dependency injection, Singleton lifetime, Scoped lifetime, Transient lifetime and Boxing bring the glossary to 553 entries (the table and the daily audit below count the 548 before them). Each cites a .NET Backend Engineer junior Prep Bank question. **No independent checker has checked these five against their sources.**
 - **Coverage:** each new profile has one Prep Bank question for each competency at junior, mid and senior, and four study resources for each competency. It also has one drill for each category, eight Coding Lab challenges and at least one glossary entry for each competency.
 - **Sources:** authors opened each page that they cite. They used official documentation, standards bodies, papers, universities and recognised primary authors. When no such page supported a claim, the author dropped the claim.
 - **Independent check:** a worker that did not write the item checked each prep item, resource, drill, glossary entry and challenge. For each cited item the checker copied an exact quote from the source. A tool then confirmed that the page holds the quote. The checkers also named the weakest claim in each item and how they verified it.
@@ -234,3 +234,14 @@ This section holds the current totals. It covers `full-stack-product-engineer`, 
 - **Coding Lab:** each reference solution passes its own tests, and its examples come from real runs.
 - **Hard .NET challenge:** `idempotency-key-replay` (`dotnet.consistency-idempotency`) gives the .NET track a second hard challenge, so it has 9. Its outcome rules follow the IETF Internet-Draft for the `Idempotency-Key` header (draft-ietf-httpapi-idempotency-key-header-09, section 2.7: `409` for a request that is still being processed and `422` for a key reused with a different payload) and the Stripe idempotent requests reference (a retry gets the saved response, parameters are compared with the first request, keys are removed after a retention period, and a conflicting request saves no result). Two rules belong to the exercise and are stated in its description: the fingerprint check comes before the in-flight check, and retention counts from the time the first request completed. The starter code fails all 4 hidden tests through the real runner.
 - **Limit:** the check is point-in-time against public pages on 24 December 2026. The authors and checkers are AI workers. No human expert has reviewed the content.
+
+## Daily content audit (2026-12-25)
+
+The first run of the daily content audit measured the latest `main` against the D-133 bar. Every profile met it. The thinnest area left was the glossary: 151 competencies had only their own competency entry, while the three newest profiles had two or more entries for almost every competency.
+
+- **Added:** 141 skill and jargon entries, so the glossary has 548 entries. Each new entry links to the competency, cites 1 to 3 validated Prep Bank items of that competency that use the term, and links back from the competency entry. Six terms that two profiles needed (virtual environment, point-in-time join, provisioned throughput, showback, policy as code, parameterized query) are one entry each with two competencies. The existing entry `forward-durable-workflow-execution` gained the alias "Durable execution" and the AI Engineer workflow-orchestration competency.
+- **Coverage:** 148 of the 151 competencies now have at least two glossary entries. `cloud.ai-solution-architecture`, `cloud.ai-agent-landing-zone` and `ml.mlops-lifecycle` still have one, because their candidate terms failed review and were dropped.
+- **Sources:** seven author workers wrote the entries. Each definition rests on the text of its validated Prep Bank items or on the cited source page, which the author opened when the definition said more than the item text.
+- **Independent check:** reviewers that did not write an entry checked every one. They opened at least one cited page for each entry, read the source items in full, and scanned the whole Prep Bank for where each term would auto-link. Round 1 checked 145 entries: 97 passed, 44 were rewritten and 4 were dropped (a generic phrase, a duplicate of an existing entry, and two terms that their items never use). Round 2 checked the 44 rewrites plus the extra changes: 41 passed and 7 were fixed. Round 3 checked those 7 and the pseudonymization entry: 8 passed. The last fix added the data-lake sense of "landing zone", backed by the Databricks page that the Data Engineer item cites. The round 3 reviewer proposed it, and no fourth reviewer read it.
+- **Prep Bank corrections found by the review:** `security-engineer:security.post-quantum-migration:junior:1` said attackers record public keys to forge later. NIST IR 8547 says signatures are not open to harvest-now-decrypt-later attacks, so the sentence now covers decryption only. `dotnet-backend-engineer:dotnet.azure-services:junior:1` called a managed identity a credential that Azure creates. It is an identity in Microsoft Entra ID whose credentials Azure manages. `ml-platform-engineer:ml.ai-platform-architecture:junior:1` said vector search indexes query embeddings. Only content is indexed, and the query is compared with it. `security-engineer:security.risk-compliance:mid:1` allowed pseudonymized copies after an erasure request. Pseudonymized data is still personal data under GDPR Recital 26, so copies are now deleted or irreversibly anonymized. Reviewers that did not make each fix checked it against its source.
+- **Limit:** the check is point-in-time against public pages on 25 December 2026. The authors and checkers are AI workers. No human expert has reviewed the content.
