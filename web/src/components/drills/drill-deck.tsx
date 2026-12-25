@@ -29,10 +29,13 @@ import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { learningLevels, type LearningLevel } from "@/lib/career-profiles/types";
 import {
   clearLegacyDrillDraft,
+  clearUnsavedDrillAnswer,
   DrillDraftMaxLength,
   loadDrillDrafts,
   readLegacyDrillDrafts,
+  readUnsavedDrillAnswers,
   saveDrillDraft,
+  writeUnsavedDrillAnswer,
   type DrillDrafts,
 } from "@/lib/drills/drafts";
 import { levelsForDrill } from "@/lib/drills/drill-levels";
@@ -51,7 +54,8 @@ import {
 } from "@/lib/drills/progress";
 import { inlineCodeHeadingClassName, renderInlineCode } from "@/lib/glossary/inline-code";
 import type { PrepBank } from "@/lib/prep-bank/types";
-import { readDraft, writeDraft } from "@/lib/unsaved-drafts";
+import { isUnsavedAnswerText, readDraft, writeDraft } from "@/lib/unsaved-drafts";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 
 import { useWideLayout } from "./use-wide-layout";
@@ -63,6 +67,12 @@ type LevelFilter = (typeof levelFilters)[number];
 
 function isLevelFilter(value: unknown): value is LevelFilter {
   return typeof value === "string" && (levelFilters as readonly string[]).includes(value);
+}
+
+/** Splits a `${profileKey}:${drillId}` answer key; profile keys never hold a colon. */
+function splitDrillAnswerKey(key: string): { profileKey: string; drillId: string } {
+  const separator = key.indexOf(":");
+  return { profileKey: key.slice(0, separator), drillId: key.slice(separator + 1) };
 }
 
 /** Tab-scoped memory of the learner's drill level choice, per account. */
@@ -359,6 +369,78 @@ export function DrillDeck({
     }
   }, [accountKey, draftsState, savedDrafts]);
 
+  // What the box shows for a drill without typed text: the account draft, else the answer that
+  // got AI feedback. Typed text that differs from it is unsaved.
+  const coachEvaluations = coach.evaluations;
+  const drillAnswerBaseline = useCallback(
+    (key: string): string => {
+      const { profileKey, drillId } = splitDrillAnswerKey(key);
+      return (
+        savedDrafts[profileKey]?.[drillId] ??
+        coachEvaluations[answerCoachEvaluationKey("interview_drill", profileKey, drillId)]
+          ?.answer ??
+        ""
+      );
+    },
+    [savedDrafts, coachEvaluations],
+  );
+  const hasUnsavedDrillAnswer = Object.keys(drillAnswerDrafts).some((key) =>
+    isUnsavedAnswerText(drillAnswerDrafts[key] ?? "", drillAnswerBaseline(key)),
+  );
+  // In-app links and sign-out ask first while typed text is not saved to the account.
+  useUnsavedChanges(hasUnsavedDrillAnswer);
+
+  // Typed text that was not saved comes back after a reload in this tab, for this account only.
+  const unsavedRestoreStartedRef = useRef(false);
+  useEffect(() => {
+    if (draftsState === "loading" || !accountKey || unsavedRestoreStartedRef.current) return;
+    unsavedRestoreStartedRef.current = true;
+    const kept = readUnsavedDrillAnswers(accountKey).filter(({ profileKey, drillId, text }) => {
+      // A copy the account already holds (saved in another tab) is no longer needed.
+      const accountDraft = savedDrafts[profileKey]?.[drillId] ?? "";
+      if (draftsState === "ready" && text.trim() === accountDraft.trim()) {
+        clearUnsavedDrillAnswer(accountKey, profileKey, drillId);
+        return false;
+      }
+      return true;
+    });
+    if (kept.length === 0) return;
+    queueMicrotask(() => {
+      setDrillAnswerDrafts((previous) => {
+        const next = { ...previous };
+        for (const { profileKey, drillId, text } of kept) {
+          const key = `${profileKey}:${drillId}`;
+          // Text typed since the page opened wins over the kept copy.
+          if (!Object.prototype.hasOwnProperty.call(next, key)) next[key] = text;
+        }
+        return next;
+      });
+    });
+  }, [accountKey, draftsState, savedDrafts]);
+
+  // Keeps a tab copy of each unsaved answer and drops it once the account has the text or the
+  // box is emptied.
+  const keptAnswerKeysRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!accountKey) return;
+    const kept = new Set<string>();
+    for (const [key, text] of Object.entries(drillAnswerDrafts)) {
+      const { profileKey, drillId } = splitDrillAnswerKey(key);
+      if (isUnsavedAnswerText(text, drillAnswerBaseline(key))) {
+        writeUnsavedDrillAnswer(accountKey, profileKey, drillId, text);
+        kept.add(key);
+      } else if (keptAnswerKeysRef.current.has(key)) {
+        clearUnsavedDrillAnswer(accountKey, profileKey, drillId);
+      }
+    }
+    for (const key of keptAnswerKeysRef.current) {
+      if (kept.has(key) || Object.prototype.hasOwnProperty.call(drillAnswerDrafts, key)) continue;
+      const { profileKey, drillId } = splitDrillAnswerKey(key);
+      clearUnsavedDrillAnswer(accountKey, profileKey, drillId);
+    }
+    keptAnswerKeysRef.current = kept;
+  }, [accountKey, drillAnswerDrafts, drillAnswerBaseline]);
+
   useEffect(() => {
     if (searchString === lastSearchStringRef.current) return;
     lastSearchStringRef.current = searchString;
@@ -521,6 +603,7 @@ export function DrillDeck({
   const visibleDrills = drills.filter((drill) => drillSuitsLevel(drill.id, levelFilter));
   const profileProgress = progress[activeProfileKey] ?? {};
   const drilledCount = drills.filter((drill) => profileProgress[drill.id]).length;
+  const visibleDrilledCount = visibleDrills.filter((drill) => profileProgress[drill.id]).length;
   const firstUnrated = visibleDrills.find((drill) => !profileProgress[drill.id]);
   const currentDrill =
     visibleDrills.find((drill) => drill.id === activeDrillId) ?? visibleDrills[0] ?? null;
@@ -554,6 +637,9 @@ export function DrillDeck({
     ? (drillAnswerDrafts[currentKey] ?? "")
     : (savedDraft ?? currentEvaluation?.answer ?? "");
   const draftUnchanged = effectiveDraft.trim() === (savedDraft ?? "");
+  const currentAnswerUnsaved =
+    hasLocalDraft &&
+    isUnsavedAnswerText(effectiveDraft, savedDraft ?? currentEvaluation?.answer ?? "");
   const draftSaving = draftSavingKey !== null && draftSavingKey === currentKey;
   const draftErrorMessage = draftError?.key === currentKey ? draftError.message : null;
   const coachPending = coachPendingKey !== null && coachPendingKey === currentKey;
@@ -1169,13 +1255,26 @@ export function DrillDeck({
               className="text-sm text-text-secondary outline-none"
             >
               {progressState === "ready" ? (
-                <>
-                  <span className="font-medium text-text-primary">
-                    {drilledCount} of {drills.length} drilled
-                  </span>{" "}
-                  for {profileName}
-                  {drilledCount === drills.length ? " · all drills rated" : ""}
-                </>
+                levelFilter === "all" ? (
+                  <>
+                    <span className="font-medium text-text-primary">
+                      {drilledCount} of {drills.length} drilled
+                    </span>{" "}
+                    for {profileName}
+                    {drilledCount === drills.length ? " · all drills rated" : ""}
+                  </>
+                ) : (
+                  // The count follows the level shown, with the whole deck in brackets.
+                  <>
+                    <span className="font-medium text-text-primary">
+                      {visibleDrilledCount} of {visibleDrills.length} drilled
+                    </span>{" "}
+                    at {levelLabel(levelFilter)} ({drills.length} in all)
+                    {visibleDrilledCount === visibleDrills.length
+                      ? " · all rated at this level"
+                      : ""}
+                  </>
+                )
               ) : progressState === "loading" ? (
                 "Loading saved drill progress."
               ) : (
@@ -1399,9 +1498,12 @@ export function DrillDeck({
                     }}
                     maxLength={DrillDraftMaxLength}
                     rows={4}
-                    className="field-textarea"
+                    // On short desktop windows the box starts at two lines and grows with the
+                    // answer, so the prompt, the box and Reveal key points share the first screen.
+                    className="field-textarea xl:[@media(max-height:860px)]:min-h-14 xl:[@media(max-height:860px)]:[field-sizing:content] xl:[@media(max-height:860px)]:max-h-72"
                   />
-                  {/* One compact row keeps Reveal key points in the first screen on desktop. */}
+                  {/* One row: Save draft and its note, then Reveal key points on the right, so all
+                      three stay in the first screen on desktop. It wraps on narrow screens. */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     {/* Stays focusable when it turns disabled after a save, so focus is not lost. */}
                     <Button
@@ -1414,9 +1516,17 @@ export function DrillDeck({
                     >
                       {draftSaving ? "Saving…" : "Save draft"}
                     </Button>
-                    <p className="text-sm leading-relaxed text-text-muted">
-                      Saved to your account so you can compare it with the model answer.
+                    <p className="min-w-[12rem] flex-1 text-sm leading-snug text-text-muted">
+                      {currentAnswerUnsaved
+                        ? "Not saved to your account yet. This tab keeps it until you save."
+                        : "Saved to your account so you can compare it with the model answer."}
                     </p>
+                    {!revealed && (
+                      <Button ref={revealButtonRef} type="button" className="sm:ml-auto" onClick={reveal}>
+                        <Lightbulb aria-hidden />
+                        Reveal key points
+                      </Button>
+                    )}
                   </div>
                   {draftErrorMessage && (
                     <p role="alert" className="text-sm text-danger">
@@ -1441,14 +1551,7 @@ export function DrillDeck({
                   )}
                 </section>
 
-                {!revealed ? (
-                  <div>
-                    <Button ref={revealButtonRef} type="button" onClick={reveal}>
-                      <Lightbulb aria-hidden />
-                      Reveal key points
-                    </Button>
-                  </div>
-                ) : (
+                {revealed && (
                   <div className="flex flex-col gap-4">
                     <section aria-label="Key points" className="flex flex-col gap-2">
                       <h3

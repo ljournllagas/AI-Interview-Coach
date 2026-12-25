@@ -10,8 +10,13 @@ import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { resolveLearningLevel } from "@/lib/career-profiles/defaults";
 import type { DrillProgress } from "@/lib/drills/progress";
-import { parseDrillProgressRows } from "@/lib/review/plan-drills";
-import type { ReviewPracticeAccess, ReviewQueueView } from "@/lib/review/types";
+import { assignPlanDrills, manilaDayKey, parseDrillProgressRows } from "@/lib/review/plan-drills";
+import { loadPlanPrepBankData, plansWithoutDrill } from "@/lib/review/plan-prep-bank";
+import {
+  normalizeReviewQueue,
+  type ReviewPracticeAccess,
+  type ReviewQueueView,
+} from "@/lib/review/types";
 
 function keepSession<T>(fallback: T): (error: unknown) => T {
   return (error) => {
@@ -49,6 +54,18 @@ export default async function ReviewPage() {
   const drillProgress: DrillProgress | null =
     drillProgressRows === null ? null : parseDrillProgressRows(drillProgressRows);
   const learningLevel = resolveLearningLevel(null, developerProfile?.defaultTargetLevel ?? null);
+
+  // A Learning Plan item with no eligible drill recalls a Prep Bank question of its competency at the
+  // learner's level instead. Load that only when such an item is shown; a failure leaves Study first.
+  let planPrepBank = null;
+  if (review) {
+    const shown = normalizeReviewQueue(review);
+    const today = shown.today || manilaDayKey(new Date()) || "";
+    const plans = plansWithoutDrill(shown.items, assignPlanDrills(shown.items, drillProgress, today));
+    planPrepBank = await loadPlanPrepBankData(plans, learningLevel, (path) =>
+      serverApiJson<unknown>(path),
+    );
+  }
   const aiAccess = bootstrap?.aiAccess;
   const aiConsentState = bootstrap?.aiConsentState ?? "current";
   const aiBlocked = aiAccess ? !aiAccess.aiAvailable : false;
@@ -72,6 +89,7 @@ export default async function ReviewPage() {
         learningLevel={learningLevel}
         practiceAccess={practiceAccess}
         initialDrillProgress={drillProgress}
+        initialPlanPrepBank={planPrepBank}
       />
     </div>
   );

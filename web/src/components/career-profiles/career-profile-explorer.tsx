@@ -599,12 +599,12 @@ export function CareerProfileExplorer({
                       <span className="flex shrink-0 flex-wrap items-center gap-2 pl-9 sm:justify-end sm:pl-0">
                         <LinkButton
                           href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(priority.competencyKey)}`}
-                          aria-label={`Practice ${priority.displayName} with a learning interview`}
+                          aria-label={`Mock interview on ${priority.displayName}`}
                           variant="outline"
                           size="sm"
                         >
                           <GraduationCap aria-hidden className="size-4" />
-                          Practice
+                          Mock interview
                         </LinkButton>
                         <LinkButton
                           href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(priority.competencyKey)}`}
@@ -683,12 +683,12 @@ export function CareerProfileExplorer({
                             <div className="flex flex-wrap items-center gap-2">
                               <LinkButton
                                 href={`/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(competency.key)}`}
-                                aria-label={`Practice ${competency.displayName} with a learning interview`}
+                                aria-label={`Mock interview on ${competency.displayName}`}
                                 variant="outline"
                                 size="sm"
                               >
                                 <GraduationCap aria-hidden className="size-4" />
-                                Practice
+                                Mock interview
                               </LinkButton>
                               <LinkButton
                                 href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(competency.key)}`}

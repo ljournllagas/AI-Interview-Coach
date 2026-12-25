@@ -283,8 +283,8 @@ describe("GlossaryPage", () => {
 
     expect(serverApiJsonOrNullMock).toHaveBeenCalledWith("/api/v1/glossary-progress");
     expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
-    expect(screen.getByText("Progress: Needs practice · Saved")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Saved Alpha Source" })).toBeTruthy();
+    expect(screen.getByText("Progress: Needs practice · Bookmarked")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Bookmarked Alpha Source" })).toBeTruthy();
   });
 
   it("keeps entries visible and shows the progress error for null, non-array or failed progress loads", async () => {
@@ -301,7 +301,7 @@ describe("GlossaryPage", () => {
       expect(screen.getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
       expect(screen.getByText("Couldn't load glossary progress. Try again.")).toBeTruthy();
       expect(
-        (screen.getByRole("button", { name: "Saved only" }) as HTMLButtonElement).disabled,
+        (screen.getByRole("button", { name: "Bookmarked only" }) as HTMLButtonElement).disabled,
       ).toBe(true);
       expect(
         (screen.getByRole("button", { name: "Practice terms" }) as HTMLButtonElement).disabled,

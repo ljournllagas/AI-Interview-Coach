@@ -259,10 +259,10 @@ export function LearningPlanPanel({
                     variant={index === 0 ? "default" : "outline"}
                     size="sm"
                     className="w-full justify-center sm:w-auto"
-                    aria-label={`Practice ${item.competencyDisplayName} with a learning interview`}
+                    aria-label={`Mock interview on ${item.competencyDisplayName}`}
                   >
                     <GraduationCap aria-hidden className="size-4" />
-                    Practice
+                    Mock interview
                   </LinkButton>
                 )}
                 <LinkButton

@@ -1154,7 +1154,9 @@ describe("ReportView", () => {
     // never counts, however low its score.
     expect(guided()).toEqual(["Rubric guidance for Bravo"]);
 
-    const toggle = screen.getByRole("button", { name: "Show guidance for all dimensions" });
+    const toggle = screen.getByRole("button", {
+      name: "Show guidance for all dimensions in question 1",
+    });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(toggle.getAttribute("aria-controls")).toBe("dimension-scores-turn-1");
     toggle.focus();
@@ -1165,7 +1167,7 @@ describe("ReportView", () => {
       "Rubric guidance for Charlie",
     ]);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(toggle.textContent).toBe("Hide guidance for other dimensions");
+    expect(toggle.textContent).toBe("Hide guidance for other dimensions in question 1");
     expect(globalThis.document.activeElement).toBe(toggle);
     fireEvent.click(toggle);
     expect(guided()).toEqual(["Rubric guidance for Bravo"]);
@@ -1174,7 +1176,12 @@ describe("ReportView", () => {
     const second = container.querySelector("#review-turn-2") as HTMLElement;
     expect(within(second).getByText("Rubric band guidance")).toBeTruthy();
     expect(within(second).queryByRole("button", { name: /guidance for/ })).toBeNull();
-    expect(screen.getAllByRole("button", { name: /guidance for all dimensions/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /guidance for all dimensions in question/ })).toHaveLength(1);
+    // The per-question control and the report-wide Dimensions control never share a name.
+    const names = screen
+      .getAllByRole("button", { name: /^(Show|Hide) guidance for / })
+      .map((button) => button.textContent);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it("names_explainer_choices_by_their_first_words", () => {

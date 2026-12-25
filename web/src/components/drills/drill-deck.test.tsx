@@ -11,6 +11,10 @@ import { learningLevels } from "@/lib/career-profiles/types";
 import { levelsForDrill } from "@/lib/drills/drill-levels";
 import { interviewDrills } from "@/lib/drills/interview-drills";
 import type { PrepBank } from "@/lib/prep-bank/types";
+import { discardDrafts } from "@/lib/unsaved-drafts";
+import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
+
+import { UnsavedChangesGuard } from "../app-shell/unsaved-changes-guard";
 
 import { DrillDeck } from "./drill-deck";
 
@@ -34,9 +38,12 @@ const navigationMock = vi.hoisted(() => {
   };
 });
 
+const routerPushMock = vi.hoisted(() => vi.fn());
+
 vi.mock("next/navigation", async () => {
   const React = await import("react");
   return {
+    useRouter: () => ({ push: routerPushMock, refresh: vi.fn() }),
     useSearchParams: () => {
       const search = React.useSyncExternalStore(
         navigationMock.subscribe,
@@ -2665,6 +2672,148 @@ describe("DrillDeck", () => {
     ).toBe(false);
   });
 
+  describe("unsaved answers", () => {
+    const drill = aiDrills[0];
+    const keptKey = (account: string) =>
+      `unsaved-draft:drill-unsaved:${account}:ai-engineer:${drill.id}`;
+
+    function renderAccountDeck(accountKey: string) {
+      return render(
+        <DrillDeck
+          profiles={profiles}
+          initialProfileKey="ai-engineer"
+          initialPrepBank={prepBankFor("ai-engineer")}
+          accountKey={accountKey}
+        />,
+      );
+    }
+
+    it("keeps typed text in this tab until it is saved, restores it after a reload and warns before leaving", async () => {
+      const view = renderAccountDeck("acct1");
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      const save = screen.getByRole("button", { name: "Save draft" });
+      await waitFor(() => expect(save.getAttribute("aria-disabled")).toBe("true"));
+      expect(hasUnsavedChanges()).toBe(false);
+
+      fireEvent.change(drillAnswerTextarea(), { target: { value: "Thread-pool starvation" } });
+      await waitFor(() =>
+        expect(window.sessionStorage.getItem(keptKey("acct1"))).toBe(
+          JSON.stringify("Thread-pool starvation"),
+        ),
+      );
+      expect(hasUnsavedChanges()).toBe(true);
+      expect(
+        screen.getByText("Not saved to your account yet. This tab keeps it until you save."),
+      ).toBeTruthy();
+      const unload = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(unload);
+      expect(unload.defaultPrevented).toBe(true);
+
+      // A reload (a new mount) brings the text back, still unsaved.
+      view.unmount();
+      expect(hasUnsavedChanges()).toBe(false);
+      renderAccountDeck("acct1");
+      await waitFor(() => expect(drillAnswerTextarea().value).toBe("Thread-pool starvation"));
+      expect(hasUnsavedChanges()).toBe(true);
+      const saveAgain = screen.getByRole("button", { name: "Save draft" });
+      await waitFor(() => expect(saveAgain.getAttribute("aria-disabled")).not.toBe("true"));
+      expect(draftRows).toEqual([]);
+
+      // Saving moves it to the account and drops the tab copy.
+      fireEvent.click(saveAgain);
+      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Draft answer saved."));
+      expect(draftRows).toEqual([
+        expect.objectContaining({ drillId: drill.id, answerDraft: "Thread-pool starvation" }),
+      ]);
+      await waitFor(() => expect(window.sessionStorage.getItem(keptKey("acct1"))).toBeNull());
+      expect(hasUnsavedChanges()).toBe(false);
+      expect(
+        within(screen.getByRole("region", { name: "Answer draft" })).getByText(
+          "Saved to your account so you can compare it with the model answer.",
+        ),
+      ).toBeTruthy();
+    });
+
+    it("asks before an in-app link leaves unsaved text, and Discard and leave drops the tab copy", async () => {
+      render(
+        <>
+          <UnsavedChangesGuard />
+          <a href="/progress">Progress</a>
+          <DrillDeck
+            profiles={profiles}
+            initialProfileKey="ai-engineer"
+            initialPrepBank={prepBankFor("ai-engineer")}
+            accountKey="acct1"
+          />
+        </>,
+      );
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      fireEvent.change(drillAnswerTextarea(), { target: { value: "Half an answer" } });
+      await waitFor(() => expect(window.sessionStorage.getItem(keptKey("acct1"))).not.toBeNull());
+
+      fireEvent.click(screen.getByRole("link", { name: "Progress" }));
+      const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+      expect(routerPushMock).not.toHaveBeenCalled();
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(drillAnswerTextarea().value).toBe("Half an answer");
+
+      fireEvent.click(screen.getByRole("link", { name: "Progress" }));
+      fireEvent.click(
+        within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard and leave" }),
+      );
+      expect(routerPushMock).toHaveBeenCalledWith("/progress");
+      expect(window.sessionStorage.getItem(keptKey("acct1"))).toBeNull();
+      routerPushMock.mockReset();
+    });
+
+    it("never restores another account's text, and sign-out drops the tab copy", async () => {
+      window.sessionStorage.setItem(keptKey("acct2"), JSON.stringify("Another account's text"));
+      const view = renderAccountDeck("acct1");
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Save draft" }).getAttribute("aria-disabled")).toBe(
+          "true",
+        ),
+      );
+      expect(drillAnswerTextarea().value).toBe("");
+      expect(hasUnsavedChanges()).toBe(false);
+      view.unmount();
+
+      // Sign-out discards every tab draft (see useSignOut), so the next sign-in starts clean.
+      discardDrafts();
+      expect(window.sessionStorage.getItem(keptKey("acct2"))).toBeNull();
+      renderAccountDeck("acct2");
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Save draft" }).getAttribute("aria-disabled")).toBe(
+          "true",
+        ),
+      );
+      expect(drillAnswerTextarea().value).toBe("");
+    });
+
+    it("drops a tab copy that the account already holds", async () => {
+      draftRows = [
+        { profileKey: "ai-engineer", drillId: drill.id, answerDraft: "Same text", updatedAt: "2026-12-23T10:00:00.000Z" },
+      ];
+      window.sessionStorage.setItem(keptKey("acct1"), JSON.stringify("Same text"));
+      renderAccountDeck("acct1");
+      await waitFor(() => expect(drillAnswerTextarea().value).toBe("Same text"));
+      await waitFor(() => expect(window.sessionStorage.getItem(keptKey("acct1"))).toBeNull());
+      expect(hasUnsavedChanges()).toBe(false);
+    });
+
+    it("keeps nothing without an account key", async () => {
+      renderDeck("ai-engineer");
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      fireEvent.change(drillAnswerTextarea(), { target: { value: "No account" } });
+      expect(hasUnsavedChanges()).toBe(true);
+      expect(sessionStorageKeys()).toEqual([]);
+    });
+  });
+
   describe("levels", () => {
     const juniorAiDrills = aiDrills.filter((drill) => levelsForDrill(drill.id).includes("junior"));
     const seniorOnlyAiDrill = aiDrills.find(
@@ -2722,11 +2871,17 @@ describe("DrillDeck", () => {
       expect(titles[0]).toContain(`1. ${juniorAiDrills[0].title}`);
       expect(titles[0]).toContain(`Levels: ${levelsText(juniorAiDrills[0].id)}`);
       expect(screen.getByRole("heading", { level: 2, name: juniorAiDrills[0].title })).toBeTruthy();
-      // The drilled count still covers every drill for the profile.
-      expect(screen.getByText(`0 of ${aiDrills.length} drilled`)).toBeTruthy();
+      // The drilled count follows the level shown and gives the whole deck in brackets.
+      const countLine = screen.getByText(`0 of ${juniorAiDrills.length} drilled`).parentElement!;
+      expect(countLine.textContent).toBe(
+        `0 of ${juniorAiDrills.length} drilled at Junior (${aiDrills.length} in all)`,
+      );
 
       const showAll = screen.getByRole("button", { name: "Show all levels" });
       fireEvent.click(showAll);
+      expect(screen.getByText(`0 of ${aiDrills.length} drilled`).parentElement!.textContent).toBe(
+        `0 of ${aiDrills.length} drilled for AI Engineer`,
+      );
       expect(drillLevelSelect().value).toBe("all");
       expect(listedTitles()).toHaveLength(aiDrills.length);
       expect(screen.getByText(`Showing ${aiDrills.length} of ${aiDrills.length} drills.`)).toBeTruthy();

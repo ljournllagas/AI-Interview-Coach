@@ -247,7 +247,7 @@ export function CompetencyHub({
                     {unlockLabel}
                   </LinkButton>
                 ) : (
-                  <LinkButton href={practiceHref}>Practice</LinkButton>
+                  <LinkButton href={practiceHref}>Mock interview</LinkButton>
                 )}
                 {aiBlocked ? (
                   <p className="max-w-prose text-sm leading-relaxed text-text-secondary">

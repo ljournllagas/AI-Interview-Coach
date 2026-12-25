@@ -701,14 +701,14 @@ describe("CareerProfileExplorer", () => {
     renderExplorer({ selectedLevel: "senior" });
 
     const priorityLink = screen.getByRole("link", {
-      name: "Practice Beta one with a learning interview",
+      name: "Mock interview on Beta one",
     });
     expect(priorityLink.getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=beta.one",
     );
 
     const competencyLinks = screen.getAllByRole("link", {
-      name: "Practice Alpha one with a learning interview",
+      name: "Mock interview on Alpha one",
     });
     expect(competencyLinks.length).toBeGreaterThanOrEqual(2);
     for (const link of competencyLinks) {

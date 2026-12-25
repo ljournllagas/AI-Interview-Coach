@@ -8,6 +8,8 @@ import { getBootstrap, invalidateBootstrap, type AiAccess } from "@/lib/api/clie
 import { ApiError } from "@/lib/api/errors";
 import type { AnswerCoachEvaluation } from "@/lib/answer-coach/types";
 import type { PrepBank, PrepBankProgressRow } from "@/lib/prep-bank/types";
+import { discardDrafts } from "@/lib/unsaved-drafts";
+import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 import { PrepBankPanel, rubricSignalParts } from "./prep-bank-panel";
 
@@ -277,7 +279,7 @@ describe("PrepBankPanel", () => {
     }
     expect(within(filterRow).getByRole("button", { name: "Bookmarked only" })).toBeTruthy();
     expect(optionText("Level", "all")).toBe("All levels (3)");
-    expect(optionText("Level", "mid")).toBe("Mid (1)");
+    expect(optionText("Level", "mid")).toBe("Mid-level (1)");
     expect(optionText("Status", "all")).toBe("All statuses (3)");
     expect(optionText("Status", "needs-review")).toBe("Needs practice (0)");
     const textarea = screen.getByLabelText(
@@ -2105,5 +2107,75 @@ describe("PrepBankPanel", () => {
         .getAllByRole("checkbox")
         .every((box) => !(box as HTMLInputElement).checked),
     ).toBe(true);
+  });
+});
+
+describe("PrepBankPanel unsaved answers", () => {
+  const question = bank.items[0];
+  const keptKey = (account: string) =>
+    `unsaved-draft:prep-bank-unsaved:${account}:ai-engineer:${question.id}`;
+  const answerBox = () =>
+    screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement;
+
+  function mockSavingProgress(rows: PrepBankProgressRow[]) {
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === progressPath) return rows;
+      if (path === coachPath) return [];
+      if (path.startsWith(`${progressPath}/`) && init?.method === "PUT") {
+        const body = JSON.parse(String(init.body)) as { answerDraft: string | null };
+        return progressRow({ answerDraft: body.answerDraft?.trim() || null });
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+  }
+
+  it("keeps typed text in this tab until it is saved, restores it after a reload and guards leaving", async () => {
+    mockSavingProgress([]);
+    const view = renderPanel({ accountKey: "acct1" });
+    await waitReady();
+    expect(hasUnsavedChanges()).toBe(false);
+
+    fireEvent.change(answerBox(), { target: { value: "Tokens are subwords" } });
+    await waitFor(() =>
+      expect(window.sessionStorage.getItem(keptKey("acct1"))).toBe(
+        JSON.stringify("Tokens are subwords"),
+      ),
+    );
+    expect(hasUnsavedChanges()).toBe(true);
+    expect(
+      screen.getByText("Not saved to your account yet. This tab keeps it until you save."),
+    ).toBeTruthy();
+
+    view.unmount();
+    expect(hasUnsavedChanges()).toBe(false);
+    renderPanel({ accountKey: "acct1" });
+    await waitReady();
+    await waitFor(() => expect(answerBox().value).toBe("Tokens are subwords"));
+    expect(hasUnsavedChanges()).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(
+      (await screen.findByRole("status", { name: "Prep Bank practice updates" })).textContent,
+    ).toBe("Draft answer saved.");
+    await waitFor(() => expect(window.sessionStorage.getItem(keptKey("acct1"))).toBeNull());
+    expect(hasUnsavedChanges()).toBe(false);
+    expect(
+      screen.getByText("Saved to your account so you can compare it with the model answer."),
+    ).toBeTruthy();
+  });
+
+  it("never restores another account's text, drops a copy the account holds, and sign-out clears it", async () => {
+    mockSavingProgress([progressRow({ answerDraft: "Account text" })]);
+    window.sessionStorage.setItem(keptKey("acct2"), JSON.stringify("Another account's text"));
+    window.sessionStorage.setItem(keptKey("acct1"), JSON.stringify("Account text"));
+    const view = renderPanel({ accountKey: "acct1" });
+    await waitReady();
+    expect(answerBox().value).toBe("Account text");
+    await waitFor(() => expect(window.sessionStorage.getItem(keptKey("acct1"))).toBeNull());
+    expect(hasUnsavedChanges()).toBe(false);
+    view.unmount();
+
+    discardDrafts();
+    expect(window.sessionStorage.getItem(keptKey("acct2"))).toBeNull();
   });
 });

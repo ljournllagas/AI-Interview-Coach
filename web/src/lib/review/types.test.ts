@@ -5,8 +5,10 @@ import {
   estimateReviewMinutes,
   formatReviewBreakdown,
   formatReviewDueLabel,
+  interleaveReviewSession,
   normalizeReviewQueue,
   orderReviewSession,
+  reviewItemHeadings,
   reviewRatingLabel,
   reviewSourceLabel,
   type ReviewQueueView,
@@ -481,5 +483,79 @@ describe("countReviewSources", () => {
     ]);
     expect(counts).toMatchObject({ drill: 2, learningPlan: 1, glossary: 1, prepBank: 0, total: 4 });
     expect(formatReviewBreakdown(counts)).toBe("1 learning plan · 2 drills · 1 glossary term");
+  });
+});
+
+describe("interleaveReviewSession", () => {
+  const row = (source: string, competencyKey: string | null, key: string, profileKey: string | null = "p") => ({
+    source,
+    competencyKey,
+    profileKey,
+    key,
+  });
+
+  it("moves a learning plan item to the end when another shown item has its competency", () => {
+    const ordered = interleaveReviewSession([
+      row("drill", "async", "drill"),
+      row("glossary", null, "term", null),
+      row("learning_plan", "async", "plan-async"),
+      row("learning_plan", "caching", "plan-caching"),
+      row("coding_attempt", null, "coding"),
+    ]);
+    expect(ordered.map((item) => item.key)).toEqual([
+      "drill",
+      "term",
+      "plan-caching",
+      "coding",
+      "plan-async",
+    ]);
+  });
+
+  it("keeps the order when no competency repeats, and never drops an item", () => {
+    const items = [row("drill", "async", "drill"), row("learning_plan", "caching", "plan")];
+    expect(interleaveReviewSession(items).map((item) => item.key)).toEqual(["drill", "plan"]);
+    // The same competency key in another Career Profile is another competency.
+    const other = [row("drill", "async", "drill", "q"), row("learning_plan", "async", "plan")];
+    expect(interleaveReviewSession(other).map((item) => item.key)).toEqual(["drill", "plan"]);
+  });
+
+  it("is applied when the queue is normalized", () => {
+    const queue = normalizeReviewQueue({
+      today: "2026-12-21",
+      totalCount: 3,
+      counts: { learningPlan: 2, quizMiss: 0, drill: 1, prepBank: 0, total: 3 },
+      nextReviewAt: null,
+      items: [
+        baseItem({ source: "learning_plan", itemKey: "plan-1", title: "Async and concurrency" }),
+        baseItem({
+          source: "learning_plan",
+          itemKey: "plan-2",
+          competencyKey: "dotnet.consistency-idempotency",
+          title: "Consistency",
+        }),
+        baseItem({ source: "drill", itemKey: "dotnet-backend-engineer:dotnet-async-threadpool", title: "Async drill" }),
+      ],
+    });
+    expect(queue.items.map((item) => item.itemKey)).toEqual([
+      "dotnet-backend-engineer:dotnet-async-threadpool",
+      "plan-2",
+      "plan-1",
+    ]);
+  });
+});
+
+describe("reviewItemHeadings", () => {
+  it("prefixes the type only on items whose titles collide", () => {
+    expect(
+      reviewItemHeadings([
+        { source: "glossary", title: "Async and concurrency" },
+        { source: "drill", title: "Async all the way under load" },
+        { source: "learning_plan", title: "async and `concurrency`" },
+      ]),
+    ).toEqual([
+      "Term: Async and concurrency",
+      "Async all the way under load",
+      "Learning plan: async and `concurrency`",
+    ]);
   });
 });

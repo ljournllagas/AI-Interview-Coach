@@ -40,7 +40,9 @@ import {
   type PrepBankProgressEntry,
   type PrepBankRating,
 } from "@/lib/prep-bank/types";
+import { learningLevels } from "@/lib/career-profiles/types";
 import { manilaDayKey, ratedOnDay } from "@/lib/review/plan-drills";
+import type { PlanPrepBankQuestion } from "@/lib/review/plan-prep-bank";
 import {
   reviewRatingLabel,
   type ReviewCompletionRequest,
@@ -188,11 +190,30 @@ function findDrill(item: ReviewItemView, planDrillId?: string | null): Interview
   return drillsForProfile(profileKey).find((row) => row.id === drillId) ?? null;
 }
 
+/** The Prep Bank content of a plan item's fallback question, or null when it can't be recalled. */
+function planQuestionContent(
+  item: ReviewItemView,
+  question: PlanPrepBankQuestion | null | undefined,
+): ReviewPrepBankContent | null {
+  if (!question || question.profileKey !== nonEmpty(item.profileKey)) return null;
+  if (!nonEmpty(question.id) || !nonEmpty(question.question)) return null;
+  return validPrepBankContent({
+    modelAnswer: question.modelAnswer,
+    rubricSignal: question.rubricSignal,
+    source: question.source,
+  });
+}
+
 /**
  * True when the item can be practised in place on Today's review. For a Learning Plan item, pass the
- * board's drill pick for this session; null means no drill is eligible, so there's no in-place recall.
+ * board's drill pick for this session (null: no drill is eligible) and, when there's no drill, the
+ * Prep Bank question it falls back to; with neither there's no in-place recall.
  */
-export function reviewRecallAvailable(item: ReviewItemView, planDrillId?: string | null): boolean {
+export function reviewRecallAvailable(
+  item: ReviewItemView,
+  planDrillId?: string | null,
+  planQuestion?: PlanPrepBankQuestion | null,
+): boolean {
   switch (item.source) {
     case "quiz_miss":
       return (
@@ -207,8 +228,11 @@ export function reviewRecallAvailable(item: ReviewItemView, planDrillId?: string
         validPrepBankContent(item.prepBankContent) !== null
       );
     case "drill":
-    case "learning_plan":
       return findDrill(item, planDrillId) !== null;
+    case "learning_plan":
+      return (
+        findDrill(item, planDrillId) !== null || planQuestionContent(item, planQuestion) !== null
+      );
     case "glossary":
       return nonEmpty(item.itemKey) !== null && validGlossaryContent(item.glossaryContent) !== null;
     case "explain_back":
@@ -378,30 +402,33 @@ function RecallRatingGroup<T extends string>({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {options.map((option) => (
-          <Button
-            key={option.value}
-            type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-11 aria-disabled:cursor-not-allowed"
-            aria-pressed={selected === option.value}
-            aria-disabled={inactive || undefined}
-            aria-label={`${option.label} ${ariaSuffix}`}
-            aria-describedby={suggested === option.value ? suggestedId : undefined}
-            onClick={() => {
-              if (inactive) return;
-              onRate(option.value);
-            }}
-          >
-            {option.label}
+          // The Suggested pill sits beside its button, not inside it, so the button's visible text stays
+          // part of its accessible name (WCAG 2.5.3); the button points at the pill as its description.
+          <span key={option.value} className="inline-flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11 aria-disabled:cursor-not-allowed"
+              aria-pressed={selected === option.value}
+              aria-disabled={inactive || undefined}
+              aria-label={`${option.label} ${ariaSuffix}`}
+              aria-describedby={suggested === option.value ? suggestedId : undefined}
+              onClick={() => {
+                if (inactive) return;
+                onRate(option.value);
+              }}
+            >
+              {option.label}
+            </Button>
             {suggested === option.value && (
               <span aria-hidden>
-                <StatusPill tone="primary" className="ml-0.5">
+                <StatusPill tone="primary">
                   <span id={suggestedId}>Suggested</span>
                 </StatusPill>
               </span>
             )}
-          </Button>
+          </span>
         ))}
       </div>
     </div>
@@ -541,11 +568,14 @@ export function ReviewRecallCard({
   onAnnounce,
   next,
   planDrillId,
+  planQuestion,
 }: RecallProps & {
   /** The board's drill pick for a Learning Plan item; see `reviewRecallAvailable`. */
   planDrillId?: string | null;
+  /** The Prep Bank question a Learning Plan item with no eligible drill recalls instead. */
+  planQuestion?: PlanPrepBankQuestion | null;
 }) {
-  if (!reviewRecallAvailable(item, planDrillId)) return null;
+  if (!reviewRecallAvailable(item, planDrillId, planQuestion)) return null;
   const shared = { item, ariaSuffix, onReviewed, onAnnounce, next };
   let body: ReactNode = null;
   if (item.source === "quiz_miss") {
@@ -562,7 +592,8 @@ export function ReviewRecallCard({
       <PrepBankRecall
         {...shared}
         profileKey={nonEmpty(item.profileKey)!}
-        itemKey={nonEmpty(item.itemKey)!}
+        questionId={nonEmpty(item.itemKey)!}
+        prompt={item.title}
         content={validPrepBankContent(item.prepBankContent)!}
       />
     );
@@ -572,14 +603,23 @@ export function ReviewRecallCard({
       <DrillRecall {...shared} profileKey={nonEmpty(item.profileKey)!} drillId={drill.id} drill={drill} />
     );
   } else if (item.source === "learning_plan") {
-    const drill = findDrill(item, planDrillId)!;
-    body = (
+    const drill = findDrill(item, planDrillId);
+    body = drill ? (
       <DrillRecall
         {...shared}
         profileKey={nonEmpty(item.profileKey)!}
         drillId={drill.id}
         drill={drill}
         planReview
+      />
+    ) : (
+      <PrepBankRecall
+        {...shared}
+        profileKey={nonEmpty(item.profileKey)!}
+        questionId={planQuestion!.id}
+        prompt={planQuestion!.question}
+        content={planQuestionContent(item, planQuestion)!}
+        planLevel={planQuestion!.level}
       />
     );
   } else if (item.source === "glossary") {
@@ -675,9 +715,6 @@ function ExplainBackRecall({
               onRate={rate}
             />
             <RecallFeedback recorded={recorder.recorded} error={recorder.error} messageId={messageId} />
-            {recorder.recorded !== null && (
-              <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
-            )}
             <section
               aria-label="Model answer"
               className="flex flex-col gap-1.5 rounded-tile border border-primary/20 bg-primary-subtle/50 p-3.5"
@@ -685,6 +722,10 @@ function ExplainBackRecall({
               <h3 className={headingClassName}>Model answer</h3>
               <MarkdownView markdown={content.modelAnswer} />
             </section>
+            {/* Next item is the last control, after the model answer. */}
+            {recorder.recorded !== null && (
+              <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
+            )}
           </>
         )}
       </div>
@@ -960,9 +1001,25 @@ function PrepBankRecall({
   onAnnounce,
   next,
   profileKey,
-  itemKey,
+  questionId,
+  prompt,
   content,
-}: RecallProps & { profileKey: string; itemKey: string; content: ReviewPrepBankContent }) {
+  planLevel,
+}: RecallProps & {
+  profileKey: string;
+  /** The Prep Bank question id: the item key of a Prep Bank item, or a plan item's fallback question. */
+  questionId: string;
+  prompt: string;
+  content: ReviewPrepBankContent;
+  /**
+   * Set for a Learning Plan item that recalls this question because no drill was eligible: the rating
+   * is saved as this question's Prep Bank rating, then the plan item is marked reviewed, as the drill
+   * path does. A Prep Bank rating saved earlier today is never overwritten from here.
+   */
+  planLevel?: string;
+}) {
+  const planReview = planLevel !== undefined;
+  const itemKey = questionId;
   const [revealed, setRevealed] = useState(false);
   const [progressStatus, setProgressStatus] = useState<"loading" | "ready" | "error">("loading");
   const [entry, setEntry] = useState<PrepBankProgressEntry | null>(null);
@@ -979,6 +1036,8 @@ function PrepBankRecall({
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
   const signalParts = rubricSignalParts(content.rubricSignal);
+  // The Prep Bank rating already saved in this visit, so a retry after a failed plan update doesn't save it twice.
+  const savedPlanRatingRef = useRef<PrepBankRating | null>(null);
 
   const fetchProgress = (epoch: number) =>
     loadPrepBankProgress().then(
@@ -1047,29 +1106,86 @@ function PrepBankRecall({
     }
   };
 
+  // A plan recall must not overwrite a Prep Bank rating saved today, so it waits for saved progress.
+  const keptRating =
+    planReview &&
+    progressStatus === "ready" &&
+    entry !== null &&
+    entry.rating !== null &&
+    ratedOnDay(entry.updatedAt, manilaDayKey(new Date()) ?? "")
+      ? entry.rating
+      : null;
+  const planWaiting = planReview && progressStatus !== "ready";
+
   const rate = (value: PrepBankRating) => {
+    if (planWaiting) return;
     setSelected(value);
-    void recorder
-      .record(
-        { rating: value },
-        (nextReviewAt) => `Saved rating: ${twoLevelLabel(value)}. ${nextReviewCopy(nextReviewAt)}`,
-      )
-      .then((saved) => {
-        if (!saved) {
-          setSelected(null);
-          return;
-        }
-        // Keep the local entry in step so a later bookmark save can't send back the old rating.
-        setEntry((current) => (current ? { ...current, rating: value } : current));
-      });
+    const label = twoLevelLabel(value);
+    const saved = planReview
+      ? recorder.recordWith(
+          async () => {
+            if (keptRating === null && savedPlanRatingRef.current !== value && entry !== null) {
+              const updated = await savePrepBankProgress(profileKey, itemKey, {
+                rating: value,
+                answerDraft: entry.answerDraft,
+                saved: entry.saved,
+              });
+              savedPlanRatingRef.current = value;
+              setEntry(updated);
+            }
+            return postReviewResult(item, {});
+          },
+          (nextReviewAt) =>
+            keptRating === null
+              ? `Saved Prep Bank rating: ${label}. ${planReturnCopy(nextReviewAt)}`
+              : `Today's Prep Bank rating stays ${reviewRatingLabel(keptRating)}. ${planReturnCopy(nextReviewAt)}`,
+        )
+      : recorder.record(
+          { rating: value },
+          (nextReviewAt) => `Saved rating: ${label}. ${nextReviewCopy(nextReviewAt)}`,
+        );
+    void saved.then((ok) => {
+      if (!ok) {
+        setSelected(null);
+        return;
+      }
+      // Keep the local entry in step so a later bookmark save can't send back the old rating.
+      if (!planReview) setEntry((current) => (current ? { ...current, rating: value } : current));
+    });
   };
 
   const savedLabel = entry?.saved ? "Bookmarked" : "Bookmark";
+  const savedRatingHint =
+    progressStatus === "ready" && entry !== null && recorder.recorded === null
+      ? entry.rating
+        ? `Saved rating: ${reviewRatingLabel(entry.rating)}`
+        : "Not rated yet."
+      : null;
+  let ratingHint = savedRatingHint;
+  if (planReview && recorder.recorded === null) {
+    ratingHint =
+      keptRating !== null
+        ? `You rated this question ${reviewRatingLabel(keptRating)} today, so that rating stays. Rating here only marks the learning plan item reviewed.`
+        : [
+            savedRatingHint && !savedRatingHint.endsWith(".") ? `${savedRatingHint}.` : savedRatingHint,
+            "Your rating updates this Prep Bank question. The learning plan item comes back on its own schedule.",
+          ]
+            .filter(Boolean)
+            .join(" ");
+  }
+  const levelLabel = planReview
+    ? (learningLevels.find((option) => option.value === planLevel)?.label ?? null)
+    : null;
 
   return (
     <>
       <RecallPrompt>
-        <p>{renderInlineCode(item.title)}</p>
+        {planReview && (
+          <p className="text-xs font-medium text-text-muted">
+            {levelLabel ? `Prep Bank question · ${levelLabel}` : "Prep Bank question"}
+          </p>
+        )}
+        <p>{renderInlineCode(prompt)}</p>
       </RecallPrompt>
       {progressStatus === "loading" && (
         <p role="status" className="text-sm text-text-secondary">
@@ -1173,15 +1289,9 @@ function PrepBankRecall({
               options={twoLevelRatings}
               selected={selected}
               saving={recorder.saving}
-              locked={recorder.recorded !== null}
+              locked={recorder.recorded !== null || planWaiting}
               ariaSuffix={ariaSuffix}
-              hint={
-                progressStatus === "ready" && entry !== null && recorder.recorded === null
-                  ? entry.rating
-                    ? `Saved rating: ${reviewRatingLabel(entry.rating)}`
-                    : "Not rated yet."
-                  : null
-              }
+              hint={ratingHint}
               suggested={checklist.suggest(twoLevelRatings, signalParts.points.length)}
               onRate={rate}
             />
@@ -1414,9 +1524,6 @@ function DrillRecall({
               onRate={rate}
             />
             <RecallFeedback recorded={recorder.recorded} error={recorder.error} messageId={messageId} />
-            {recorder.recorded !== null && (
-              <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
-            )}
           </>
         )}
       </div>
@@ -1446,6 +1553,10 @@ function DrillRecall({
           </section>
         )}
       </div>
+      {/* Next item is the last control, after the model outline and its reveal. */}
+      {showPoints && recorder.recorded !== null && (
+        <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
+      )}
     </>
   );
 }

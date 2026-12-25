@@ -103,8 +103,8 @@ export function Sidebar({
                         href={item.href}
                         data-tour={item.tourId}
                         aria-current={current ? "page" : undefined}
-                        // Named like the rail ("Coding Lab (optional)") so the marker never runs into the label.
-                        aria-label={collapsed || item.hint ? navItemName(item) : undefined}
+                        // Icon-only when collapsed; expanded, the name comes from the visible text.
+                        aria-label={collapsed ? navItemName(item) : undefined}
                         data-tooltip={collapsed ? navItemName(item) : undefined}
                         className={cn(
                           "relative flex min-h-11 min-w-11 shrink-0 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none transition-colors",
@@ -117,9 +117,13 @@ export function Sidebar({
                         <Icon aria-hidden className="size-[18px] shrink-0" />
                         {!collapsed && <span className="truncate">{item.label}</span>}
                         {!collapsed && item.hint && (
-                          <span className="ml-auto shrink-0 text-xs font-normal text-stage-muted">
-                            {item.hint}
-                          </span>
+                          <>
+                            {/* Keeps the marker apart in the name: "Coding Lab, Optional". */}
+                            <span className="sr-only">,</span>{" "}
+                            <span className="ml-auto shrink-0 text-xs font-normal text-stage-muted">
+                              {item.hint}
+                            </span>
+                          </>
                         )}
                         <NavPending />
                       </Link>

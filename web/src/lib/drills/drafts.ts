@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api/client";
-import { clearDraft, readDraft } from "@/lib/unsaved-drafts";
+import { clearDraft, readDraft, writeDraft } from "@/lib/unsaved-drafts";
 
 import { interviewDrills } from "./interview-drills";
 
@@ -121,4 +121,54 @@ export function clearLegacyDrillDraft(
 ): void {
   if (!accountKey) return;
   clearDraft(legacyDraftKey(accountKey, profileKey, drillId));
+}
+
+/** Text typed in a drill's answer box that is not saved to the account yet. */
+export type UnsavedDrillAnswer = {
+  profileKey: string;
+  drillId: string;
+  text: string;
+};
+
+function unsavedDrillAnswerKey(accountKey: string, profileKey: string, drillId: string): string {
+  return `drill-unsaved:${accountKey}:${profileKey}:${drillId}`;
+}
+
+/**
+ * Typed answers that this tab keeps for this account until they are saved to the account, so a
+ * reload never loses them. Sign-out and "Discard and leave" drop them with the other drafts.
+ */
+export function readUnsavedDrillAnswers(
+  accountKey: string | null | undefined,
+): UnsavedDrillAnswer[] {
+  if (!accountKey) return [];
+  const found: UnsavedDrillAnswer[] = [];
+  for (const [profileKey, drills] of Object.entries(interviewDrills)) {
+    for (const drill of drills) {
+      const value = readDraft<unknown>(unsavedDrillAnswerKey(accountKey, profileKey, drill.id));
+      if (typeof value === "string" && value.trim().length > 0) {
+        found.push({ profileKey, drillId: drill.id, text: value.slice(0, DrillDraftMaxLength) });
+      }
+    }
+  }
+  return found;
+}
+
+export function writeUnsavedDrillAnswer(
+  accountKey: string | null | undefined,
+  profileKey: string,
+  drillId: string,
+  text: string,
+): void {
+  if (!accountKey) return;
+  writeDraft(unsavedDrillAnswerKey(accountKey, profileKey, drillId), text);
+}
+
+export function clearUnsavedDrillAnswer(
+  accountKey: string | null | undefined,
+  profileKey: string,
+  drillId: string,
+): void {
+  if (!accountKey) return;
+  clearDraft(unsavedDrillAnswerKey(accountKey, profileKey, drillId));
 }

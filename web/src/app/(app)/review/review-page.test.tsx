@@ -85,6 +85,7 @@ function setupApi({
   bootstrapError,
   drillProgress = [] as unknown[],
   drillProgressError,
+  prepBank,
 }: {
   review?: ReviewQueueView;
   reviewError?: Error;
@@ -94,6 +95,8 @@ function setupApi({
   bootstrapError?: Error;
   drillProgress?: unknown[];
   drillProgressError?: Error;
+  /** The Prep Bank catalogue and progress the plan fallback reads; unset paths fail. */
+  prepBank?: { catalogue: unknown; progress: unknown[] };
 } = {}) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/review") {
@@ -112,6 +115,8 @@ function setupApi({
       if (drillProgressError) throw drillProgressError;
       return drillProgress;
     }
+    if (prepBank && path === "/api/v1/interview-prep/dotnet-backend-engineer") return prepBank.catalogue;
+    if (prepBank && path === "/api/v1/prep-bank-progress") return prepBank.progress;
     throw new Error(`unexpected ${path}`);
   });
 }
@@ -165,6 +170,48 @@ describe("ReviewPage", () => {
     expect(
       screen.getByRole("link", { name: "Study Async and concurrency" }).classList.contains("bg-primary"),
     ).toBe(true);
+  });
+
+  it("falls back to a Prep Bank question at the saved level when the plan's drill was rated today", async () => {
+    setupApi({
+      drillProgress: [
+        {
+          profileKey: "dotnet-backend-engineer",
+          drillId: "dotnet-async-threadpool",
+          rating: "solid",
+          updatedAt: "2026-12-20T16:30:00Z",
+        },
+      ],
+      prepBank: {
+        catalogue: {
+          profileKey: "dotnet-backend-engineer",
+          profileVersion: 1,
+          items: ["junior", "mid", "senior"].map((level) => ({
+            id: `dotnet-backend-engineer:dotnet.async-concurrency:${level}:1`,
+            competencyKey: "dotnet.async-concurrency",
+            competencyDisplayName: "Async and concurrency",
+            level,
+            question: `The ${level} async question?`,
+            modelAnswer: "Model answer.",
+            rubricSignal: "Accuracy: names the risk.",
+            source: { title: "Docs", publisher: "Microsoft Learn", url: "https://learn.microsoft.com/a" },
+          })),
+        },
+        progress: [],
+      },
+    });
+
+    render(await ReviewPage());
+
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interview-prep/dotnet-backend-engineer");
+    const practice = screen.getByRole("button", { name: "Practice question Async and concurrency" });
+    expect(practice.classList.contains("bg-primary")).toBe(true);
+  });
+
+  it("loads no Prep Bank data when the plan item has an eligible drill", async () => {
+    setupApi();
+    render(await ReviewPage());
+    expect(serverApiJsonMock).not.toHaveBeenCalledWith("/api/v1/prep-bank-progress");
   });
 
   it("keeps the plan recall when saved drill ratings can't be loaded", async () => {

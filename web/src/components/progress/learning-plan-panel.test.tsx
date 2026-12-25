@@ -203,13 +203,13 @@ describe("LearningPlanPanel", () => {
     ).toBeTruthy();
     expect(screen.getByText("Not started")).toBeTruthy();
     expect(screen.getAllByText("Proficient")).toHaveLength(1);
-    const practices = screen.getAllByRole("link", { name: /with a learning interview/ });
+    const practices = screen.getAllByRole("link", { name: /^Mock interview on / });
     expect(practices).toHaveLength(2);
     expect(practices[0].getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=dotnet.async-concurrency",
     );
     expect(practices[1].getAttribute("aria-label")).toBe(
-      "Practice Memory and GC with a learning interview",
+      "Mock interview on Memory and GC",
     );
     expect(screen.queryByRole("link", { name: "Study" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();
@@ -309,7 +309,7 @@ describe("LearningPlanPanel", () => {
     ).toBeNull();
     expect(screen.getByText("Start with Prep Bank practice questions.")).toBeTruthy();
     expect(screen.queryByText(/Start with a targeted learning interview/)).toBeNull();
-    expect(screen.queryByRole("link", { name: /with a learning interview/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Mock interview on / })).toBeNull();
     expect(screen.queryByRole("link", { name: /Add Gemini API key/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Review AI consent/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Study this gap/ })).toBeNull();

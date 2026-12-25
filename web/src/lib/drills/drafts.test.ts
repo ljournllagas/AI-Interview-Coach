@@ -3,12 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 
+import { discardDrafts } from "@/lib/unsaved-drafts";
+
 import {
   accountStorageKey,
   clearLegacyDrillDraft,
+  clearUnsavedDrillAnswer,
   loadDrillDrafts,
   readLegacyDrillDrafts,
+  readUnsavedDrillAnswers,
   saveDrillDraft,
+  writeUnsavedDrillAnswer,
 } from "./drafts";
 import { interviewDrills } from "./interview-drills";
 
@@ -113,5 +118,28 @@ describe("drill drafts", () => {
     expect(key).toBe(accountStorageKey("learner@example.com"));
     expect(accountStorageKey("")).toBeNull();
     expect(accountStorageKey(null)).toBeNull();
+  });
+});
+
+describe("unsaved drill answers", () => {
+  it("keeps text per account and drill until cleared or discarded", () => {
+    writeUnsavedDrillAnswer("acct1", "ai-engineer", drillId, "Typed text");
+    writeUnsavedDrillAnswer("acct2", "ai-engineer", drillId, "Other account");
+    writeUnsavedDrillAnswer("acct1", "ai-engineer", interviewDrills["ai-engineer"][1].id, "   ");
+    writeUnsavedDrillAnswer(null, "ai-engineer", drillId, "No account");
+
+    expect(readUnsavedDrillAnswers("acct1")).toEqual([
+      { profileKey: "ai-engineer", drillId, text: "Typed text" },
+    ]);
+    expect(readUnsavedDrillAnswers(null)).toEqual([]);
+    // Kept apart from the drafts that earlier versions moved to the account.
+    expect(readLegacyDrillDrafts("acct1")).toEqual([]);
+
+    clearUnsavedDrillAnswer("acct1", "ai-engineer", drillId);
+    expect(readUnsavedDrillAnswers("acct1")).toEqual([]);
+    expect(readUnsavedDrillAnswers("acct2")).toHaveLength(1);
+
+    discardDrafts();
+    expect(readUnsavedDrillAnswers("acct2")).toEqual([]);
   });
 });

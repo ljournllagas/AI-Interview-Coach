@@ -482,7 +482,7 @@ describe("ProgressPage", () => {
 
     expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
     const practice = screen.getByRole("link", {
-      name: "Practice Retrieval with a learning interview",
+      name: "Mock interview on Retrieval",
     });
     expect(practice.getAttribute("href")).toBe(
       "/interviews/new?profile=ai-engineer&level=senior&mode=learning&competency=ai.retrieval-search",
@@ -522,7 +522,7 @@ describe("ProgressPage", () => {
     expect(screen.getByRole("heading", { name: "Learning plan" })).toBeTruthy();
     expect(screen.getByText("Next best action")).toBeTruthy();
     const practice = screen.getByRole("link", {
-      name: "Practice Retrieval with a learning interview",
+      name: "Mock interview on Retrieval",
     });
     expect(practice.getAttribute("href")).toBe(
       "/interviews/new?profile=ai-engineer&level=mid&mode=learning&competency=ai.retrieval-search",
@@ -1111,7 +1111,7 @@ describe("ProgressPage", () => {
       "/coding",
     );
     expect(
-      screen.queryByRole("link", { name: /Practice Retrieval with a learning interview/ }),
+      screen.queryByRole("link", { name: /Mock interview on Retrieval/ }),
     ).toBeNull();
     const unlock = screen.getAllByRole("link", { name: "Add Gemini API key" });
     expect(unlock.length).toBeGreaterThan(0);

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
 import type { DrillProgress } from "@/lib/drills/progress";
+import type { PlanPrepBankData } from "@/lib/review/plan-prep-bank";
 import type {
   ReviewCompletionView,
   ReviewItemView,
@@ -131,6 +132,7 @@ function renderBoard(
     learningLevel?: "junior" | "mid" | "senior" | "architect";
     practiceAccess?: ReviewPracticeAccess;
     drillProgress?: DrillProgress | null;
+    planPrepBank?: PlanPrepBankData | null;
   } = {},
 ) {
   return render(
@@ -140,6 +142,7 @@ function renderBoard(
       learningLevel={extras.learningLevel ?? "mid"}
       practiceAccess={extras.practiceAccess ?? { available: true }}
       initialDrillProgress={extras.drillProgress ?? null}
+      initialPlanPrepBank={extras.planPrepBank ?? null}
     />,
   );
 }
@@ -274,7 +277,7 @@ describe("ReviewQueueBoard actions", () => {
     renderBoard(
       queue({
         totalCount: 4,
-        items: [item(), codingItem(), quizItem(), glossaryItem()],
+        items: [item(), codingItem(), quizItem({ competencyKey: null }), glossaryItem()],
       }),
     );
 
@@ -359,6 +362,147 @@ describe("ReviewQueueBoard actions", () => {
       },
     });
     expect(screen.getByRole("button", { name: "Practice question Async and concurrency" })).toBeTruthy();
+  });
+
+  describe("Prep Bank fallback for a learning plan item with no eligible drill", () => {
+    const asyncDrill = () =>
+      drillItem({
+        itemKey: "dotnet-backend-engineer:dotnet-async-threadpool",
+        profileKey: "dotnet-backend-engineer",
+        competencyKey: "dotnet.async-concurrency",
+        title: "Async all the way under load",
+        drillId: "dotnet-async-threadpool",
+      });
+    const questionId = "dotnet-backend-engineer:dotnet.async-concurrency:mid:1";
+    const planPrepBank = (progress: PlanPrepBankData["progress"] = {}): PlanPrepBankData => ({
+      questions: [
+        {
+          id: questionId,
+          profileKey: "dotnet-backend-engineer",
+          competencyKey: "dotnet.async-concurrency",
+          competencyDisplayName: "Async and concurrency",
+          level: "mid",
+          question: "Why does sync-over-async starve the thread pool?",
+          modelAnswer: "Blocking waits hold threads.",
+          rubricSignal: "Accuracy: names thread-pool starvation.",
+          source: { title: "Async guidance", publisher: "Microsoft Learn", url: "https://learn.microsoft.com/a" },
+        },
+      ],
+      progress,
+    });
+
+    it("recalls a Prep Bank question at the learner's level when the competency's drill is taken", async () => {
+      apiFetchMock.mockImplementation(async (path: string) => {
+        if (path === "/api/v1/prep-bank-progress") return [] as never;
+        throw new Error(`Unexpected ${path}`);
+      });
+      renderBoard(queue({ totalCount: 2, items: [asyncDrill(), item()] }), {
+        planPrepBank: planPrepBank(),
+      });
+
+      const [, plan] = screen.getAllByRole("listitem");
+      const practice = within(plan).getByRole("button", { name: "Practice question Async and concurrency" });
+      // Study is no longer first; the recall leads and the estimate counts a Prep Bank recall.
+      expect(within(plan).getByRole("link", { name: "Study Async and concurrency" }).classList.contains("bg-primary")).toBe(false);
+      expect(screen.getByText(/about 6 min left/)).toBeTruthy();
+      fireEvent.click(practice);
+      expect(within(plan).getByText("Prep Bank question · Mid-level")).toBeTruthy();
+      expect(within(plan).getByText("Why does sync-over-async starve the thread pool?")).toBeTruthy();
+    });
+
+    it("leads with Study when the level's question was rated today or isn't at the learner's level", () => {
+      const ratedToday = { rating: "got-it" as const, answerDraft: null, saved: false, updatedAt: "2026-12-20T16:30:00Z" };
+      renderBoard(queue({ totalCount: 2, items: [asyncDrill(), item()] }), {
+        planPrepBank: planPrepBank({ "dotnet-backend-engineer": { [questionId]: ratedToday } }),
+      });
+      expect(screen.queryByRole("button", { name: /Practice question Async and concurrency/ })).toBeNull();
+      expect(
+        screen.getByRole("link", { name: "Study Async and concurrency" }).classList.contains("bg-primary"),
+      ).toBe(false);
+
+      cleanup();
+      renderBoard(queue({ totalCount: 2, items: [asyncDrill(), item()] }), {
+        planPrepBank: planPrepBank(),
+        learningLevel: "senior",
+      });
+      expect(screen.queryByRole("button", { name: /Practice question Async and concurrency/ })).toBeNull();
+    });
+
+    it("keeps the drill recall when a drill is eligible, without using the Prep Bank question", () => {
+      renderBoard(queue({ items: [item()] }), { planPrepBank: planPrepBank() });
+      fireEvent.click(screen.getByRole("button", { name: "Practice question Async and concurrency" }));
+      expect(screen.getByText(/^Drill: /)).toBeTruthy();
+      expect(screen.queryByText(/Prep Bank question ·/)).toBeNull();
+    });
+
+    it("loads the Prep Bank fallback with the next items", async () => {
+      apiFetchMock.mockImplementation(async (path: string) => {
+        if (path === "/api/v1/review/complete") return completion() as never;
+        if (path === "/api/v1/review") return queue({ totalCount: 2, items: [asyncDrill(), item()] }) as never;
+        if (path === "/api/v1/interview-drill-progress") return [] as never;
+        if (path === "/api/v1/interview-prep/dotnet-backend-engineer") {
+          return { profileKey: "dotnet-backend-engineer", profileVersion: 1, items: planPrepBank().questions } as never;
+        }
+        if (path === "/api/v1/prep-bank-progress") return [] as never;
+        throw new Error(`Unexpected ${path}`);
+      });
+      renderBoard(
+        queue({
+          totalCount: 3,
+          counts: { learningPlan: 1, quizMiss: 0, drill: 1, prepBank: 0, codingAttempt: 1, total: 3 },
+          items: [codingItem()],
+        }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Skip for today Distinct values in order" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Load next items" }));
+
+      expect(
+        await screen.findByRole("button", { name: "Practice question Async and concurrency" }),
+      ).toBeTruthy();
+      expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/interview-prep/dotnet-backend-engineer");
+    });
+  });
+
+  it("moves a learning plan item after the items that share its competency", () => {
+    const asyncDrill = drillItem({
+      itemKey: "dotnet-backend-engineer:dotnet-async-threadpool",
+      profileKey: "dotnet-backend-engineer",
+      competencyKey: "dotnet.async-concurrency",
+      title: "Async all the way under load",
+      drillId: "dotnet-async-threadpool",
+    });
+    const caching = item({
+      itemKey: "key-2",
+      competencyKey: "dotnet.consistency-idempotency",
+      competencyDisplayName: "Consistency, idempotency and caching",
+      title: "Consistency, idempotency and caching",
+    });
+    renderBoard(queue({ totalCount: 4, items: [item(), caching, asyncDrill, codingItem()] }));
+
+    expect(headings().map((heading) => heading.textContent)).toEqual([
+      "Async all the way under load",
+      "Consistency, idempotency and caching",
+      "Distinct values in order",
+      "Async and concurrency",
+    ]);
+  });
+
+  it("prefixes the type in headings and control names when two shown items share a title", () => {
+    renderBoard(
+      queue({
+        totalCount: 2,
+        items: [item(), glossaryItem({ itemKey: "dotnet-async-concurrency", title: "Async and concurrency" })],
+      }),
+    );
+
+    expect(headings().map((heading) => heading.textContent)).toEqual([
+      "Term: Async and concurrency",
+      "Learning plan: Async and concurrency",
+    ]);
+    expect(screen.getByRole("button", { name: "Practice question Term: Async and concurrency" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Practice question Learning plan: Async and concurrency" }),
+    ).toBeTruthy();
   });
 
   it("puts the primary action full width and secondary actions two to a row on phones", () => {

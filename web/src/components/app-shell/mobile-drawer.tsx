@@ -11,7 +11,7 @@ import {
   subscribeToUnsavedChanges,
 } from "@/lib/use-unsaved-changes";
 import { BrandMark } from "./brand-mark";
-import { isCurrent, navGroupsFor, navItemName } from "./nav";
+import { isCurrent, navGroupsFor } from "./nav";
 import { NavPending } from "./nav-pending";
 
 export function MobileDrawer({
@@ -73,8 +73,6 @@ export function MobileDrawer({
                           if (current) onOpenChange(false);
                         }}
                         aria-current={current ? "page" : undefined}
-                        // Named "Coding Lab (optional)" so the marker never runs into the label.
-                        aria-label={item.hint ? navItemName(item) : undefined}
                         className={cn(
                           "relative flex min-h-11 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none",
                           "hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong",
@@ -85,9 +83,13 @@ export function MobileDrawer({
                         <Icon aria-hidden className="size-[18px] shrink-0" />
                         <span>{item.label}</span>
                         {item.hint && (
-                          <span className="ml-auto shrink-0 text-xs font-normal text-stage-muted">
-                            {item.hint}
-                          </span>
+                          <>
+                            {/* Keeps the marker apart in the name: "Coding Lab, Optional". */}
+                            <span className="sr-only">,</span>{" "}
+                            <span className="ml-auto shrink-0 text-xs font-normal text-stage-muted">
+                              {item.hint}
+                            </span>
+                          </>
                         )}
                         <NavPending />
                       </Link>

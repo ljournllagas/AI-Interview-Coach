@@ -993,9 +993,10 @@ export function ReportView({
                                 aria-hidden
                                 className={`size-4 shrink-0 transition-transform ${showAllGuidance ? "rotate-90" : ""}`}
                               />
+                              {/* Named for its question, apart from the report-wide Dimensions control. */}
                               {showAllGuidance
-                                ? "Hide guidance for other dimensions"
-                                : "Show guidance for all dimensions"}
+                                ? `Hide guidance for other dimensions in question ${evaluation.sequence}`
+                                : `Show guidance for all dimensions in question ${evaluation.sequence}`}
                             </button>
                           )}
                           {report?.status === "completed" && (

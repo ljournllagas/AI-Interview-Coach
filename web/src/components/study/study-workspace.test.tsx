@@ -635,6 +635,15 @@ describe("StudyWorkspace", () => {
       name: "Generate lesson",
     }) as HTMLButtonElement;
     expect(generateLesson.disabled).toBe(true);
+    // The lesson options come before the button that uses them.
+    for (const option of [
+      screen.getByLabelText("Lesson style"),
+      screen.getByLabelText("Focus on a sub-topic (optional)"),
+    ]) {
+      expect(
+        option.compareDocumentPosition(generateLesson) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
     const lessonReason = document.getElementById(
       generateLesson.getAttribute("aria-describedby") ?? "",
     );

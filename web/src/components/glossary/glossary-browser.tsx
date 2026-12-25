@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -274,7 +274,7 @@ export function GlossaryBrowser({
       if (!mountedRef.current || epoch !== articleActionRef.current) return;
       setArticleErrors((previous) => ({
         ...previous,
-        [entry.id]: "Couldn't update saved terms. Try again.",
+        [entry.id]: "Couldn't update your bookmarks. Try again.",
       }));
     } finally {
       if (mountedRef.current && epoch === articleActionRef.current) {
@@ -348,7 +348,7 @@ export function GlossaryBrowser({
       if (!mountedRef.current || epoch !== practiceActionRef.current) return;
       setPractice((previous) =>
         previous
-          ? { ...previous, error: "Couldn't update saved terms. Try again." }
+          ? { ...previous, error: "Couldn't update your bookmarks. Try again." }
           : previous,
       );
     } finally {
@@ -562,7 +562,7 @@ export function GlossaryBrowser({
               disabled={progressState !== "ready"}
               onClick={() => setSavedOnly((current) => !current)}
             >
-              Saved only
+              Bookmarked only
             </Button>
             <Button
               ref={practiceTermsButtonRef}
@@ -722,7 +722,6 @@ export function GlossaryBrowser({
                       size="sm"
                       className="min-h-11"
                       aria-pressed={practiceEntryProgress?.rating === "needs-practice"}
-                      aria-label={`Needs practice for ${practiceTerm.term}`}
                       aria-describedby={
                         practiceSuggestion === "needs-practice" ? practiceSuggestionId : undefined
                       }
@@ -731,7 +730,10 @@ export function GlossaryBrowser({
                         void ratePractice("needs-practice");
                       }}
                     >
+                      {/* Named from its text ("Needs practice for {term}"), so the name holds the visible label. */}
                       Needs practice
+                      {" "}
+                      <span className="sr-only">for {practiceTerm.term}</span>
                       {practiceSuggestion === "needs-practice" && (
                         <span aria-hidden>
                           <StatusPill tone="primary" className="ml-0.5">
@@ -746,7 +748,6 @@ export function GlossaryBrowser({
                       size="sm"
                       className="min-h-11"
                       aria-pressed={practiceEntryProgress?.rating === "got-it"}
-                      aria-label={`Got it for ${practiceTerm.term}`}
                       aria-describedby={
                         practiceSuggestion === "got-it" ? practiceSuggestionId : undefined
                       }
@@ -756,6 +757,8 @@ export function GlossaryBrowser({
                       }}
                     >
                       Got it
+                      {" "}
+                      <span className="sr-only">for {practiceTerm.term}</span>
                       {practiceSuggestion === "got-it" && (
                         <span aria-hidden>
                           <StatusPill tone="primary" className="ml-0.5">
@@ -772,13 +775,20 @@ export function GlossaryBrowser({
                   size="sm"
                   className="min-h-11"
                   aria-pressed={practiceEntryProgress?.saved === true}
-                  aria-label={`${practiceEntryProgress?.saved ? "Saved" : "Save term"} in practice for ${practiceTerm.term}`}
                   disabled={progressState !== "ready" || practiceBusy}
                   onClick={() => {
                     void togglePracticeSaved();
                   }}
                 >
-                  {practiceEntryProgress?.saved ? "Saved" : "Save term"}
+                  {/* Bookmark wording and icon match Prep Bank and Review. */}
+                  {practiceEntryProgress?.saved ? (
+                    <BookmarkCheck aria-hidden className="size-4" />
+                  ) : (
+                    <Bookmark aria-hidden className="size-4" />
+                  )}
+                  {practiceEntryProgress?.saved ? "Bookmarked" : "Bookmark"}
+                  {" "}
+                  <span className="sr-only">in practice for {practiceTerm.term}</span>
                 </Button>
                 {practice.revealed ? (
                   <Button
@@ -883,7 +893,7 @@ export function GlossaryBrowser({
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="text-xs text-text-muted">
                               {`Progress: ${glossaryProgressLabel(entryProgress?.rating ?? null)}${
-                                entryProgress?.saved ? " · Saved" : ""
+                                entryProgress?.saved ? " · Bookmarked" : ""
                               }`}
                             </p>
                             <Button
@@ -892,13 +902,19 @@ export function GlossaryBrowser({
                               size="sm"
                               className="min-h-11"
                               aria-pressed={entryProgress?.saved === true}
-                              aria-label={`${entryProgress?.saved ? "Saved" : "Save term"} ${entry.term}`}
                               disabled={articleBusy}
                               onClick={() => {
                                 void toggleArticleSaved(entry);
                               }}
                             >
-                              {entryProgress?.saved ? "Saved" : "Save term"}
+                              {entryProgress?.saved ? (
+                                <BookmarkCheck aria-hidden className="size-4" />
+                              ) : (
+                                <Bookmark aria-hidden className="size-4" />
+                              )}
+                              {entryProgress?.saved ? "Bookmarked" : "Bookmark"}
+                              {" "}
+                              <span className="sr-only">{entry.term}</span>
                             </Button>
                           </div>
                         )}

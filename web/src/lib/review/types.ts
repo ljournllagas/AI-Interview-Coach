@@ -188,7 +188,7 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
   const hasReviewHistory =
     typeof record.hasReviewHistory === "boolean" ? record.hasReviewHistory : nextReviewAt !== null;
   if (!Array.isArray(record.items)) return emptyQueue(today, nextReviewAt, hasReviewHistory);
-  const items = orderReviewSession(record.items.filter(isReviewItem)).map((item) => {
+  const items = interleaveReviewSession(orderReviewSession(record.items.filter(isReviewItem))).map((item) => {
     const raw = item as Record<string, unknown>;
     return {
       ...item,
@@ -262,6 +262,32 @@ export function orderReviewSession<T extends Pick<ReviewItemView, "source">>(ite
     .map((entry) => entry.item);
 }
 
+/**
+ * Interleaving: a Learning Plan item whose competency another shown item already practises moves to
+ * the end of the session (it is never dropped), so the same competency isn't practised back to back.
+ * Moved items keep their relative order.
+ */
+export function interleaveReviewSession<
+  T extends Pick<ReviewItemView, "source" | "profileKey" | "competencyKey">,
+>(items: readonly T[]): T[] {
+  const competency = (item: T): string | null => {
+    const profileKey = item.profileKey?.trim();
+    const competencyKey = item.competencyKey?.trim();
+    return profileKey && competencyKey ? `${profileKey}\u0000${competencyKey}` : null;
+  };
+  const repeats = (item: T, index: number): boolean => {
+    if (item.source !== "learning_plan") return false;
+    const key = competency(item);
+    return (
+      key !== null &&
+      items.some((other, otherIndex) => otherIndex !== index && competency(other) === key)
+    );
+  };
+  const moved = items.filter(repeats);
+  if (moved.length === 0) return [...items];
+  return [...items.filter((item, index) => !repeats(item, index)), ...moved];
+}
+
 const reviewRatingLabels: Record<string, string> = {
   "needs-practice": "Needs practice",
   solid: "Solid",
@@ -290,6 +316,33 @@ const sourceLabels: Record<string, string> = {
 
 export function reviewSourceLabel(source: string): string {
   return sourceLabels[source] ?? source;
+}
+
+const headingPrefixes: Record<string, string> = {
+  learning_plan: "Learning plan",
+  quiz_miss: "Quiz question",
+  drill: "Drill",
+  prep_bank: "Prep Bank question",
+  glossary: "Term",
+  explain_back: "Explain it back",
+  coding_attempt: "Coding Lab",
+  practice_drill: "Practice drill",
+};
+
+/**
+ * Card headings for the shown items. When two items share a title (a glossary term and a Learning
+ * Plan competency are often both "Async and concurrency"), each of them is prefixed with its type,
+ * such as "Term: Async and concurrency"; other titles are unchanged.
+ */
+export function reviewItemHeadings(items: readonly Pick<ReviewItemView, "source" | "title">[]): string[] {
+  const key = (title: string) => title.replace(/`/g, "").trim().toLowerCase();
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(key(item.title), (counts.get(key(item.title)) ?? 0) + 1);
+  return items.map((item) =>
+    (counts.get(key(item.title)) ?? 0) > 1
+      ? `${headingPrefixes[item.source] ?? reviewSourceLabel(item.source)}: ${item.title}`
+      : item.title,
+  );
 }
 
 const countKeyBySource: Record<string, Exclude<keyof ReviewSourceCounts, "total">> = {

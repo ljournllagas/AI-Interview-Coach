@@ -193,10 +193,10 @@ describe("CompetencyHub", () => {
     const practiceLinks = within(practiceSection).getAllByRole("link");
     const practiceSolid = practiceLinks.filter((link) => link.classList.contains("bg-primary"));
     expect(practiceSolid).toHaveLength(1);
-    expect(practiceSolid[0].textContent).toBe("Practice");
+    expect(practiceSolid[0].textContent).toBe("Mock interview");
     expect(
       within(practiceSection)
-        .getByRole("link", { name: "Practice" })
+        .getByRole("link", { name: "Mock interview" })
         .getAttribute("href"),
     ).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=mid&mode=learning&competency=dotnet.efcore-data-access",
@@ -445,13 +445,13 @@ describe("CompetencyHub", () => {
     expect(link.textContent).toContain("Easy");
   });
 
-  it("replaces Practice with settings links when AI is blocked", () => {
+  it("replaces Mock interview with settings links when AI is blocked", () => {
     const { unmount } = renderHub({
       aiBlocked: true,
       blockers: { needsKey: true, needsConsent: false },
     });
 
-    expect(screen.queryByRole("link", { name: "Practice" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mock interview" })).toBeNull();
     const practiceSection = screen.getByRole("region", { name: "Practice and study" });
     const unlock = within(practiceSection).getByRole("link", { name: "Add Gemini API key" });
     expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
@@ -491,7 +491,7 @@ describe("CompetencyHub", () => {
       aiBlocked: true,
       blockers: { needsKey: false, needsConsent: true },
     });
-    expect(screen.queryByRole("link", { name: "Practice" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mock interview" })).toBeNull();
     const consentSection = screen.getByRole("region", { name: "Practice and study" });
     const consentUnlock = within(consentSection).getByRole("link", { name: "Review AI consent" });
     expect(consentUnlock.getAttribute("href")).toBe("/settings#privacy");

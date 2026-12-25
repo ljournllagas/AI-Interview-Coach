@@ -18,12 +18,20 @@ import {
 } from "@/lib/glossary/inline-code";
 import { assignPlanDrills, manilaDayKey, planItemId } from "@/lib/review/plan-drills";
 import {
+  assignPlanPrepBankQuestions,
+  loadPlanPrepBankData,
+  plansWithoutDrill,
+  type PlanPrepBankData,
+  type PlanPrepBankQuestion,
+} from "@/lib/review/plan-prep-bank";
+import {
   countReviewSources,
   estimateReviewMinutes,
   formatReviewBreakdown,
   formatReviewDueLabel,
   formatReviewEmptyCopy,
   normalizeReviewQueue,
+  reviewItemHeadings,
   reviewSourceLabel,
   type ReviewCompletionView,
   type ReviewItemView,
@@ -60,9 +68,10 @@ function itemId(item: ReviewItemView): string {
   return `${item.source}:${item.itemKey}`;
 }
 
-function itemAriaSuffix(item: ReviewItemView): string {
+/** Names the item in its controls; `heading` is the card heading, which may carry a type prefix. */
+function itemAriaSuffix(item: ReviewItemView, heading: string = item.title): string {
   const identifier = item.quizQuestionId ?? item.explainBackPromptId;
-  const base = stripInlineCodeDelimiters(identifier ? `${item.title} ${identifier}` : item.title);
+  const base = stripInlineCodeDelimiters(identifier ? `${heading} ${identifier}` : heading);
   return item.source === "practice_drill" ? `${base} ${formatReviewDueLabel(item)}` : base;
 }
 
@@ -251,12 +260,14 @@ function itemLinks(
 
 function ReviewItemCard({
   item,
+  heading,
   current,
   done,
   learningLevel,
   practiceAccess,
   actionBusy,
   planDrillId,
+  planQuestion,
   next,
   onSkip,
   onMarkReviewed,
@@ -264,6 +275,8 @@ function ReviewItemCard({
   onAnnounce,
 }: {
   item: ReviewItemView;
+  /** The card heading: the title, with a type prefix when another shown item has the same title. */
+  heading: string;
   current: boolean;
   done: DoneState | undefined;
   learningLevel: LearningLevel;
@@ -271,6 +284,8 @@ function ReviewItemCard({
   actionBusy: string | null;
   /** For a Learning Plan item, the drill picked for this session (null: none eligible). */
   planDrillId: string | null | undefined;
+  /** For a Learning Plan item with no eligible drill, the Prep Bank question it recalls instead. */
+  planQuestion: PlanPrepBankQuestion | null | undefined;
   next: ReviewRecallNext;
   onSkip: () => void;
   onMarkReviewed: () => void;
@@ -279,9 +294,9 @@ function ReviewItemCard({
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const suffix = itemAriaSuffix(item);
+  const suffix = itemAriaSuffix(item, heading);
   const key = itemId(item);
-  const hasRecall = reviewRecallAvailable(item, planDrillId);
+  const hasRecall = reviewRecallAvailable(item, planDrillId, planQuestion);
   const skipped = done?.kind === "skipped";
   const firstVariant = current && !done ? "default" : "outline";
   const saving = actionBusy === key;
@@ -350,7 +365,7 @@ function ReviewItemCard({
             focusRing,
           )}
         >
-          {renderInlineCode(item.title)}
+          {renderInlineCode(heading)}
         </h2>
         {!done && (
           <p className="text-sm leading-relaxed text-text-secondary">
@@ -389,6 +404,7 @@ function ReviewItemCard({
               item={item}
               ariaSuffix={suffix}
               planDrillId={planDrillId}
+              planQuestion={planQuestion}
               next={next}
               onReviewed={onReviewed}
               onAnnounce={onAnnounce}
@@ -406,6 +422,7 @@ export function ReviewQueueBoard({
   learningLevel,
   practiceAccess,
   initialDrillProgress = null,
+  initialPlanPrepBank = null,
 }: {
   initialQueue: ReviewQueueView | null;
   loadFailed: boolean;
@@ -413,11 +430,17 @@ export function ReviewQueueBoard({
   practiceAccess: ReviewPracticeAccess;
   /** Saved drill ratings, used to pick each Learning Plan item's drill; null when unavailable. */
   initialDrillProgress?: DrillProgress | null;
+  /**
+   * Prep Bank questions (at the learner's level) and progress for Learning Plan items with no eligible
+   * drill; null when there are none or they couldn't be loaded, so those items lead with Study.
+   */
+  initialPlanPrepBank?: PlanPrepBankData | null;
 }) {
   const [queue, setQueue] = useState<ReviewQueueView | null>(() =>
     loadFailed || !initialQueue ? null : normalizeReviewQueue(initialQueue),
   );
   const [drillProgress, setDrillProgress] = useState<DrillProgress | null>(initialDrillProgress);
+  const [planPrepBank, setPlanPrepBank] = useState<PlanPrepBankData | null>(initialPlanPrepBank);
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -480,13 +503,22 @@ export function ReviewQueueBoard({
     try {
       const next = normalizeReviewQueue(await apiFetch<ReviewQueueView>("/api/v1/review"));
       // Fresh ratings for picking plan drills, so a drill rated earlier today isn't picked again.
-      const progress = next.items.some((item) => item.source === "learning_plan")
-        ? await loadDrillProgress().catch(() => null)
-        : drillProgress;
+      const hasPlans = next.items.some((item) => item.source === "learning_plan");
+      const progress = hasPlans ? await loadDrillProgress().catch(() => null) : drillProgress;
+      // Plan items with no eligible drill fall back to a Prep Bank question; load only for those.
+      const nextToday = next.today || manilaDayKey(new Date()) || "";
+      const prepBank = hasPlans
+        ? await loadPlanPrepBankData(
+            plansWithoutDrill(next.items, assignPlanDrills(next.items, progress, nextToday)),
+            learningLevel,
+            (path) => apiFetch<unknown>(path),
+          )
+        : null;
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
       pendingFocusRef.current = { kind: "reload", failed: false };
       setDone({});
       setDrillProgress(progress);
+      setPlanPrepBank(prepBank);
       setQueue(next);
     } catch {
       if (!mountedRef.current || loadRequestRef.current !== requestId) return;
@@ -504,8 +536,15 @@ export function ReviewQueueBoard({
     () => assignPlanDrills(items, drillProgress, today),
     [items, drillProgress, today],
   );
+  const planQuestions = useMemo(
+    () => assignPlanPrepBankQuestions(items, planDrills, planPrepBank, today, learningLevel),
+    [items, planDrills, planPrepBank, today, learningLevel],
+  );
+  const headingsByIndex = useMemo(() => reviewItemHeadings(items), [items]);
   const planDrillFor = (item: ReviewItemView): string | null | undefined =>
     item.source === "learning_plan" ? (planDrills[planItemId(item)] ?? null) : undefined;
+  const planQuestionFor = (item: ReviewItemView): PlanPrepBankQuestion | null | undefined =>
+    item.source === "learning_plan" ? (planQuestions[planItemId(item)] ?? null) : undefined;
 
   /** Index of the next item still to do after `fromIndex`, wrapping to earlier items. */
   const nextPendingIndex = (doneAfter: Record<string, DoneState>, fromIndex: number): number | null => {
@@ -586,10 +625,16 @@ export function ReviewQueueBoard({
   const allDone = items.length > 0 && handledCount === items.length;
   const currentIndex = items.findIndex((item) => !done[itemId(item)]);
   const pendingItems = items.filter((item) => !done[itemId(item)]);
-  // A Learning Plan item with in-place recall is one drill recall.
-  const estimate = pendingItems.every((item) => reviewRecallAvailable(item, planDrillFor(item)))
+  // A Learning Plan item with in-place recall is one drill recall, or one Prep Bank recall.
+  const estimate = pendingItems.every((item) =>
+    reviewRecallAvailable(item, planDrillFor(item), planQuestionFor(item)),
+  )
     ? estimateReviewMinutes(
-        pendingItems.map((item) => (item.source === "learning_plan" ? { source: "drill" } : item)),
+        pendingItems.map((item) =>
+          item.source === "learning_plan"
+            ? { source: planDrillFor(item) || !planQuestionFor(item) ? "drill" : "prep_bank" }
+            : item,
+        ),
       )
     : null;
   const remainingDue = queue ? Math.max(queue.totalCount - items.length, 0) : 0;
@@ -758,12 +803,14 @@ export function ReviewQueueBoard({
                 <ReviewItemCard
                   key={key}
                   item={item}
+                  heading={headingsByIndex[index] ?? item.title}
                   current={index === currentIndex}
                   done={done[key]}
                   learningLevel={learningLevel}
                   practiceAccess={practiceAccess}
                   actionBusy={actionBusy}
                   planDrillId={planDrillFor(item)}
+                  planQuestion={planQuestionFor(item)}
                   next={{
                     label: items.some(
                       (other, otherIndex) => otherIndex !== index && !done[itemId(other)],

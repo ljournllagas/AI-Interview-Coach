@@ -83,19 +83,34 @@ describe("navGroupsFor with optional coding", () => {
     const links = within(practice).getAllByRole("link");
     expect(links.at(-1)?.getAttribute("href")).toBe("/coding");
     expect(links.at(-1)?.textContent).toContain("Optional");
-    // The marker is named apart from the label, as on the rail.
-    expect(within(practice).getByRole("link", { name: "Coding Lab (optional)" })).toBe(links.at(-1));
+    // Label in Name: no aria-label, so the name is the visible text with a hidden ", " before
+    // the marker ("Coding Lab, Optional"). jsdom may space the parts differently.
+    expect(links.at(-1)?.hasAttribute("aria-label")).toBe(false);
+    expect(links.at(-1)?.textContent).toBe("Coding Lab, Optional");
+    expect(within(practice).getByRole("link", { name: /^Coding Lab\s*,\s*Optional$/ })).toBe(
+      links.at(-1),
+    );
 
+    // The icon rail has no visible text, so its aria-label names the link the same way.
     const rail = screen.getByRole("complementary", { name: "Compact navigation" });
-    expect(within(rail).getByRole("link", { name: "Coding Lab (optional)" })).toBeTruthy();
+    expect(within(rail).getByRole("link", { name: "Coding Lab, Optional" })).toBeTruthy();
+  });
+
+  it("names the collapsed sidebar's icon link like the rail", () => {
+    render(<Sidebar codingOptional initialCollapsed />);
+    const sidebar = screen.getByRole("complementary", { name: "Workspace navigation" });
+    expect(sidebar.getAttribute("data-collapsed")).toBe("true");
+    const coding = within(sidebar).getByRole("link", { name: "Coding Lab, Optional" });
+    expect(coding.textContent).not.toContain("Optional");
   });
 
   it("names the marked item apart from its marker in the mobile drawer", () => {
     render(<MobileDrawer open onOpenChange={vi.fn()} codingOptional />);
     const drawer = document.querySelector('[data-slot="sheet-content"]') as HTMLElement;
     const practice = within(drawer).getByRole("list", { name: "Practice" });
-    expect(within(practice).getByRole("link", { name: "Coding Lab (optional)" }).getAttribute("href")).toBe(
-      "/coding",
-    );
+    const coding = within(practice).getByRole("link", { name: /^Coding Lab\s*,\s*Optional$/ });
+    expect(coding.getAttribute("href")).toBe("/coding");
+    expect(coding.hasAttribute("aria-label")).toBe(false);
+    expect(coding.textContent).toBe("Coding Lab, Optional");
   });
 });

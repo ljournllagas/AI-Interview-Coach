@@ -14,8 +14,10 @@ const buttonVariants = cva(
           "bg-[linear-gradient(100deg,var(--palette-mint-400),var(--palette-cyan-300))] text-[var(--palette-neutral-950)] shadow-[var(--shadow-stage-action)] hover:brightness-105 active:brightness-95 disabled:bg-[var(--palette-neutral-800)] disabled:bg-none disabled:text-stage-muted disabled:opacity-100 disabled:shadow-none disabled:active:scale-100",
         stageGhost:
           "border-white/15 bg-white/[0.04] text-stage-text hover:border-white/30 hover:bg-white/[0.09] hover:text-white focus-visible:ring-stage-mint-strong focus-visible:ring-offset-stage-from",
+        // aria-pressed="true" (a chosen rating, an on toggle) gets a selected look: primary border with an
+        // inset ring (2px, no layout shift) on the primary-subtle fill, in light and dark.
         outline:
-          "border-border-control bg-surface text-text-primary hover:border-primary/45 hover:bg-primary-subtle hover:text-text-primary",
+          "border-border-control bg-surface text-text-primary hover:border-primary/45 hover:bg-primary-subtle hover:text-text-primary aria-pressed:border-primary aria-pressed:bg-primary-subtle aria-pressed:inset-ring-1 aria-pressed:inset-ring-primary aria-pressed:hover:border-primary",
         secondary: "bg-surface text-text-primary border-border-control hover:bg-primary-subtle",
         ghost: "text-text-secondary hover:bg-primary-subtle hover:text-text-primary",
         destructive:

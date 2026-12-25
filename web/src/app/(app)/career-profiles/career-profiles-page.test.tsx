@@ -440,7 +440,7 @@ describe("CareerProfilesPage", () => {
 
     await renderPage({ profile: "ai-engineer" });
 
-    const links = screen.getAllByRole("link", { name: /Practice .* with a learning interview/ });
+    const links = screen.getAllByRole("link", { name: /^Mock interview on / });
     expect(links.length).toBeGreaterThan(0);
     expect(links[0].getAttribute("href")).toContain("profile=ai-engineer");
     expect(links[0].getAttribute("href")).toContain("mode=learning");

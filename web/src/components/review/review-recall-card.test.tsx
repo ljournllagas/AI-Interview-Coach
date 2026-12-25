@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { drillsForProfile } from "@/lib/drills/interview-drills";
+import type { PlanPrepBankQuestion } from "@/lib/review/plan-prep-bank";
 import type { ReviewItemView } from "@/lib/review/types";
 
 import { ReviewRecallCard, reviewRecallAvailable } from "./review-recall-card";
@@ -519,9 +520,10 @@ describe("ReviewRecallCard glossary recall", () => {
     );
     fireEvent.click(screen.getAllByRole("checkbox")[0]);
     expect(checklist.textContent).toContain("You covered 1 of 2. Suggested rating: Needs practice.");
-    expect(
-      screen.getByRole("button", { name: "Needs practice Idempotency" }).textContent,
-    ).toContain("Suggested");
+    const needsPractice = screen.getByRole("button", { name: "Needs practice Idempotency" });
+    expect(document.getElementById(needsPractice.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Suggested",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Needs practice Idempotency" }));
     await waitFor(() =>
@@ -765,6 +767,175 @@ describe("ReviewRecallCard Learning Plan drill pick", () => {
   });
 });
 
+describe("ReviewRecallCard Learning Plan Prep Bank fallback", () => {
+  const questionId = "dotnet-backend-engineer:dotnet.async-concurrency:mid:1";
+  const putPath = `/api/v1/prep-bank-progress/dotnet-backend-engineer/${encodeURIComponent(questionId)}`;
+  const planQuestion: PlanPrepBankQuestion = {
+    id: questionId,
+    profileKey: "dotnet-backend-engineer",
+    competencyKey: "dotnet.async-concurrency",
+    competencyDisplayName: "Async and concurrency",
+    level: "mid",
+    question: "Why does sync-over-async starve the thread pool?",
+    modelAnswer: "Blocking waits hold threads.",
+    rubricSignal: "Accuracy: names thread-pool starvation. Depth: suggests async all the way.",
+    source: { title: "Async guidance", publisher: "Microsoft Learn", url: "https://learn.microsoft.com/a" },
+  };
+  const progressRow = (overrides: Record<string, unknown> = {}) => ({
+    profileKey: "dotnet-backend-engineer",
+    questionId,
+    rating: null,
+    answerDraft: null,
+    saved: false,
+    updatedAt: "2026-12-18T00:00:00Z",
+    ...overrides,
+  });
+  const planCompletion = () => ({
+    source: "learning_plan",
+    itemKey: "key-1",
+    completedAt: "2026-12-21T00:00:00Z",
+    nextReviewAt,
+  });
+
+  it("is available only with a valid question of the plan's Career Profile when no drill is eligible", () => {
+    expect(reviewRecallAvailable(baseItem(), null, planQuestion)).toBe(true);
+    expect(reviewRecallAvailable(baseItem(), null, null)).toBe(false);
+    expect(reviewRecallAvailable(baseItem(), null, { ...planQuestion, profileKey: "ai-engineer" })).toBe(false);
+    expect(reviewRecallAvailable(baseItem(), null, { ...planQuestion, modelAnswer: " " })).toBe(false);
+  });
+
+  it("recalls the question, saves its Prep Bank rating and then marks the plan item reviewed", async () => {
+    const order: string[] = [];
+    routeApi({
+      "/api/v1/prep-bank-progress": () => [progressRow({ answerDraft: "old draft", saved: true })],
+      [putPath]: (init) => {
+        order.push("prep");
+        const body = JSON.parse(String(init?.body));
+        return progressRow({ ...body, updatedAt: "2026-12-21T00:00:00Z" });
+      },
+      [completePath]: () => {
+        order.push("plan");
+        return planCompletion();
+      },
+    });
+    const onReviewed = vi.fn();
+    render(
+      <ReviewRecallCard
+        item={baseItem()}
+        ariaSuffix="Async and concurrency"
+        planDrillId={null}
+        planQuestion={planQuestion}
+        onReviewed={onReviewed}
+      />,
+    );
+
+    expect(screen.getByText("Prep Bank question · Mid-level")).toBeTruthy();
+    expect(screen.getByText(planQuestion.question)).toBeTruthy();
+    await waitFor(() =>
+      expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("old draft"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer Async and concurrency" }));
+    expect(
+      await screen.findByText(
+        "Not rated yet. Your rating updates this Prep Bank question. The learning plan item comes back on its own schedule.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Got it Async and concurrency" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "Saved Prep Bank rating: Got it. This learning plan item comes back on Dec 24, 2026.",
+        ),
+      ).toBeTruthy(),
+    );
+    expect(order).toEqual(["prep", "plan"]);
+    const put = apiFetchMock.mock.calls.find(([path]) => path === putPath)!;
+    // The rating changes; the draft and bookmark are kept.
+    expect(JSON.parse(String((put[1] as RequestInit).body))).toEqual({
+      rating: "got-it",
+      answerDraft: "old draft",
+      saved: true,
+    });
+    expect(completionCalls()).toEqual([{ source: "learning_plan", itemKey: "key-1" }]);
+    expect(onReviewed).toHaveBeenCalledTimes(1);
+  });
+
+  it("never overwrites a Prep Bank rating saved today and says the rating stays", async () => {
+    routeApi({
+      "/api/v1/prep-bank-progress": () => [
+        progressRow({ rating: "needs-practice", updatedAt: new Date().toISOString() }),
+      ],
+      [completePath]: planCompletion,
+    });
+    render(
+      <ReviewRecallCard
+        item={baseItem()}
+        ariaSuffix="Async and concurrency"
+        planDrillId={null}
+        planQuestion={planQuestion}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer Async and concurrency" }));
+    expect(
+      await screen.findByText(
+        "You rated this question Needs practice today, so that rating stays. Rating here only marks the learning plan item reviewed.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it Async and concurrency" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "Today's Prep Bank rating stays Needs practice. This learning plan item comes back on Dec 24, 2026.",
+        ),
+      ).toBeTruthy(),
+    );
+    expect(apiFetchMock.mock.calls.filter(([path]) => path === putPath)).toHaveLength(0);
+    expect(completionCalls()).toEqual([{ source: "learning_plan", itemKey: "key-1" }]);
+  });
+
+  it("waits for saved Prep Bank progress before it can rate", async () => {
+    const progress = deferred<unknown>();
+    routeApi({ "/api/v1/prep-bank-progress": () => progress.promise });
+    render(
+      <ReviewRecallCard
+        item={baseItem()}
+        ariaSuffix="Async and concurrency"
+        planDrillId={null}
+        planQuestion={planQuestion}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer Async and concurrency" }));
+    const gotIt = screen.getByRole("button", { name: "Got it Async and concurrency" });
+    expect(gotIt.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(gotIt);
+    await act(async () => {});
+    expect(completionCalls()).toHaveLength(0);
+
+    await act(async () => progress.resolve([]));
+    expect(gotIt.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("prefers the drill when one is eligible", () => {
+    routeApi({ "/api/v1/interview-drill-progress": () => [] });
+    const drill = drillsForProfile("dotnet-backend-engineer").find(
+      (row) => row.competencyKey === "dotnet.async-concurrency",
+    )!;
+    render(
+      <ReviewRecallCard
+        item={baseItem()}
+        ariaSuffix="Async and concurrency"
+        planDrillId={drill.id}
+        planQuestion={planQuestion}
+      />,
+    );
+    expect(screen.getByText(`Drill: ${drill.title}`)).toBeTruthy();
+    expect(screen.queryByText(/Prep Bank question/)).toBeNull();
+  });
+});
+
 describe("ReviewRecallCard suggested rating and Next item", () => {
   it("marks the suggested rating button with a Suggested pill, as Prep Bank does", async () => {
     routeApi({ "/api/v1/interview-drill-progress": () => [] });
@@ -775,10 +946,14 @@ describe("ReviewRecallCard suggested rating and Next item", () => {
 
     for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
 
-    expect(strong.textContent).toContain("Suggested");
+    // The pill sits beside the button, not inside it, so the visible label stays in the name (WCAG 2.5.3).
+    expect(strong.textContent).toBe("Strong");
     const describedBy = strong.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
-    expect(document.getElementById(describedBy!)?.textContent).toBe("Suggested");
+    const pill = document.getElementById(describedBy!);
+    expect(pill?.textContent).toBe("Suggested");
+    expect(strong.contains(pill)).toBe(false);
+    expect(strong.parentElement?.contains(pill)).toBe(true);
     expect(
       screen.getByRole("button", { name: `Solid ${drillTitle}` }).getAttribute("aria-describedby"),
     ).toBeNull();
@@ -813,6 +988,86 @@ describe("ReviewRecallCard suggested rating and Next item", () => {
     ).toBe("Saved rating: Got it. Next review on Dec 24, 2026.");
     fireEvent.click(next);
     expect(onNext).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ReviewRecallCard Next item placement and selected rating", () => {
+  /** Buttons in document order, by visible text. */
+  const buttonTexts = () => screen.getAllByRole("button").map((button) => button.textContent);
+
+  it("puts Next item after Reveal model outline and the outline in a drill recall", async () => {
+    routeApi({
+      "/api/v1/interview-drill-progress": () => [],
+      [completePath]: () => ({
+        source: "drill",
+        itemKey: "ai-engineer:ai-rag-retrieval-quality",
+        completedAt: "2026-12-20T10:00:00Z",
+        nextReviewAt,
+      }),
+    });
+    render(
+      <ReviewRecallCard
+        item={drillItem()}
+        ariaSuffix={drillTitle}
+        next={{ label: "Next item", onNext: vi.fn() }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Reveal key points ${drillTitle}` }));
+    await screen.findByText("Not rated yet.");
+    fireEvent.click(screen.getByRole("button", { name: `Solid ${drillTitle}` }));
+    const next = await screen.findByRole("button", { name: `Next item after ${drillTitle}` });
+    await waitFor(() => expect(document.activeElement).toBe(next));
+
+    expect(buttonTexts().at(-1)).toBe("Next item");
+    expect(buttonTexts().indexOf("Reveal model outline")).toBeLessThan(buttonTexts().indexOf("Next item"));
+    fireEvent.click(screen.getByRole("button", { name: `Reveal model outline ${drillTitle}` }));
+    const outline = screen.getByRole("region", { name: "Model outline" });
+    expect(outline.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("puts Next item after the model answer in an Explain It Back recall", async () => {
+    routeApi({
+      [completePath]: () => ({
+        source: "explain_back",
+        itemKey: "lesson-1:e1",
+        completedAt: "2026-12-20T10:00:00Z",
+        nextReviewAt,
+      }),
+    });
+    render(
+      <ReviewRecallCard
+        item={explainBackItem()}
+        ariaSuffix="Lesson B e1"
+        next={{ label: "Next item", onNext: vi.fn() }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points Lesson B e1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Got it Lesson B e1" }));
+    const next = await screen.findByRole("button", { name: "Next item after Lesson B e1" });
+    const modelAnswer = screen.getByRole("region", { name: "Model answer" });
+    expect(modelAnswer.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(buttonTexts().at(-1)).toBe("Next item");
+  });
+
+  it("marks the saved rating with the pressed state that the selected style keys on", async () => {
+    routeApi({
+      [completePath]: () => ({
+        source: "glossary",
+        itemKey: "idempotency",
+        completedAt: "2026-12-20T10:00:00Z",
+        nextReviewAt,
+      }),
+    });
+    render(<ReviewRecallCard item={glossaryItem()} ariaSuffix="Idempotency" />);
+    fireEvent.click(screen.getByRole("button", { name: "Reveal definition Idempotency" }));
+    const gotIt = screen.getByRole("button", { name: "Got it Idempotency" });
+    fireEvent.click(gotIt);
+    await screen.findByText("Saved rating: Got it. Next review on Dec 24, 2026.");
+    expect(gotIt.getAttribute("aria-pressed")).toBe("true");
+    expect(gotIt.className).toContain("aria-pressed:bg-primary-subtle");
+    expect(
+      screen.getByRole("button", { name: "Needs practice Idempotency" }).getAttribute("aria-pressed"),
+    ).toBe("false");
   });
 });
 

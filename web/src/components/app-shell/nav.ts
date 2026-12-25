@@ -220,8 +220,12 @@ export function navFor(
 }
 
 /** The item's name with its marker, for icon-only links and tooltips. */
+/**
+ * The name of an icon-only nav link ("Coding Lab, Optional"). Links that show text are named from
+ * it, with a visually hidden ", " before the marker, so the name always holds the visible text.
+ */
 export function navItemName(item: NavItem): string {
-  return item.hint ? `${item.label} (${item.hint.toLowerCase()})` : item.label;
+  return item.hint ? `${item.label}, ${item.hint}` : item.label;
 }
 
 export const pageTitles: { match: (pathname: string) => boolean; title: string }[] = [

@@ -146,7 +146,7 @@ describe("CompetencyHubPage", () => {
     expect(screen.getByText(/your checks are saved in this browser\./)).toBeTruthy();
     expect(screen.getAllByText("Senior").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Senior expectation.").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Practice" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Mock interview" }).getAttribute("href")).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=dotnet.efcore-data-access",
     );
     expect(serverApiJsonMock).toHaveBeenCalledWith(
@@ -165,7 +165,7 @@ describe("CompetencyHubPage", () => {
 
     expect(screen.getAllByText("Mid-level").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Mid expectation.").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Practice" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Mock interview" })).toBeTruthy();
   });
 
   it("renders AI blockers from bootstrap as settings links", async () => {
@@ -185,7 +185,7 @@ describe("CompetencyHubPage", () => {
     }) as typeof serverApiJsonOrNull);
 
     const { unmount } = render(await CompetencyHubPage({ params: Promise.resolve(params) }));
-    expect(screen.queryByRole("link", { name: "Practice" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mock interview" })).toBeNull();
     expect(screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
       "/settings#gemini-key",
     );
@@ -237,7 +237,7 @@ describe("CompetencyHubPage", () => {
         .getByRole("link", { name: "Back to Learning Map" })
         .getAttribute("href"),
     ).toBe("/career-profiles?profile=a%20b%2Fc");
-    expect(screen.getByRole("link", { name: "Practice" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Mock interview" }).getAttribute("href")).toBe(
       "/interviews/new?profile=a%20b%2Fc&level=mid&mode=learning&competency=x%3Fy",
     );
   });

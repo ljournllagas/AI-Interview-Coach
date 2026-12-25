@@ -42,8 +42,14 @@ import {
   type PrepBankRating,
   type PrepBankStatus,
 } from "@/lib/prep-bank/types";
-import { isLearningLevel } from "@/lib/career-profiles/types";
-import { readDraft, writeDraft } from "@/lib/unsaved-drafts";
+import { learningLevels } from "@/lib/career-profiles/types";
+import {
+  clearUnsavedPrepBankAnswer,
+  readUnsavedPrepBankAnswers,
+  writeUnsavedPrepBankAnswer,
+} from "@/lib/prep-bank/unsaved-answers";
+import { isUnsavedAnswerText, readDraft, writeDraft } from "@/lib/unsaved-drafts";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 
 import { useWideLayout } from "./use-wide-layout";
@@ -107,12 +113,10 @@ const actionErrorMessages: Record<ActionSection, string> = {
   rating: "Couldn't save your rating. Try again.",
 };
 
+/** Shared level labels (Junior, Mid-level, Senior, Architect), the same as Drills and onboarding. */
 function levelLabel(level: string): string {
   const normalized = level.toLowerCase();
-  if (isLearningLevel(normalized)) {
-    return normalized[0].toUpperCase() + normalized.slice(1);
-  }
-  return level;
+  return learningLevels.find((entry) => entry.value === normalized)?.label ?? level;
 }
 
 function resolveInitialPrefill(
@@ -249,6 +253,57 @@ export function PrepBankPanel({
     };
   }, [accountKey, openedFromDeepLink]);
 
+  // Typed answers the account does not hold yet. In-app links and sign-out ask first while any
+  // exist, and this tab keeps a copy for this account until the draft is saved.
+  const profileProgressEntries = bank ? progress[bank.profileKey] : undefined;
+  const hasUnsavedAnswer = Object.entries(drafts).some(([questionId, text]) =>
+    isUnsavedAnswerText(text, profileProgressEntries?.[questionId]?.answerDraft ?? ""),
+  );
+  useUnsavedChanges(hasUnsavedAnswer);
+
+  const unsavedRestoreStartedRef = useRef(false);
+  useEffect(() => {
+    if (!ready || !bank || !accountKey || unsavedRestoreStartedRef.current) return;
+    unsavedRestoreStartedRef.current = true;
+    const kept = readUnsavedPrepBankAnswers(
+      accountKey,
+      bank.profileKey,
+      bank.items.map((item) => item.id),
+    );
+    const restored: Record<string, string> = {};
+    for (const [questionId, text] of Object.entries(kept)) {
+      // A copy the account already holds (saved in another tab) is no longer needed.
+      const accountDraft = progress[bank.profileKey]?.[questionId]?.answerDraft ?? "";
+      if (text.trim() === accountDraft.trim()) {
+        clearUnsavedPrepBankAnswer(accountKey, bank.profileKey, questionId);
+      } else {
+        restored[questionId] = text;
+      }
+    }
+    if (Object.keys(restored).length === 0) return;
+    queueMicrotask(() => {
+      // Text typed since the page opened wins over the kept copy.
+      setDrafts((previous) => ({ ...restored, ...previous }));
+    });
+  }, [ready, bank, accountKey, progress]);
+
+  const keptAnswerIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!accountKey || !bank) return;
+    const profileKey = bank.profileKey;
+    const kept = new Set<string>();
+    for (const [questionId, text] of Object.entries(drafts)) {
+      if (isUnsavedAnswerText(text, profileProgressEntries?.[questionId]?.answerDraft ?? "")) {
+        writeUnsavedPrepBankAnswer(accountKey, profileKey, questionId, text);
+        kept.add(questionId);
+      }
+    }
+    for (const questionId of keptAnswerIdsRef.current) {
+      if (!kept.has(questionId)) clearUnsavedPrepBankAnswer(accountKey, profileKey, questionId);
+    }
+    keptAnswerIdsRef.current = kept;
+  }, [accountKey, bank, drafts, profileProgressEntries]);
+
   useEffect(() => {
     if (prefillTargetKey === lastPrefillTargetRef.current) return;
     lastPrefillTargetRef.current = prefillTargetKey;
@@ -349,6 +404,10 @@ export function PrepBankPanel({
     ? (drafts[selected.id] ?? selectedEntry.answerDraft ?? "")
     : "";
   const draftUnchanged = draftText.trim() === (selectedEntry.answerDraft ?? "");
+  const selectedAnswerUnsaved =
+    selected !== null &&
+    Object.prototype.hasOwnProperty.call(drafts, selected.id) &&
+    isUnsavedAnswerText(draftText, selectedEntry.answerDraft ?? "");
   const selectedCoachKey =
     bank && selected ? answerCoachEvaluationKey("prep_bank", bank.profileKey, selected.id) : null;
   const selectedEvaluation =
@@ -972,7 +1031,9 @@ export function PrepBankPanel({
                       className="field-textarea"
                     />
                     <p className="text-sm leading-relaxed text-text-muted">
-                      Saved to your account so you can compare it with the model answer.
+                      {selectedAnswerUnsaved
+                        ? "Not saved to your account yet. This tab keeps it until you save."
+                        : "Saved to your account so you can compare it with the model answer."}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button

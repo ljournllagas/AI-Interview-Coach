@@ -789,27 +789,6 @@ export function StudyWorkspace({
     workspace.lessons.length === 0 || allLessonsComplete;
   const lessonGeneratorControls = (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant={generateLessonIsPrimary ? "default" : "outline"}
-          size="sm"
-          disabled={lessonControlsDisabled}
-          aria-busy={generatingLesson || undefined}
-          aria-describedby={
-            aiBlocked || lessonDisabledReason !== null
-              ? "study-lesson-disabled-reason"
-              : undefined
-          }
-          onClick={() => void generateLesson()}
-        >
-          {generatingLesson
-            ? "Generating."
-            : workspace.lessons.length === 0
-              ? "Generate lesson"
-              : "Generate next lesson"}
-        </Button>
-      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label
@@ -864,6 +843,28 @@ export function StudyWorkspace({
             Focus guides only this lesson and must be covered by your saved resources.
           </p>
         </div>
+      </div>
+      {/* Choose the options first; the button that uses them comes after. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant={generateLessonIsPrimary ? "default" : "outline"}
+          size="sm"
+          disabled={lessonControlsDisabled}
+          aria-busy={generatingLesson || undefined}
+          aria-describedby={
+            aiBlocked || lessonDisabledReason !== null
+              ? "study-lesson-disabled-reason"
+              : undefined
+          }
+          onClick={() => void generateLesson()}
+        >
+          {generatingLesson
+            ? "Generating."
+            : workspace.lessons.length === 0
+              ? "Generate lesson"
+              : "Generate next lesson"}
+        </Button>
       </div>
       {aiBlocked ? (
         <p id="study-lesson-disabled-reason" className="max-w-prose text-sm text-text-secondary">

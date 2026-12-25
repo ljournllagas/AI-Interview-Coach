@@ -49,3 +49,12 @@ export function discardDrafts(): void {
 
   for (const key of keys) store.removeItem(key);
 }
+
+/**
+ * True when typed answer text would be lost on a reload: it is not empty and differs from what
+ * the account already holds (`baseline`). Clearing a box is never counted as unsaved work.
+ */
+export function isUnsavedAnswerText(text: string, baseline: string): boolean {
+  const trimmed = text.trim();
+  return trimmed.length > 0 && trimmed !== baseline.trim();
+}
