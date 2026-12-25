@@ -1,19 +1,23 @@
-# Handoff: Interview Gap Features G1 to G4
+# Handoff: Interview Gap Features G1 to G8
 
 **Created:** 2026-12-25
 **Baseline:** `main` at `a846638286916d21d37bba12f9bf44346b6fd4ec` (`test: fix the three rollback migration tests and the review ladder test`)
 **Status:** Handoff only. This file changes no code, schema, content, prompt or consent.
 **Writing style:** Simplified Technical English (ASD-STE100 style) where practical: short sentences, active voice, one instruction in each sentence.
-**Purpose:** Give a developer or a coding agent all the data that is necessary to build four features without a new assessment.
+**Purpose:** Give a developer or a coding agent all the data that is necessary to build eight features without a new assessment. G1 to G4 close the interview gaps (sections 4 to 7). G5 to G8 close the learning loop (section 7A).
 
 | ID | Feature | Why |
 |---|---|---|
 | G1 | Grading check set | Nothing checks that Gemini scores answers correctly and gives the same score again. |
 | G2 | Behavioral round from Mid-level up, with STAR scoring | Technical Career Profiles do not get behavioral questions. Real senior interviews have a behavioral round. |
 | G3 | System design board that the AI can read, with Mermaid input and a design checklist | System design answers are text only. Real design interviews use a whiteboard, and nothing checks a design against the goal of the question. |
+| G5 | STAR story bank | The learner has no place to prepare and reuse behavioral stories. |
+| G6 | Plan to an interview date | Nothing plans study toward a target role, level and date. |
+| G7 | Answer history over time | The AI answer coach keeps only the newest evaluation of each answer. |
+| G8 | Guided path progress saved to the account | The "Start here" checklist is saved only in the browser. |
 | G4 | Interview readiness per Career Profile and level | Nothing tells the learner when they are ready to apply for a role and level. |
 
-**Not in scope:** the expert review mark for questions (gap 5 of the rating), an AI-103 Career Profile, a STAR story bank, image upload of hand-drawn diagrams, and voice coding.
+**Not in scope:** the expert review mark for questions (gap 5 of the rating), an AI-103 Career Profile, image upload of hand-drawn diagrams, and voice coding.
 
 ---
 
@@ -746,6 +750,282 @@ Prompt versions: the checklist changes the turn prompt and the evaluation prompt
 
 ---
 
+## 7A. Learning features G5 to G8
+
+These four features close the learning loop. G1 to G4 make the interview more realistic and the scores more reliable. G5 to G8 help the learner prepare between interviews.
+
+| ID | Feature | Why |
+|---|---|---|
+| G5 | STAR story bank | The behavioral round (G2) asks for real examples. The learner has no place to prepare and reuse their stories. |
+| G6 | Plan to an interview date | Nothing plans the learner's study toward a target role, level and date. |
+| G7 | Answer history over time | The AI answer coach keeps only the newest evaluation of each answer, so the learner cannot see how an answer improved. |
+| G8 | Guided path progress saved to the account | The "Start here" checklist is saved only in the browser, so it is lost on another device. |
+
+Shared rules for G5 to G8:
+
+- All new data is user-owned (`IUserOwned`, EF query filters). Add each new table to `AccountExportService.cs`, `DeletionService.cs` (`DELETE /data` and account deletion), the truncate list in `src/InterviewCoach.Api/Endpoints/TestResetEndpoints.cs`, `scripts/replay-tombstones.mjs` and its tests, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql` and `AppDbContextModelSnapshot.cs`.
+- Each migration needs a Down-migration test. Schema versions go up by one for each migration, in merge order.
+- These features never change mastery, Proficiency, readiness (G4) or Signal Points, unless a section says so.
+- No reminders, notifications, streaks or background jobs (see **Learning Activity** in `GLOSSARY.md`).
+
+---
+
+### G5: STAR story bank
+
+#### G5.1 Goal
+
+Let the learner write and keep 6 to 10 real work stories in STAR form, tag each story to competencies, and use a matching story in a behavioral question.
+
+#### G5.2 User stories
+
+- As a learner, I write a story with a title, Situation, Task, Action and Result, and I tag it to one or more competencies.
+- As a learner, I see which competencies of my primary Career Profile have no story yet.
+- As a learner, I click "Check this story" and get STAR feedback from the AI, on request only.
+- As a learner in Learning Mode, a behavioral question shows "Your stories for this skill" with my matching stories.
+- As a learner, I can delete a story, and it is gone from export, review and search.
+
+#### G5.3 Current state
+
+- No story table or page exists. Search found no `story` model, route or component.
+- G2 adds the STAR evaluation output (`star` in `Evaluation.schema.json`) and the STAR row in the report.
+- Prep Brief behavioral questions exist (D-071).
+
+#### G5.4 Design
+
+Data: new table `star_stories`.
+
+| Column | Type | Rule |
+|---|---|---|
+| `id` | uuid | primary key |
+| `user_id` | uuid | FK `users`, cascade |
+| `title` | varchar(120) | 1 to 120 characters |
+| `situation`, `task`, `action`, `result` | varchar(1500) each | `action` and `result` 1 to 1,500; `situation` and `task` 0 to 1,500 |
+| `competency_tags` | jsonb | list of `{ profileKey, competencyKey }`, at most 8 |
+| `last_check` | jsonb, nullable | the newest normalized STAR feedback (G5.4 AI check) |
+| `last_checked_at` | timestamptz, nullable | |
+| `created_at`, `updated_at` | timestamptz | |
+
+- At most 30 stories for each user. Return 409 `STORY_LIMIT_REACHED` for the 31st.
+- Tags must name a competency that exists in a published version of the profile. Keep tags for removed competencies, but show them as "No longer in this profile".
+
+API (authenticated, onboarding-gated, antiforgery on writes, `Cache-Control: no-store`, the same pattern as `AnswerCoachEndpoints.cs`):
+
+- `GET /api/v1/stories`, `POST /api/v1/stories`, `PUT /api/v1/stories/{id}`, `DELETE /api/v1/stories/{id}`.
+- `POST /api/v1/stories/{id}/check`: one AI call. It needs an AI key, current consent and budget. It uses the evaluation prompt from G2 with `questionType = "behavioral"`, the question "Tell me about a time ..." built from the story title, and the story text as the answer. Store only the normalized `star` object, strengths and weaknesses in `last_check`. It does not write `answer_evaluations`, mastery or Proficiency.
+
+Web:
+
+- New page `web/src/app/(app)/stories/page.tsx` and components in `web/src/components/stories/`: a story list, an editor with the four STAR fields and a tag picker, and a coverage list "Competencies with no story" for the primary profile.
+- In `interview-room.tsx`, for a `behavioral` Turn in **Learning Mode** only, show a closed disclosure "Your stories for this skill" with stories tagged to the Turn's competency. Do not insert story text into the answer. Interview Mode does not show stories (open decision Q5.1).
+- Add a link from the behavioral STAR row in the report (G2) to "Save this as a story". It prefills the editor from the learner's answer.
+
+#### G5.5 Acceptance criteria
+
+1. A learner can create, edit and delete a story. Another user gets 404 for it.
+2. The 31st story gets 409. A story over a field limit gets 400 with a fixed message.
+3. "Check this story" makes one AI call only when clicked, stores `last_check` and writes one usage-ledger row.
+4. Learning Mode shows matching stories on behavioral Turns. Interview Mode does not.
+5. Export holds the stories. `DELETE /data`, account deletion and test reset remove them. Tombstone replay removes them.
+6. The coverage list shows the competencies of the primary profile with no story.
+
+#### G5.6 Tests
+
+Unit: story rules (limits, tags). Integration: CRUD, isolation, limit, check with a fake provider, export and deletion. Web: editor, list, coverage list, the interview disclosure. Replay: `node --test scripts/replay-tombstones.test.mjs`.
+
+#### G5.7 Edge cases and risks
+
+- Stories hold details about real employers and colleagues. Treat them as private user content. Never send them to the AI without a click. Check that the AI consent notice covers "your saved stories" for the check call. If not, bump the consent version (REQUIRES-HUMAN).
+- Global search: leave stories out of search in this feature (open decision Q5.2).
+- A Career Profile version change. Tags use the competency key, so they keep working while the key exists.
+
+---
+
+### G6: Plan to an interview date
+
+#### G6.1 Goal
+
+Let the learner set a target Career Profile, level and interview date. Show a week-by-week plan to that date, built from assessed evidence and the readiness gaps (G4).
+
+#### G6.2 User stories
+
+- As a learner, I set "Senior .NET Backend Engineer, interview on 2027-02-15".
+- As a learner, I see one card for each week until that date, with the competencies and the practice for that week.
+- As a learner, the plan changes when my evidence changes. I do not need to rebuild it.
+- As a learner, I see the date and the weeks left on the dashboard.
+
+#### G6.3 Current state
+
+- The Learning Plan (`LearningPlanService.cs`, `LearningPlanRules.cs`) ranks competencies and holds review dates. It has no target date.
+- Today's Review (`ReviewQueueService.cs`) shows due items for today only.
+- The glossary says Learning Activity "is not persisted goals, streaks or notifications". A target date is a goal. Record the change in the decision log.
+- G4 gives the readiness parts and the next actions.
+
+#### G6.4 Design
+
+Data: new table `interview_targets`, one row for each user and profile.
+
+| Column | Type | Rule |
+|---|---|---|
+| `id` | uuid | primary key |
+| `user_id` | uuid | FK `users`, cascade |
+| `career_profile_key` | varchar(120) | a published profile |
+| `target_level` | varchar(20) | `junior`, `mid`, `senior`, `architect` |
+| `interview_date` | date | 3 to 365 days after today, Asia/Manila |
+| `hours_per_week` | int | 1 to 40, default 5 |
+| `created_at`, `updated_at` | timestamptz | |
+
+Unique index `(user_id, career_profile_key)`.
+
+Rules: new pure class `src/InterviewCoach.Application/Progress/InterviewTargetPlanRules.cs`. It computes the plan on read. It stores no plan.
+
+- Weeks: Asia/Manila weeks (Monday to Sunday) from this week to the week of the interview, at most 26 weeks shown.
+- Competency queue: competencies of the current profile version, in this order: weak (mastery score below 60) by coverage weight, then not covered by coverage weight, then due for review. Use the same inputs as G4.
+- Each week gets 2 to 4 competencies, scaled by `hours_per_week` (1 to 3 hours: 2; 4 to 8: 3; more: 4).
+- Each week gets one practice interview at the target level. The last week before the date gets one full Interview Mode interview and no new competencies, only review.
+- Each competency item links to its hub ("Study this gap") and to the first practice item (drill, Prep Bank question or Coding Lab challenge) that `level-practice.ts` would pick.
+- Past weeks show what was done from Learning Activity counts. They do not show "missed" or a streak.
+
+API: `GET /api/v1/interview-targets`, `PUT /api/v1/interview-targets/{profileKey}`, `DELETE /api/v1/interview-targets/{profileKey}`, `GET /api/v1/interview-targets/{profileKey}/plan`. No AI call.
+
+Web: a "Plan to my interview" card on Progress and a short line on the dashboard ("Senior .NET interview in 7 weeks"). The card shows this week open and the other weeks in a closed disclosure.
+
+#### G6.5 Acceptance criteria
+
+1. A date less than 3 days or more than 365 days away gets 400.
+2. The plan has one entry for each week to the date, and the last week holds the full interview and review only.
+3. New evidence changes the next weeks on the next read. Past weeks do not change.
+4. The plan uses only assessed evidence, not self-ratings, as in G4.
+5. After the date, the card says "Your interview date has passed" and offers "Set a new date". The row stays until the learner deletes it.
+6. Export holds the target. Deletion removes it.
+
+#### G6.6 Tests
+
+Unit: `InterviewTargetPlanRulesTests.cs` (week count, Manila week edges, hours scale, the last week, empty evidence, more than 26 weeks). Integration: endpoints, isolation, date errors, export and deletion. Web: card states (no target, active, past date).
+
+#### G6.7 Edge cases and risks
+
+- The interview date is in the current week. The plan has one week with review and one interview.
+- The learner changes the primary profile. Each target belongs to its own profile, so nothing breaks.
+- The plan must not read as a promise. Use the same "not a hiring prediction" line as G4.
+- Depends on G4 for the inputs. Build G6 after G4.
+
+---
+
+### G7: Answer history over time
+
+#### G7.1 Goal
+
+Keep every AI answer coach evaluation for the same question, and show how the learner's answer and scores changed from try to try.
+
+#### G7.2 User stories
+
+- As a learner, on a Prep Bank question or an Interview Drill, I see "Your tries" with the date and the scores of each AI check.
+- As a learner, I compare my first and newest answer side by side.
+- As a learner, I see whether my weighted score went up or down.
+
+#### G7.3 Current state
+
+- `answer_coach_evaluations` keeps one latest row for each `(user_id, source, profile_key, source_item_id)` (D-114). A new check replaces the old row.
+- `AnswerCoachService.cs`, `AnswerCoachContracts.cs`, `AnswerCoachEndpoints.cs`, `web/src/components/answer-coach/answer-coach-panel.tsx`.
+- The Answer Library (`/answers`) shows previews and says it is not an answer history store (`GLOSSARY.md`).
+- `web/src/components/interviews/answer-diff.tsx` and `web/src/lib/interviews/answer-diff.ts` compare two texts.
+
+#### G7.4 Design
+
+- New append-only table `answer_coach_attempts`: `id`, `user_id`, `source`, `profile_key`, `source_item_id`, `profile_version`, `target_level`, `judged_level`, `answer varchar(2000)`, `evaluation jsonb` (the same normalized shape), `weighted_score numeric(4,2)` (computed on the server from the assessed dimensions and the rubric weights, with the rule in `ReportValidation.cs`), `model_id`, `prompt_version`, `evaluated_at`. Index `(user_id, source, profile_key, source_item_id, evaluated_at desc)`.
+- Keep the 20 newest attempts for each item. Delete older rows in the same transaction as the insert.
+- `AnswerCoachService` writes one attempt row in the same transaction as the latest-row upsert. The latest-row table and its API stay the same, so current pages keep working.
+- New route `GET /api/v1/answer-coach/{source}/{profileKey}/{itemId}/attempts`: newest first, at most 20.
+- Do not backfill. Existing latest rows become the first attempt only if a backfill is approved (open decision Q7.1).
+
+Web: in `answer-coach-panel.tsx`, add a closed disclosure "Your tries ({n})" with a row for each try (date, weighted score, change from the previous try as a word and a number) and a "Compare with first try" button that opens `AnswerDiffView`.
+
+The glossary entry for **Answer Library** says "not an answer history store". Add a new term **Answer coach history** and keep the Answer Library read-only.
+
+#### G7.5 Acceptance criteria
+
+1. Each AI check adds one attempt and still updates the latest row.
+2. The 21st check deletes the oldest attempt for that item only.
+3. The attempts route returns only the user's own attempts.
+4. The panel shows the tries and the score change. The compare view shows the first and the newest answer.
+5. Prompt or profile version changes are shown on each try ("checked with an older prompt"), because scores from different versions are not fully comparable.
+6. Export holds the attempts. Deletion removes them.
+
+#### G7.6 Tests
+
+Integration: the insert, the cap, isolation, export and deletion. Unit: weighted score. Web: the disclosure and the compare view.
+
+#### G7.7 Edge cases and risks
+
+- Many checks on the same item can cost budget. The existing monthly budget guard still applies.
+- G1 shows how much a score moves when the same answer is graded again. Show a change smaller than that amount as "About the same".
+
+---
+
+### G8: Guided path progress saved to the account
+
+#### G8.1 Goal
+
+Save the manual checks of the competency hub "Start here" guided path to the account, so they show on every device.
+
+#### G8.2 User stories
+
+- As a learner, I tick a reading step on my phone, and it is ticked on my laptop.
+- As a learner who ticked steps before this change, my ticks move to my account the first time I open the hub.
+
+#### G8.3 Current state
+
+- `web/src/lib/career-profiles/guided-path-progress.ts` keeps manual checks in `localStorage` under `guided-path-v1:{accountTag}:{profileKey}:{competencyKey}`. The file says "No schema holds this state."
+- `web/src/components/career-profiles/guided-path.tsx` reads and writes them. Practice steps check themselves from hub data and are not stored.
+- `clearAllGuidedPathChecks()` runs on data and account deletion (`web/src/components/settings/delete-account-dialog.tsx`).
+- `GLOSSARY.md` (**Competency Learning Hub**) says the other checks are "saved in this browser per account and competency".
+
+#### G8.4 Design
+
+- New table `guided_path_progress`: `id`, `user_id`, `career_profile_key`, `competency_key`, `checked_step_ids jsonb` (at most 20 ids, each at most 60 characters), `updated_at`. Unique index `(user_id, career_profile_key, competency_key)`.
+- `GET /api/v1/guided-path/{profileKey}/{competencyKey}` returns `{ checkedStepIds, updatedAt }` or an empty list.
+- `PUT /api/v1/guided-path/{profileKey}/{competencyKey}` takes `{ checkedStepIds }`. An empty list deletes the row. Unknown profile or competency gets 404.
+- Option: return the checks in the existing hub response (`CompetencyHubService.cs`) to save one request.
+- Web:
+  1. `guided-path.tsx` reads the server checks.
+  2. On first load, if the server has none and `localStorage` has some, PUT them, then remove the local key.
+  3. Write each change with PUT. On a failed write, keep the tick on screen and show "Could not save. Try again."
+  4. Keep `clearAllGuidedPathChecks()` on deletion, to clear old local keys.
+- The checks stay outside mastery, Proficiency and review, as today.
+
+#### G8.5 Acceptance criteria
+
+1. A tick saved on one device shows on another device after a reload.
+2. Old local ticks move to the account once, and the local key is removed.
+3. Another user cannot read or write the checks.
+4. Export holds the rows. `DELETE /data`, account deletion, test reset and tombstone replay remove them.
+5. The glossary and `PRODUCT_SPEC.md` say "saved to your account".
+
+#### G8.6 Tests
+
+Integration: GET, PUT, empty-list delete, 404, isolation, export, deletion. Web: `guided-path.test.tsx` and `guided-path-progress.test.ts` for the move from local storage and a failed write.
+
+#### G8.7 Edge cases and risks
+
+- Two devices write at the same time. The last write wins. This is acceptable for a checklist.
+- A step id is removed from the path. Ignore unknown ids on read and drop them on the next write.
+- Small feature with a migration. Good first feature for a new contributor.
+
+---
+
+### Build order for G5 to G8
+
+| Order | Feature | Effort | Schema change | AI change | Depends on |
+|---|---|---|---|---|---|
+| 5 | G8 Guided path progress | S | Yes (one table) | No | Nothing |
+| 6 | G7 Answer history | M | Yes (one table) | No | Nothing (G1 helps read the changes) |
+| 7 | G5 STAR story bank | M | Yes (one table) | Yes (check call reuses the G2 prompt) | G2 |
+| 8 | G6 Plan to an interview date | M | Yes (one table) | No | G4 |
+
+G8 and G7 have no prompt change, so they can run in parallel with G1 to G4. Their migrations must still merge one at a time.
+
+Proposed decision log rows: D-158 (G8), D-159 (G7), D-160 (G5), D-161 (G6, amends the "not persisted goals" line for Learning Activity).
+
 ## 8. How to work
 
 ### 8.1 Before you start
@@ -766,8 +1046,12 @@ Branches (proposed):
 | G2 | `feat/g2-behavioral-round` |
 | G4 | `feat/g4-interview-readiness` |
 | G3 | `feat/g3-design-board` (board, Mermaid tab and checklist together) |
+| G5 | `feat/g5-star-story-bank` |
+| G6 | `feat/g6-interview-date-plan` |
+| G7 | `feat/g7-answer-history` |
+| G8 | `feat/g8-guided-path-account` |
 
-G1 and G4 can run in parallel worktrees. G2 must merge before G3 starts.
+G1 and G4 can run in parallel worktrees. G2 must merge before G3 starts. G7 and G8 can run in parallel with G1 to G4. G5 starts after G2 merges, and G6 starts after G4 merges. Merge migrations one at a time.
 
 ### 8.3 Gates
 
@@ -786,6 +1070,10 @@ Run these before you call a feature done:
 - G2: the new Career Profile versions, prompt changes, consent check.
 - G3: the migration, export, the consent check or bump, prompt changes, the Mermaid subset parser and the checklist rules.
 - G4: D-156 (reverses D-049), the formula and thresholds, the glossary change.
+- G5: the story table, the consent check for the story check call, privacy of story content.
+- G6: the target table, the plan rules, the decision log change for persisted goals.
+- G7: the attempts table and the 20-attempt cap.
+- G8: the progress table and the move from local storage.
 
 Do not merge to `main` and do not deploy without the owner's approval.
 
@@ -812,6 +1100,13 @@ Do not merge to `main` and do not deploy without the owner's approval.
 | Q4.2 | Name: "Interview readiness"? | Yes. |
 | Q4.3 | Are the formula weights and band limits in 6.3.2 right? | Use them, record them in D-156, review after use. |
 | Q4.4 | Include self-ratings in readiness? | No. Keep D-150 to D-153 separate. |
+| Q5.1 | Show saved stories during a behavioral question in Interview Mode? | No. Learning Mode only, because a real interview gives no notes. |
+| Q5.2 | Include stories in global search? | Not in this feature. |
+| Q6.1 | Is one practice interview each week right for the date plan? | Yes, and a full Interview Mode interview in the last week. |
+| Q6.2 | Show the target date on the dashboard? | Yes, as one short line. |
+| Q7.1 | Copy existing latest answer coach rows into the new history? | Yes, as the first try, in the same migration. |
+| Q7.2 | Keep how many tries for each question? | 20. |
+| Q8.1 | Put the guided path checks in the hub response, or a separate route? | In the hub response, plus a PUT route for writes. |
 
 ---
 
@@ -823,3 +1118,7 @@ Do not merge to `main` and do not deploy without the owner's approval.
 | G2 | Behavioral round with STAR scoring | Not started | | | |
 | G4 | Interview readiness | Not started | | | |
 | G3 | System design board | Not started | | | |
+| G5 | STAR story bank | Not started | | | |
+| G6 | Plan to an interview date | Not started | | | |
+| G7 | Answer history over time | Not started | | | |
+| G8 | Guided path progress saved to the account | Not started | | | |
