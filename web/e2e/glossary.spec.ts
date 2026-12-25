@@ -53,18 +53,18 @@ test("glossary page is key-free with search, filters, anchors and related deep l
   // With no URL filters the Glossary opens on the learner's primary Career Profile.
   await expect(profile).toHaveValue("dotnet-backend-engineer");
   await profile.selectOption("all");
-  await expect(glossaryStatus(page)).toHaveText("Showing 548 of 548 terms.");
+  await expect(glossaryStatus(page)).toHaveText("Showing 553 of 553 terms.");
 
   await search.fill("ANN index");
-  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 548 terms.");
+  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 553 terms.");
   await expect(page.getByRole("heading", { level: 3, name: "Retrieval and search" })).toBeVisible();
 
   await profile.selectOption("ai-engineer");
   await competency.selectOption("ai-engineer:ai.rag-ingestion-chunking");
-  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 548 terms.");
+  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 553 terms.");
   await expect(clearFilters).toHaveCount(1);
   await clearFilters.click();
-  await expect(glossaryStatus(page)).toHaveText("Showing 548 of 548 terms.");
+  await expect(glossaryStatus(page)).toHaveText("Showing 553 of 553 terms.");
   await expect(search).toHaveValue("");
   await expect(profile).toHaveValue("all");
   await expect(competency).toHaveValue("all");
@@ -72,7 +72,7 @@ test("glossary page is key-free with search, filters, anchors and related deep l
 
   await page.goto("/glossary?q=ANN%20index");
   await expect(search).toHaveValue("ANN index");
-  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 548 terms.");
+  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 553 terms.");
 
   await page.goto("/glossary#ai-retrieval-search");
   const anchorEntry = page.locator("article#ai-retrieval-search");
@@ -88,7 +88,7 @@ test("glossary page is key-free with search, filters, anchors and related deep l
   await openRelatedLearning(sourceArticle);
   await sourceArticle.locator('a[href="/glossary#ai-rag-ingestion-chunking"]').click();
   await expect(search).toHaveValue("");
-  await expect(glossaryStatus(page)).toHaveText("Showing 548 of 548 terms.");
+  await expect(glossaryStatus(page)).toHaveText("Showing 553 of 553 terms.");
   const hiddenTarget = page.locator("article#ai-rag-ingestion-chunking");
   await expect(hiddenTarget).toBeVisible();
   await expect(hiddenTarget).toBeFocused();

@@ -19,6 +19,12 @@ public sealed class CodingAttemptConfiguration : IEntityTypeConfiguration<Coding
             table.HasCheckConstraint(
                 "ck_coding_attempts_counts",
                 "passed_tests >= 0 AND total_tests >= 0 AND passed_tests <= total_tests");
+            table.HasCheckConstraint(
+                "ck_coding_attempts_rating",
+                "rating IS NULL OR rating IN ('needs-practice','got-it')");
+            table.HasCheckConstraint(
+                "ck_coding_attempts_rating_timestamp",
+                "(rating IS NULL) = (rated_at IS NULL)");
         });
         builder.HasKey(attempt => attempt.Id);
         builder.Property(attempt => attempt.Id).HasDefaultValueSql("gen_random_uuid()");
@@ -31,6 +37,7 @@ public sealed class CodingAttemptConfiguration : IEntityTypeConfiguration<Coding
         builder.Property(attempt => attempt.Feedback).HasColumnType("jsonb");
         builder.Property(attempt => attempt.FeedbackPromptVersion).HasMaxLength(40);
         builder.Property(attempt => attempt.FeedbackModelId).HasMaxLength(120);
+        builder.Property(attempt => attempt.Rating).HasMaxLength(30);
         builder.HasIndex(attempt => new { attempt.CareerProfileKey, attempt.CreatedAt, attempt.Id })
             .HasDatabaseName("ix_coding_attempts_profile_created_at")
             .IsDescending(false, true, true);

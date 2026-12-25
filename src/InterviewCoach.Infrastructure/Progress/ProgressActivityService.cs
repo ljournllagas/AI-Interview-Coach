@@ -14,8 +14,14 @@ public sealed class ProgressActivityService(AppDbContext db, TimeProvider clock)
         var weekStartUtc = weekStart.ToUniversalTime();
         var weekEndUtc = weekEnd.ToUniversalTime();
 
-        var reviews = await db.ReviewCompletions
+        // A Coding Lab rating writes its item's completion; the run already counts, so it is not a review (D-152).
+        var reviewCompletions = db.ReviewCompletions
             .AsNoTracking()
+            .Where(row => row.Source != ReviewQueueRules.SourceCodingAttempt
+                || !db.CodingAttempts.Any(attempt => attempt.RatedAt == row.CompletedAt
+                    && attempt.CareerProfileKey + ":" + attempt.ChallengeKey == row.ItemKey));
+
+        var reviews = await reviewCompletions
             .CountAsync(
                 row => row.CompletedAt >= weekStartUtc && row.CompletedAt < weekEndUtc,
                 cancellationToken);
@@ -88,8 +94,7 @@ public sealed class ProgressActivityService(AppDbContext db, TimeProvider clock)
 
         var events = new List<ProgressActivityEventView>();
 
-        var reviewRows = await db.ReviewCompletions
-            .AsNoTracking()
+        var reviewRows = await reviewCompletions
             .OrderByDescending(row => row.CompletedAt)
             .ThenBy(row => row.Id)
             .Take(ProgressActivityRules.MaxTimelineItems)

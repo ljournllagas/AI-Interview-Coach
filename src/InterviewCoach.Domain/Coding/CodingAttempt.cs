@@ -32,6 +32,11 @@ public sealed class CodingAttempt : IUserOwned
 
     public DateTimeOffset? FeedbackAt { get; set; }
 
+    /// <summary>Null until the learner rates a passed run. Set together with <see cref="RatedAt"/>.</summary>
+    public string? Rating { get; set; }
+
+    public DateTimeOffset? RatedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 

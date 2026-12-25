@@ -305,10 +305,15 @@ export function StudyWorkspace({
   const resourceFocusId = initialFocus?.resourceId ?? null;
   const referenceFocusId = initialFocus?.referenceId ?? null;
   const recordFocusId = initialFocus?.recordId ?? null;
-  const [resourcesOpen, setResourcesOpen] = useState(() =>
-    Boolean(
-      resourceFocusId && initial.resources.some((resource) => resource.id === resourceFocusId),
-    ),
+  const { aiAccess, refreshAiAccess } = useAiAccess();
+  const aiBlocked = !aiAccess.aiAvailable;
+  // Without AI, resources are the usable part of the page: first and open.
+  const [resourcesOpen, setResourcesOpen] = useState(
+    () =>
+      aiBlocked ||
+      Boolean(
+        resourceFocusId && initial.resources.some((resource) => resource.id === resourceFocusId),
+      ),
   );
   const [referenceOpen, setReferenceOpen] = useState(() =>
     Boolean(
@@ -345,7 +350,7 @@ export function StudyWorkspace({
   const renameTriggerRef = useRef<HTMLButtonElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const renameFocusTarget = useRef<"input" | "trigger" | null>(null);
-  const [activeSection, setActiveSection] = useState("study-lessons");
+  const [activeSection, setActiveSection] = useState(aiBlocked ? "study-resources" : "study-lessons");
   const [openLessonIds, setOpenLessonIds] = useState<Set<string>>(() => {
     const firstIncomplete = [...initial.lessons]
       .sort((left, right) => left.lessonNumber - right.lessonNumber)
@@ -353,8 +358,6 @@ export function StudyWorkspace({
     return new Set(firstIncomplete ? [firstIncomplete.id] : []);
   });
   const pendingLessonFocusRef = useRef<string | null>(null);
-  const { aiAccess, refreshAiAccess } = useAiAccess();
-  const aiBlocked = !aiAccess.aiAvailable;
   const blockers = aiAccessBlockers(aiAccess, aiConsentState);
   const aiRequirement =
     blockers.needsKey && blockers.needsConsent
@@ -772,6 +775,10 @@ export function StudyWorkspace({
     },
     { id: "study-notes", label: "Notes" },
   ];
+  if (aiBlocked) {
+    // Same order as the page below.
+    sections.unshift(...sections.splice(2, 1));
+  }
 
   useEffect(() => {
     const link = document.querySelector<HTMLElement>(
@@ -787,7 +794,8 @@ export function StudyWorkspace({
     workspace.lessons.every((lesson) => lesson.completedAt !== null);
   const generateLessonIsPrimary =
     workspace.lessons.length === 0 || allLessonsComplete;
-  const lessonGeneratorControls = (
+  // Without AI the generators are left out; the one notice above the sections says why.
+  const lessonGeneratorControls = aiBlocked ? null : (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -797,7 +805,7 @@ export function StudyWorkspace({
           disabled={lessonControlsDisabled}
           aria-busy={generatingLesson || undefined}
           aria-describedby={
-            aiBlocked || lessonDisabledReason !== null
+            lessonDisabledReason !== null
               ? "study-lesson-disabled-reason"
               : undefined
           }
@@ -826,7 +834,7 @@ export function StudyWorkspace({
             }
             disabled={lessonControlsDisabled}
             aria-describedby={
-              aiBlocked || lessonDisabledReason !== null
+              lessonDisabledReason !== null
                 ? "study-lesson-disabled-reason"
                 : undefined
             }
@@ -854,7 +862,7 @@ export function StudyWorkspace({
             onChange={(event) => setLessonFocus(event.target.value)}
             disabled={lessonControlsDisabled}
             aria-describedby={
-              aiBlocked || lessonDisabledReason !== null
+              lessonDisabledReason !== null
                 ? "study-lesson-disabled-reason"
                 : undefined
             }
@@ -865,11 +873,7 @@ export function StudyWorkspace({
           </p>
         </div>
       </div>
-      {aiBlocked ? (
-        <p id="study-lesson-disabled-reason" className="max-w-prose text-sm text-text-secondary">
-          {`Needs ${aiRequirement}.`}
-        </p>
-      ) : lessonDisabledReason ? (
+      {lessonDisabledReason ? (
         <p id="study-lesson-disabled-reason" className="max-w-prose text-sm text-text-secondary">
           {lessonDisabledReason}
           {consentBlocked && (
@@ -895,8 +899,163 @@ export function StudyWorkspace({
       )}
       {/* The key's billing tier shows once per page, with the first actions that send content
           to Gemini (the lesson generator always renders before Reference). */}
-      {!aiBlocked && <AiTierNotice />}
+      <AiTierNotice />
     </div>
+  );
+
+  const resourcesSection = (
+    <section key="resources" id="study-resources" aria-label="Resources" className="scroll-mt-16">
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Resources</CardTitle>
+            {!addingResource && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAddingResource(true);
+                  setEditingResourceId(null);
+                }}
+              >
+                Add resource
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {addingResource && (
+            <ResourceForm
+              key="new-resource"
+              onSave={addResource}
+              onCancel={() => setAddingResource(false)}
+              saveLabel="Add resource"
+            />
+          )}
+          {workspace.resources.length === 0 ? (
+            <p className="text-sm text-text-secondary">
+              {aiBlocked
+                ? "No resources yet. Add a knowledge or community source with notes; resources, notes and learning records stay available without a key."
+                : "No resources yet. Add a knowledge or community source with notes before generating lessons."}
+            </p>
+          ) : (
+            <details
+              className="group/section"
+              open={resourcesOpen}
+              onToggle={(event) => setResourcesOpen(event.currentTarget.open)}
+            >
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                <ChevronRight
+                  aria-hidden
+                  className="size-4 transition-transform group-open/section:rotate-90"
+                />
+                Show resources ({workspace.resources.length})
+              </summary>
+              <ul className="mt-3 flex flex-col gap-3">
+                {workspace.resources.map((resource) => (
+                  <li
+                    key={resource.id}
+                    id={`study-resource-${resource.id}`}
+                    tabIndex={-1}
+                    className="flex scroll-mt-16 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    {editingResourceId === resource.id ? (
+                      <ResourceForm
+                        key={resource.id}
+                        initial={resource}
+                        onSave={(input) => updateResource(resource.id, input)}
+                        onCancel={() => setEditingResourceId(null)}
+                        saveLabel="Save resource"
+                      />
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="text-xs font-medium text-text-muted">
+                              {kindLabel(resource.kind)}
+                            </span>
+                            <h3 className="font-heading text-base font-semibold text-text-primary">
+                              {resource.title}
+                            </h3>
+                          </div>
+                          {confirmingDelete === `resource:${resource.id}` ? (
+                            <div
+                              role="group"
+                              aria-label={`Confirm delete resource ${resource.title}`}
+                              className="flex flex-wrap items-center justify-end gap-2"
+                            >
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setConfirmingDelete(null)}
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                disabled={deletingResourceId === resource.id}
+                                aria-busy={deletingResourceId === resource.id || undefined}
+                                aria-label="Confirm delete resource"
+                                onClick={() => void deleteResource(resource.id)}
+                              >
+                                {deletingResourceId === resource.id
+                                  ? "Deleting."
+                                  : "Delete resource"}
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setEditingResourceId(resource.id);
+                                  setAddingResource(false);
+                                }}
+                              >
+                                Edit resource
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="destructiveOutline"
+                                size="sm"
+                                onClick={() => setConfirmingDelete(`resource:${resource.id}`)}
+                              >
+                                Delete resource
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        {resource.url && (
+                          <a
+                            href={resource.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="tap-link w-fit break-all text-sm text-primary underline underline-offset-2"
+                          >
+                            {resource.url}
+                          </a>
+                        )}
+                        {resource.notes.trim() ? (
+                          <MarkdownView markdown={resource.notes} className="max-w-[68ch]" />
+                        ) : (
+                          <p className="text-sm text-text-muted">No resource notes.</p>
+                        )}
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </CardContent>
+      </Card>
+    </section>
   );
 
   return (
@@ -1062,7 +1221,8 @@ export function StudyWorkspace({
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-5">
         <div className="flex min-w-0 flex-col gap-4">
-      <section id="study-mission" aria-label="Mission" className="scroll-mt-36">
+      {aiBlocked && resourcesSection}
+      <section id="study-mission" aria-label="Mission" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1106,7 +1266,7 @@ export function StudyWorkspace({
         </Card>
       </section>
 
-      <section id="study-lessons" aria-label="Lessons" className="scroll-mt-36">
+      <section id="study-lessons" aria-label="Lessons" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-col gap-0.5">
@@ -1165,7 +1325,7 @@ export function StudyWorkspace({
                     key={lesson.id}
                     id={`study-lesson-${lesson.id}`}
                     tabIndex={-1}
-                    className="flex scroll-mt-36 flex-col rounded-tile border border-border p-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
+                    className="flex scroll-mt-16 flex-col rounded-tile border border-border p-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
                   >
                     <details
                       open={openLessonIds.has(lesson.id)}
@@ -1338,200 +1498,45 @@ export function StudyWorkspace({
         </Card>
       </section>
 
-      <section id="study-resources" aria-label="Resources" className="scroll-mt-36">
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>Resources</CardTitle>
-              {!addingResource && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setAddingResource(true);
-                    setEditingResourceId(null);
-                  }}
-                >
-                  Add resource
-                </Button>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {addingResource && (
-              <ResourceForm
-                key="new-resource"
-                onSave={addResource}
-                onCancel={() => setAddingResource(false)}
-                saveLabel="Add resource"
-              />
-            )}
-            {workspace.resources.length === 0 ? (
-              <p className="text-sm text-text-secondary">
-                {aiBlocked
-                  ? "No resources yet. Add a knowledge or community source with notes; resources, notes and learning records stay available without a key."
-                  : "No resources yet. Add a knowledge or community source with notes before generating lessons."}
-              </p>
-            ) : (
-              <details
-                className="group/section"
-                open={resourcesOpen}
-                onToggle={(event) => setResourcesOpen(event.currentTarget.open)}
-              >
-                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-                  <ChevronRight
-                    aria-hidden
-                    className="size-4 transition-transform group-open/section:rotate-90"
-                  />
-                  Show resources ({workspace.resources.length})
-                </summary>
-                <ul className="mt-3 flex flex-col gap-3">
-                  {workspace.resources.map((resource) => (
-                    <li
-                      key={resource.id}
-                      id={`study-resource-${resource.id}`}
-                      tabIndex={-1}
-                      className="flex scroll-mt-36 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                    >
-                      {editingResourceId === resource.id ? (
-                        <ResourceForm
-                          key={resource.id}
-                          initial={resource}
-                          onSave={(input) => updateResource(resource.id, input)}
-                          onCancel={() => setEditingResourceId(null)}
-                          saveLabel="Save resource"
-                        />
-                      ) : (
-                        <>
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="flex min-w-0 flex-col gap-0.5">
-                              <span className="text-xs font-medium text-text-muted">
-                                {kindLabel(resource.kind)}
-                              </span>
-                              <h3 className="font-heading text-base font-semibold text-text-primary">
-                                {resource.title}
-                              </h3>
-                            </div>
-                            {confirmingDelete === `resource:${resource.id}` ? (
-                              <div
-                                role="group"
-                                aria-label={`Confirm delete resource ${resource.title}`}
-                                className="flex flex-wrap items-center justify-end gap-2"
-                              >
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => setConfirmingDelete(null)}
-                                >
-                                  Cancel
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={deletingResourceId === resource.id}
-                                  aria-busy={deletingResourceId === resource.id || undefined}
-                                  aria-label="Confirm delete resource"
-                                  onClick={() => void deleteResource(resource.id)}
-                                >
-                                  {deletingResourceId === resource.id
-                                    ? "Deleting."
-                                    : "Delete resource"}
-                                </Button>
-                              </div>
-                            ) : (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    setEditingResourceId(resource.id);
-                                    setAddingResource(false);
-                                  }}
-                                >
-                                  Edit resource
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="destructiveOutline"
-                                  size="sm"
-                                  onClick={() => setConfirmingDelete(`resource:${resource.id}`)}
-                                >
-                                  Delete resource
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                          {resource.url && (
-                            <a
-                              href={resource.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="tap-link w-fit break-all text-sm text-primary underline underline-offset-2"
-                            >
-                              {resource.url}
-                            </a>
-                          )}
-                          {resource.notes.trim() ? (
-                            <MarkdownView markdown={resource.notes} className="max-w-[68ch]" />
-                          ) : (
-                            <p className="text-sm text-text-muted">No resource notes.</p>
-                          )}
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </CardContent>
-        </Card>
-      </section>
+      {!aiBlocked && resourcesSection}
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-32 xl:self-start">
-      <section id="study-reference" aria-label="Reference" className="scroll-mt-36">
+      <section id="study-reference" aria-label="Reference" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle>Reference</CardTitle>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={aiBlocked || referenceDisabledReason !== null || generatingReference}
-                aria-busy={generatingReference || undefined}
-                aria-describedby={
-                  aiBlocked || referenceDisabledReason !== null
-                    ? "study-reference-disabled-reason"
-                    : undefined
-                }
-                onClick={() => void generateReference()}
-              >
-                {generatingReference ? "Generating." : "Generate reference"}
-              </Button>
+              {!aiBlocked && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={referenceDisabledReason !== null || generatingReference}
+                  aria-busy={generatingReference || undefined}
+                  aria-describedby={
+                    referenceDisabledReason !== null
+                      ? "study-reference-disabled-reason"
+                      : undefined
+                  }
+                  onClick={() => void generateReference()}
+                >
+                  {generatingReference ? "Generating." : "Generate reference"}
+                </Button>
+              )}
             </div>
-            {aiBlocked ? (
+            {referenceDisabledReason && (
               <p id="study-reference-disabled-reason" className="max-w-prose text-sm text-text-secondary">
-                {`Needs ${aiRequirement}.`}
+                {referenceDisabledReason}
+                {consentBlocked && (
+                  <>
+                    {" "}
+                    <Link href="/settings#privacy" className="text-primary underline">
+                      Review AI consent
+                    </Link>
+                  </>
+                )}
               </p>
-            ) : (
-              referenceDisabledReason && (
-                <p id="study-reference-disabled-reason" className="max-w-prose text-sm text-text-secondary">
-                  {referenceDisabledReason}
-                  {consentBlocked && (
-                    <>
-                      {" "}
-                      <Link href="/settings#privacy" className="text-primary underline">
-                        Review AI consent
-                      </Link>
-                    </>
-                  )}
-                </p>
-              )
             )}
             {generatingReference && (
               <p role="status" className="text-sm text-text-muted">
@@ -1562,7 +1567,7 @@ export function StudyWorkspace({
                       key={doc.id}
                       id={`study-reference-${doc.id}`}
                       tabIndex={-1}
-                      className="flex scroll-mt-36 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      className="flex scroll-mt-16 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       <h3 className="font-heading text-lg font-semibold text-text-primary">
                         {doc.title}
@@ -1584,7 +1589,7 @@ export function StudyWorkspace({
         </Card>
       </section>
 
-      <section id="study-records" aria-label="Learning records" className="scroll-mt-36">
+      <section id="study-records" aria-label="Learning records" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1646,7 +1651,7 @@ export function StudyWorkspace({
                       key={record.id}
                       id={`study-record-${record.id}`}
                       tabIndex={-1}
-                      className="flex scroll-mt-36 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      className="flex scroll-mt-16 flex-col gap-2 rounded-tile border border-border p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       {editingRecordId === record.id ? (
                         <RecordForm
@@ -1725,7 +1730,7 @@ export function StudyWorkspace({
         </Card>
       </section>
 
-      <section id="study-notes" aria-label="Notes" className="scroll-mt-36">
+      <section id="study-notes" aria-label="Notes" className="scroll-mt-16">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">

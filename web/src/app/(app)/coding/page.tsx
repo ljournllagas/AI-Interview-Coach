@@ -15,7 +15,11 @@ import type {
 import type { PrepBriefView } from "@/lib/prep-briefs/types";
 
 export default async function CodingPage(props?: {
-  searchParams?: Promise<{ challenge?: string | string[]; prepBriefId?: string | string[] }>;
+  searchParams?: Promise<{
+    challenge?: string | string[];
+    prepBriefId?: string | string[];
+    from?: string;
+  }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/coding";
   const params = await props?.searchParams;
@@ -110,6 +114,7 @@ export default async function CodingPage(props?: {
         initialHistory={initialHistory}
         historyLoadFailedKeys={historyLoadFailedKeys}
         focusChallengeKey={focusChallengeKey}
+        fromReview={params?.from === "review"}
         jobContext={prepBriefContext}
         defaultProfileKey={defaultProfile.key}
         defaultProfileName={defaultProfile.name}

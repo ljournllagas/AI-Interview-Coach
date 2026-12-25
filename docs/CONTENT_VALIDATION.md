@@ -215,6 +215,7 @@ This section holds the current totals. Glossary links reflect the daily audit of
 | Security Engineer | 6 | 22 | 88 | 66 | 22 | 22 | 8 (2/4/2) | 46 |
 | **Total** | | **240** | **960** | **789** | **240** | **240** | **81** | **548 entries** |
 
+- **Five later glossary entries (2026-12-25):** Dependency injection, Singleton lifetime, Scoped lifetime, Transient lifetime and Boxing bring the glossary to 553 entries (the table and the daily audit below count the 548 before them). Each cites a .NET Backend Engineer junior Prep Bank question. **No independent checker has checked these five against their sources.**
 - **Coverage:** each new profile has one Prep Bank question for each competency at junior, mid and senior, and four study resources for each competency. It also has one drill for each category, eight Coding Lab challenges and at least one glossary entry for each competency.
 - **Sources:** authors opened each page that they cite. They used official documentation, standards bodies, papers, universities and recognised primary authors. When no such page supported a claim, the author dropped the claim.
 - **Independent check:** a worker that did not write the item checked each prep item, resource, drill, glossary entry and challenge. For each cited item the checker copied an exact quote from the source. A tool then confirmed that the page holds the quote. The checkers also named the weakest claim in each item and how they verified it.

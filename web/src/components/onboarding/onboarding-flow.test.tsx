@@ -154,6 +154,8 @@ describe("OnboardingFlow", () => {
     renderFlow(onboardingView("profile"));
 
     expect(screen.getByText(/Step 1 of 4/)).toBeTruthy();
+    // First load leaves focus where the browser put it.
+    expect(document.activeElement).toBe(document.body);
     const saveProfile = screen.getByRole("button", { name: "Save and continue" }) as HTMLButtonElement;
     expect(saveProfile.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ada" } });
@@ -161,6 +163,9 @@ describe("OnboardingFlow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
 
     await screen.findByRole("heading", { name: "Choose your Career Profiles" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Choose your Career Profiles" })),
+    );
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/developer-profile",
       expect.objectContaining({
@@ -188,6 +193,9 @@ describe("OnboardingFlow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
 
     await screen.findByRole("heading", { name: "Your Gemini API key" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Your Gemini API key" })),
+    );
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/career-profile-selections",
       expect.objectContaining({
@@ -210,6 +218,9 @@ describe("OnboardingFlow", () => {
     fireEvent.click(limitedButton);
 
     await screen.findByRole("heading", { name: "What is sent to Gemini and what stays private" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "What is sent to Gemini and what stays private" })),
+    );
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/onboarding/limited-mode",
       expect.objectContaining({ method: "POST", body: JSON.stringify({ acknowledge: true }) }),

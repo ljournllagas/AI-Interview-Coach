@@ -63,7 +63,7 @@ export function KeyPointsChecklist({
   return (
     <fieldset className={cn("flex min-w-0 flex-col gap-1", className)} disabled={disabled}>
       <legend className="text-sm font-medium text-text-primary">{legend}</legend>
-      <ul className="flex flex-col">
+      <ul className="flex max-w-[60ch] flex-col">
         {points.map((point, index) => {
           const id = `${idPrefix}-point-${index}`;
           return (

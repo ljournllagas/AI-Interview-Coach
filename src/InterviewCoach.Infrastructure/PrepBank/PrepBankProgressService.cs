@@ -1,7 +1,9 @@
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.PrepBank;
+using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.Progress;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -63,15 +65,16 @@ public sealed class PrepBankProgressService(AppDbContext db, TimeProvider clock,
             return Invalid<PrepBankProgressView>(errors);
         }
 
+        var rated = input!.Rated == true;
         var now = clock.GetUtcNow();
         var row = await db.PrepBankProgress.FirstOrDefaultAsync(
             existing => existing.ProfileKey == profileKey && existing.QuestionId == questionId,
             ct);
         if (row is not null)
         {
-            Apply(row, bank.ProfileVersion, item.CompetencyKey, rating, draft, input!.Saved!.Value, now);
+            Apply(row, bank.ProfileVersion, item.CompetencyKey, rating, draft, input!.Saved!.Value, rated, now);
             await db.SaveChangesAsync(ct);
-            return new DocumentOutcome<PrepBankProgressView>.Ok(View(row));
+            return await SavedAsync(row, ct);
         }
 
         var created = new PrepBankProgress
@@ -82,12 +85,12 @@ public sealed class PrepBankProgressService(AppDbContext db, TimeProvider clock,
             CreatedAt = now,
             UpdatedAt = now,
         };
-        Apply(created, bank.ProfileVersion, item.CompetencyKey, rating, draft, input!.Saved!.Value, now);
+        Apply(created, bank.ProfileVersion, item.CompetencyKey, rating, draft, input!.Saved!.Value, rated, now);
         db.PrepBankProgress.Add(created);
         try
         {
             await db.SaveChangesAsync(ct);
-            return new DocumentOutcome<PrepBankProgressView>.Ok(View(created));
+            return await SavedAsync(created, ct);
         }
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
@@ -101,10 +104,22 @@ public sealed class PrepBankProgressService(AppDbContext db, TimeProvider clock,
                 throw;
             }
 
-            Apply(winner, bank.ProfileVersion, item.CompetencyKey, rating, draft, input!.Saved!.Value, now);
+            Apply(winner, bank.ProfileVersion, item.CompetencyKey, rating, draft, input!.Saved!.Value, rated, now);
             await db.SaveChangesAsync(ct);
-            return new DocumentOutcome<PrepBankProgressView>.Ok(View(winner));
+            return await SavedAsync(winner, ct);
         }
+    }
+
+    private async Task<DocumentOutcome<PrepBankProgressView>> SavedAsync(PrepBankProgress row, CancellationToken ct)
+    {
+        var nextReviewAt = await ReviewQueueService.NextReviewAtAsync(
+            db,
+            ReviewQueueRules.SourcePrepBank,
+            row.QuestionId,
+            row.Rating,
+            row.RatedAt,
+            ct);
+        return new DocumentOutcome<PrepBankProgressView>.Ok(View(row) with { NextReviewAt = nextReviewAt });
     }
 
     private static void Apply(
@@ -114,6 +129,7 @@ public sealed class PrepBankProgressService(AppDbContext db, TimeProvider clock,
         string? rating,
         string? draft,
         bool saved,
+        bool rated,
         DateTimeOffset now)
     {
         var previousRating = row.Rating;
@@ -127,7 +143,7 @@ public sealed class PrepBankProgressService(AppDbContext db, TimeProvider clock,
             row.Rating = null;
             row.RatedAt = null;
         }
-        else if (!string.Equals(previousRating, rating, StringComparison.Ordinal))
+        else if (rated || !string.Equals(previousRating, rating, StringComparison.Ordinal))
         {
             row.Rating = rating;
             row.RatedAt = now;

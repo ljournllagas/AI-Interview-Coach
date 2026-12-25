@@ -281,7 +281,7 @@ describe("StudyWorkspace", () => {
       const target = document.getElementById(item.targetId);
       expect(target).toBeTruthy();
       expect(target?.getAttribute("tabindex")).toBe("-1");
-      expect(target?.className).toContain("scroll-mt-36");
+      expect(target?.className).toContain("scroll-mt-16");
       expect(target?.className).toContain("focus-visible:ring-2");
       expect(document.activeElement).toBe(target);
       expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
@@ -622,7 +622,7 @@ describe("StudyWorkspace", () => {
         /Resources, notes and learning records work without a key\. Lessons, retrieval quizzes and references need a Gemini key\./,
       ),
     ).toHaveLength(1);
-    expect(screen.getAllByText("Needs a Gemini key.")).toHaveLength(2);
+    expect(screen.queryByText("Needs a Gemini key.")).toBeNull();
     expect(
       screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
     ).toBe("/drills?profile=dotnet-backend-engineer");
@@ -631,26 +631,45 @@ describe("StudyWorkspace", () => {
     });
     expect(keyCta.getAttribute("href")).toBe("/settings#gemini-key");
     expect(keyCta.className.split(/\s+/)).not.toContain("bg-primary");
-    const generateLesson = screen.getByRole("button", {
-      name: "Generate lesson",
-    }) as HTMLButtonElement;
-    expect(generateLesson.disabled).toBe(true);
-    const lessonReason = document.getElementById(
-      generateLesson.getAttribute("aria-describedby") ?? "",
-    );
-    expect(lessonReason?.textContent).toBe("Needs a Gemini key.");
-    const generateReference = screen.getByRole("button", {
-      name: "Generate reference",
-    }) as HTMLButtonElement;
-    expect(generateReference.disabled).toBe(true);
-    const referenceReason = document.getElementById(
-      generateReference.getAttribute("aria-describedby") ?? "",
-    );
-    expect(referenceReason?.textContent).toBe("Needs a Gemini key.");
+    expect(screen.queryByRole("button", { name: "Generate lesson" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Generate reference" })).toBeNull();
     expect(screen.getByRole("status").textContent).toContain(
       "AI features need your own Gemini API key.",
     );
     expect(screen.getByRole("status").textContent).not.toContain("You're in limited mode");
+  });
+
+  it("puts resources first and open only when AI is off", () => {
+    const sectionIds = () =>
+      Array.from(document.querySelectorAll("section[id^='study-']")).map((section) => section.id);
+    const resourcesOpen = () =>
+      (document.querySelector("#study-resources details") as HTMLDetailsElement).open;
+    const { unmount } = render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+    expect(sectionIds().slice(0, 3)).toEqual(["study-mission", "study-lessons", "study-resources"]);
+    expect(resourcesOpen()).toBe(false);
+    unmount();
+
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="current"
+      >
+        <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />
+      </AiAccessProvider>,
+    );
+    expect(sectionIds().slice(0, 3)).toEqual(["study-resources", "study-mission", "study-lessons"]);
+    expect(resourcesOpen()).toBe(true);
+    const nav = screen.getByRole("navigation", { name: "Workspace sections" });
+    expect(within(nav).getAllByRole("link")[0].getAttribute("href")).toBe("#study-resources");
   });
 
   it("names AI consent when only consent blocks study generation", () => {
@@ -679,23 +698,11 @@ describe("StudyWorkspace", () => {
         /Resources, notes and learning records work without a key\. Lessons, retrieval quizzes and references need AI consent\./,
       ),
     ).toBeTruthy();
-    expect(screen.getAllByText("Needs AI consent.")).toHaveLength(2);
+    expect(screen.getByRole("status").textContent).toContain("AI privacy notice");
+    expect(screen.queryByText("Needs AI consent.")).toBeNull();
     expect(screen.queryByText(/Needs a Gemini key\./)).toBeNull();
-    const generateLesson = screen.getByRole("button", {
-      name: "Generate lesson",
-    }) as HTMLButtonElement;
-    expect(generateLesson.disabled).toBe(true);
-    expect(
-      document.getElementById(generateLesson.getAttribute("aria-describedby") ?? "")?.textContent,
-    ).toBe("Needs AI consent.");
-    const generateReference = screen.getByRole("button", {
-      name: "Generate reference",
-    }) as HTMLButtonElement;
-    expect(generateReference.disabled).toBe(true);
-    expect(
-      document.getElementById(generateReference.getAttribute("aria-describedby") ?? "")
-        ?.textContent,
-    ).toBe("Needs AI consent.");
+    expect(screen.queryByRole("button", { name: "Generate lesson" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Generate reference" })).toBeNull();
   });
 
   it("disables generation without resources, consent or budget and links the visible reason", () => {
@@ -1369,7 +1376,7 @@ describe("StudyWorkspace", () => {
     const target = document.getElementById("study-lesson-lesson-1")!;
     expect(target.tagName).toBe("LI");
     expect(target.tabIndex).toBe(-1);
-    expect(target.className).toContain("scroll-mt-36");
+    expect(target.className).toContain("scroll-mt-16");
     expect(target.className).toContain("focus-visible:ring-2");
     fireEvent.click(link);
     expect(document.activeElement).toBe(target);
@@ -1689,7 +1696,8 @@ describe("StudyWorkspace", () => {
         />
       </AiAccessProvider>,
     );
-    expectControlsDisabled("Needs a Gemini key.");
+    expect(screen.queryByLabelText("Lesson style")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Generate/ })).toBeNull();
   });
 
   function expectControlsDisabled(reason: string) {

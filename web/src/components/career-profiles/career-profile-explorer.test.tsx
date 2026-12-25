@@ -215,7 +215,9 @@ function renderExplorer(overrides: Partial<Parameters<typeof CareerProfileExplor
   );
 }
 
-function renderExplorerLimited() {
+function renderExplorerLimited(
+  overrides: Partial<Parameters<typeof CareerProfileExplorer>[0]> = {},
+) {
   return render(
     <AiAccessProvider
       initialAiAccess={{
@@ -239,6 +241,7 @@ function renderExplorerLimited() {
         selectedLevel="mid"
         codingChallenges={[]}
         rubricStudy={null}
+        {...overrides}
       />
     </AiAccessProvider>,
   );
@@ -307,7 +310,7 @@ describe("CareerProfileExplorer", () => {
 
     const picker = screen.getByRole("region", { name: "Career Profile picker" });
     for (const profile of profiles) {
-      expect(within(picker).getByText(profile.displayName)).toBeTruthy();
+      expect(within(picker).getByRole("link", { name: new RegExp(profile.displayName.replace(".", "\\.")) })).toBeTruthy();
       expect(within(picker).queryByText(profile.description)).toBeNull();
       expect(within(picker).queryByText(`Version ${profile.currentVersion}`)).toBeNull();
     }
@@ -401,6 +404,9 @@ describe("CareerProfileExplorer", () => {
     expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
     expect(unlock.className.split(/\s+/)).toContain("bg-surface");
     expect(unlock.className.split(/\s+/)).not.toContain("bg-primary");
+    // Wraps inside its half of a narrow screen.
+    expect(unlock.className.split(/\s+/)).toContain("whitespace-normal");
+    expect(unlock.className.split(/\s+/)).not.toContain("whitespace-nowrap");
     const drills = screen.getByRole("link", { name: "Interview Drills" });
     expect(drills.getAttribute("href")).toBe("/drills?profile=dotnet-backend-engineer");
     expect(drills.className.split(/\s+/)).toContain("bg-primary");
@@ -748,6 +754,35 @@ describe("CareerProfileExplorer", () => {
     ).toBe("/career-profiles/dotnet-backend-engineer/competencies/beta.one");
   });
 
+  it("links limited users to the key-free Prep Bank for each competency", () => {
+    renderExplorerLimited();
+
+    expect(screen.queryByRole("link", { name: /with a learning interview/ })).toBeNull();
+    const links = screen.getAllByRole("link", { name: "Practice Alpha one with Prep Bank questions" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe(
+        "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=alpha.one",
+      );
+    }
+  });
+
+  it("collapses the profile chooser and returns focus to it after a pick", () => {
+    renderExplorer();
+
+    const picker = screen.getByRole("region", { name: "Career Profile picker" });
+    const disclosure = picker.querySelector("details") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary") as HTMLElement;
+    expect(disclosure.open).toBe(false);
+    expect(summary.textContent).toBe("Profile: .NET Backend EngineerChange profile");
+
+    disclosure.open = true;
+    fireEvent.click(within(picker).getByRole("link", { name: /AI Engineer/ }));
+
+    expect(disclosure.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+  });
+
   it("keeps closed competency summaries within the compact card height", () => {
     renderExplorer();
 
@@ -867,6 +902,51 @@ describe("CareerProfileExplorer", () => {
       "Priority three",
       "Priority four",
       "No skills",
+    ]);
+  });
+
+  const levelRow = {
+    competencyKey: "alpha.one",
+    displayName: "Alpha one",
+    status: "not-practiced" as const,
+    rated: 0,
+    total: 1,
+    needsPractice: 0,
+    weakOnlyIn: [],
+    href: "/drills?profile=dotnet-backend-engineer&drill=d1",
+    questionId: "q1",
+  };
+
+  it("replaces_the_learning_order_with_the_level_list_and_keeps_study_and_save", () => {
+    renderExplorer({ levelRows: [levelRow] });
+
+    expect(screen.queryByRole("heading", { name: "Suggested learning order" })).toBeNull();
+    const card = screen
+      .getByRole("heading", { name: "Practice for Mid-level" })
+      .closest("[data-slot='card']") as HTMLElement;
+    const next = within(card).getByRole("link", { name: "Practice next: Alpha one" });
+    expect(next.className).toContain("border-border-control");
+    expect(next.className).not.toContain("bg-primary ");
+    expect(
+      within(card)
+        .getByRole("link", { name: "Open or create study workspace for Alpha one" })
+        .getAttribute("href"),
+    ).toBe("/study?profile=dotnet-backend-engineer&competency=alpha.one");
+    const line = within(card).getByText(
+      "Your learning plan ranks by assessed evidence and exam weight.",
+    );
+    const save = within(card).getByRole("button", { name: "Save suggested priorities" });
+    expect(line.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("opens_the_level_question_from_prep_bank_links_without_ai", () => {
+    renderExplorerLimited({ levelRows: [levelRow] });
+
+    const links = screen.getAllByRole("link", {
+      name: "Practice Alpha one with Prep Bank questions",
+    });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/drills?profile=dotnet-backend-engineer&competency=alpha.one&question=q1#prep-bank",
     ]);
   });
 

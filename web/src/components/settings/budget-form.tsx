@@ -139,8 +139,11 @@ export function BudgetForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {aiInactive && (
         <p className="rounded-field border border-border bg-background/50 px-3 py-2.5 text-sm leading-relaxed text-text-secondary">
-          AI features are off, so this budget is not being used. Your cap and default duration
-          are saved for when you {aiInactiveAction}.
+          {/* The span caps the line length; the box keeps the width of its neighbours. */}
+          <span className="block max-w-lg">
+            AI features are off, so this budget is not being used. Your cap and default duration
+            are saved for when you {aiInactiveAction}.
+          </span>
         </p>
       )}
       {!aiInactive && usage && (

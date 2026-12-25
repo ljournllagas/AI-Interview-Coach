@@ -20,6 +20,8 @@ import type {
 } from "@/lib/career-profiles/types";
 import type { CodingChallenge } from "@/lib/coding/types";
 import type { LeaderboardBoard } from "@/lib/leaderboards/types";
+import { levelPractice } from "@/lib/progress/level-practice";
+import { loadSelfRatedSources, type SelfRatedSources } from "@/lib/progress/weak-spot";
 import type { SkillsProgressView } from "@/lib/progress/types";
 
 type DeveloperProfile = {
@@ -87,10 +89,21 @@ export default async function CareerProfilesPage(props?: {
   let codingChallenges: CodingChallenge[];
   let rubricStudy: CareerProfileRubricStudy | null;
   let board: LeaderboardBoard | null;
+  let sources: SelfRatedSources;
+  let prepBank: unknown;
 
   try {
     const key = encodeURIComponent(selected.key);
-    [detail, competencies, skillsProgress, codingChallenges, rubricStudy, board] = await Promise.all([
+    [
+      detail,
+      competencies,
+      skillsProgress,
+      codingChallenges,
+      rubricStudy,
+      board,
+      sources,
+      prepBank,
+    ] = await Promise.all([
       serverApiJson<CareerProfileDetail>(`/api/v1/career-profiles/${key}`),
       serverApiJson<CareerProfileCompetencies>(`/api/v1/career-profiles/${key}/competencies`),
       serverApiJson<SkillsProgressView>(
@@ -103,6 +116,8 @@ export default async function CareerProfilesPage(props?: {
       serverApiJson<LeaderboardBoard>(`/api/v1/leaderboards/${key}?window=week&level=all`).catch(
         () => null,
       ),
+      loadSelfRatedSources(serverApiJson),
+      serverApiJson<unknown>(`/api/v1/interview-prep/${key}`).catch(() => null),
     ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
@@ -127,6 +142,13 @@ export default async function CareerProfilesPage(props?: {
         selectedLevel={level}
         codingChallenges={codingChallenges}
         rubricStudy={rubricStudy}
+        levelRows={levelPractice(
+          selected.key,
+          level,
+          competencies.competencies,
+          sources,
+          prepBank,
+        )}
       />
       <LeaderboardPreview key={selected.key} board={board} />
     </div>

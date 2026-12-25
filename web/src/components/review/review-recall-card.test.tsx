@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/api/client";
 import { drillsForProfile } from "@/lib/drills/interview-drills";
 import type { ReviewItemView } from "@/lib/review/types";
+import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 import { ReviewRecallCard, reviewRecallAvailable } from "./review-recall-card";
 
@@ -865,5 +866,137 @@ describe("ReviewRecallCard quiz recall", () => {
     expect(await screen.findByText("Correct")).toBeTruthy();
     await act(async () => {});
     expect(completionCalls()).toHaveLength(1);
+  });
+});
+
+describe("ReviewRecallCard unsaved answer", () => {
+  const type = (value: string) =>
+    fireEvent.change(screen.getByLabelText("Your answer (optional)"), { target: { value } });
+
+  it.each([
+    ["drill", drillItem(), "Reveal key points", "Solid"],
+    ["glossary", glossaryItem(), "Reveal definition", "Got it"],
+    ["explain back", explainBackItem(), "Reveal key points", "Got it"],
+  ])("warns for a typed %s answer until the rating is saved", async (_name, item, reveal, rating) => {
+    routeApi({
+      "/api/v1/interview-drill-progress": () => [],
+      [completePath]: () => ({ nextReviewAt }),
+    });
+    render(<ReviewRecallCard item={item} ariaSuffix="x" />);
+    type("  ");
+    expect(hasUnsavedChanges()).toBe(false);
+    type("From memory");
+    expect(hasUnsavedChanges()).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: `${reveal} x` }));
+    expect(hasUnsavedChanges()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: `${rating} x` }));
+    await waitFor(() => expect(hasUnsavedChanges()).toBe(false));
+  });
+
+  it("warns for a Prep Bank draft only while it differs from the saved one", async () => {
+    let fail = true;
+    routeApi({
+      "/api/v1/prep-bank-progress": () => [prepProgressRow()],
+      [prepPutPath]: (init) => {
+        if (fail) throw new Error("down");
+        return prepProgressRow(JSON.parse(String(init?.body)));
+      },
+    });
+    render(<ReviewRecallCard item={prepBankItem()} ariaSuffix={prepTitle} />);
+    await screen.findByDisplayValue("my draft");
+    expect(hasUnsavedChanges()).toBe(false);
+    type("Better draft");
+    expect(hasUnsavedChanges()).toBe(true);
+
+    const toggle = () =>
+      fireEvent.click(screen.getByRole("button", { name: /model answer/ }));
+    toggle();
+    await screen.findByText("Couldn't save your draft. Try again.");
+    expect(hasUnsavedChanges()).toBe(true);
+
+    fail = false;
+    toggle();
+    toggle();
+    await waitFor(() => expect(hasUnsavedChanges()).toBe(false));
+  });
+
+  it("warns for a Prep Bank answer typed while progress has not loaded", async () => {
+    routeApi({
+      "/api/v1/prep-bank-progress": () => {
+        throw new Error("down");
+      },
+    });
+    const { unmount } = render(<ReviewRecallCard item={prepBankItem()} ariaSuffix={prepTitle} />);
+    await screen.findByRole("alert");
+    type("From memory");
+    expect(hasUnsavedChanges()).toBe(true);
+    unmount();
+    expect(hasUnsavedChanges()).toBe(false);
+  });
+});
+
+describe("ReviewRecallCard Next time note", () => {
+  const complete = () => ({
+    source: "glossary",
+    itemKey: "idempotency",
+    completedAt: "2026-12-20T10:00:00Z",
+    nextReviewAt,
+  });
+  const saved = "Saved rating: Needs practice. Next review on Dec 24, 2026.";
+  const next = { label: "Next item", onNext: () => undefined };
+
+  it("adds the unticked glossary point between the saved line and Next item, and announces it", async () => {
+    routeApi({ [completePath]: complete });
+    const onAnnounce = vi.fn();
+    render(
+      <ReviewRecallCard
+        item={glossaryItem()}
+        ariaSuffix="Idempotency"
+        onAnnounce={onAnnounce}
+        next={next}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal definition Idempotency" }));
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Needs practice Idempotency" }));
+
+    const note = (await screen.findByText("Next time, add:")).parentElement!;
+    expect(note.previousElementSibling?.textContent).toBe(saved);
+    expect(note.textContent).toBe("Next time, add:I gave an example of it in use");
+    expect(onAnnounce).toHaveBeenCalledWith(
+      `${saved} Next time, add: I gave an example of it in use`,
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Next item after Idempotency" }),
+    );
+  });
+
+  it.each([
+    ["drill", drillItem(), drillTitle, "Reveal key points"],
+    ["Prep Bank", prepBankItem(), prepTitle, "Reveal model answer"],
+  ])("guides a %s recall rated Needs practice", async (_, item, suffix, reveal) => {
+    routeApi({
+      "/api/v1/interview-drill-progress": () => [],
+      "/api/v1/prep-bank-progress": () => [],
+      [completePath]: complete,
+    });
+    render(<ReviewRecallCard item={item} ariaSuffix={suffix} />);
+    fireEvent.click(screen.getByRole("button", { name: `${reveal} ${suffix}` }));
+    fireEvent.click(screen.getByRole("button", { name: `Needs practice ${suffix}` }));
+    expect(
+      await screen.findByText(
+        "Next time, say your answer out loud first, then tick what you covered.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("shows no note after Got it", async () => {
+    routeApi({ [completePath]: complete });
+    render(<ReviewRecallCard item={glossaryItem()} ariaSuffix="Idempotency" />);
+    fireEvent.click(screen.getByRole("button", { name: "Reveal definition Idempotency" }));
+    fireEvent.click(screen.getByRole("button", { name: "Got it Idempotency" }));
+    await screen.findByText(/^Saved rating: Got it/);
+    expect(screen.queryByText(/Next time/)).toBeNull();
   });
 });

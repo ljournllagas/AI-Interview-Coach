@@ -127,7 +127,8 @@ export function GuidedPath({
   const visibleSteps = GUIDED_STEPS.filter((step) => duration >= step.visibleFrom);
   const nextStep = visibleSteps.find((step) => !completed(step.id)) ?? null;
   const levelLabel = learningLevels.find((entry) => entry.value === learningLevel)?.label ?? learningLevel;
-  const firstPrep = hub.prepQuestions[0];
+  const firstPrep =
+    hub.prepQuestions.find((item) => item.level === learningLevel) ?? hub.prepQuestions[0];
   const firstDrill = hub.drills[0];
   const firstCoding = hub.codingChallenges[0];
   const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";

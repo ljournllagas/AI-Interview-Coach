@@ -600,6 +600,65 @@ public sealed class ReviewQueueRulesTests
             """{"dimensions":[null,{"key":"k","displayName":"K","score":3,"assessed":true,"evidence":""}]}"""));
     }
 
+    // 00:00 Manila on the n-th day counted from December 1 (53 is January 22). Base is 20:00 Manila on the 18th.
+    private static DateTimeOffset ManilaDay(int day) =>
+        new DateTimeOffset(2026, 11, 29, 16, 0, 0, TimeSpan.Zero).AddDays(day);
+
+    [Fact]
+    public void Coding_rating_needs_practice_returns_to_the_first_step_due_tomorrow()
+    {
+        var schedule = ReviewQueueRules.ScheduleCodingRating(false, Base, Base.AddDays(9), 3);
+
+        Assert.Equal(new ReviewSchedule(ManilaDay(19), 0), schedule);
+    }
+
+    [Fact]
+    public void Coding_rating_first_got_it_starts_at_step_one()
+    {
+        var schedule = ReviewQueueRules.ScheduleCodingRating(true, Base, null, 0);
+
+        Assert.Equal(new ReviewSchedule(ManilaDay(21), 1), schedule);
+    }
+
+    [Theory]
+    [InlineData(-1, 1, 2, 25)] // due in the past: one step up, 7 days
+    [InlineData(0, 1, 2, 25)] // due exactly now counts as due
+    [InlineData(-1, 4, 4, 53)] // last step stays last, 35 days
+    [InlineData(1, 2, 2, 25)] // not yet due: same step, counted from today
+    [InlineData(1, 0, 0, 19)]
+    public void Coding_rating_got_it_climbs_only_when_the_item_is_due(
+        int nextReviewDaysFromNow, int step, int expectedStep, int expectedDecemberDay)
+    {
+        var schedule = ReviewQueueRules.ScheduleCodingRating(true, Base, Base.AddDays(nextReviewDaysFromNow), step);
+
+        Assert.Equal(expectedStep, schedule.Step);
+        Assert.Equal(ManilaDay(expectedDecemberDay), schedule.DueAt);
+    }
+
+    [Fact]
+    public void Coding_due_at_keeps_the_failed_rule_for_a_run_that_did_not_pass()
+    {
+        var next = Base.AddDays(2);
+
+        // No completion, or one older than the run: due since the run.
+        Assert.Equal(Base, ReviewQueueRules.CodingDueAt(false, null, Base, null, null));
+        Assert.Equal(Base, ReviewQueueRules.CodingDueAt(false, null, Base, Base.AddMinutes(-1), next));
+        // Reviewed since the run: waits for the next date.
+        Assert.Equal(next, ReviewQueueRules.CodingDueAt(false, null, Base, Base, next));
+    }
+
+    [Fact]
+    public void Coding_due_at_follows_the_completion_for_a_passed_rated_run_and_ignores_an_unrated_one()
+    {
+        var next = Base.AddDays(2);
+
+        Assert.Equal(next, ReviewQueueRules.CodingDueAt(true, "got-it", Base, Base, next));
+        // A review action after the rating moves the date; the item still follows the completion.
+        Assert.Equal(next, ReviewQueueRules.CodingDueAt(true, "needs-practice", Base, Base.AddDays(1), next));
+        Assert.Null(ReviewQueueRules.CodingDueAt(true, null, Base, Base.AddMinutes(-1), next));
+        Assert.Null(ReviewQueueRules.CodingDueAt(true, "got-it", Base, null, null));
+    }
+
     private static string DimensionsJson(params (int? Score, bool Assessed)[] dimensions)
     {
         var entries = dimensions.Select(dimension =>

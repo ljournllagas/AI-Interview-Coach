@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { getBootstrap } from "@/lib/api/client";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
 import { searchContent } from "@/lib/search/client";
 import { notifySearchNavigation } from "@/lib/search/navigation";
@@ -100,6 +101,7 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [view, setView] = useState<SearchView | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [myProfileKeys, setMyProfileKeys] = useState<readonly string[]>([]);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const setInputNode = useCallback((node: HTMLInputElement | null) => {
@@ -258,6 +260,14 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
   }, [open]);
 
   useEffect(() => {
+    if (!open) return;
+    getBootstrap()
+      .then((bootstrap) => setMyProfileKeys(bootstrap.selectedCareerProfileKeys ?? []))
+      // Without the learner's Career Profiles the results stand on their own.
+      .catch(() => {});
+  }, [open]);
+
+  useEffect(() => {
     if (status === "loading" && retryFocusRef.current) {
       retryFocusRef.current = false;
       inputRef.current?.focus();
@@ -281,9 +291,9 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
       options: { item: SearchItem; index: number }[];
     }[] = [];
     let index = 0;
-    for (const groupType of searchTypeOrder) {
+    // Groups follow the server's ranking: the learner's Career Profile results come first.
+    for (const groupType of new Set(view.items.map((item) => item.type))) {
       const matching = view.items.filter((item) => item.type === groupType);
-      if (matching.length === 0) continue;
       const options = matching.map((item) => ({ item, index: index++ }));
       groups.push({ type: groupType, count: groupCounts.get(groupType) ?? matching.length, options });
     }
@@ -292,6 +302,24 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
 
   const orderedOptions = useMemo(() => orderedGroups.flatMap((group) => group.options), [orderedGroups]);
   const listboxVisible = status === "ready" && orderedOptions.length > 0;
+  // The server ranks the learner's profiles before the limit, so a group with none shown has none.
+  const otherProfilesOnly = (options: readonly { item: SearchItem }[]) =>
+    profile === "all" &&
+    myProfileKeys.length > 0 &&
+    options.every(({ item }) => item.profileKey && !myProfileKeys.includes(item.profileKey));
+  const noneForMyProfile = orderedGroups.every((group) => otherProfilesOnly(group.options));
+  const results = status === "ready" ? view : null;
+  const truncated = results !== null && results.totalCount > results.items.length;
+  const profileNotice = listboxVisible && noneForMyProfile;
+  const noMatch = results !== null && results.items.length === 0;
+  // Groups with none of the learner's own carry a visible note inside the listbox, which is not live.
+  const otherOnlyTypes =
+    listboxVisible && !noneForMyProfile
+      ? orderedGroups
+          .filter((group) => otherProfilesOnly(group.options))
+          .map((group) => searchTypeLabels[group.type])
+      : [];
+  const statusShown = status === "loading" || noMatch || truncated || profileNotice;
   const activeOptionId =
     listboxVisible && activeIndex >= 0 && activeIndex < orderedOptions.length
       ? `search-option-${activeIndex}`
@@ -489,11 +517,35 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                   Search Prep Bank questions, drills, coding challenges, study content and reports.
                 </p>
               )}
-              {status === "loading" && (
-                <p role="status" className="text-sm text-text-secondary">
-                  Searching…
-                </p>
-              )}
+              {/* Always mounted, so that screen readers announce what arrives in it. */}
+              <div
+                role="status"
+                className={
+                  statusShown ? "mb-3 flex flex-col gap-3" : "sr-only"
+                }
+              >
+                {status === "loading" && <p className="text-sm text-text-secondary">Searching…</p>}
+                {noMatch && (
+                  <p className="text-sm text-text-secondary">No matching content. Try a different search or filter.</p>
+                )}
+                {results && !noMatch && (
+                  <p className={truncated ? "text-sm text-text-secondary" : "sr-only"}>
+                    {truncated
+                      ? `Showing ${results.items.length} of ${results.totalCount} results. Refine your search to see more.`
+                      : `${results.totalCount} ${results.totalCount === 1 ? "result" : "results"}.`}
+                  </p>
+                )}
+                {profileNotice && (
+                  <p id="search-other-profiles" className="text-sm text-text-secondary">
+                    Nothing for your Career Profile; showing other profiles.
+                  </p>
+                )}
+                {otherOnlyTypes.length > 0 && (
+                  <p className="sr-only">
+                    {`Nothing for your Career Profile in ${otherOnlyTypes.join(", ")}; showing other profiles.`}
+                  </p>
+                )}
+              </div>
               {status === "error" && (
                 <div role="alert" className="flex flex-col items-start gap-2">
                   <p className="text-sm text-text-secondary">
@@ -504,22 +556,13 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                   </Button>
                 </div>
               )}
-              {status === "ready" && view && view.items.length === 0 && (
-                <p className="text-sm text-text-secondary">
-                  No matching content. Try a different search or filter.
-                </p>
-              )}
               {status === "ready" && view && view.items.length > 0 && (
                 <div className="flex flex-col gap-3">
-                  {view.totalCount > view.items.length && (
-                    <p className="text-sm text-text-secondary">
-                      {`Showing ${view.items.length} of ${view.totalCount} results. Refine your search to see more.`}
-                    </p>
-                  )}
                   <div
                     id="search-results"
                     role="listbox"
                     aria-label="Search results"
+                    aria-describedby={noneForMyProfile ? "search-other-profiles" : undefined}
                     className="flex flex-col gap-3"
                   >
                     {orderedGroups.map((group) => (
@@ -527,6 +570,11 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                         key={group.type}
                         role="group"
                         aria-labelledby={`search-group-${group.type}`}
+                        aria-describedby={
+                          !noneForMyProfile && otherProfilesOnly(group.options)
+                            ? `search-group-${group.type}-others`
+                            : undefined
+                        }
                         className="flex flex-col gap-1"
                       >
                         <p
@@ -535,6 +583,14 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                         >
                           {`${searchTypeLabels[group.type]} (${group.count})`}
                         </p>
+                        {!noneForMyProfile && otherProfilesOnly(group.options) && (
+                          <p
+                            id={`search-group-${group.type}-others`}
+                            className="px-1 text-sm text-text-secondary"
+                          >
+                            Nothing for your Career Profile here; showing other profiles.
+                          </p>
+                        )}
                         {group.options.map((option) => (
                           <Link
                             key={option.item.id}

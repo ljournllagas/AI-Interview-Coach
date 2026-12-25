@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
@@ -94,14 +95,16 @@ export function ReviewQueueCard({ initialQueue }: { initialQueue: ReviewQueueVie
             </div>
             <ul className="grid grid-cols-1 gap-2 lg:grid-cols-3">
               {items.slice(0, 3).map((item) => (
-                <li
-                  key={`${item.source}:${item.itemKey}`}
-                  className="flex min-w-0 flex-col gap-0.5"
-                >
-                  <span className="line-clamp-2 min-w-0 break-words text-sm font-medium text-text-primary">
-                    {renderInlineCode(item.title)}
-                  </span>
-                  <span className="text-xs text-text-muted">{reviewSourceLabel(item.source)}</span>
+                <li key={`${item.source}:${item.itemKey}`} className="min-w-0">
+                  <Link
+                    href="/review"
+                    className="flex h-full min-h-11 min-w-0 flex-col justify-center gap-0.5 rounded-field outline-none hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    <span className="line-clamp-2 min-w-0 break-words text-sm font-medium text-text-primary">
+                      {renderInlineCode(item.title)}
+                    </span>
+                    <span className="text-xs text-text-muted">{reviewSourceLabel(item.source)}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

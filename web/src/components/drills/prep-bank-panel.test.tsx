@@ -236,6 +236,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const isOff = (button: HTMLElement) => button.getAttribute("aria-disabled") === "true";
+
 function mockWideLayout(wide: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: wide && query.includes("1280px"),
@@ -260,8 +262,13 @@ describe("PrepBankPanel", () => {
     });
     expect(prepHeading).toBeTruthy();
     expect(prepHeading.querySelector("span")?.className).toContain("hidden");
-    expect(screen.getByText(/3 questions across 2 competencies/)).toBeTruthy();
-    expect(screen.getByText(/Write a draft answer, reveal the model answer/)).toBeTruthy();
+    const intro = screen.getByText(/3 questions across 2 competencies/);
+    expect(intro.className).toContain("max-w-2xl");
+    // The reminder to draft first sits with Reveal, below the answer box.
+    const hint = screen.getByText(/Draft your answer out loud or in notes/);
+    expect(
+      screen.getByRole("textbox").compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText("Showing 3 of 3 questions for AI Engineer.")).toBeTruthy();
     expect(screen.getByText("Explain how tokens shape model behaviour.")).toBeTruthy();
     expect(screen.getByText(/Debug a request that overflows the context window\./)).toBeTruthy();
@@ -568,7 +575,7 @@ describe("PrepBankPanel", () => {
 
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).id).toBe("prep-bank");
     expect(screen.getByRole("region", { name: "Interview Prep Bank" }).className).toContain(
-      "scroll-mt-32",
+      "scroll-mt-12",
     );
     expect((screen.getByLabelText("Competency") as HTMLSelectElement).value).toBe(
       "ai.rag-ingestion-chunking",
@@ -760,17 +767,12 @@ describe("PrepBankPanel", () => {
     const textarea = screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement;
     expect(textarea.disabled).toBe(true);
     expect(textarea.getAttribute("maxlength")).toBe("2000");
-    expect((screen.getByRole("button", { name: "Save draft" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(isOff(screen.getByRole("button", { name: "Save draft" }))).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Bookmark" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      isOff(screen.getByRole("button", { name: "Bookmark" }))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
-    expect((screen.getByRole("button", { name: "Needs practice" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-    expect((screen.getByRole("button", { name: "Got it" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(isOff(screen.getByRole("button", { name: "Needs practice" }))).toBe(true);
+    expect(isOff(screen.getByRole("button", { name: "Got it" }))).toBe(true);
 
     await act(async () => {
       load.resolve([]);
@@ -778,8 +780,7 @@ describe("PrepBankPanel", () => {
     expect(await screen.findByLabelText("Status")).toBeTruthy();
     expect(screen.queryByText("Loading saved practice progress.")).toBeNull();
     expect(
-      (screen.getByRole("button", { name: "Needs practice" }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+      isOff(screen.getByRole("button", { name: "Needs practice" }))).toBe(false);
     expect(screen.getAllByText("Not practiced").length).toBeGreaterThan(0);
   });
 
@@ -901,20 +902,19 @@ describe("PrepBankPanel", () => {
     const textarea = screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement;
     expect(textarea.value).toBe("Stored draft");
     const saveDraft = screen.getByRole("button", { name: "Save draft" }) as HTMLButtonElement;
-    expect(saveDraft.disabled).toBe(true);
+    expect(isOff(saveDraft)).toBe(true);
 
     fireEvent.change(textarea, { target: { value: "  Stored draft  " } });
-    expect(saveDraft.disabled).toBe(true);
+    expect(isOff(saveDraft)).toBe(true);
     fireEvent.change(textarea, { target: { value: "New draft" } });
-    expect(saveDraft.disabled).toBe(false);
+    expect(isOff(saveDraft)).toBe(false);
 
     fireEvent.click(saveDraft);
-    expect(saveDraft.disabled).toBe(true);
+    expect(isOff(saveDraft)).toBe(true);
     expect(screen.getByRole("button", { name: "Saving…" })).toBeTruthy();
     expect(textarea.disabled).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Bookmarked" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      isOff(screen.getByRole("button", { name: "Bookmarked" }))).toBe(true);
     const putCall = putCalls()[0];
     expect(putCall?.[0]).toBe(`${progressPath}/ai-engineer/ai-engineer%3Aai.llm-mechanics%3Ajunior%3A1`);
     expect(putCall?.[1]).toEqual({
@@ -930,7 +930,7 @@ describe("PrepBankPanel", () => {
       (await screen.findByRole("status", { name: "Prep Bank practice updates" })).textContent,
     ).toBe("Draft answer saved.");
     expect(textarea.value).toBe("New draft");
-    expect(saveDraft.disabled).toBe(true);
+    expect(isOff(saveDraft)).toBe(true);
 
     apiFetchMock.mockRejectedValueOnce(new Error("offline"));
     fireEvent.change(textarea, { target: { value: "Unsaved draft" } });
@@ -1057,7 +1057,9 @@ describe("PrepBankPanel", () => {
     fireEvent.click(needsPractice);
     expect(
       (await screen.findByRole("status", { name: "Prep Bank practice updates" })).textContent,
-    ).toBe("Saved rating: Needs practice.");
+    ).toBe(
+      "Saved rating: Needs practice. Next time, say your answer out loud first, then tick what you covered.",
+    );
     expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
     expect(screen.getAllByText("Needs practice").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Needs practice" }).getAttribute("aria-pressed")).toBe(
@@ -1066,7 +1068,12 @@ describe("PrepBankPanel", () => {
     expect(putCalls()[0]?.[1]).toEqual({
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rating: "needs-practice", answerDraft: "Stored draft", saved: true }),
+      body: JSON.stringify({
+        rating: "needs-practice",
+        answerDraft: "Stored draft",
+        saved: true,
+        rated: true,
+      }),
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
@@ -1119,19 +1126,15 @@ describe("PrepBankPanel", () => {
     expect(screen.getAllByText("Got it").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
-    expect((screen.getByRole("button", { name: "Saving…" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(isOff(screen.getByRole("button", { name: "Saving…" }))).toBe(true);
     expect(
       (screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement).disabled,
     ).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Bookmarked" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      isOff(screen.getByRole("button", { name: "Bookmarked" }))).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Needs practice" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    expect((screen.getByRole("button", { name: "Got it" }) as HTMLButtonElement).disabled).toBe(true);
+      isOff(screen.getByRole("button", { name: "Needs practice" }))).toBe(true);
+    expect(isOff(screen.getByRole("button", { name: "Got it" }))).toBe(true);
 
     await act(async () => {
       pendingPut.reject(new Error("offline"));
@@ -1140,7 +1143,8 @@ describe("PrepBankPanel", () => {
       (await screen.findByRole("alert")).textContent,
     ).toBe("Couldn't save your rating. Try again.");
     expect(screen.getAllByText("Got it").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Got it" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Last time: Got it")).toBeTruthy();
+    expect(screen.queryByText(/^Saved\./)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -1876,6 +1880,95 @@ describe("PrepBankPanel", () => {
     expect(coachPostCalls()).toHaveLength(0);
   });
 
+  it("keeps one Add Gemini API key link after reveal", async () => {
+    renderPanelWithAccess({
+      keyState: "missing",
+      keySource: "none",
+      maskedKey: null,
+      tier: null,
+      limitedMode: true,
+      aiAvailable: false,
+    });
+    await waitReady();
+    await waitFor(() => expect(screen.queryByText("Loading saved AI feedback.")).toBeNull());
+    expect(screen.getAllByRole("link", { name: "Add Gemini API key" })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+
+    expect(screen.getAllByRole("link", { name: "Add Gemini API key" })).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "AI answer coach" })).toBeNull();
+  });
+
+  it("keeps focus on Save draft and Bookmark while saving, and ignores a second press", async () => {
+    const put = deferred<PrepBankProgressRow>();
+    apiFetchMock.mockImplementation(async (path, init) => {
+      if (init?.method === "PUT") return put.promise;
+      return [];
+    });
+    renderPanel();
+    await waitReady();
+    fireEvent.change(screen.getByLabelText("Write your answer first (optional)"), {
+      target: { value: "Mine" },
+    });
+
+    for (const [name, pending] of [["Save draft", "Saving…"], ["Bookmark", "Bookmark"]]) {
+      const button = screen.getByRole("button", { name });
+      button.focus();
+      fireEvent.click(button);
+      expect(screen.getByRole("button", { name: pending })).toBe(button);
+      expect(button.hasAttribute("disabled")).toBe(false);
+      expect(isOff(button)).toBe(true);
+      fireEvent.click(button);
+      expect(putCalls()).toHaveLength(1);
+      expect(document.activeElement).toBe(button);
+      await act(async () => {
+        put.resolve(progressRow({ answerDraft: "Mine", rating: null, saved: false }));
+      });
+      expect(document.activeElement).toBe(button);
+      apiFetchMock.mockClear();
+    }
+  });
+
+  it("moves focus to a rating button after Clear rating, or the question when it leaves the list", async () => {
+    apiFetchMock.mockImplementation(async (path, init) => {
+      if (path === progressPath) return [progressRow({ rating: "got-it" })];
+      if (init?.method === "PUT") return progressRow({ rating: null });
+      return [];
+    });
+    renderPanel();
+    await waitReady();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    const clear = screen.getByRole("button", { name: "Clear rating" });
+    clear.focus();
+    await act(async () => {
+      fireEvent.click(clear);
+    });
+
+    expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Needs practice" }));
+
+    cleanup();
+    renderPanel();
+    await waitReady();
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "strong" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    await act(async () => {
+      const again = screen.getByRole("button", { name: "Clear rating" });
+      again.focus();
+      fireEvent.click(again);
+    });
+    expect(screen.getByText(/No prep questions match these filters/)).toBeTruthy();
+  });
+
+  it("skips from above the question to the answer box", async () => {
+    renderPanel();
+    await waitReady();
+    fireEvent.click(screen.getByRole("link", { name: "Skip to answer" }));
+    expect(document.activeElement).toBe(
+      screen.getByLabelText("Write your answer first (optional)"),
+    );
+  });
+
   it("renders the grounded explainer only after reveal, after the rubric signal and before the source", async () => {
     const first = bank.items[0];
     const explainerPath = `/api/v1/explainer/prep-bank/ai-engineer/${encodeURIComponent(first.id)}`;
@@ -2105,5 +2198,79 @@ describe("PrepBankPanel", () => {
         .getAllByRole("checkbox")
         .every((box) => !(box as HTMLInputElement).checked),
     ).toBe(true);
+  });
+
+  it("saves the stored rating again, ends with the next weak question and keeps it listed", async () => {
+    const [first, second] = bank.items;
+    apiFetchMock.mockImplementation(async (path, init) => {
+      if (path === progressPath) {
+        return [
+          progressRow({ questionId: first.id, rating: "needs-practice" }),
+          progressRow({ questionId: second.id, rating: "needs-practice" }),
+        ];
+      }
+      if (path === coachPath) return [];
+      if (init?.method === "PUT") {
+        return {
+          ...progressRow({ questionId: first.id, rating: "got-it" }),
+          nextReviewAt: "2026-01-01T00:00:00.000Z",
+        };
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    chooseStatus("needs-review");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    expect(screen.getByText("Last time: Needs practice")).toBeTruthy();
+    const gotIt = screen.getByRole("button", { name: "Got it" });
+    gotIt.focus();
+    fireEvent.click(gotIt);
+
+    const next = await screen.findByRole("button", { name: "Next weak question" });
+    expect(screen.getByRole("link", { name: "Today's review" }).getAttribute("href")).toBe("/review");
+    expect(screen.getByRole("button", { name: "Got it" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(next);
+    expect(screen.queryByText(/^Last time/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(putCalls()).toHaveLength(1);
+
+    fireEvent.click(next);
+    const heading = screen.getByRole("heading", { level: 3, name: second.question });
+    expect(document.activeElement).toBe(heading);
+    expect(screen.queryByText(/^Saved\./)).toBeNull();
+  });
+});
+
+describe("PrepBankPanel Next time note", () => {
+  it("guides after Needs practice, announces it and drops it after Got it", async () => {
+    apiFetchMock.mockImplementation(async (path, init) => {
+      if (path === progressPath || path === coachPath) return [];
+      if (init?.method === "PUT") {
+        const body = JSON.parse(String(init.body));
+        return progressRow({ questionId: bank.items[0].id, rating: body.rating });
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
+
+    const text = "Next time, say your answer out loud first, then tick what you covered.";
+    const note = await screen.findByText(text);
+    expect(note.closest('[aria-label="Rate this answer"]')).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent).toContain(
+      text,
+    );
+
+    const gotIt = screen.getByRole("button", { name: "Got it" });
+    await waitFor(() => expect(gotIt.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(gotIt);
+    await waitFor(() => expect(screen.queryByText(text)).toBeNull());
+    expect(
+      screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent,
+    ).not.toContain("Next time");
   });
 });

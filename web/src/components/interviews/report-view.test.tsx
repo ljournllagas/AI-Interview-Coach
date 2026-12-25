@@ -488,7 +488,7 @@ describe("ReportView", () => {
     expect(score).toBeTruthy();
     expect(score?.getAttribute("tabindex")).toBe("-1");
     expect(score?.className).toContain(
-      "grid scroll-mt-32 gap-4 lg:grid-cols-[1.15fr_1fr] xl:scroll-mt-24",
+      "grid scroll-mt-12 gap-4 lg:grid-cols-[1.15fr_1fr] xl:scroll-mt-4",
     );
     expect(score?.className).toContain("focus-visible:ring-2");
     expect(score?.className).toContain("focus-visible:ring-[var(--color-focus-ring)]");

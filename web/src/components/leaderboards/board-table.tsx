@@ -78,7 +78,7 @@ export function BoardTable({ board, following = false }: { board: LeaderboardBoa
       {board.viewerState === "hidden" && <p>You are hidden from leaderboards. {settingsLink}</p>}
       {board.viewerState === "no_member" && <p>You are not on leaderboards yet. {settingsLink}</p>}
       {board.viewerState === "not_selected" && <p>Add this Career Profile to appear here.</p>}
-      {empty && <p>{empty}</p>}
+      {empty && <p className="max-w-[60ch]">{empty}</p>}
 
       {rows.length > 0 && (
         <div className="overflow-x-auto">

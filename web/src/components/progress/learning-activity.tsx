@@ -137,7 +137,7 @@ export function LearningActivity({ activity }: { activity: ProgressActivityView 
                 {progressActivityWeekLabel(activity.weekStart)}
               </p>
               {activity.counts.total === 0 ? (
-                <p className="text-sm text-text-secondary">
+                <p className="max-w-lg text-sm text-text-secondary">
                   {"No learning activity logged this week yet. A quick review, study lesson, drill rating or Coding Lab challenge will show up here."}
                 </p>
               ) : (
@@ -159,7 +159,7 @@ export function LearningActivity({ activity }: { activity: ProgressActivityView 
               )}
               <h3 className="text-sm font-medium text-text-primary">Recent activity</h3>
               {activity.timeline.length === 0 ? (
-                <p className="text-sm text-text-secondary">
+                <p className="max-w-lg text-sm text-text-secondary">
                   {"No recent activity yet. Complete a review item, study lesson, drill, quiz or practice session to start your timeline."}
                 </p>
               ) : (

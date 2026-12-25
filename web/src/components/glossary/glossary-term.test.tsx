@@ -246,6 +246,48 @@ describe("GlossaryTerm popover", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
   });
 
+  // jsdom never moves focus on Tab: a key left unprevented is one the browser acts on, and it can
+  // only reach the next thing after the term once Base UI's focus guards are gone.
+  it("moves Tab into the preview, then on past the term, and Shift+Tab back", () => {
+    const { container } = renderTerms("Use retry now.", [entry("retry", "Retry")]);
+    const trigger = triggerFor(container, "retry");
+    const guards = () => document.querySelectorAll("[data-base-ui-focus-guard]");
+
+    act(() => trigger.focus());
+    expect(fireEvent.keyDown(trigger, { key: "Tab" })).toBe(false);
+    const link = screen.getByRole("link", { name: "Open in glossary" });
+    expect(document.activeElement).toBe(link);
+
+    expect(fireEvent.keyDown(link, { key: "Tab", shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+
+    fireEvent.keyDown(trigger, { key: "Tab" });
+    expect(fireEvent.keyDown(document.activeElement!, { key: "Tab" })).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(guards()).toHaveLength(0);
+  });
+
+  it("closes on Shift+Tab from the term and leaves the browser to move back", () => {
+    const { container } = renderTerms("Use retry now.", [entry("retry", "Retry")]);
+    const trigger = triggerFor(container, "retry");
+
+    act(() => trigger.focus());
+    expect(fireEvent.keyDown(trigger, { key: "Tab", shiftKey: true })).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelectorAll("[data-base-ui-focus-guard]")).toHaveLength(0);
+  });
+
+  it("closes a hover preview on Tab from elsewhere without moving focus", () => {
+    const { container } = renderTerms("Use retry now.", [entry("retry", "Retry")]);
+
+    fireEvent.mouseEnter(triggerFor(container, "retry"));
+    expect(fireEvent.keyDown(document.body, { key: "Tab" })).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("atomically replaces an open term with another term opened by preview or click", () => {
     const { container } = renderTerms("Retry and alpha work.", [
       entry("retry", "Retry"),

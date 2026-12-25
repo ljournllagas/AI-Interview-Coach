@@ -62,12 +62,15 @@ export function LearningPlanPanel({
   level,
   plan,
   showDrillsLink = true,
+  demotePrimary = false,
 }: {
   careerProfileKey: string;
   level: LearningLevel;
   plan: LearningPlanView;
   /** Avoid repeating the page-level Interview Drills link when an empty state already shows one. */
   showDrillsLink?: boolean;
+  /** True when the page already has a solid primary above the plan. */
+  demotePrimary?: boolean;
 }) {
   const router = useRouter();
   const { aiAccess } = useAiAccess();
@@ -155,12 +158,15 @@ export function LearningPlanPanel({
         <div className="flex flex-col gap-3">
           <p className="text-sm text-text-secondary">
             {plan.completedCount === 0
-              ? "No saved plan items yet. Save the suggested priorities to build your plan."
+              ? "No saved plan items yet. Save the assessed priorities to build your plan."
               : "No active plan items."}
           </p>
           {suggested.length > 0 ? (
             <>
-              <h3 className="text-sm font-semibold text-text-primary">Suggested priorities</h3>
+              <h3 className="text-sm font-semibold text-text-primary">Assessed priorities</h3>
+              <p className="max-w-prose text-sm text-text-secondary">
+                Based on assessed evidence and exam weight, not your self-ratings.
+              </p>
               <ul className="flex flex-col gap-2">
                 {suggested.map((suggestion) => (
                   <li
@@ -246,7 +252,7 @@ export function LearningPlanPanel({
                 {aiBlocked ? (
                   <LinkButton
                     href={practiceQuestionsHref(item.competencyKey)}
-                    variant={index === 0 ? "default" : "outline"}
+                    variant={index === 0 && !demotePrimary ? "default" : "outline"}
                     size="sm"
                     className="w-full justify-center sm:w-auto"
                   >
@@ -256,7 +262,7 @@ export function LearningPlanPanel({
                 ) : (
                   <LinkButton
                     href={practiceHref(item.competencyKey)}
-                    variant={index === 0 ? "default" : "outline"}
+                    variant={index === 0 && !demotePrimary ? "default" : "outline"}
                     size="sm"
                     className="w-full justify-center sm:w-auto"
                     aria-label={`Practice ${item.competencyDisplayName} with a learning interview`}

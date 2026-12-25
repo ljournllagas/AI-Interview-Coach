@@ -66,7 +66,12 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
     );
   }
   return (
-    <pre data-code-block={language || "text"}>
+    // Focusable so the keyboard can scroll a long line sideways.
+    <pre
+      data-code-block={language || "text"}
+      tabIndex={0}
+      className="outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+    >
       <code className={language ? `language-${language}` : undefined}>{code}</code>
     </pre>
   );
@@ -210,7 +215,7 @@ export function MarkdownView({
         lesson
           ? "max-w-[68ch] text-[15px] leading-7 text-text-secondary sm:text-base"
           : "text-sm leading-relaxed text-text-secondary",
-        "[&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0",
+        "[&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_:is(p,li)]:max-w-[60ch]",
         lesson
           ? "[&_h1]:mt-6 [&_h1]:mb-2.5 [&_h1]:font-heading [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-[-0.025em] [&_h1]:text-text-primary [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-[-0.02em] [&_h2]:text-text-primary [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:font-heading [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-text-primary [&_h4]:mt-6 [&_h4]:mb-2.5 [&_h4]:font-heading [&_h4]:text-lg [&_h4]:font-semibold [&_h4]:tracking-[-0.02em] [&_h4]:text-text-primary sm:[&_h4]:text-xl [&_h5]:mt-4 [&_h5]:mb-1.5 [&_h5]:font-heading [&_h5]:text-base [&_h5]:font-semibold [&_h5]:text-text-primary [&_h6]:mt-3 [&_h6]:mb-1 [&_h6]:text-sm [&_h6]:font-semibold [&_h6]:text-text-primary"
           : "[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:font-heading [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:tracking-[-0.025em] [&_h1]:text-text-primary [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:font-heading [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-[-0.02em] [&_h2]:text-text-primary [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:font-heading [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-text-primary [&_h4]:mt-3 [&_h4]:mb-1 [&_h4]:font-semibold [&_h4]:text-text-primary",

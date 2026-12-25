@@ -75,6 +75,13 @@ describe("ReviewQueueCard", () => {
     expect(reviewLink.getAttribute("href")).toBe("/review");
     expect(reviewLink.className).toContain("bg-surface");
     const list = screen.getByRole("list");
+    const previews = within(list).getAllByRole("link");
+    expect(previews).toHaveLength(3);
+    for (const preview of previews) {
+      expect(preview.getAttribute("href")).toBe("/review");
+      expect(preview.className).toContain("min-h-11");
+      expect(preview.className).toContain("focus-visible:ring-2");
+    }
     expect(list.className).toContain("grid-cols-1");
     expect(list.className).toContain("lg:grid-cols-3");
     const topic = screen.getByText("Async quiz");

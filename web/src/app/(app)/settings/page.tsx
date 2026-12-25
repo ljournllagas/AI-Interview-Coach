@@ -124,7 +124,7 @@ export default async function SettingsPage() {
                 : "Gemini API key needed"
               : "AI consent needed"}
           </StatusPill>
-          <span className="w-full min-w-0 leading-relaxed sm:w-auto sm:flex-1">
+          <span className="w-full min-w-0 max-w-lg leading-relaxed sm:w-auto sm:flex-1">
             {blockers.needsKey
               ? "AI interviews and generation are off. Study workspaces, Career Profiles, available Coding Lab challenges and key-free Interview Drills stay available."
               : "Review and accept the current AI privacy notice to use AI features."}
@@ -142,7 +142,7 @@ export default async function SettingsPage() {
         <SettingsNav sections={sections} />
 
         <div className="flex w-full min-w-0 max-w-3xl flex-col gap-4">
-          <Card id="appearance" className="scroll-mt-36 lg:scroll-mt-24">
+          <Card id="appearance" className="scroll-mt-16 lg:scroll-mt-4">
             <CardHeader>
               <CardTitle>Appearance</CardTitle>
               <CardDescription>Light, dark, or follow your operating system.</CardDescription>
@@ -152,7 +152,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="developer-profile" className="scroll-mt-36 lg:scroll-mt-24">
+          <Card id="developer-profile" className="scroll-mt-16 lg:scroll-mt-4">
             <CardHeader>
               <CardTitle>Developer Profile</CardTitle>
               <CardDescription>Used to prefill new interviews and set a default level.</CardDescription>
@@ -170,7 +170,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="career-profiles" className="scroll-mt-36 lg:scroll-mt-24">
+          <Card id="career-profiles" className="scroll-mt-16 lg:scroll-mt-4">
             <CardHeader>
               <CardTitle>Career Profiles</CardTitle>
               <CardDescription>Add, remove and choose the primary profile for quick starts.</CardDescription>
@@ -180,7 +180,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="leaderboards" className="scroll-mt-36 lg:scroll-mt-24">
+          <Card id="leaderboards" className="scroll-mt-16 lg:scroll-mt-4">
             <CardHeader>
               <CardTitle>Leaderboards</CardTitle>
               <CardDescription>Choose what other signed-in users see on the leaderboards.</CardDescription>
@@ -195,7 +195,7 @@ export default async function SettingsPage() {
             id="gemini-key"
             tabIndex={-1}
             aria-labelledby="gemini-key-heading"
-            className="scroll-mt-36 focus:outline-none lg:scroll-mt-24"
+            className="scroll-mt-16 focus:outline-none lg:scroll-mt-4"
           >
             <CardHeader>
               <CardTitle id="gemini-key-heading">Gemini API key</CardTitle>
@@ -210,7 +210,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="ai-budget" className="scroll-mt-36 lg:scroll-mt-24">
+          <Card id="ai-budget" className="scroll-mt-16 lg:scroll-mt-4">
             <CardHeader>
               <CardTitle>AI Budget</CardTitle>
               <CardDescription>
@@ -231,7 +231,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="privacy" className="scroll-mt-36 lg:scroll-mt-24">
+          <Card id="privacy" className="scroll-mt-16 lg:scroll-mt-4">
             <CardHeader>
               <CardTitle>Privacy &amp; AI</CardTitle>
               <CardDescription>What is sent to the AI provider, and your consent.</CardDescription>
@@ -241,7 +241,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="data" className="scroll-mt-36 border-danger/40 lg:scroll-mt-24">
+          <Card id="data" className="scroll-mt-16 border-danger/40 lg:scroll-mt-4">
             <CardHeader>
               <CardTitle>Data</CardTitle>
               <CardDescription>Permanently remove every record in this workspace.</CardDescription>
@@ -251,7 +251,7 @@ export default async function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card id="account" className="scroll-mt-36 lg:scroll-mt-24">
+          <Card id="account" className="scroll-mt-16 lg:scroll-mt-4">
             <CardHeader>
               <CardTitle>Account</CardTitle>
               <CardDescription>Export or delete your account and session.</CardDescription>

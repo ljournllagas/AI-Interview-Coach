@@ -7,6 +7,8 @@ const drillsStoragePrefix = "interview-drills-v1";
 export type DrillProgressEntry = {
   rating: DrillRating;
   updatedAt: string;
+  /** Set on a save response: when Today's review brings the drill back. */
+  nextReviewAt?: string | null;
 };
 
 export type DrillProgress = Record<string, Record<string, DrillProgressEntry>>;
@@ -17,6 +19,7 @@ type DrillProgressRow = {
   competencyKey?: string;
   rating: string;
   updatedAt: string;
+  nextReviewAt?: unknown;
 };
 
 const validRatings = new Set<string>(drillRatingOptions.map((option) => option.value));
@@ -81,7 +84,11 @@ export async function saveDrillRating(
       body: JSON.stringify({ rating }),
     },
   );
-  return { rating: response.rating as DrillRating, updatedAt: response.updatedAt };
+  return {
+    rating: response.rating as DrillRating,
+    updatedAt: response.updatedAt,
+    nextReviewAt: typeof response.nextReviewAt === "string" ? response.nextReviewAt : null,
+  };
 }
 
 export async function resetDrillProfileProgress(profileKey: string): Promise<void> {

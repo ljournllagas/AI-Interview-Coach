@@ -873,11 +873,13 @@ public sealed class ReviewQueueService(
                 .ThenByDescending(inner => inner.Id)
                 .Select(inner => inner.Id)
                 .First())
-            .Where(attempt => attempt.Status != "passed")
+            .Where(attempt => attempt.Status != "passed" || attempt.Rating != null)
             .Select(attempt => new
             {
                 attempt.CareerProfileKey,
                 attempt.ChallengeKey,
+                attempt.Status,
+                attempt.Rating,
                 attempt.PassedTests,
                 attempt.TotalTests,
                 attempt.CreatedAt,
@@ -900,20 +902,29 @@ public sealed class ReviewQueueService(
 
             var key = ReviewQueueRules.CodingAttemptKey(attempt.CareerProfileKey, attempt.ChallengeKey);
             completions.TryGetValue((ReviewQueueRules.SourceCodingAttempt, key), out var completion);
-            if (completion is not null
-                && ReviewQueueRules.IsFixedIntervalSuppressed(
-                    completion.CompletedAt,
-                    attempt.CreatedAt,
-                    completion.NextReviewAt,
-                    now))
+            var passed = attempt.Status == "passed";
+            var dueAt = ReviewQueueRules.CodingDueAt(
+                passed,
+                attempt.Rating,
+                attempt.CreatedAt,
+                completion?.CompletedAt,
+                completion?.NextReviewAt);
+            if (dueAt is null)
             {
-                upcoming.Add(completion.NextReviewAt);
                 continue;
             }
 
-            var description = attempt.TotalTests > 0
-                ? $"Latest attempt passed {attempt.PassedTests} of {attempt.TotalTests} tests."
-                : "Latest attempt did not run its tests.";
+            if (completion is not null && now < dueAt)
+            {
+                upcoming.Add(dueAt.Value);
+                continue;
+            }
+
+            var description = passed
+                ? $"You passed the tests and rated this {(attempt.Rating == CodingAttemptRatings.GotIt ? "Got it" : "Needs practice")}."
+                : attempt.TotalTests > 0
+                    ? $"Latest attempt passed {attempt.PassedTests} of {attempt.TotalTests} tests."
+                    : "Latest attempt did not run its tests.";
             candidates.Add(new CodingAttemptCandidate(
                 attempt.CreatedAt,
                 attempt.CareerProfileKey,
@@ -1224,25 +1235,33 @@ public sealed class ReviewQueueService(
             .Where(row => row.CareerProfileKey == profileKey && row.ChallengeKey == challengeKey)
             .OrderByDescending(row => row.CreatedAt)
             .ThenByDescending(row => row.Id)
-            .Select(row => new { row.Status, row.CreatedAt })
+            .Select(row => new { row.Status, row.Rating, row.CreatedAt })
             .FirstOrDefaultAsync(ct);
-        if (latest is null || latest.Status == "passed")
+        if (latest is null)
         {
             return NotFound();
         }
 
+        var passed = latest.Status == "passed";
         var completion = await FindCompletionAsync(ReviewQueueRules.SourceCodingAttempt, canonicalKey, ct);
-        if (completion is not null
-            && ReviewQueueRules.IsFixedIntervalSuppressed(
-                completion.CompletedAt,
-                latest.CreatedAt,
-                completion.NextReviewAt,
-                now))
+        var dueAt = ReviewQueueRules.CodingDueAt(
+            passed,
+            latest.Rating,
+            latest.CreatedAt,
+            completion?.CompletedAt,
+            completion?.NextReviewAt);
+        if (dueAt is null)
+        {
+            return NotFound();
+        }
+
+        if (completion is not null && now < dueAt)
         {
             return Ok(completion);
         }
 
-        var (codingNext, codingStep) = ActionSchedule(outcome, now, 0, completion);
+        // A passed rated item keeps its step here; only a new rating moves it on the ladder.
+        var (codingNext, codingStep) = ActionSchedule(outcome, now, passed ? completion!.Step : 0, completion);
         return await UpsertAsync(
             completion,
             ReviewQueueRules.SourceCodingAttempt,
@@ -1756,6 +1775,28 @@ public sealed class ReviewQueueService(
 
     private static string RecalledDescription(string ratingLabel) =>
         $"Rated {ratingLabel}.{RecalledDescriptionSuffix}";
+
+    /// <summary>
+    /// The date Today's review will use for a just-saved rating; null when nothing is rated.
+    /// </summary>
+    internal static async Task<DateTimeOffset?> NextReviewAtAsync(
+        AppDbContext db,
+        string source,
+        string itemKey,
+        string? rating,
+        DateTimeOffset? ratedAt,
+        CancellationToken ct)
+    {
+        if (rating is null || ratedAt is not { } at)
+        {
+            return null;
+        }
+
+        var completion = await db.ReviewCompletions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Source == source && row.ItemKey == itemKey, ct);
+        return ScheduleRated(source, rating, at, completion).DueAt;
+    }
 
     private static ReviewSchedule ScheduleRated(
         string source,

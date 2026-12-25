@@ -3,6 +3,7 @@
 import { ChevronRight, Dumbbell, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
@@ -24,9 +25,13 @@ import type {
   CodingChallenge,
   CodingFeedbackView,
   CodingJobContext,
+  CodingRating,
+  CodingRatingView,
   CodingSolutionView,
 } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
+import { returnSentence, reviewReturn } from "@/lib/drills/next-weak";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 
 const maxCodeLength = 20_000;
@@ -42,6 +47,14 @@ function difficultyLabel(difficulty: CodingChallenge["difficulty"]): string {
 }
 
 const hintTierLabels = ["Approach nudge", "High-level outline", "Edge cases and pitfalls"] as const;
+
+const ratingOptions = [
+  { value: "needs-practice", label: "Needs practice" },
+  { value: "got-it", label: "Got it" },
+] as const;
+
+/** A rating save in this visit. `returns` is set once the save succeeds. */
+type RatingSave = { pending?: boolean; returns?: string | null; error?: string };
 
 function ChallengeExampleItem({
   example,
@@ -264,6 +277,8 @@ export function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView
     createdAt: item.createdAt,
     previousAttempt: item.previousAttempt,
     feedback: item.feedback,
+    rating: item.rating,
+    ratedAt: item.ratedAt,
   };
 }
 
@@ -272,6 +287,7 @@ export function CodingLab({
   initialHistory,
   historyLoadFailedKeys = [],
   focusChallengeKey,
+  fromReview = false,
   jobContext,
   defaultProfileKey = null,
   defaultProfileName = null,
@@ -280,6 +296,7 @@ export function CodingLab({
   initialHistory?: Record<string, CodingAttemptHistoryView[]>;
   historyLoadFailedKeys?: readonly string[];
   focusChallengeKey?: string | null;
+  fromReview?: boolean;
   jobContext?: CodingJobContext | null;
   defaultProfileKey?: string | null;
   defaultProfileName?: string | null;
@@ -328,6 +345,15 @@ export function CodingLab({
   const [difficultyFilter, setDifficultyFilter] = useState("all");
   const [activeKey, setActiveKey] = useState<string | null>(initialChallenge?.key ?? null);
 
+  // Opened from Today's review, or by link while it needs practice: the old answer stays hidden
+  // until the learner runs code again.
+  const [recallKey, setRecallKey] = useState(() =>
+    focusedChallenge &&
+    (fromReview || initialHistory?.[focusedChallenge.key]?.[0]?.rating === "needs-practice")
+      ? focusedChallenge.key
+      : null,
+  );
+
   const [history, setHistory] = useState<Record<string, CodingAttemptHistoryView[]>>(
     () => initialHistory ?? {},
   );
@@ -336,17 +362,27 @@ export function CodingLab({
     Object.fromEntries(
       challenges.map((challenge) => [
         challenge.key,
-        rowsFor(challenge.key)[0]?.code ?? challenge.starterCode,
+        challenge.key === recallKey
+          ? challenge.starterCode
+          : (rowsFor(challenge.key)[0]?.code ?? challenge.starterCode),
       ]),
     ),
   );
   const [results, setResults] = useState<Record<string, CodingAttemptView>>(() =>
     Object.fromEntries(
       challenges.flatMap((challenge) => {
-        const latest = rowsFor(challenge.key)[0];
+        const latest = challenge.key === recallKey ? undefined : rowsFor(challenge.key)[0];
         return latest ? [[challenge.key, toAttemptView(latest)] as const] : [];
       }),
     ),
+  );
+  // Running the tests is what saves code, so a draft matching the starter or a saved run is safe.
+  useUnsavedChanges(
+    challenges.some((challenge) => {
+      const draft = (drafts[challenge.key] ?? "").trim();
+      const kept = [challenge.starterCode, ...rowsFor(challenge.key).map((row) => row.code)];
+      return draft !== "" && kept.every((code) => code.trim() !== draft);
+    }),
   );
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [consentErrors, setConsentErrors] = useState<Record<string, boolean>>({});
@@ -356,6 +392,7 @@ export function CodingLab({
   const [solutionStatuses, setSolutionStatuses] = useState<Record<string, "loading" | "error">>({});
   const [solutionLockedByServer, setSolutionLockedByServer] = useState<Record<string, boolean>>({});
   const [compareOpen, setCompareOpen] = useState<Record<string, boolean>>({});
+  const [ratingSaves, setRatingSaves] = useState<Record<string, RatingSave>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
   const { aiAccess, aiConsentState, refreshAiAccess } = useAiAccess();
@@ -469,11 +506,24 @@ export function CodingLab({
     setActiveKey(first?.key ?? null);
   };
 
+  const openChallenge = (key: string) => {
+    flushSync(() => setActiveKey(key));
+    document.getElementById(`challenge-${key}`)?.scrollIntoView?.({ block: "start" });
+    document.getElementById(`challenge-title-${key}`)?.focus({ preventScroll: true });
+  };
+
   const run = async (challenge: CodingChallenge) => {
     if (feedbackRef.current || runningRef.current) return;
     const code = (drafts[challenge.key] ?? "").trim();
     if (code.length === 0 || code.length > maxCodeLength) return;
     runningRef.current = true;
+    const runButton = document.getElementById(`run-tests-${challenge.key}`);
+    const fromButton = runButton !== null && document.activeElement === runButton;
+    // Disabling the button would drop focus to the body, so its row holds it during the run.
+    if (fromButton) {
+      document.getElementById(`run-tests-row-${challenge.key}`)?.focus({ preventScroll: true });
+    }
+    let ran = false;
     setRunningKey(challenge.key);
     setErrors((current) => ({ ...current, [challenge.key]: null }));
     setConsentErrors((current) => ({ ...current, [challenge.key]: false }));
@@ -483,6 +533,8 @@ export function CodingLab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ challengeKey: challenge.key, code }),
       });
+      ran = true;
+      setRecallKey((current) => (current === challenge.key ? null : current));
       setResults((current) => ({ ...current, [challenge.key]: attempt }));
       setHistory((current) => ({
         ...current,
@@ -498,7 +550,20 @@ export function CodingLab({
       }));
     } finally {
       runningRef.current = false;
-      setRunningKey(null);
+      // Flushed so the result exists and the button is enabled before focus moves.
+      flushSync(() => setRunningKey(null));
+      const active = document.activeElement;
+      const row = document.getElementById(`run-tests-row-${challenge.key}`);
+      // Leave focus alone if the learner moved on during the run.
+      if (
+        fromButton &&
+        activeKeyRef.current === challenge.key &&
+        (active === row || active === document.body)
+      ) {
+        const result = ran ? document.getElementById(`result-${challenge.key}`) : null;
+        result?.scrollIntoView?.({ block: "start" });
+        (result ?? runButton)?.focus({ preventScroll: result !== null });
+      }
     }
   };
 
@@ -508,6 +573,45 @@ export function CodingLab({
     setResults((current) => ({ ...current, [challenge.key]: toAttemptView(item) }));
     setErrors((current) => ({ ...current, [challenge.key]: null }));
     setConsentErrors((current) => ({ ...current, [challenge.key]: false }));
+  };
+
+  const rateAttempt = async (challengeKey: string, attemptId: string, rating: CodingRating) => {
+    const pressedButton = document.activeElement as HTMLElement | null;
+    setRatingSaves((current) => ({ ...current, [attemptId]: { pending: true } }));
+    let save: RatingSave;
+    try {
+      const saved = await apiFetch<CodingRatingView>(
+        `/api/v1/coding-attempts/${attemptId}/rating`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rating }),
+        },
+      );
+      setHistory((current) => ({
+        ...current,
+        [challengeKey]: (current[challengeKey] ?? []).map((row) =>
+          row.id === attemptId ? { ...row, rating: saved.rating, ratedAt: saved.ratedAt } : row,
+        ),
+      }));
+      save = { returns: reviewReturn(saved.nextReviewAt) };
+    } catch (caught) {
+      save = { error: userMessage(caught, "Couldn't save your rating. Try again.") };
+    }
+    // Flushed so the buttons are enabled again before focus moves.
+    flushSync(() => setRatingSaves((current) => ({ ...current, [attemptId]: save })));
+    // Disabling the pressed button can drop focus to the body. Leave it if the learner moved on.
+    const active = document.activeElement;
+    if (
+      activeKeyRef.current === challengeKey &&
+      (active === pressedButton || active === document.body)
+    ) {
+      const next = save.error
+        ? null
+        : (document.getElementById(`back-to-review-${challengeKey}`) ??
+          document.getElementById(`next-challenge-${challengeKey}`));
+      (next ?? pressedButton)?.focus();
+    }
   };
 
   const getFeedback = async (challenge: CodingChallenge, attempt: CodingAttemptView) => {
@@ -748,14 +852,20 @@ export function CodingLab({
             id={`challenge-${activeChallenge.key}`}
             data-profile-accent={preparation.accent}
             className={cn(
-              "min-w-0",
+              "min-w-0 scroll-mt-12 xl:scroll-mt-4",
               focusChallengeKey === activeChallenge.key ? "ring-2 ring-focus-ring" : undefined,
             )}
           >
             <CardContent className="grid min-w-0 gap-5 xl:grid-cols-2 xl:items-start">
               <div className="flex min-w-0 flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <CardTitle>{activeChallenge.title}</CardTitle>
+                  <CardTitle
+                    id={`challenge-title-${activeChallenge.key}`}
+                    tabIndex={-1}
+                    className="rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                  >
+                    {activeChallenge.title}
+                  </CardTitle>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
                     <span>{profileDisplayName(activeChallenge.careerProfileKey)}</span>
                     <span aria-hidden>·</span>
@@ -764,7 +874,20 @@ export function CodingLab({
                     <span>{difficultyLabel(activeChallenge.difficulty)}</span>
                   </div>
                 </div>
-                <p className="text-sm leading-relaxed text-text-secondary">
+                {/* Below xl the editor sits under the whole problem. */}
+                <a
+                  href={`#code-editor-${activeChallenge.key}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    const editor = document.getElementById(`code-editor-${activeChallenge.key}`);
+                    editor?.scrollIntoView?.({ block: "start" });
+                    editor?.focus({ preventScroll: true });
+                  }}
+                  className="inline-flex min-h-11 w-fit items-center rounded-field text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:hidden"
+                >
+                  Skip to editor
+                </a>
+                <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
                   {activeChallenge.description}
                 </p>
                 <ChallengeExamples challenge={activeChallenge} />
@@ -788,9 +911,16 @@ export function CodingLab({
                   const empty = trimmedLength === 0;
                   const running = runningKey === challenge.key;
                   const result = results[challenge.key];
+                  const passed = result?.status === "passed";
+                  // Follows the Challenge list, so the learner's filters still apply.
+                  const nextChallenge =
+                    filteredChallenges[
+                      filteredChallenges.findIndex((item) => item.key === challenge.key) + 1
+                    ];
                   const error = errors[challenge.key];
                   const previous = result?.previousAttempt;
                   const historyRows = rowsFor(challenge.key);
+                  const recalling = recallKey === challenge.key;
                   const failureGuidance = result ? codingFailureGuidance(result.status) : null;
                   const solutionView = solutionViews[challenge.key];
                   const solutionStatus = solutionStatuses[challenge.key];
@@ -798,6 +928,10 @@ export function CodingLab({
                   const latest = history[challenge.key]?.[0];
                   const latestCode = latest?.code ?? "";
                   const compareId = `code-compare-${challenge.key}`;
+                  // Only a passing latest attempt can be rated; its history row holds the rating.
+                  const ratable =
+                    result?.status === "passed" && latest?.id === result.id ? latest : null;
+                  const ratingSave = ratable ? ratingSaves[ratable.id] : undefined;
                   const compareable =
                     !solutionLocked &&
                     solutionView !== undefined &&
@@ -882,17 +1016,29 @@ export function CodingLab({
                       >
                         Skip to Run tests
                       </a>
-                      <CodeEditor
-                        value={draft}
-                        onChange={(next) =>
-                          setDrafts((current) => ({ ...current, [challenge.key]: next }))
-                        }
-                        label={`${challenge.title} code`}
-                        language={challenge.language}
-                        path={`coding/${challenge.key}.${challenge.language === "python" ? "py" : "cs"}`}
-                        readOnly={runningKey !== null}
-                        height="18rem"
-                      />
+                      {recalling && (
+                        <p className="text-sm text-text-secondary">
+                          Write it again from the starter code. Your earlier attempts and the
+                          reference solution show after you run the tests.
+                        </p>
+                      )}
+                      <div
+                        id={`code-editor-${challenge.key}`}
+                        tabIndex={-1}
+                        className="min-w-0 scroll-mt-4 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      >
+                        <CodeEditor
+                          value={draft}
+                          onChange={(next) =>
+                            setDrafts((current) => ({ ...current, [challenge.key]: next }))
+                          }
+                          label={`${challenge.title} code`}
+                          language={challenge.language}
+                          path={`coding/${challenge.key}.${challenge.language === "python" ? "py" : "cs"}`}
+                          readOnly={runningKey !== null}
+                          height="18rem"
+                        />
+                      </div>
                       <div
                         id={`run-tests-row-${challenge.key}`}
                         tabIndex={-1}
@@ -905,6 +1051,7 @@ export function CodingLab({
                         <Button
                           id={`run-tests-${challenge.key}`}
                           type="button"
+                          variant={passed ? "outline" : "default"}
                           disabled={
                             runningKey !== null || feedbackKey !== null || empty || overLimit
                           }
@@ -949,9 +1096,11 @@ export function CodingLab({
                       )}
                       {result && (
                         <div
+                          id={`result-${challenge.key}`}
+                          tabIndex={-1}
                           role="status"
                           aria-live="polite"
-                          className="flex flex-col gap-3 rounded-tile border border-border p-3"
+                          className="flex scroll-mt-12 flex-col gap-3 rounded-tile border border-border p-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] xl:scroll-mt-4"
                         >
                           <p className="text-sm font-medium text-text-primary">
                             {codingStatusSummary(
@@ -1035,6 +1184,89 @@ export function CodingLab({
                             </div>
                           )}
                         </>
+                      )}
+                      {ratable && (
+                        <section
+                          aria-labelledby={`rating-${challenge.key}`}
+                          className="flex flex-col gap-2"
+                        >
+                          <h3
+                            id={`rating-${challenge.key}`}
+                            className="font-heading text-sm font-semibold text-text-primary"
+                          >
+                            How did it go?
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {ratingOptions.map((option) => (
+                              <Button
+                                key={option.value}
+                                type="button"
+                                variant="outline"
+                                className="min-h-11 aria-pressed:border-primary aria-pressed:bg-primary-subtle aria-pressed:text-primary"
+                                aria-pressed={ratable.rating === option.value}
+                                disabled={ratingSave?.pending}
+                                onClick={() => {
+                                  // A rating from before this visit saves again, so a due item moves on.
+                                  if (
+                                    ratingSave?.returns !== undefined &&
+                                    ratable.rating === option.value
+                                  ) {
+                                    return;
+                                  }
+                                  void rateAttempt(challenge.key, ratable.id, option.value);
+                                }}
+                              >
+                                {option.label}
+                              </Button>
+                            ))}
+                          </div>
+                          {fromReview && ratingSave?.returns !== undefined && (
+                            <LinkButton
+                              id={`back-to-review-${challenge.key}`}
+                              href="/review"
+                              size="sm"
+                              className="min-h-11 w-fit"
+                            >
+                              Back to today&apos;s review
+                            </LinkButton>
+                          )}
+                          {ratingSave?.error && (
+                            <p role="alert" className="text-sm text-danger">
+                              {ratingSave.error}
+                            </p>
+                          )}
+                          <div aria-live="polite" className="flex flex-col gap-1">
+                            {ratingSave?.returns !== undefined && (
+                              <p className="text-sm text-text-primary">
+                                {`Saved. ${returnSentence(ratingSave.returns)}`.trim()}
+                              </p>
+                            )}
+                            {ratable.rating === "needs-practice" && (
+                              <p className="text-sm text-text-secondary">
+                                Next time, write it again from a blank editor without hints.
+                              </p>
+                            )}
+                          </div>
+                        </section>
+                      )}
+                      {result && nextChallenge && (
+                        <Button
+                          id={`next-challenge-${challenge.key}`}
+                          type="button"
+                          variant={passed ? "outline" : "ghost"}
+                          className="min-h-11 w-fit"
+                          disabled={runningKey !== null}
+                          onClick={() => openChallenge(nextChallenge.key)}
+                        >
+                          {passed ? "Next challenge" : "Skip to next challenge"}
+                        </Button>
+                      )}
+                      {passed && !nextChallenge && (
+                        <p className="text-sm text-text-secondary">
+                          {filteredChallenges.length < profileChallenges.length
+                            ? "That was the last challenge matching these filters. Change the Language or Difficulty filter to see more."
+                            : `That was the last challenge for ${selectedProfileName}. Choose another challenge or Career Profile above.`}
+                        </p>
                       )}
                       {result && (
                         <div className="flex flex-col gap-3">
@@ -1132,7 +1364,7 @@ export function CodingLab({
                           )}
                         </div>
                       )}
-                      {rowsFor(challenge.key).length > 0 && (
+                      {!recalling && rowsFor(challenge.key).length > 0 && (
                         <section className="flex flex-col gap-2">
                           <h3 className="font-heading text-sm font-semibold text-text-primary">
                             Attempt history
@@ -1178,7 +1410,7 @@ export function CodingLab({
                           </ul>
                         </section>
                       )}
-                      <section className="flex flex-col gap-2">
+                      <section hidden={recalling} className={cn(!recalling && "flex flex-col gap-2")}>
                         <h3 className="font-heading text-sm font-semibold text-text-primary">
                           Reference solution
                         </h3>

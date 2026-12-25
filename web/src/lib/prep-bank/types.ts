@@ -47,6 +47,8 @@ export type PrepBankProgressEntry = {
   answerDraft: string | null;
   saved: boolean;
   updatedAt: string | null;
+  /** Set on a save response: when Today's review brings the question back. */
+  nextReviewAt?: string | null;
 };
 
 export const EMPTY_PREP_BANK_PROGRESS_ENTRY: PrepBankProgressEntry = {
@@ -62,6 +64,8 @@ export type PrepBankProgressInput = {
   rating: PrepBankRating | null;
   answerDraft: string | null;
   saved: boolean;
+  /** Only on an explicit rating: restarts the review date even when the rating is unchanged. */
+  rated?: boolean;
 };
 
 export const PrepBankDraftMaxLength = 2000;

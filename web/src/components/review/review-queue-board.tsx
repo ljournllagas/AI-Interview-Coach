@@ -3,6 +3,7 @@
 import { CheckCircle2, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -182,9 +183,9 @@ function itemLinks(
         variant={variant()}
         size="sm"
         className={actionClassName}
-        aria-label={`Practice term ${suffix}`}
+        aria-label={`Open in glossary ${suffix}`}
       >
-        Practice term
+        Open in glossary
       </LinkButton>,
     );
   }
@@ -192,7 +193,7 @@ function itemLinks(
     links.push(
       <LinkButton
         key="coding"
-        href={`/coding?challenge=${encodeURIComponent(item.codingChallengeKey)}`}
+        href={`/coding?challenge=${encodeURIComponent(item.codingChallengeKey)}&from=review`}
         variant={variant()}
         size="sm"
         className={actionClassName}
@@ -278,6 +279,12 @@ function ReviewItemCard({
   onAnnounce: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // Once opened, the recall card stays mounted while hidden, so a typed answer isn't lost.
+  const [opened, setOpened] = useState(false);
+  // A finished card shrinks to one line once its panel is closed; "Show" brings it back.
+  const [reopened, setReopened] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const reopenRef = useRef<HTMLButtonElement | null>(null);
   const panelId = useId();
   const suffix = itemAriaSuffix(item);
   const key = itemId(item);
@@ -286,22 +293,38 @@ function ReviewItemCard({
   const firstVariant = current && !done ? "default" : "outline";
   const saving = actionBusy === key;
   const busy = actionBusy !== null;
+  const collapsed = done !== undefined && !open && !reopened;
+  // Collapse before focus moves, so the browser scrolls against the final layout.
+  const collapse = () =>
+    flushSync(() => {
+      setOpen(false);
+      setReopened(false);
+    });
 
   const actions: ReactNode[] = [];
+  const practiceLabel = item.source === "glossary" ? "Practice term" : "Practice question";
   if (hasRecall && !skipped) {
     actions.push(
       <Button
         key="practice-question"
         type="button"
-        variant={firstVariant}
+        variant={open ? "ghost" : firstVariant}
         size="sm"
         className={actionClassName}
-        aria-label={`${open ? "Hide practice" : "Practice question"} ${suffix}`}
+        aria-label={`${open ? "Hide practice" : practiceLabel} ${suffix}`}
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (open && done) {
+            collapse();
+            reopenRef.current?.focus();
+          } else {
+            setOpened(true);
+            setOpen((value) => !value);
+          }
+        }}
       >
-        {open ? "Hide practice" : "Practice question"}
+        {open ? "Hide practice" : practiceLabel}
       </Button>,
     );
   }
@@ -334,6 +357,52 @@ function ReviewItemCard({
     );
   }
 
+  const heading = (
+    <h2
+      ref={headingRef}
+      tabIndex={-1}
+      className={cn(
+        "rounded-field font-heading leading-snug font-semibold tracking-[-0.02em] text-text-primary",
+        collapsed ? "text-base" : "text-lg",
+        item.source === "prep_bank" && "line-clamp-2",
+        focusRing,
+      )}
+    >
+      {renderInlineCode(item.title)}
+    </h2>
+  );
+  const status = done && (
+    <StatusPill tone={skipped ? "neutral" : "success"}>{skipped ? "Skipped" : "Done"}</StatusPill>
+  );
+
+  if (collapsed) {
+    return (
+      <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-tile border border-border bg-surface px-4 py-2">
+        {heading}
+        {status}
+        <p className="min-w-0 flex-1 text-sm text-text-secondary">{done.message}</p>
+        {/* A skipped card has nothing left to open. */}
+        {!skipped && (
+          <Button
+            ref={reopenRef}
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            aria-label={`Show ${suffix}`}
+            aria-expanded={false}
+            onClick={() => {
+              flushSync(() => setReopened(true));
+              headingRef.current?.focus();
+            }}
+          >
+            Show
+          </Button>
+        )}
+      </li>
+    );
+  }
+
   return (
     <li
       className={cn(
@@ -342,16 +411,7 @@ function ReviewItemCard({
       )}
     >
       <div className="flex flex-col gap-1">
-        <h2
-          tabIndex={-1}
-          className={cn(
-            "rounded-field font-heading text-lg leading-snug font-semibold tracking-[-0.02em] text-text-primary",
-            item.source === "prep_bank" && "line-clamp-2",
-            focusRing,
-          )}
-        >
-          {renderInlineCode(item.title)}
-        </h2>
+        {heading}
         {!done && (
           <p className="text-sm leading-relaxed text-text-secondary">
             {renderInlineCode(item.description)}
@@ -361,11 +421,7 @@ function ReviewItemCard({
           <span className="rounded-full border border-border bg-background px-2 py-0.5 font-medium text-text-secondary">
             {reviewSourceLabel(item.source)}
           </span>
-          {done && (
-            <StatusPill tone={skipped ? "neutral" : "success"}>
-              {skipped ? "Skipped" : "Done"}
-            </StatusPill>
-          )}
+          {status}
           <span>{itemMeta(item)}</span>
         </div>
         {/* After a recall the open panel shows the saved rating; once closed, the card shows it here. */}
@@ -384,12 +440,18 @@ function ReviewItemCard({
       )}
       {hasRecall && !skipped && (
         <div id={panelId} hidden={!open}>
-          {open && (
+          {(open || (opened && !done)) && (
             <ReviewRecallCard
               item={item}
               ariaSuffix={suffix}
               planDrillId={planDrillId}
-              next={next}
+              next={{
+                label: next.label,
+                onNext: () => {
+                  collapse();
+                  next.onNext();
+                },
+              }}
               onReviewed={onReviewed}
               onAnnounce={onAnnounce}
             />
@@ -593,6 +655,7 @@ export function ReviewQueueBoard({
       )
     : null;
   const remainingDue = queue ? Math.max(queue.totalCount - items.length, 0) : 0;
+  const dueLeft = queue ? Math.max(queue.totalCount - handledCount, 0) : 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -689,8 +752,8 @@ export function ReviewQueueBoard({
               </p>
               <p className="text-sm text-text-secondary">
                 {remainingDue > 0
-                  ? `${queue.totalCount} due today · showing ${items.length}`
-                  : `${queue.totalCount} due today`}
+                  ? `${dueLeft} due today · showing ${items.length}`
+                  : `${dueLeft} due today`}
               </p>
             </div>
             <ScoreBar value={handledCount} max={items.length} />

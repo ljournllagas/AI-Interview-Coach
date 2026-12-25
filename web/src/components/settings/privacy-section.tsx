@@ -84,7 +84,7 @@ function VoiceConsentRow({ voiceConsent }: { voiceConsent: AiConsent }) {
           {stateLabels[state]}
         </StatusPill>
       </div>
-      <p className="text-sm text-text-secondary">
+      <p className="max-w-lg text-sm text-text-secondary">
         Voice interviews use your microphone and send audio to Google Gemini Live. Only the text
         transcript is stored, and Google may temporarily keep Live session context while session
         resumption is enabled.
@@ -203,7 +203,7 @@ export function PrivacySection({
       </div>
 
       {notice ? (
-        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
+        <ul className="flex max-w-lg list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
           {notice.paragraphs.map((paragraph) => (
             <li key={paragraph}>{paragraph}</li>
           ))}

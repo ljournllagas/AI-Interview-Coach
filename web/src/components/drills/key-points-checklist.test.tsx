@@ -10,6 +10,7 @@ import {
   toggleChecklist,
   type ChecklistState,
 } from "./key-points-checklist";
+import { MissNote, missNoteText } from "./miss-note";
 
 afterEach(cleanup);
 
@@ -99,5 +100,41 @@ describe("KeyPointsChecklist", () => {
       />,
     );
     expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("MissNote", () => {
+  const points = ["Name the `await` point", "Give an example"];
+
+  it("lists only the unticked points, keeping inline code", () => {
+    const { container } = render(<MissNote points={points} checked={[false, true]} />);
+    expect(screen.getByText("Next time, add:")).toBeTruthy();
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Name the await point",
+    ]);
+    expect(screen.getByText("await").tagName).toBe("CODE");
+    expect(container.textContent).not.toContain("`");
+    expect(missNoteText(points, [false, true])).toBe("Next time, add: Name the await point");
+  });
+
+  it("says to name every point before the reveal when all are ticked", () => {
+    render(<MissNote points={points} checked={[true, true]} />);
+    expect(
+      screen.getByText(
+        "You ticked every point. Next time, say them all before you reveal the answer.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it.each([
+    ["nothing is ticked", points],
+    ["there is no checklist", []],
+  ])("says to answer out loud first when %s", (_, list) => {
+    render(<MissNote points={list} />);
+    expect(
+      screen.getByText("Next time, say your answer out loud first, then tick what you covered."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
   });
 });

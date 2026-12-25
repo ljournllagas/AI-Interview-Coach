@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatManilaDate } from "@/lib/dates";
 import { loadGlossary } from "@/lib/glossary/client";
 import { loadGlossaryProgress, saveGlossaryProgress } from "@/lib/glossary/progress";
 import type { GlossaryEntryView, GlossaryProgress } from "@/lib/glossary/types";
@@ -119,7 +120,7 @@ describe("GlossaryBrowser rendering and filters", () => {
       ["glossary-letter-B", "B"],
     ]);
     for (const heading of headings) {
-      expect(heading.className).toContain("scroll-mt-36");
+      expect(heading.className).toContain("scroll-mt-16");
     }
     const letters = screen.getByRole("navigation", { name: "Glossary letters" });
     expect(letters.className.split(/\s+/)).toContain("flex-wrap");
@@ -141,7 +142,7 @@ describe("GlossaryBrowser rendering and filters", () => {
     const sourceArticle = container.querySelector("#source-entry") as HTMLElement;
     expect(sourceArticle.getAttribute("aria-labelledby")).toBe("glossary-term-source-entry");
     expect(sourceArticle.getAttribute("tabindex")).toBe("-1");
-    expect(sourceArticle.className).toContain("scroll-mt-36");
+    expect(sourceArticle.className).toContain("scroll-mt-16");
     expect(sourceArticle.className).toContain("focus-visible");
     expect(within(sourceArticle).getByRole("heading", { level: 3, name: "Alpha Source" }).id).toBe(
       "glossary-term-source-entry",
@@ -699,7 +700,7 @@ describe("GlossaryBrowser progress and saved filter", () => {
     ).toBeTruthy();
   });
 
-  it("ignores unknown progress ids, disables while saving and shows scoped bookmark errors", async () => {
+  it("ignores unknown progress ids, keeps focus while saving and shows scoped bookmark errors", async () => {
     let rejectSave: (error: Error) => void = () => undefined;
     saveGlossaryProgressMock.mockImplementationOnce(
       () =>
@@ -724,8 +725,14 @@ describe("GlossaryBrowser progress and saved filter", () => {
     const saveButton = within(sourceArticle).getByRole("button", {
       name: "Save term Alpha Source",
     }) as HTMLButtonElement;
+    saveButton.focus();
     fireEvent.click(saveButton);
-    expect(saveButton.disabled).toBe(true);
+    // Still focusable while saving, and a second press is ignored.
+    expect(saveButton.getAttribute("aria-disabled")).toBe("true");
+    expect(saveButton.disabled).toBe(false);
+    expect(document.activeElement).toBe(saveButton);
+    fireEvent.click(saveButton);
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       rejectSave(new Error("boom"));
@@ -736,7 +743,30 @@ describe("GlossaryBrowser progress and saved filter", () => {
       "Couldn't update saved terms. Try again.",
     );
     expect(within(sourceArticle).getByText("Progress: Not practiced")).toBeTruthy();
-    expect(saveButton.disabled).toBe(false);
+    expect(saveButton.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(saveButton);
+  });
+
+  it("moves focus to Saved only when unsaving removes the row", async () => {
+    mockSaveSuccess();
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{ "source-entry": progressEntry("source-entry") }}
+      />,
+    );
+    const savedOnly = screen.getByRole("button", { name: "Saved only" });
+    fireEvent.click(savedOnly);
+    const saved = screen.getByRole("button", { name: "Saved Alpha Source" });
+    saved.focus();
+    fireEvent.click(saved);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { level: 3, name: "Alpha Source" })).toBeNull(),
+    );
+    expect(document.activeElement).toBe(savedOnly);
   });
 
   it("filters to saved terms and resets saved-only with Clear filters", () => {
@@ -899,6 +929,7 @@ describe("GlossaryBrowser practice mode", () => {
       expect(saveGlossaryProgressMock).toHaveBeenCalledWith("target-entry", {
         rating: "got-it",
         saved: true,
+        rated: true,
       }),
     );
     // The pressed state follows the saved response, so wait for the save to settle.
@@ -916,6 +947,7 @@ describe("GlossaryBrowser practice mode", () => {
       expect(saveGlossaryProgressMock).toHaveBeenCalledWith("target-entry", {
         rating: null,
         saved: true,
+        rated: false,
       }),
     );
     await waitFor(() =>
@@ -1042,6 +1074,59 @@ describe("GlossaryBrowser practice mode", () => {
     ).not.toContain("bg-primary");
   });
 
+  it.each([
+    [undefined, "Saved."],
+    ["2000-01-01T00:00:00Z", "Saved. It's in Today's review now."],
+    ["2099-01-01T00:00:00Z", `Saved. Back in Today's review on ${formatManilaDate("2099-01-01T00:00:00Z")}.`],
+  ])(
+    "saves last time's rating again, says when it returns (%s) and focuses Next term",
+    async (nextReviewAt, line) => {
+      saveGlossaryProgressMock.mockResolvedValue({
+        rating: "got-it",
+        ratedAt: "2026-12-20T10:00:00Z",
+        saved: false,
+        updatedAt: "2026-12-20T10:00:00Z",
+        nextReviewAt,
+      });
+      render(
+        <GlossaryBrowser
+          initialEntries={entries}
+          loadFailed={false}
+          initialQuery=""
+          initialProgress={{
+            "source-entry": progressEntry("source-entry", { rating: "got-it", saved: false }),
+            "target-entry": progressEntry("target-entry", { rating: "got-it", saved: false }),
+          }}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+      const panel = screen.getByRole("region", { name: "Glossary practice" });
+      const term = within(panel).getByRole("heading", { level: 3 }).textContent;
+      fireEvent.click(within(panel).getByRole("button", { name: `Reveal definition for ${term}` }));
+      const gotIt = within(panel).getByRole("button", { name: `Got it for ${term}` });
+      expect(gotIt.getAttribute("aria-pressed")).toBe("false");
+
+      gotIt.focus();
+      fireEvent.click(gotIt);
+
+      await waitFor(() => expect(within(panel).getByText(line).getAttribute("role")).toBe("status"));
+      expect(saveGlossaryProgressMock).toHaveBeenCalledWith(expect.any(String), {
+        rating: "got-it",
+        saved: false,
+        rated: true,
+      });
+      expect(gotIt.getAttribute("aria-pressed")).toBe("true");
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(panel).getByRole("button", { name: "Next term" }),
+        ),
+      );
+
+      fireEvent.click(within(panel).getByRole("button", { name: "Next term" }));
+      expect(within(panel).queryByText(line)).toBeNull();
+    },
+  );
+
   it("suggests a practice rating from recall ticks without saving it", async () => {
     mockSaveSuccess();
     render(
@@ -1095,9 +1180,16 @@ describe("GlossaryBrowser practice mode", () => {
     const panel = screen.getByRole("region", { name: "Glossary practice" });
     expect(within(panel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
 
-    fireEvent.click(
-      within(panel).getByRole("button", { name: "Save term in practice for Alpha Source" }),
-    );
+    const saveTerm = within(panel).getByRole("button", {
+      name: "Save term in practice for Alpha Source",
+    }) as HTMLButtonElement;
+    saveTerm.focus();
+    fireEvent.click(saveTerm);
+    expect(saveTerm.getAttribute("aria-disabled")).toBe("true");
+    expect(saveTerm.disabled).toBe(false);
+    expect(document.activeElement).toBe(saveTerm);
+    fireEvent.click(saveTerm);
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(saveGlossaryProgressMock).toHaveBeenCalledWith("source-entry", {
         rating: "needs-practice",
@@ -1129,11 +1221,10 @@ describe("GlossaryBrowser practice mode", () => {
         "Couldn't save your rating. Try again.",
       ),
     );
-    expect(
-      within(panel).getByRole("button", { name: "Needs practice for Alpha Source" }).getAttribute(
-        "aria-pressed",
-      ),
-    ).toBe("true");
+    // Nothing was rated in this attempt, and focus goes back to the button to retry with.
+    const retry = within(panel).getByRole("button", { name: "Got it for Alpha Source" });
+    expect(retry.getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() => expect(document.activeElement).toBe(retry));
 
     fireEvent.click(within(panel).getByRole("button", { name: "Exit practice" }));
     expect(within(article("source-entry")).getByText("Progress: Needs practice · Saved")).toBeTruthy();
@@ -1311,7 +1402,7 @@ describe("GlossaryBrowser practice isolation and pending state", () => {
       name: "Save term in practice for Alpha Source",
     }) as HTMLButtonElement;
     expect(gotIt.disabled).toBe(true);
-    expect(practiceSave.disabled).toBe(true);
+    expect(practiceSave.getAttribute("aria-disabled")).toBe("true");
     expect(
       (within(panel).getByRole("button", { name: "Exit practice" }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -1375,7 +1466,7 @@ describe("GlossaryBrowser practice isolation and pending state", () => {
     }) as HTMLButtonElement;
     fireEvent.click(saveButton);
     expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
-    expect(saveButton.disabled).toBe(true);
+    expect(saveButton.getAttribute("aria-disabled")).toBe("true");
     expect(document.getElementById("target-entry")).toBeNull();
     fireEvent.click(saveButton);
     expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
@@ -1519,5 +1610,49 @@ describe("GlossaryBrowser practice isolation and pending state", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Exit practice" }));
     expect(screen.getByLabelText("Search glossary")).toBeTruthy();
     expect(within(article("source-entry")).getByText("Progress: Got it")).toBeTruthy();
+  });
+});
+
+describe("GlossaryBrowser Next time note", () => {
+  it("guides after Needs practice, announces it and clears on the next term", async () => {
+    mockSaveSuccess();
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    const term = () => within(panel).getByRole("heading", { level: 3 }).textContent;
+    fireEvent.click(within(panel).getByRole("button", { name: `Reveal definition for ${term()}` }));
+    for (const box of within(panel).getAllByRole("checkbox")) fireEvent.click(box);
+    fireEvent.click(within(panel).getByRole("button", { name: `Needs practice for ${term()}` }));
+
+    const text = "You ticked every point. Next time, say them all before you reveal the answer.";
+    // The visible note, plus the copy the saved line's live region announces.
+    await waitFor(() => expect(within(panel).getByText(text, { selector: "p" })).toBeTruthy());
+    expect(
+      within(panel)
+        .getAllByRole("status")
+        .some((region) => region.textContent === `Saved. ${text}`),
+    ).toBe(true);
+
+    // The note sits above the next button, as on the other practice screens.
+    expect(
+      within(panel)
+        .getByText(text, { selector: "p" })
+        .compareDocumentPosition(within(panel).getByRole("button", { name: "Next term" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "Next term" }));
+    expect(within(panel).queryByText(/Next time/)).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: `Reveal definition for ${term()}` }));
+    expect(within(panel).queryByText(/Next time/)).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: `Got it for ${term()}` }));
+    await waitFor(() => expect(within(panel).getByText("Saved.")).toBeTruthy());
+    expect(within(panel).queryByText(/Next time/)).toBeNull();
   });
 });

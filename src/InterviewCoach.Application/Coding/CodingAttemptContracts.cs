@@ -4,6 +4,18 @@ namespace InterviewCoach.Application.Coding;
 
 public sealed record CodingAttemptInput(string? ChallengeKey, string? Code);
 
+public sealed record CodingRatingInput(string? Rating);
+
+public sealed record CodingRatingView(Guid Id, string Rating, DateTimeOffset RatedAt, DateTimeOffset NextReviewAt);
+
+/// <summary>The latest attempt of one challenge, as a rating of one of its competencies.</summary>
+public sealed record CodingResultView(
+    string ProfileKey,
+    string ChallengeKey,
+    string CompetencyKey,
+    string Rating,
+    DateTimeOffset UpdatedAt);
+
 public sealed record CodingAttemptPreviousView(
     Guid Id,
     string Status,
@@ -27,7 +39,9 @@ public sealed record CodingAttemptView(
     DateTimeOffset CreatedAt,
     CodingAttemptPreviousView? PreviousAttempt,
     CodingFeedbackView? Feedback,
-    SignalPointsView? SignalPoints);
+    SignalPointsView? SignalPoints,
+    string? Rating,
+    DateTimeOffset? RatedAt);
 
 public sealed record CodingAttemptHistoryView(
     Guid Id,
@@ -45,7 +59,9 @@ public sealed record CodingAttemptHistoryView(
     DateTimeOffset CreatedAt,
     CodingAttemptPreviousView? PreviousAttempt,
     CodingFeedbackView? Feedback,
-    string Code);
+    string Code,
+    string? Rating,
+    DateTimeOffset? RatedAt);
 
 public sealed record CodingSolutionView(
     string ChallengeKey,
@@ -62,6 +78,9 @@ public static class CodingAttemptErrors
 
     public static readonly (int Status, string Code, string Detail) ChallengeNotFound =
         (404, "CODING_CHALLENGE_NOT_FOUND", "Coding challenge not found.");
+
+    public static readonly (int Status, string Code, string Detail) NotRatable =
+        (409, "CODING_ATTEMPT_NOT_RATABLE", "Rate your latest attempt after it passes all tests.");
 
     public static readonly (int Status, string Code, string Detail) RunnerUnavailable =
         (503, "CODING_RUNNER_UNAVAILABLE", "The code runner is unavailable. Try again.");

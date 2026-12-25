@@ -5,8 +5,10 @@ using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.Leaderboards;
 using InterviewCoach.Application.PrepBriefs;
+using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Leaderboards;
+using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Settings;
 using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.Infrastructure.Persistence;
@@ -173,10 +175,126 @@ public sealed class CodingAttemptService(
                 row.CreatedAt,
                 previousRow is null ? null : PreviousView(previousRow),
                 ParseFeedback(row),
-                row.Code.Trim()));
+                row.Code.Trim(),
+                row.Rating,
+                row.RatedAt));
         }
 
         return Ok<IReadOnlyList<CodingAttemptHistoryView>>(views);
+    }
+
+    public async Task<DocumentOutcome<CodingRatingView>> RateAsync(
+        Guid id,
+        CodingRatingInput? input,
+        CancellationToken ct)
+    {
+        var rating = input?.Rating?.Trim();
+        if (!CodingAttemptRatings.IsValid(rating))
+        {
+            return Invalid<CodingRatingView>("rating", "Choose a rating.");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // The submission lock: no newer attempt lands between the latest check and the save.
+        await ScoreEventWriter.LockAsync(db, db.RequireUserId(), ct);
+        var attempt = await db.CodingAttempts.FirstOrDefaultAsync(row => row.Id == id, ct);
+        if (attempt is null)
+        {
+            return Failed<CodingRatingView>(CodingAttemptErrors.NotFound);
+        }
+
+        var latestId = await db.CodingAttempts
+            .Where(row => row.CareerProfileKey == attempt.CareerProfileKey
+                && row.ChallengeKey == attempt.ChallengeKey)
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .Select(row => row.Id)
+            .FirstAsync(ct);
+        if (latestId != attempt.Id || !PassedAllTests(attempt))
+        {
+            return Failed<CodingRatingView>(CodingAttemptErrors.NotRatable);
+        }
+
+        var now = clock.GetUtcNow();
+        var itemKey = ReviewQueueRules.CodingAttemptKey(attempt.CareerProfileKey, attempt.ChallengeKey);
+        var completion = await db.ReviewCompletions.FirstOrDefaultAsync(
+            row => row.Source == ReviewQueueRules.SourceCodingAttempt && row.ItemKey == itemKey,
+            ct);
+        var schedule = ReviewQueueRules.ScheduleCodingRating(
+            rating == CodingAttemptRatings.GotIt,
+            now,
+            completion?.NextReviewAt,
+            completion?.Step ?? 0);
+        if (completion is null)
+        {
+            completion = new ReviewCompletion
+            {
+                Id = Guid.NewGuid(),
+                Source = ReviewQueueRules.SourceCodingAttempt,
+                ItemKey = itemKey,
+            };
+            db.ReviewCompletions.Add(completion);
+        }
+
+        completion.CompletedAt = now;
+        completion.NextReviewAt = schedule.DueAt;
+        completion.Step = schedule.Step;
+        attempt.Rating = rating;
+        attempt.RatedAt = now;
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return Ok(new CodingRatingView(attempt.Id, rating!, now, schedule.DueAt));
+    }
+
+    public async Task<IReadOnlyList<CodingResultView>> ReadResultsAsync(CancellationToken ct)
+    {
+        var rows = await db.CodingAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.Id == db.CodingAttempts
+                .Where(other => other.CareerProfileKey == attempt.CareerProfileKey
+                    && other.ChallengeKey == attempt.ChallengeKey)
+                .OrderByDescending(other => other.CreatedAt)
+                .ThenByDescending(other => other.Id)
+                .Select(other => other.Id)
+                .FirstOrDefault())
+            .Select(attempt => new CodingAttempt
+            {
+                CareerProfileKey = attempt.CareerProfileKey,
+                ChallengeKey = attempt.ChallengeKey,
+                Status = attempt.Status,
+                PassedTests = attempt.PassedTests,
+                TotalTests = attempt.TotalTests,
+                Rating = attempt.Rating,
+                RatedAt = attempt.RatedAt,
+                CreatedAt = attempt.CreatedAt,
+            })
+            .ToListAsync(ct);
+
+        var results = new List<CodingResultView>();
+        foreach (var row in rows
+                     .OrderBy(row => row.CareerProfileKey, StringComparer.Ordinal)
+                     .ThenBy(row => row.ChallengeKey, StringComparer.Ordinal))
+        {
+            var challenge = CodingChallengeCatalog.Find(row.ChallengeKey)?.Challenge;
+            if (challenge is null || challenge.CareerProfileKey != row.CareerProfileKey)
+            {
+                continue;
+            }
+
+            var (rating, updatedAt) = !PassedAllTests(row)
+                ? (CodingAttemptRatings.NeedsPractice, row.CreatedAt)
+                : row is { Rating: { } chosen, RatedAt: { } ratedAt }
+                    ? (chosen, ratedAt)
+                    : (CodingAttemptRatings.GotIt, row.CreatedAt);
+            results.AddRange(challenge.CompetencyKeys.Select(competency => new CodingResultView(
+                row.CareerProfileKey,
+                row.ChallengeKey,
+                competency,
+                rating,
+                updatedAt)));
+        }
+
+        return results;
     }
 
     public async Task<DocumentOutcome<CodingSolutionView>> ReadSolutionAsync(
@@ -387,7 +505,9 @@ public sealed class CodingAttemptService(
             attempt.CreatedAt,
             previousView,
             ParseFeedback(attempt),
-            await SignalPointsAsync(attempt, ct));
+            await SignalPointsAsync(attempt, ct),
+            attempt.Rating,
+            attempt.RatedAt);
     }
 
     private static bool PassedAllTests(CodingAttempt attempt) =>

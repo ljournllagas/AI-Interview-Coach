@@ -9239,9 +9239,7 @@
     {
       "id": "full-unknown-type",
       "term": "Unknown type",
-      "aliases": [
-        "unknown"
-      ],
+      "aliases": [],
       "definition": "The TypeScript top type for values whose shape remains unknown, safer than any at an input boundary.",
       "example": "A fetch handler treats parsed JSON as unknown and checks its fields before use.",
       "relatedTermIds": [
@@ -11907,6 +11905,116 @@
       ],
       "sourceQuestionIds": [
         "forward-deployed-ai-engineer:forward.field-product-feedback:senior:1"
+      ]
+    },
+    {
+      "id": "dependency-injection",
+      "term": "Dependency injection",
+      "aliases": [
+        "DI"
+      ],
+      "definition": "A technique where a class receives the objects it needs instead of creating them. In .NET, a service container builds and supplies them.",
+      "example": "A controller lists an order repository in its constructor, and the container passes one in.",
+      "relatedTermIds": [
+        "singleton-lifetime",
+        "scoped-lifetime",
+        "transient-lifetime"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.aspnet-pipeline-di"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.aspnet-pipeline-di:junior:1"
+      ]
+    },
+    {
+      "id": "singleton-lifetime",
+      "term": "Singleton lifetime",
+      "aliases": [
+        "Singleton"
+      ],
+      "definition": "A dependency injection lifetime where the container creates one instance and shares it for the whole application.",
+      "example": "A singleton cache serves every request, so it must be safe for concurrent use.",
+      "relatedTermIds": [
+        "dependency-injection",
+        "scoped-lifetime",
+        "transient-lifetime"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.aspnet-pipeline-di"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.aspnet-pipeline-di:junior:1"
+      ]
+    },
+    {
+      "id": "scoped-lifetime",
+      "term": "Scoped lifetime",
+      "aliases": [
+        "Scoped"
+      ],
+      "definition": "A dependency injection lifetime with one instance per scope. ASP.NET Core creates a scope for each request.",
+      "example": "Two services in one request receive the same scoped DbContext.",
+      "relatedTermIds": [
+        "dependency-injection",
+        "singleton-lifetime",
+        "transient-lifetime",
+        "dbcontext"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.aspnet-pipeline-di"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.aspnet-pipeline-di:junior:1"
+      ]
+    },
+    {
+      "id": "transient-lifetime",
+      "term": "Transient lifetime",
+      "aliases": [
+        "Transient"
+      ],
+      "definition": "A dependency injection lifetime where the container creates a new instance every time code asks for the service.",
+      "example": "Two classes that each ask for a transient formatter receive two separate objects.",
+      "relatedTermIds": [
+        "dependency-injection",
+        "singleton-lifetime",
+        "scoped-lifetime"
+      ],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.aspnet-pipeline-di"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.aspnet-pipeline-di:junior:1"
+      ]
+    },
+    {
+      "id": "boxing",
+      "term": "Boxing",
+      "aliases": [],
+      "definition": "Converting a value type to object or an interface type. .NET copies the value into a new object on the heap.",
+      "example": "Adding an int to an ArrayList boxes it, while a list of int stores it directly.",
+      "relatedTermIds": [],
+      "relatedCompetencies": [
+        {
+          "profileKey": "dotnet-backend-engineer",
+          "competencyKey": "dotnet.csharp-type-system"
+        }
+      ],
+      "sourceQuestionIds": [
+        "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1"
       ]
     }
   ]

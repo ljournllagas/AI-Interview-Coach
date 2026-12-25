@@ -70,7 +70,7 @@ test("glossary practice saves, filters, reveals, rates and deep links from Today
   await expect(panel).toHaveCount(0);
 
   await page.getByRole("button", { name: "Saved only" }).click();
-  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 548 terms.");
+  await expect(glossaryStatus(page)).toHaveText("Showing 1 of 553 terms.");
   await expect(page.locator("article#ai-retrieval-search")).toBeVisible();
   await expect(page.locator("article#ai-llm-mechanics")).toHaveCount(0);
 
@@ -81,7 +81,7 @@ test("glossary practice saves, filters, reveals, rates and deep links from Today
     .filter({ hasText: "Retrieval and search" });
   await expect(glossaryItem).toBeVisible();
   await glossaryItem
-    .getByRole("link", { name: "Practice term Retrieval and search" })
+    .getByRole("link", { name: "Open in glossary Retrieval and search" })
     .click();
   await expect(page).toHaveURL(/\/glossary\?practice=ai-retrieval-search$/);
   const linkedPanel = page.getByRole("region", { name: "Glossary practice" });

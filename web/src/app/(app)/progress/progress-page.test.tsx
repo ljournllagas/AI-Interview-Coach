@@ -428,6 +428,12 @@ describe("ProgressPage", () => {
         path === "/api/v1/developer-profile" ||
         path === "/api/v1/bootstrap" ||
         path === "/api/v1/coding-challenges" ||
+        path === "/api/v1/interview-drill-progress" ||
+        path === "/api/v1/prep-bank-progress" ||
+        path === "/api/v1/coding-attempts/results" ||
+        path === "/api/v1/glossary" ||
+        path === "/api/v1/glossary-progress" ||
+        path === `/api/v1/interview-prep/${ai.key}` ||
         path.includes(`careerProfileKey=${ai.key}`) ||
         path === `/api/v1/career-profiles/${ai.key}/rubric?version=2`,
       ),
@@ -1594,5 +1600,131 @@ describe("ProgressPage", () => {
     rejectActivity(new NotReadyError());
     render(await ProgressPage());
     expect(screen.getByText("Connecting")).toBeTruthy();
+  });
+});
+
+describe("ProgressPage self-rated practice", () => {
+  const rated = (rating: string, extra: Record<string, string>) => ({
+    profileKey: ai.key,
+    competencyKey: "ai.retrieval-search",
+    rating,
+    updatedAt: "2026-12-20T00:00:00Z",
+    ...extra,
+  });
+
+  async function renderWithRatings(
+    drills: unknown,
+    prep: unknown,
+    bank?: unknown,
+    coding: unknown = [],
+  ) {
+    setupApi([ai], {
+      [ai.key]: {
+        overview: overview({
+          careerProfileKey: ai.key,
+          displayName: ai.displayName,
+          completedReportCount: 1,
+          latest: comparableReport("ai1", 5, "mid"),
+        }),
+        skills: skillsOverview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+        recommendations: [],
+        plan: learningPlan(),
+      },
+    });
+    const base = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interview-drill-progress") return drills as never;
+      if (path === "/api/v1/prep-bank-progress") return prep as never;
+      if (path === "/api/v1/coding-attempts/results") return coding as never;
+      if (path === "/api/v1/glossary" || path === "/api/v1/glossary-progress") return [] as never;
+      if (path === `/api/v1/interview-prep/${ai.key}` && bank) return bank as never;
+      return base(path) as never;
+    });
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: ai.key }) }));
+  }
+
+  it("lists practised competencies before the plan and leaves one solid action", async () => {
+    await renderWithRatings(
+      [rated("needs-practice", { drillId: "weak-drill" })],
+      [rated("got-it", { questionId: "q1" })],
+    );
+
+    const region = screen.getByRole("region", { name: "Self-rated practice" });
+    expect(region.textContent).toContain("They are not an assessment");
+    expect(region.textContent).toContain("2 practiced, 1 needs practice");
+    expect(region.textContent).toContain("Not practiced yet (");
+    const action = within(region).getByRole("link", { name: /Practice it/ });
+    expect(action.getAttribute("href")).toBe("/drills?profile=ai-engineer&drill=weak-drill");
+    expect(action.className).toContain("bg-primary");
+    const plan = screen.getByRole("region", { name: "Learning plan" });
+    expect(region.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      within(plan)
+        .getByRole("link", { name: "Practice Retrieval with a learning interview" })
+        .className,
+    ).not.toContain("bg-primary ");
+    expect(screen.getByRole("link", { name: "Practice next" }).className).not.toContain(
+      "bg-primary ",
+    );
+  });
+
+  it("counts code runs and hides the section when they cannot be read", async () => {
+    await renderWithRatings([], [], undefined, [rated("needs-practice", { challengeKey: "c" })]);
+
+    const region = screen.getByRole("region", { name: "Self-rated practice" });
+    expect(region.textContent).toContain("From your ratings and code runs.");
+    expect(
+      within(region).getByRole("link", { name: /Practice it/ }).getAttribute("href"),
+    ).toBe("/coding?challenge=c#challenge-c");
+
+    cleanup();
+    await renderWithRatings([], [], undefined, null);
+
+    expect(screen.queryByRole("region", { name: "Self-rated practice" })).toBeNull();
+  });
+
+  it("says when nothing is rated", async () => {
+    await renderWithRatings([], []);
+
+    const region = screen.getByRole("region", { name: "Self-rated practice" });
+    expect(region.textContent).toContain("Nothing rated in this profile yet.");
+    expect(within(region).queryByRole("link", { name: /Practice it/ })).toBeNull();
+  });
+
+  it("replaces the card with the level list once the Prep Bank is readable", async () => {
+    const competencyKey = "dotnet.async-concurrency";
+    await renderWithRatings(
+      [],
+      [rated("needs-practice", { questionId: "q1", competencyKey })],
+      { items: [{ id: "q1", competencyKey, level: "mid" }] },
+    );
+
+    const region = screen.getByRole("region", { name: "Self-rated practice" });
+    // The level is the learning plan's: here the latest report's.
+    expect(within(region).getByRole("heading", { name: "Practice for Mid-level" })).toBeTruthy();
+    expect(region.textContent).toContain("1 of 1 Mid-level item practiced · 1 needs practice");
+    expect(region.textContent).not.toContain("Not practiced yet (");
+    expect(within(region).queryByRole("link", { name: /Practice it/ })).toBeNull();
+    const next = within(region).getByRole("link", { name: /^Practice next/ });
+    expect(next.getAttribute("href")).toBe(
+      "/drills?view=prep-bank&profile=ai-engineer&question=q1",
+    );
+    expect(next.className).toContain("bg-primary ");
+    expect(screen.getByRole("link", { name: "Start an interview" }).className).not.toContain(
+      "bg-primary ",
+    );
+    expect(screen.queryByRole("link", { name: "Practice next" })).toBeNull();
+    expect(
+      within(screen.getByRole("region", { name: "Learning plan" }))
+        .getByRole("link", { name: "Practice Retrieval with a learning interview" })
+        .className,
+    ).not.toContain("bg-primary ");
+  });
+
+  it("hides the section when the ratings cannot be read", async () => {
+    await renderWithRatings(null, []);
+
+    expect(screen.queryByRole("region", { name: "Self-rated practice" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
   });
 });

@@ -58,6 +58,15 @@ export type CodingFeedbackView = {
   createdAt: string;
 };
 
+export type CodingRating = "needs-practice" | "got-it";
+
+export type CodingRatingView = {
+  id: string;
+  rating: CodingRating;
+  ratedAt: string;
+  nextReviewAt: string;
+};
+
 export type CodingAttemptView = {
   id: string;
   challengeKey: string;
@@ -74,6 +83,8 @@ export type CodingAttemptView = {
   createdAt: string;
   previousAttempt: CodingAttemptPrevious | null;
   feedback: CodingFeedbackView | null;
+  rating?: CodingRating | null;
+  ratedAt?: string | null;
   /** On the response to a run only. */
   signalPoints?: {
     earned: number;

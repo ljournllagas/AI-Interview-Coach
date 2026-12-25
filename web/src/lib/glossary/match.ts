@@ -8,9 +8,21 @@ export type GlossarySegment = {
 type Surface = {
   entryId: string;
   lower: string;
+  acronym: string | null;
 };
 
 const wordCharacter = /[\p{L}\p{N}_]/u;
+
+// DI lifetime keywords are also everyday words ("scoped token", "transient failure"), so they
+// link only when the text also says "singleton" or "lifetime".
+// shortcut: two hard-coded words; move this into the catalog schema if more terms need context.
+const lifetimeKeywords = new Set(["scoped", "transient"]);
+const lifetimeContext = /\b(singleton|lifetimes?)\b/i;
+
+/** A short surface with two or more capitals (DiD, RAG, CI/CD) is an acronym: case matters. */
+function isAcronym(surface: string): boolean {
+  return /^\S{2,5}$/.test(surface) && (surface.match(/\p{Lu}/gu)?.length ?? 0) >= 2;
+}
 
 function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
@@ -48,7 +60,7 @@ function collectSurfaces(entries: readonly GlossaryEntryView[]): Surface[] {
       const key = `${entry.id}\u0000${lower}`;
       if (seenSurfaces.has(key)) continue;
       seenSurfaces.add(key);
-      surfaces.push({ entryId: entry.id, lower });
+      surfaces.push({ entryId: entry.id, lower, acronym: isAcronym(raw) ? raw : null });
     }
   }
   return surfaces.sort(
@@ -61,12 +73,14 @@ function collectSurfaces(entries: readonly GlossaryEntryView[]): Surface[] {
 
 /**
  * Segments one text node into plain text and matched glossary terms. Later occurrences of an
- * already seen entry id stay plain while still consuming the matched span.
+ * already seen entry id stay plain while still consuming the matched span. `context` is the whole
+ * prompt when `text` is only a piece of it.
  */
 export function segmentGlossaryText(
   text: string,
   entries: readonly GlossaryEntryView[],
   seen: Set<string> = new Set<string>(),
+  context: string = text,
 ): GlossarySegment[] {
   if (!text) return [];
   const surfaces = collectSurfaces(entries);
@@ -99,6 +113,10 @@ export function segmentGlossaryText(
       if (!lowerText.startsWith(surface.lower, index)) continue;
       const end = index + surface.lower.length;
       if (isWordCharacter(charAfter(text, end))) continue;
+      // All caps also counts, so "NDCG" still finds nDCG while "did" never finds DiD.
+      const found = text.slice(index, end);
+      if (surface.acronym && found !== surface.acronym && found !== found.toUpperCase()) continue;
+      if (lifetimeKeywords.has(surface.lower) && !lifetimeContext.test(context)) continue;
       matched = surface;
       matchedEnd = end;
       break;

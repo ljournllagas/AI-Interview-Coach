@@ -10,6 +10,7 @@ import {
   toggleChecklist,
   type ChecklistState,
 } from "@/components/drills/key-points-checklist";
+import { MissNote, missNoteText } from "@/components/drills/miss-note";
 import { rubricSignalParts } from "@/components/drills/prep-bank-panel";
 import {
   glossaryRecallLegend,
@@ -52,6 +53,7 @@ import {
   type ReviewQuizQuestion,
 } from "@/lib/review/types";
 import type { StudyQuizAnswerResultView } from "@/lib/study/types";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 /** What the board shows after an in-place recall is recorded. */
 export type ReviewRecallResult = {
@@ -272,7 +274,7 @@ function useFocusOnReveal(revealed: boolean, headingRef: RefObject<HTMLHeadingEl
 }
 
 function RecallPrompt({ children }: { children: ReactNode }) {
-  return <div className="text-sm leading-relaxed text-text-primary">{children}</div>;
+  return <div className="max-w-[60ch] text-sm leading-relaxed text-text-primary">{children}</div>;
 }
 
 function RecallAnswerField({
@@ -426,6 +428,7 @@ function useRecallRecorder(
   const recordWith = async (
     perform: () => Promise<ReviewCompletionView>,
     describe: (nextReviewAt: string) => string,
+    missText?: string,
   ): Promise<boolean> => {
     if (busyRef.current || recorded) return false;
     busyRef.current = true;
@@ -440,7 +443,7 @@ function useRecallRecorder(
         nextReviewAt: completion.nextReviewAt,
       };
       setRecorded(result);
-      onAnnounce?.(result.message);
+      onAnnounce?.(missText ? `${result.message} ${missText}` : result.message);
       onReviewed?.(result);
       return true;
     } catch (caught) {
@@ -453,8 +456,11 @@ function useRecallRecorder(
     }
   };
 
-  const record = (request: ReviewCompletionRequest, describe: (nextReviewAt: string) => string) =>
-    recordWith(() => postReviewResult(item, request), describe);
+  const record = (
+    request: ReviewCompletionRequest,
+    describe: (nextReviewAt: string) => string,
+    missText?: string,
+  ) => recordWith(() => postReviewResult(item, request), describe, missText);
 
   return { saving, recorded, error, record, recordWith };
 }
@@ -463,11 +469,14 @@ function RecallFeedback({
   recorded,
   error,
   messageId,
+  note,
 }: {
   recorded: ReviewRecallResult | null;
   error: string | null;
   /** Lets the "Next item" control point at the saved message as its description. */
   messageId?: string;
+  /** Guidance after a miss, shown under the saved message. */
+  note?: ReactNode;
 }) {
   return (
     <>
@@ -476,6 +485,7 @@ function RecallFeedback({
           {recorded.message}
         </p>
       )}
+      {recorded !== null && note}
       {error !== null && (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -531,8 +541,8 @@ type RecallProps = {
 };
 
 /**
- * The in-place recall panel for one review item. The board owns the `Practice question` toggle and
- * mounts this panel only while it is open, so each visit starts with the answer hidden.
+ * The in-place recall panel for one review item. The board owns the `Practice question` toggle,
+ * mounts this panel on first open and keeps it while hidden until the item is done.
  */
 export function ReviewRecallCard({
   item,
@@ -616,6 +626,8 @@ function ExplainBackRecall({
   const messageId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
+  // The answer is never stored; it only matters until the recall is rated.
+  useUnsavedChanges(answer.trim() !== "" && recorder.recorded === null);
 
   const rate = (value: TwoLevelRating) => {
     setSelected(value);
@@ -709,6 +721,7 @@ function GlossaryRecall({
   const messageId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
+  useUnsavedChanges(answer.trim() !== "" && recorder.recorded === null);
   // The same "Tick what you recalled" points as the glossary practice.
   const recallPoints = glossaryRecallPoints(content);
 
@@ -718,6 +731,7 @@ function GlossaryRecall({
       .record(
         { rating: value },
         (nextReviewAt) => `Saved rating: ${twoLevelLabel(value)}. ${nextReviewCopy(nextReviewAt)}`,
+        value === "needs-practice" ? missNoteText(recallPoints, checklist.checked) : undefined,
       )
       .then((saved) => {
         if (!saved) setSelected(null);
@@ -784,7 +798,16 @@ function GlossaryRecall({
               suggested={checklist.suggest(twoLevelRatings, recallPoints.length)}
               onRate={rate}
             />
-            <RecallFeedback recorded={recorder.recorded} error={recorder.error} messageId={messageId} />
+            <RecallFeedback
+              recorded={recorder.recorded}
+              error={recorder.error}
+              messageId={messageId}
+              note={
+                selected === "needs-practice" && (
+                  <MissNote points={recallPoints} checked={checklist.checked} />
+                )
+              }
+            />
             {recorder.recorded !== null && (
               <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
             )}
@@ -979,6 +1002,7 @@ function PrepBankRecall({
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
   const signalParts = rubricSignalParts(content.rubricSignal);
+  useUnsavedChanges(draft.trim() !== "" && draft.trim() !== (entry?.answerDraft ?? "").trim());
 
   const fetchProgress = (epoch: number) =>
     loadPrepBankProgress().then(
@@ -1053,6 +1077,9 @@ function PrepBankRecall({
       .record(
         { rating: value },
         (nextReviewAt) => `Saved rating: ${twoLevelLabel(value)}. ${nextReviewCopy(nextReviewAt)}`,
+        value === "needs-practice"
+          ? missNoteText(signalParts.points, checklist.checked)
+          : undefined,
       )
       .then((saved) => {
         if (!saved) {
@@ -1185,7 +1212,16 @@ function PrepBankRecall({
               suggested={checklist.suggest(twoLevelRatings, signalParts.points.length)}
               onRate={rate}
             />
-            <RecallFeedback recorded={recorder.recorded} error={recorder.error} messageId={messageId} />
+            <RecallFeedback
+              recorded={recorder.recorded}
+              error={recorder.error}
+              messageId={messageId}
+              note={
+                selected === "needs-practice" && (
+                  <MissNote points={signalParts.points} checked={checklist.checked} />
+                )
+              }
+            />
             <div>
               <Button
                 type="button"
@@ -1254,6 +1290,7 @@ function DrillRecall({
   const checklist = useChecklist();
   // The drill rating already saved in this visit, so a retry after a failed plan update doesn't save it twice.
   const savedPlanRatingRef = useRef<DrillRating | null>(null);
+  useUnsavedChanges(answer.trim() !== "" && recorder.recorded === null);
 
   const fetchProgress = (epoch: number) =>
     loadDrillProgress().then(
@@ -1293,6 +1330,8 @@ function DrillRecall({
     if (planWaiting) return;
     setSelected(value);
     const label = reviewRatingLabel(value);
+    const missText =
+      value === "needs-practice" ? missNoteText(drill.keyPoints, checklist.checked) : undefined;
     const saved = planReview
       ? recorder.recordWith(
           async () => {
@@ -1306,10 +1345,12 @@ function DrillRecall({
             keptRating === null
               ? `Saved drill rating: ${label}. ${planReturnCopy(nextReviewAt)}`
               : `Today's drill rating stays ${reviewRatingLabel(keptRating)}. ${planReturnCopy(nextReviewAt)}`,
+          missText,
         )
       : recorder.record(
           { rating: value },
           (nextReviewAt) => `Saved rating: ${label}. ${nextReviewCopy(nextReviewAt)}`,
+          missText,
         );
     void saved.then((ok) => {
       if (!ok) setSelected(null);
@@ -1413,7 +1454,16 @@ function DrillRecall({
               suggested={checklist.suggest(drillRatings, drill.keyPoints.length)}
               onRate={rate}
             />
-            <RecallFeedback recorded={recorder.recorded} error={recorder.error} messageId={messageId} />
+            <RecallFeedback
+              recorded={recorder.recorded}
+              error={recorder.error}
+              messageId={messageId}
+              note={
+                selected === "needs-practice" && (
+                  <MissNote points={drill.keyPoints} checked={checklist.checked} />
+                )
+              }
+            />
             {recorder.recorded !== null && (
               <RecallNextButton next={next} ariaSuffix={ariaSuffix} describedBy={messageId} />
             )}

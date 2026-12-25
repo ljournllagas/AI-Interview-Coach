@@ -181,6 +181,8 @@ type ApiOptions = {
   failCodingChallenges?: boolean;
   failRubricStudy?: boolean;
   failLeaderboard?: boolean;
+  /** The Prep Bank; without one its request fails. */
+  prepBank?: unknown;
   detailError?: Error;
 };
 
@@ -233,6 +235,14 @@ function setupApi(options: ApiOptions = {}) {
       if (options.failLeaderboard) throw new Error("leaderboard unavailable");
       return leaderboardBoard({ profileKey: boardMatch[1] }) as never;
     }
+    if (path === "/api/v1/interview-drill-progress") return [] as never;
+    if (path === "/api/v1/prep-bank-progress") return [] as never;
+    if (path === "/api/v1/coding-attempts/results") return [] as never;
+    if (path === "/api/v1/glossary") return [] as never;
+    if (path === "/api/v1/glossary-progress") return [] as never;
+    if (path.startsWith("/api/v1/interview-prep/") && options.prepBank) {
+      return options.prepBank as never;
+    }
     throw new Error(`unexpected path: ${path}`);
   });
 }
@@ -256,6 +266,28 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CareerProfilesPage", () => {
+  it("lists_practice_for_the_selected_level_when_the_ratings_and_prep_bank_load", async () => {
+    const competencyKey = "ai-engineer.one";
+    setupApi({ prepBank: { items: [{ id: "q1", competencyKey, level: "junior" }] } });
+
+    await renderPage({ profile: "ai-engineer", level: "junior" });
+
+    expect(screen.getByRole("heading", { name: "Practice for Junior level" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Suggested learning order" })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Practice next/ }).getAttribute("href")).toBe(
+      "/drills?profile=ai-engineer&competency=ai-engineer.one&question=q1#prep-bank",
+    );
+  });
+
+  it("keeps_the_suggested_learning_order_when_the_prep_bank_fails", async () => {
+    setupApi();
+
+    await renderPage({ profile: "ai-engineer" });
+
+    expect(screen.getByRole("heading", { name: "Suggested learning order" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /^Practice for/ })).toBeNull();
+  });
+
   it("shows_the_leaderboard_of_the_selected_profile", async () => {
     setupApi();
 

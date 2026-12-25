@@ -2224,6 +2224,78 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
             client, HttpMethod.Post, "/api/v1/review/complete", token, new { source = "drill", itemKey = drillKey, outcome = "skip" }));
     }
 
+    [Theory]
+    [InlineData("drill", "/api/v1/interview-drill-progress/ai-engineer/ai-rag-retrieval-quality", "ai-engineer:ai-rag-retrieval-quality", "solid")]
+    [InlineData("prep_bank", "/api/v1/prep-bank-progress/ai-engineer/ai-engineer%3Aai.llm-mechanics%3Ajunior%3A1", "ai-engineer:ai.llm-mechanics:junior:1", "got-it")]
+    [InlineData("glossary", "/api/v1/glossary-progress/ai-llm-mechanics", "ai-llm-mechanics", "got-it")]
+    public async Task Progress_saves_return_the_next_review_date_the_queue_uses(
+        string source,
+        string path,
+        string itemKey,
+        string recalled)
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var (client, token) = await ApiClient.SignedInAsync(host, email: UniqueEmail("review-next-date"));
+
+        async Task<DateTimeOffset?> SaveAsync(string? rating)
+        {
+            var response = await ApiClient.SendAsync(client, HttpMethod.Put, path, token, new { rating, saved = false });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var next = (await ApiClient.ReadJson(response)).GetProperty("nextReviewAt");
+            return next.ValueKind == JsonValueKind.Null ? null : next.GetDateTimeOffset();
+        }
+
+        // Base is 17:00 on 21 Dec in Manila; the first recall is due at the Manila midnight 3 days on.
+        Assert.Equal(new DateTimeOffset(2026, 12, 23, 16, 0, 0, TimeSpan.Zero), await SaveAsync(recalled));
+        Assert.Equal(Base, await SaveAsync("needs-practice"));
+
+        var completed = await ReviewActionAsync(client, token, new { source, itemKey, rating = recalled });
+        var completionDate = completed.GetProperty("nextReviewAt").GetDateTimeOffset();
+        if (source != "drill")
+        {
+            // Re-saving the same rating keeps its rating time, so the review completion still holds.
+            Assert.Equal(completionDate, await SaveAsync(recalled));
+        }
+
+        clock.Now = Base.AddHours(1);
+        var next = await SaveAsync(source == "drill" ? recalled : "needs-practice");
+
+        Assert.NotNull(next);
+        clock.Now = next.Value;
+        var due = Assert.Single((await GetReviewAsync(client)).GetProperty("items").EnumerateArray());
+        Assert.Equal(next, due.GetProperty("dueAt").GetDateTimeOffset());
+
+        if (source != "drill")
+        {
+            Assert.Null(await SaveAsync(null));
+        }
+    }
+
+    [Theory]
+    [InlineData("/api/v1/prep-bank-progress/ai-engineer/ai-engineer%3Aai.llm-mechanics%3Ajunior%3A1")]
+    [InlineData("/api/v1/glossary-progress/ai-llm-mechanics")]
+    public async Task Rating_the_same_again_moves_the_review_date_only_when_flagged_as_rated(string path)
+    {
+        var clock = new MutableTimeProvider(Base);
+        using var host = HostWithClock(clock);
+        var (client, token) = await ApiClient.SignedInAsync(host, email: UniqueEmail("review-rated-again"));
+
+        async Task<DateTimeOffset> SaveAsync(object body)
+        {
+            var response = await ApiClient.SendAsync(client, HttpMethod.Put, path, token, body);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await ApiClient.ReadJson(response)).GetProperty("nextReviewAt").GetDateTimeOffset();
+        }
+
+        var first = await SaveAsync(new { rating = "got-it", saved = false, rated = true });
+
+        // A day later, a bookmark or draft save resends the rating and keeps its date.
+        clock.Now = Base.AddDays(1);
+        Assert.Equal(first, await SaveAsync(new { rating = "got-it", saved = true, answerDraft = "draft" }));
+        Assert.Equal(first.AddDays(1), await SaveAsync(new { rating = "got-it", saved = true, rated = true }));
+    }
+
     private static async Task<JsonElement> ReviewActionAsync(HttpClient client, string token, object body)
     {
         var response = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/review/complete", token, body);

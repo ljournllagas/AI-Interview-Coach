@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace InterviewCoach.Application.Search;
 
@@ -133,6 +134,36 @@ public static class SearchRules
 
     public static int MatchTier(string? title, string q) =>
         !string.IsNullOrEmpty(title) && title.Contains(q, StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+
+    /// <summary>
+    /// The query first, then the other names of every glossary entry it names in full
+    /// ("retrieval-augmented generation" and "RAG").
+    /// </summary>
+    public static IReadOnlyList<string> ExpandTerms(string q, IEnumerable<IReadOnlyList<string>> nameGroups)
+    {
+        var name = Unhyphenate(q);
+        var others = nameGroups
+            .Where(group => group.Any(item => string.Equals(Unhyphenate(item), name, StringComparison.OrdinalIgnoreCase)))
+            .SelectMany(group => group);
+        return others.Prepend(q).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// The first term found in the text, or null. The query (first term) matches anywhere; other names
+    /// match whole words only, so "RAG" never matches "storage".
+    /// </summary>
+    public static string? MatchedTerm(string text, IReadOnlyList<string> terms)
+    {
+        if (text.Contains(terms[0], StringComparison.OrdinalIgnoreCase))
+        {
+            return terms[0];
+        }
+
+        return terms.Skip(1).FirstOrDefault(term => Regex.IsMatch(
+            Unhyphenate(text),
+            $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(Unhyphenate(term))}s?(?![\p{{L}}\p{{N}}])",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+    }
 
     public static string ClipTitle(string? text) => ClipToLength(NormalizePlainText(text), MaxTitleLength);
 
@@ -278,7 +309,8 @@ public static class SearchRules
         IReadOnlyDictionary<string, IReadOnlyList<SearchItemView>> candidatesByType,
         IReadOnlyDictionary<string, int> countsByType,
         int limit,
-        int offset)
+        int offset,
+        Func<SearchItemView, int>? rank = null)
     {
         var groups = new List<SearchGroupView>();
         var totalCount = 0;
@@ -292,10 +324,18 @@ public static class SearchRules
             }
         }
 
-        var merged = MergeRoundRobin(candidatesByType);
+        // OrderBy is stable, so items of equal rank keep the round-robin order.
+        IEnumerable<SearchItemView> merged = MergeRoundRobin(candidatesByType);
+        if (rank is not null)
+        {
+            merged = merged.OrderBy(rank);
+        }
+
         var items = merged.Skip(offset).Take(limit).ToList();
         return new SearchView(items, totalCount, limit, offset, offset + items.Count < totalCount, groups);
     }
+
+    private static string Unhyphenate(string value) => value.Replace('-', ' ');
 
     private static Dictionary<string, string> ParseRawQuery(string? rawQueryString, SearchValidation validation)
     {

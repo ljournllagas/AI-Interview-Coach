@@ -573,7 +573,7 @@ export function InterviewRoom({
         {interview.status === "ended" ? (
           <details
             id="report-transcript"
-            className="scroll-mt-32 rounded-panel border border-border bg-surface p-4 xl:scroll-mt-24"
+            className="scroll-mt-12 rounded-panel border border-border bg-surface p-4 xl:scroll-mt-4"
           >
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-primary">
               Transcript · {turns.length} {turns.length === 1 ? "question" : "questions"}
@@ -583,7 +583,7 @@ export function InterviewRoom({
                 <li
                   key={turn.id}
                   id={`question-${turn.id}`}
-                  className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 xl:scroll-mt-24"
+                  className="flex scroll-mt-12 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 xl:scroll-mt-4"
                 >
                   <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                     Question {turn.sequence}
@@ -620,7 +620,7 @@ export function InterviewRoom({
                 <li
                   key={turn.id}
                   id={`question-${turn.id}`}
-                  className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 xl:scroll-mt-24"
+                  className="flex scroll-mt-12 flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 xl:scroll-mt-4"
                 >
                   <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                     Question {turn.sequence}

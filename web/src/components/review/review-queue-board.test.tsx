@@ -12,6 +12,8 @@ import type {
   ReviewQueueView,
 } from "@/lib/review/types";
 
+import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
+
 import { ReviewQueueBoard } from "./review-queue-board";
 
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
@@ -396,6 +398,28 @@ describe("ReviewQueueBoard actions", () => {
     expect(within(panel).queryByRole("heading", { name: "Key points" })).toBeNull();
   });
 
+  it("keeps a typed answer, and its leave warning, when the panel is hidden and reopened", () => {
+    apiFetchMock.mockResolvedValue([]);
+    renderBoard(queue({ items: [drillItem()] }));
+    const toggle = screen.getByRole("button", {
+      name: "Practice question A confidently wrong RAG answer",
+    });
+    const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    const field = () => within(panel).getByLabelText("Your answer (optional)") as HTMLTextAreaElement;
+
+    fireEvent.click(toggle);
+    fireEvent.change(field(), { target: { value: "From memory" } });
+    fireEvent.click(toggle);
+
+    expect(panel.hidden).toBe(true);
+    expect(hasUnsavedChanges()).toBe(true);
+
+    fireEvent.click(toggle);
+
+    expect(panel.hidden).toBe(false);
+    expect(field().value).toBe("From memory");
+  });
+
   it("links each source to its full tool with the requested level", () => {
     renderBoard(
       queue({
@@ -419,16 +443,16 @@ describe("ReviewQueueBoard actions", () => {
     expect(
       screen.getByRole("link", { name: "Open drill A confidently wrong RAG answer" }).getAttribute("href"),
     ).toBe("/drills?profile=ai-engineer&drill=ai-rag-retrieval-quality");
-    expect(screen.getByRole("link", { name: "Practice term Async and await" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Open in glossary Async and await" }).getAttribute("href")).toBe(
       "/glossary?practice=async-await",
     );
     expect(
       screen.getByRole("link", { name: "Open challenge Distinct values in order" }).getAttribute("href"),
-    ).toBe("/coding?challenge=distinct-in-order");
+    ).toBe("/coding?challenge=distinct-in-order&from=review");
     expect(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Skip for today Async and concurrency" })).toBeNull();
     expect(screen.getByRole("button", { name: "Skip for today Distinct values in order" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Practice question Async and await" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Practice term Async and await" })).toBeTruthy();
   });
 
   it("uses Practice questions and one settings link when AI practice is unavailable", () => {
@@ -508,8 +532,12 @@ describe("ReviewQueueBoard actions", () => {
     expect(
       within(first).getByText(`Marked reviewed. Next review on ${formatManilaDate("2026-12-23T04:00:00Z")}.`),
     ).toBeTruthy();
-    // Practice links stay available after marking.
-    expect(within(first).getByRole("link", { name: "Study Async and concurrency" })).toBeTruthy();
+    // The finished card is one line; Show brings its practice links back.
+    expect(within(first).queryByRole("link")).toBeNull();
+    fireEvent.click(within(first).getByRole("button", { name: "Show Async and concurrency" }));
+    const [reopened] = screen.getAllByRole("listitem");
+    expect(within(reopened).getByRole("link", { name: "Study Async and concurrency" })).toBeTruthy();
+    expect(document.activeElement).toBe(headings()[0]);
   });
 
   it("keeps secondary actions focusable while saving and focuses an alert on failure", async () => {
@@ -579,12 +607,29 @@ describe("ReviewQueueBoard actions", () => {
     expect(within(first).queryByText("Rated Needs practice.")).toBeNull();
     expect(screen.getByText("1 of 2 handled")).toBeTruthy();
     expect(screen.getByText("(1 rated)")).toBeTruthy();
+    // The due count drops with each handled item.
+    expect(screen.getByText("1 due today")).toBeTruthy();
     fireEvent.click(next);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice question Lesson A q1" }));
-    fireEvent.click(
-      within(first).getByRole("button", { name: "Hide practice A confidently wrong RAG answer" }),
-    );
+    // Moving on collapses the rated card to its result.
     expect(within(first).getByText(message)).toBeTruthy();
+    expect(within(first).queryByText("Rated Needs practice.")).toBeNull();
+    expect(within(first).queryByRole("link")).toBeNull();
+    fireEvent.click(
+      within(first).getByRole("button", { name: "Show A confidently wrong RAG answer" }),
+    );
+    expect(document.activeElement).toBe(headings()[0]);
+    // Reopened, the panel stays closed until asked for, and hiding it collapses the card again.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Practice question A confidently wrong RAG answer" }),
+    );
+    const hide = screen.getByRole("button", { name: "Hide practice A confidently wrong RAG answer" });
+    // Hide is quiet, not the solid primary.
+    expect(hide.classList.contains("bg-primary")).toBe(false);
+    fireEvent.click(hide);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Show A confidently wrong RAG answer" }),
+    );
     // No queue refetch: the session stays stable.
     expect(apiFetchMock.mock.calls.some(([path]) => path === "/api/v1/review")).toBe(false);
   });
@@ -631,7 +676,7 @@ describe("ReviewQueueBoard actions", () => {
     });
     renderBoard(queue({ totalCount: 1, items: [glossaryItem()] }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Practice question Async and await" }));
+    fireEvent.click(screen.getByRole("button", { name: "Practice term Async and await" }));
     fireEvent.click(screen.getByRole("button", { name: "Reveal definition Async and await" }));
     fireEvent.click(screen.getByRole("button", { name: "Got it Async and await" }));
 

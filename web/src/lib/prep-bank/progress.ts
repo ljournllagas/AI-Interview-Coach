@@ -14,6 +14,7 @@ type RawProgressRow = {
   answerDraft?: unknown;
   saved?: unknown;
   updatedAt?: unknown;
+  nextReviewAt?: unknown;
 };
 
 function isRating(value: unknown): value is PrepBankRating {
@@ -70,5 +71,6 @@ export async function savePrepBankProgress(
   if (!entry) {
     throw new Error("Invalid prep bank progress response.");
   }
-  return entry;
+  const { nextReviewAt } = response;
+  return { ...entry, nextReviewAt: typeof nextReviewAt === "string" ? nextReviewAt : null };
 }

@@ -167,7 +167,9 @@ test("interview drills run without an AI key and persist self-ratings", async ({
   await expect(drillList.getByText("Rated: Solid")).toBeVisible();
   await drillList.getByRole("button").first().click();
   await page.getByRole("button", { name: "Reveal key points" }).click();
-  await expect(page.getByRole("radio", { name: "Solid" })).toBeChecked();
+  // The radios speak for this attempt only; the stored rating is shown as text.
+  await expect(page.getByRole("radio", { name: "Solid" })).not.toBeChecked();
+  await expect(page.getByText("Last time: Solid")).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -220,8 +222,9 @@ test("prep bank active practice works without an AI key and persists across relo
     await page.getByRole("button", { name: "Reveal model answer" }).click();
     await expect(page.getByRole("button", { name: "Needs practice", exact: true })).toHaveAttribute(
       "aria-pressed",
-      "true",
+      "false",
     );
+    await expect(page.locator("#prep-bank").getByText("Last time: Needs practice")).toBeVisible();
     const savedToggle = page.locator("#prep-bank").getByRole("button", { name: "Bookmarked", exact: true });
     await expect(savedToggle).toHaveAttribute("aria-pressed", "true");
   };
@@ -258,7 +261,7 @@ test("prep bank active practice works without an AI key and persists across relo
   await expect(unratedRow).not.toContainText("Got it");
 
   await page.getByRole("button", { name: "Needs practice", exact: true }).click();
-  await expect(practiceAnnouncement).toHaveText("Saved rating: Needs practice.");
+  await expect(practiceAnnouncement).toContainText("Saved rating: Needs practice.");
   await expect(page.getByRole("button", { name: "Needs practice", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
