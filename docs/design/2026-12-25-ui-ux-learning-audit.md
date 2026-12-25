@@ -374,3 +374,93 @@ R2-1, R2-2, R2-3 and R2-4 are fixed. R2-6 is built, with the defect in R3-1. R2-
 - No Gemini key; Next dev server with test sign-in; performance not judged.
 - Not checked: reduced motion, dark mode by eye (axe only), Study keyboard walk, "Open in glossary" Escape behaviour, the two key links in Prep Bank after reveal.
 - Seeding as in round 1. Task runs changed some ratings, added coding attempts and the persona `mo`.
+
+## Round 4 (re-score after `c886a510`, changed screens)
+
+**Overall: 8.3 / 10 (R0 7.2, R1 7.8, R2 7.8, R3 7.9). Learning effectiveness: 9.0 / 10 (R0 5.5, R1 7.5, R2 7.5, R3 7.5).** Persona tasks: 15 of 15 pass. No P1. One new fault from this commit lowers Visual hierarchy (R4-1). 1440 on changed screens, 390 and 820 where a finding was about them, after a fresh reset and seed. Settings was the unchanged spot-check: axe clean, no overflow, no visible regression.
+
+### Scores
+
+| Criterion | R0 | R1 | R2 | R3 | R4 | Evidence and what blocks the next level |
+|---|---|---|---|---|---|---|
+| Learning effectiveness | 5.5 | 7.5 | 7.5 | 7.5 | **9.0** | Coding review starts from starter code with result, rating, history and reference hidden. Weakest area shows its evidence and opens practice (drill, Prep, glossary Practice mode, coding). Misses say what to add. Holds on the seeded state; see R4-2 for a learner with a queued coding item. |
+| Career-specific UX | 7.0 | 7.5 | 8.0 | 8.0 | **8.5** | Search and missing drill levels now say so. Not 9: the gap notice does not offer the Architect Prep Bank question that exists (R4-3). |
+| Readability | 7.5 | 7.5 | 7.5 | 7.5 | **7.5** | Prep intro fixed. Not 8: glossary rows run 100 to 109 characters a line at 1440 (91 of 114 text blocks over 85); explorer intro 107; Settings 105 to 109. |
+| Visual hierarchy | 7.0 | 8.0 | 8.0 | 8.0 | **7.5** | Not 8: a coding item rated from review shows two solid primaries in one viewport, "Run tests" and "Back to today's review" (R4-1). |
+| Consistency with design system | 7.5 | 8.0 | 8.0 | 8.0 | **8.0** | Next step card and note order fixed. Not 9: more than two departures (R4-1; two key links after Prep reveal, backlog 13; glossary card says "Practice question", backlog 9). |
+| Alignment | 8.0 | 8.0 | 8.0 | 8.0 | **9.0** | Explorer pill fixed; hero buttons form an even grid. Two minor left: rule line through the drill rating heading; "Show all levels" is inset about 14px when it wraps at 820. Unchanged screens carried from the R3 sweep. |
+| Responsiveness | 8.0 | 8.5 | 8.5 | 8.5 | **8.5** | No overflow; next action visible after rating at 390. Not 9: at 390 the answer box starts below the fold on 14 of 19 .NET drills (up to 1241px of 844) (R4-4). |
+| Accessibility | 8.0 | 7.5 | 7.5 | 8.0 | **8.5** | axe: no violations on changed views at 1440 and 390 light and dark, and 820 light; one H1, no heading skips. Run, rate, reveal and next move focus well. Not 9: focus drops to `body` on four buttons and search results are not announced (R4-5). |
+| Usability | 6.5 | 7.5 | 7.5 | 8.0 | **8.5** | Back to review works; drafts still warn. Not 9: a glossary card in review offers "Practice question" and "Practice term", two near-identical routes (backlog 9); see also R4-2. |
+
+### Level 9 and 10 tests
+
+| Criterion | Level 9 | Level 10 (not met) |
+|---|---|---|
+| Learning effectiveness | All four hold | No visible level-progressive order; no readiness statement listing gaps; dead ends remain (R4-2, R4-3). Interleaving is visible, first loop needs no detour. |
+| Career | Fails "offers the right alternative" | Same practice formats for every profile; no readiness judged against role and level. |
+| Readability | Not reached (fails 8 on line length); also two key links after Prep reveal | Not met. |
+| Hierarchy | Fails 8; also "Reveal" is below the fold on drill and Prep at 390, and on Prep at 1440 | Not met. |
+| Consistency | More than two departures | Departures exist. |
+| Alignment | Holds | Two found. |
+| Responsiveness | Fails "prompt and first action in first screen" | Not met. |
+| Accessibility | Fails focus and announcements | Skip link exists; after it, 18 tabs to "Reveal key points" and 32 to Prep reveal (bar about 10). Reduced motion not checked. |
+| Usability | Fails on the duplicate glossary buttons | Hesitation points remain. |
+
+### Persona tasks
+
+| Task | R3 | R4 | Steps | What happened |
+|---|---|---|---|---|
+| A1 | PASS | PASS | 1 | "Practice it" opens the weak drill. |
+| A2 | PASS | PASS | 1 after rating | At 1440 and 390; focus on "Next weak question". |
+| A3 | PASS | PASS | 2 | Draft intact, focus back on the term. |
+| B1 | PASS | PASS | 1 to open, 21 taps for 5 | Seeded state only: a queued coding item still cannot be rated in place. |
+| B2 | PASS | PASS | 2 | |
+| B3 | PASS | PASS | 2 | First result is another profile's, now with the notice. |
+| C1 | PASS | PASS | 1 | "Open Interview Drills": "Architect", levels Senior, Architect. |
+| C2 | PASS | PASS | 2 | Carried; explorer unchanged apart from a button. |
+| C3 | PASS | PASS | 1 to 2 | |
+| D1 | PASS | PASS | 1 | |
+| D2 | PASS | PASS | in place | |
+| D3 | PASS | PASS | 4 | |
+| E1 | PASS | PASS | 11 taps | Onboarding steps now keep focus. |
+| E2 | PASS | PASS | 1 to drill, 1 to next | |
+| E3 | PASS | PASS | 2 taps | |
+
+### Round 3 findings
+
+Fixed: R3-1, R3-2, R3-3, R3-6, R3-8, onboarding focus, glossary note order, explorer pill, Prep intro width, "Self-rated" wording for code runs. R3-4: notice added; "caching" still misses Full-Stack's "cache" content. R3-5: notice added; see R4-3. R3-7: intro and Reset moved, short drills now show the answer box; see R4-4. R3-9: unchanged.
+
+### Findings: P2
+
+| # | Seen | Why it hurts | Smallest fix | Files (under `web/src/` unless shown) |
+|---|---|---|---|---|
+| R4-1 | Coding opened from review, passed and rated: "Run tests" and "Back to today's review" are both solid, at all three widths. New in this commit. | Two competing primaries. | Make "Run tests" outline once the shown run has passed. | `components/coding/coding-lab.tsx` |
+| R4-2 | Rate a coding item "Needs practice" from review and go back: it is still due, and "1 of 5 handled" reads "0 of 5 handled". Drill and Prep items rated the same way in review move to tomorrow. | The session looks unrecorded and repeats the item at once. | Date it for tomorrow. Due-now is written on purpose, so check D-152 first. | `src/InterviewCoach.Application/Progress/ReviewQueueRules.cs` (`ScheduleCodingRating`) |
+| R4-3 | Architect, FinOps: "no Architect drill" with no link to the Architect Prep Bank question. After rating that drill "Strong", "Practice next" opens a Junior question (a weak one) with no note; the row stays "0 of 1 Architect-level item practiced". | The learner cannot move the target-level count from the recommended action. | Add an "Architect question" link beside the notice and on a row whose next item is another level. | `components/progress/level-practice-list.tsx`, `lib/progress/level-practice.ts`, `components/drills/drill-deck.tsx` |
+| R4-4 | At 390 long drill prompts push the answer box and "Reveal key points" below the fold. | The first action is not visible on arrival. | A "Skip to answer" link above the prompt, as Coding Lab has "Skip to editor". Prompts this long cannot fit with the box. | `components/drills/drill-deck.tsx` |
+| R4-5 | Focus goes to `body` after Prep "Save draft", "Bookmark", "Clear rating" and glossary "Save term". Search announces "Searching…" but not the results or the no-match notice. | Keyboard users lose their place; screen reader users do not learn what came back. | `aria-disabled` while saving; focus a rating button after clearing; put the result count and notice in the status region. | `components/drills/prep-bank-panel.tsx`, `components/glossary/glossary-browser.tsx`, `components/search/global-search.tsx` |
+
+### Findings: P3
+
+- Coding recall: the picker still reads "All tests passed"; at 390 the "write it again" note is below the first screen.
+- Glossary review card: "Practice question" on a term (backlog 9; blocks Usability 9).
+- Two "Add Gemini API key" links after Prep reveal (backlog 13).
+- "Show all levels" inset when wrapped at 820; rule line through the rating heading (backlog 16).
+- Carried: hub "Mastery 100/100" beside "needs practice"; explorer level list starts far down; sparse term links.
+
+### Why not 9.0
+
+9.0 needs 81 points; this round has 75.
+
+- **Fixable here:** R4-1 (Hierarchy to 8, one variant); glossary card button name (Usability 9); R4-5 (Accessibility 9); R4-3 link (Career 9); row widths in glossary, explorer and Settings (Readability 8).
+- **Then, for Hierarchy and Responsiveness 9:** R4-4, including "Reveal" in the first screen, which long prompts may not allow without a sticky action. Needs a design decision.
+- **Needs a decision or content:** R4-2 scheduling; term links; structure in coding statements; Architect-level drills.
+- **Cannot be verified here:** AI answer coach, interviews, generated lessons and quizzes (no Gemini key); screen reader output; real touch devices; spacing over real days.
+
+### Limitations
+
+- Changed screens only, plus Settings; other scores and screens are carried from the R3 full audit.
+- Next dev server with test sign-in; performance, reduced motion, Study keyboard walk and dark mode by eye (beyond a few phone views) not judged.
+- Line lengths measured at 1440 only. The drill fold count covers .NET drills only.
+- Timestamps back-dated. Task runs changed ratings, bookmarks, coding attempts and added test personas in the local database.
