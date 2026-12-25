@@ -182,18 +182,16 @@ public sealed class WeakEvidenceReviewSourceMigrationTests(ApiFactory factory) :
                 Assert.Contains("'explain_back'", check, StringComparison.Ordinal);
             }
 
-            await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId, connectionString))
+            // Raw SQL: the current model has columns that this older schema lacks.
+            await using (var db = factory.CreateDbContext(connectionString))
             {
-                db.ReviewCompletions.Add(new ReviewCompletion
-                {
-                    Id = Guid.NewGuid(),
-                    Source = "coding_attempt",
-                    ItemKey = "dotnet:distinct-in-order",
-                    CompletedAt = now,
-                    NextReviewAt = now.AddDays(2),
-                });
-                var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
-                Assert.Equal("23514", Assert.IsType<PostgresException>(exception.InnerException).SqlState);
+                var exception = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlAsync(
+                    $"""
+                    INSERT INTO review_completions (user_id, source, item_key, completed_at, next_review_at)
+                    VALUES ({AppDbContext.LegacyOwnerId}, 'coding_attempt', 'rejected-key', {now}, {now.AddDays(2)})
+                    """,
+                    Ct));
+                Assert.Equal("23514", exception.SqlState);
             }
         }
         finally

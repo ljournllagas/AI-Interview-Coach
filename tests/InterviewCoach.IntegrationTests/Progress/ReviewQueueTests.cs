@@ -2069,7 +2069,8 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
     public async Task Drill_ratings_in_review_climb_the_ladder_reset_on_a_miss_and_skip_keeps_the_step()
     {
         var clock = new MutableTimeProvider(Base);
-        using var host = HostWithClock(clock);
+        // The clock moves past the 7-day session, and this test is not about sign-in expiry.
+        using var host = HostWithClock(clock, ("Authentication:SlidingExpirationDays", "30"));
         var email = UniqueEmail("review-ladder-drill");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         var userId = await UserIdAsync(email);
@@ -2432,8 +2433,8 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
             .Clone();
     }
 
-    private WebApplicationFactory<Program> HostWithClock(TimeProvider clock) =>
-        factory.WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+    private WebApplicationFactory<Program> HostWithClock(TimeProvider clock, params (string Key, string? Value)[] config) =>
+        factory.WithConfig(config).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.AddSingleton(clock)));
 
     private static string UniqueEmail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@example.test";

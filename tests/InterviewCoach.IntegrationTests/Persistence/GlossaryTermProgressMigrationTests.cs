@@ -367,18 +367,16 @@ public sealed class GlossaryTermProgressMigrationTests(ApiFactory factory) : IAs
                 Assert.Contains("'prep_bank'", check, StringComparison.Ordinal);
             }
 
-            await using (var db = factory.CreateDbContextForUser(AppDbContext.LegacyOwnerId, connectionString))
+            // Raw SQL: the current model has columns that this older schema lacks.
+            await using (var db = factory.CreateDbContext(connectionString))
             {
-                db.ReviewCompletions.Add(new ReviewCompletion
-                {
-                    Id = Guid.NewGuid(),
-                    Source = "glossary",
-                    ItemKey = "second-term",
-                    CompletedAt = now,
-                    NextReviewAt = now.AddDays(2),
-                });
-                var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
-                Assert.Equal("23514", Assert.IsType<PostgresException>(exception.InnerException).SqlState);
+                var exception = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlAsync(
+                    $"""
+                    INSERT INTO review_completions (user_id, source, item_key, completed_at, next_review_at)
+                    VALUES ({AppDbContext.LegacyOwnerId}, 'glossary', 'rejected-key', {now}, {now.AddDays(2)})
+                    """,
+                    Ct));
+                Assert.Equal("23514", exception.SqlState);
             }
         }
         finally
