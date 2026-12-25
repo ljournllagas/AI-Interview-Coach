@@ -729,6 +729,63 @@ describe("DrillDeck", () => {
     expect(window.location.search).toContain("view=prep-bank");
   });
 
+  it("keeps typed answers in both views across a profile switch and reopens them", async () => {
+    render(<UnsavedChangesGuard />);
+    await renderReadyDeck("ai-engineer");
+    const unload = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    // Not the drill or question a fresh visit opens.
+    fireEvent.click(
+      within(screen.getByRole("complementary", { name: "Drill list", hidden: true })).getAllByRole(
+        "button",
+        { hidden: true },
+      )[1],
+    );
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Drill answer" } });
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Practice type" })).getByRole("link", {
+        name: "Prep Bank",
+      }),
+    );
+    const prepList = () => screen.getByRole("complementary", { name: "Prep question list" });
+    const prepAnswer = () =>
+      screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement;
+    fireEvent.click(within(prepList()).getAllByRole("button")[1]);
+    fireEvent.change(prepAnswer(), { target: { value: "Prep answer" } });
+
+    chooseProfile("data-engineer");
+    await screen.findByText("Sample prep question for data-engineer?");
+    await waitForPanelReady();
+    expect(prepAnswer().value).toBe("");
+    // The other profile's answer still blocks leaving.
+    expect(unload()).toBe(true);
+
+    chooseProfile("ai-engineer");
+    await waitForPanelReady();
+    await waitFor(() => expect(prepAnswer().value).toBe("Prep answer"));
+    expect(drillAnswerTextarea().value).toBe("Drill answer");
+  });
+
+  it("says the typed answer is not saved after a rating stores only the rating", async () => {
+    overrideApiFetch((path, init) =>
+      init?.method === "PUT"
+        ? Promise.resolve(progressRow("ai-engineer", aiDrills[0].id, "solid"))
+        : undefined,
+    );
+    await renderReadyDeck("ai-engineer");
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Typed, not saved" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Solid" }));
+
+    expect((await screen.findByText(/^Rating saved\./)).textContent).toContain(
+      "Changes to your answer aren't saved yet: use Save draft to keep them.",
+    );
+  });
+
   it("opens a glossary term in the prompt before reveal", async () => {
     const word = aiDrills[0].prompt.match(/[A-Za-z]{6,}/)![0];
     render(

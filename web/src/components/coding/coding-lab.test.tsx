@@ -2041,3 +2041,57 @@ describe("CodingLab Signal Points", () => {
     ).toBeTruthy();
   });
 });
+
+describe("CodingLab next challenge", () => {
+  const second: CodingChallenge = {
+    ...challenges[0],
+    key: "chunk-by-size",
+    title: "Chunk by size",
+    difficulty: "medium",
+  };
+
+  function renderWith(status: "passed" | "failed", key = "distinct-in-order") {
+    installApiMock(() => null);
+    render(
+      <CodingLab
+        challenges={[...challenges, second]}
+        initialHistory={{ [key]: [historyItem({ challengeKey: key, status })] }}
+        focusChallengeKey={key}
+      />,
+    );
+  }
+
+  it("opens and focuses the next challenge of the same profile after a pass", () => {
+    renderWith("passed");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next challenge" }));
+
+    expect((screen.getByLabelText("Challenge") as HTMLSelectElement).value).toBe("chunk-by-size");
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: "Chunk by size" }),
+    );
+  });
+
+  it("only offers to skip after a failing run", () => {
+    renderWith("failed");
+
+    expect(screen.queryByRole("button", { name: "Next challenge" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Skip to next challenge" })).toBeTruthy();
+  });
+
+  it("says when the last challenge is passed", () => {
+    renderWith("passed", "chunk-by-size");
+
+    expect(screen.queryByRole("button", { name: /next challenge/i })).toBeNull();
+    expect(screen.getByText(/That was the last challenge for \.NET Backend Engineer/)).toBeTruthy();
+  });
+
+  it("names the filters when they hide the rest of the profile", () => {
+    renderWith("passed");
+
+    fireEvent.change(screen.getByLabelText("Difficulty"), { target: { value: "easy" } });
+
+    expect(screen.queryByRole("button", { name: "Next challenge" })).toBeNull();
+    expect(screen.getByText(/last challenge matching these filters/)).toBeTruthy();
+  });
+});

@@ -14,7 +14,7 @@ export function GlossaryText({ text, codeClassName }: { text: string; codeClassN
         {part}
       </code>
     ) : (
-      segmentGlossaryText(part, entries, seen).map((segment, position) => {
+      segmentGlossaryText(part, entries, seen, text).map((segment, position) => {
         const entry = entries.find((candidate) => candidate.id === segment.entryId);
         return entry ? (
           <GlossaryTerm key={`${index}-${position}`} entry={entry}>

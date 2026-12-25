@@ -333,7 +333,7 @@ describe("CompetencyHub", () => {
     ).toBeTruthy();
 
     const codingCard = cardFor("Coding Lab practice");
-    const codingLink = within(codingCard).getByRole("link", { name: "Practice: Keyset page filter" });
+    const codingLink = within(codingCard).getByRole("link", { name: "Keyset page filter · C# · Medium" });
     expect(codingLink.getAttribute("href")).toBe(
       "/coding?challenge=keyset-page-filter#challenge-keyset-page-filter",
     );
@@ -475,7 +475,7 @@ describe("CompetencyHub", () => {
     expect(within(masteryCard).getByText("Review due")).toBeTruthy();
     expect(within(masteryCard).queryByText(/Next review/)).toBeNull();
     const codingCard = cardFor("Coding Lab practice");
-    const link = within(codingCard).getByRole("link", { name: "Practice: Top K tokens" });
+    const link = within(codingCard).getByRole("link", { name: "Top K tokens · Python · Easy" });
     expect(link.textContent).toContain("Python");
     expect(link.textContent).toContain("Easy");
   });
@@ -509,7 +509,7 @@ describe("CompetencyHub", () => {
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Study" })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Review questions" }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Practice: Keyset page filter" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Keyset page filter · C# · Medium" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "30 min" }));
     expect(
       screen
@@ -519,7 +519,7 @@ describe("CompetencyHub", () => {
     expect(
       screen.getByText("Guided practice stays locked until you add a Gemini API key."),
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Practice: Keyset page filter" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Keyset page filter · C# · Medium" })).toBeTruthy();
     unmount();
 
     renderHub({

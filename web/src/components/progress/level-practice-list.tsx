@@ -1,0 +1,115 @@
+import { ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { LinkButton } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
+import type { LearningLevel } from "@/lib/career-profiles/types";
+import type { LevelPracticeRow } from "@/lib/progress/level-practice";
+
+const shown = 5;
+
+const headings: Record<LearningLevel, string> = {
+  junior: "Practice for Junior level",
+  mid: "Practice for Mid-level",
+  senior: "Practice for Senior level",
+  architect: "Practice for Architect level",
+};
+
+const statuses = {
+  "needs-practice": { label: "Needs practice", tone: "warning" },
+  "not-practiced": { label: "Not practiced", tone: "neutral" },
+  solid: { label: "Solid so far", tone: "success" },
+} as const;
+
+/** The ranked, self-rated practice list for one learning level. */
+export function LevelPracticeList({
+  level,
+  rows,
+  primary,
+  rowAction,
+  children,
+}: {
+  level: LearningLevel;
+  rows: LevelPracticeRow[];
+  /** True when "Practice next" is the page's solid primary. */
+  primary: boolean;
+  /** An extra action on every row. */
+  rowAction?: (row: LevelPracticeRow) => ReactNode;
+  /** Shown under the list. */
+  children?: ReactNode;
+}) {
+  const next = rows.find((row) => row.href !== null);
+  const hidden = rows.length - shown;
+
+  const item = (row: LevelPracticeRow) => {
+    const nothing = row.total === 0 && row.needsPractice === 0;
+
+    return (
+      <li
+        key={row.competencyKey}
+        className="flex flex-col gap-2 border-t border-border py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+      >
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-text-primary">{row.displayName}</span>
+            {!nothing && (
+              <StatusPill tone={statuses[row.status].tone}>{statuses[row.status].label}</StatusPill>
+            )}
+          </div>
+          <p className="text-sm text-text-secondary">
+            {nothing
+              ? "No key-free practice at this level"
+              : `${row.rated} of ${row.total} ${row.total === 1 ? "item" : "items"} practiced${
+                  row.needsPractice > 0
+                    ? ` · ${row.needsPractice} ${row.needsPractice === 1 ? "needs" : "need"} practice`
+                    : ""
+                }`}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+          {row.href !== null && (
+            <LinkButton
+              href={row.href}
+              variant={row !== next ? "link" : primary ? "default" : "outline"}
+              size="sm"
+            >
+              {row === next ? "Practice next" : "Practice"}
+              <span className="sr-only">: {row.displayName}</span>
+            </LinkButton>
+          )}
+          {rowAction?.(row)}
+        </div>
+      </li>
+    );
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{headings[level]}</CardTitle>
+        <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
+          From your own ratings. Not an assessment, and it does not change mastery or scores.
+        </p>
+      </CardHeader>
+      <CardContent>
+        <ol className="flex flex-col">{rows.slice(0, shown).map(item)}</ol>
+        {hidden > 0 && (
+          <details className="group/more border-t border-border">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-field text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+              <ChevronRight
+                aria-hidden
+                className="size-4 shrink-0 transition-transform group-open/more:rotate-90"
+              />
+              {`${hidden} more ${hidden === 1 ? "competency" : "competencies"}`}
+            </summary>
+            <ol start={shown + 1} className="flex flex-col">
+              {rows.slice(shown).map(item)}
+            </ol>
+          </details>
+        )}
+        {children}
+      </CardContent>
+    </Card>
+  );
+}

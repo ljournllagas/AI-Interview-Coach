@@ -158,12 +158,15 @@ export function LearningPlanPanel({
         <div className="flex flex-col gap-3">
           <p className="text-sm text-text-secondary">
             {plan.completedCount === 0
-              ? "No saved plan items yet. Save the suggested priorities to build your plan."
+              ? "No saved plan items yet. Save the assessed priorities to build your plan."
               : "No active plan items."}
           </p>
           {suggested.length > 0 ? (
             <>
-              <h3 className="text-sm font-semibold text-text-primary">Suggested priorities</h3>
+              <h3 className="text-sm font-semibold text-text-primary">Assessed priorities</h3>
+              <p className="max-w-prose text-sm text-text-secondary">
+                Based on assessed evidence and exam weight, not your self-ratings.
+              </p>
               <ul className="flex flex-col gap-2">
                 {suggested.map((suggestion) => (
                   <li

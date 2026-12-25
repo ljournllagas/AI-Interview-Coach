@@ -135,7 +135,7 @@ public sealed class GlossaryEndpointTests(ApiFactory factory)
         var body = await ApiClient.ReadJson(response);
         Assert.Equal(JsonValueKind.Array, body.ValueKind);
         var entries = body.EnumerateArray().ToList();
-        Assert.Equal(407, entries.Count);
+        Assert.Equal(412, entries.Count);
 
         var order = entries
             .Select(entry => (Term: entry.GetProperty("term").GetString()!, Id: entry.GetProperty("id").GetString()!))

@@ -83,9 +83,12 @@ describe("LearningPlanPanel", () => {
     );
 
     expect(
-      screen.getByText("No saved plan items yet. Save the suggested priorities to build your plan."),
+      screen.getByText("No saved plan items yet. Save the assessed priorities to build your plan."),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Suggested priorities" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Assessed priorities" })).toBeTruthy();
+    expect(
+      screen.getByText("Based on assessed evidence and exam weight, not your self-ratings."),
+    ).toBeTruthy();
     expect(screen.getByText("Async and concurrency")).toBeTruthy();
     expect(screen.getByText(/1 of 2 linked skills assessed/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save suggested plan" }));
@@ -140,7 +143,7 @@ describe("LearningPlanPanel", () => {
       />,
     );
     expect(
-      screen.getByText("No saved plan items yet. Save the suggested priorities to build your plan."),
+      screen.getByText("No saved plan items yet. Save the assessed priorities to build your plan."),
     ).toBeTruthy();
   });
 

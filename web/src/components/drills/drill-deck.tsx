@@ -15,7 +15,7 @@ import {
   toggleChecklist,
   type ChecklistState,
 } from "@/components/drills/key-points-checklist";
-import { PrepBankPanel } from "@/components/drills/prep-bank-panel";
+import { PrepBankPanel, type PrepDrafts } from "@/components/drills/prep-bank-panel";
 import { profileSampleLanguage } from "@/components/markdown/code-samples";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
@@ -265,6 +265,7 @@ export function DrillDeck({
     error: null,
   }));
   const [prepReloadToken, setPrepReloadToken] = useState(0);
+  const [prepDrafts, setPrepDrafts] = useState<PrepDrafts>({});
   const [activeDrillId, setActiveDrillId] = useState<string | null>(startingDrillId);
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -682,7 +683,13 @@ export function DrillDeck({
     const allNextDrills = drillsForProfile(key);
     const nextLevel = resolveLevelFilter(allNextDrills, levelChoice, defaultLevel).filter;
     const nextDrills = allNextDrills.filter((drill) => drillSuitsLevel(drill.id, nextLevel));
-    const nextDrill = nextDrills.find((drill) => !nextProgress[drill.id]) ?? nextDrills[0];
+    // A drill holding an unsaved answer comes first, so the learner finds the text again.
+    const drafted = nextDrills.find((drill) => {
+      const text = drillAnswerDrafts[`${key}:${drill.id}`];
+      return text !== undefined && text.trim() !== (savedDrafts[key]?.[drill.id] ?? "");
+    });
+    const nextDrill =
+      drafted ?? nextDrills.find((drill) => !nextProgress[drill.id]) ?? nextDrills[0];
     pendingRevealFocusRef.current = null;
     activeProfileKeyRef.current = key;
     activeDrillIdRef.current = nextDrill?.id ?? null;
@@ -1715,6 +1722,7 @@ export function DrillDeck({
                           if (next) openDrill(next.item.id, undefined, true);
                         }}
                         focusRef={nextFocusRef}
+                        unsavedAnswer={hasLocalDraft && !draftUnchanged}
                       />
                     )}
 
@@ -1788,6 +1796,11 @@ export function DrillDeck({
           }
           defaultLevel={defaultLevel}
           accountKey={accountKey}
+          draftStore={{
+            profileKey: activeProfileKey,
+            drafts: prepDrafts,
+            setDrafts: setPrepDrafts,
+          }}
         />
       </div>
     </div>

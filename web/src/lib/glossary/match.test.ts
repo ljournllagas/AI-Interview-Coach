@@ -23,7 +23,7 @@ function matched(segments: ReturnType<typeof segmentGlossaryText>) {
 
 describe("segmentGlossaryText", () => {
   it("matches literal terms and aliases case-insensitively on whole-word boundaries", () => {
-    const entries = [entry("idempotency", "Idempotency", ["idempotent"]), entry("race", "RACE")];
+    const entries = [entry("idempotency", "Idempotency", ["idempotent"]), entry("race", "Race")];
     const segments = segmentGlossaryText(
       "An idempotent, IDEMPOTENCY-safe request avoids race conditions and idempotently repeats.",
       entries,
@@ -39,6 +39,24 @@ describe("segmentGlossaryText", () => {
     expect(matched(segmentGlossaryText("Use IDEMPOTENT here.", entries)).map((segment) => segment.text)).toEqual([
       "IDEMPOTENT",
     ]);
+  });
+
+  it("keeps acronym case so ordinary words stay plain", () => {
+    const entries = [entry("did", "Difference-in-differences", ["DiD"]), entry("ndcg", "nDCG")];
+    const found = (text: string) => matched(segmentGlossaryText(text, entries)).map((segment) => segment.text);
+
+    expect(found("What did you do? Did it work?")).toEqual([]);
+    expect(found("Use DiD and NDCG.")).toEqual(["DiD", "NDCG"]);
+  });
+
+  it("links DI lifetime keywords only when the prompt is about lifetimes", () => {
+    const entries = [entry("scoped", "Scoped"), entry("transient", "Transient")];
+    const found = (text: string, context?: string) =>
+      matched(segmentGlossaryText(text, entries, new Set(), context)).map((segment) => segment.text);
+
+    expect(found("Retry transient errors with a scoped token.")).toEqual([]);
+    expect(found("Compare transient and scoped lifetimes.")).toEqual(["transient", "scoped"]);
+    expect(found("Inject a scoped ", "Inject a scoped `DbContext` into a singleton.")).toEqual(["scoped"]);
   });
 
   it("treats Unicode letters, numbers and underscore as word characters", () => {

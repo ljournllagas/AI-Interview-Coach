@@ -3,6 +3,7 @@
 import { ChevronRight, Dumbbell, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
@@ -469,6 +470,12 @@ export function CodingLab({
     setActiveKey(first?.key ?? null);
   };
 
+  const openChallenge = (key: string) => {
+    flushSync(() => setActiveKey(key));
+    document.getElementById(`challenge-${key}`)?.scrollIntoView?.({ block: "start" });
+    document.getElementById(`challenge-title-${key}`)?.focus({ preventScroll: true });
+  };
+
   const run = async (challenge: CodingChallenge) => {
     if (feedbackRef.current || runningRef.current) return;
     const code = (drafts[challenge.key] ?? "").trim();
@@ -748,14 +755,20 @@ export function CodingLab({
             id={`challenge-${activeChallenge.key}`}
             data-profile-accent={preparation.accent}
             className={cn(
-              "min-w-0",
+              "min-w-0 scroll-mt-32 xl:scroll-mt-24",
               focusChallengeKey === activeChallenge.key ? "ring-2 ring-focus-ring" : undefined,
             )}
           >
             <CardContent className="grid min-w-0 gap-5 xl:grid-cols-2 xl:items-start">
               <div className="flex min-w-0 flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <CardTitle>{activeChallenge.title}</CardTitle>
+                  <CardTitle
+                    id={`challenge-title-${activeChallenge.key}`}
+                    tabIndex={-1}
+                    className="rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                  >
+                    {activeChallenge.title}
+                  </CardTitle>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
                     <span>{profileDisplayName(activeChallenge.careerProfileKey)}</span>
                     <span aria-hidden>·</span>
@@ -801,6 +814,12 @@ export function CodingLab({
                   const empty = trimmedLength === 0;
                   const running = runningKey === challenge.key;
                   const result = results[challenge.key];
+                  const passed = result?.status === "passed";
+                  // Follows the Challenge list, so the learner's filters still apply.
+                  const nextChallenge =
+                    filteredChallenges[
+                      filteredChallenges.findIndex((item) => item.key === challenge.key) + 1
+                    ];
                   const error = errors[challenge.key];
                   const previous = result?.previousAttempt;
                   const historyRows = rowsFor(challenge.key);
@@ -1054,6 +1073,24 @@ export function CodingLab({
                             </div>
                           )}
                         </>
+                      )}
+                      {result && nextChallenge && (
+                        <Button
+                          type="button"
+                          variant={passed ? "outline" : "ghost"}
+                          className="min-h-11 w-fit"
+                          disabled={runningKey !== null}
+                          onClick={() => openChallenge(nextChallenge.key)}
+                        >
+                          {passed ? "Next challenge" : "Skip to next challenge"}
+                        </Button>
+                      )}
+                      {passed && !nextChallenge && (
+                        <p className="text-sm text-text-secondary">
+                          {filteredChallenges.length < profileChallenges.length
+                            ? "That was the last challenge matching these filters. Change the Language or Difficulty filter to see more."
+                            : `That was the last challenge for ${selectedProfileName}. Choose another challenge or Career Profile above.`}
+                        </p>
                       )}
                       {result && (
                         <div className="flex flex-col gap-3">

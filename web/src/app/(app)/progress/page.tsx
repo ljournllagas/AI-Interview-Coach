@@ -15,6 +15,7 @@ import { ConnectingShell } from "@/components/connecting-shell";
 import { LearningActivity } from "@/components/progress/learning-activity";
 import { LearningPlanPanel } from "@/components/progress/learning-plan-panel";
 import { LearningRecommendations } from "@/components/progress/learning-recommendations";
+import { LevelPracticeList } from "@/components/progress/level-practice-list";
 import { SignalPointsList } from "@/components/progress/signal-points-list";
 import { SkillCatalogue } from "@/components/progress/skill-catalogue";
 import { drillCompetencyNames, WeakSpot } from "@/components/progress/weak-spot";
@@ -42,6 +43,7 @@ import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
 import { targetScoreForLevel } from "@/lib/interviews/study-prompt";
 import { normalizeProgressActivity } from "@/lib/progress/activity";
+import { levelPractice } from "@/lib/progress/level-practice";
 import type {
   CareerProfileSummary,
   LearningPlanView,
@@ -98,6 +100,9 @@ export default async function ProgressPage(
   let validCompetencyKeys: string[] | null = null;
   let competencies: CareerProfileCompetencies["competencies"] = [];
   let selfRated: SelfRatedCompetency[] | null = null;
+  let drillRows: unknown = null;
+  let prepRows: unknown = null;
+  let prepBank: unknown = null;
   let defaultProfileKey: string | null = null;
   let defaultTargetLevel: string | null = null;
   let bootstrap: Bootstrap | null = null;
@@ -120,8 +125,6 @@ export default async function ProgressPage(
         const query = `careerProfileKey=${encodeURIComponent(selected.key)}`;
         let loadedChallenges: { careerProfileKey: string }[] = [];
         let loadedCompetencies: CareerProfileCompetencies | null = null;
-        let drillRows: unknown = null;
-        let prepRows: unknown = null;
         [
           overview,
           skills,
@@ -131,6 +134,7 @@ export default async function ProgressPage(
           loadedCompetencies,
           drillRows,
           prepRows,
+          prepBank,
         ] = await Promise.all([
             serverApiJson<ProgressOverviewView>(`/api/v1/progress/overview?${query}`),
             serverApiJson<SkillsProgressView>(`/api/v1/progress/skills?${query}`),
@@ -146,6 +150,9 @@ export default async function ProgressPage(
             ),
             serverApiJson<unknown>("/api/v1/interview-drill-progress").catch(() => null),
             serverApiJson<unknown>("/api/v1/prep-bank-progress").catch(() => null),
+            serverApiJson<unknown>(
+              `/api/v1/interview-prep/${encodeURIComponent(selected.key)}`,
+            ).catch(() => null),
           ]);
         codingChallenges = Array.isArray(loadedChallenges) ? loadedChallenges : [];
         competencies = loadedCompetencies?.competencies ?? [];
@@ -241,6 +248,15 @@ export default async function ProgressPage(
   const planLevel: LearningLevel = isLearningLevel(latestLevel)
     ? latestLevel
     : resolveLearningLevel(null, defaultTargetLevel);
+  // Null when an input failed; the card and header then keep their plain self-rated content.
+  const levelRows = levelPractice(
+    selected.key,
+    planLevel,
+    validCompetencyKeys ? competencies : null,
+    drillRows,
+    prepRows,
+    prepBank,
+  );
   const selectedPresentation = profilePresentation(selected.key);
   const SelectedProfileIcon = selectedPresentation.icon;
   const canCodeLab =
@@ -336,10 +352,12 @@ export default async function ProgressPage(
               ) : (
                 <LinkButton
                   href={practiceHref}
-                  variant={weakSpot || (plan && plan.items.length > 0) ? "outline" : "default"}
+                  variant={
+                    levelRows || weakSpot || (plan && plan.items.length > 0) ? "outline" : "default"
+                  }
                 >
                   <Sparkles aria-hidden className="size-4" />
-                  Practice next
+                  {levelRows ? "Start an interview" : "Practice next"}
                 </LinkButton>
               ))}
           </>
@@ -391,56 +409,60 @@ export default async function ProgressPage(
 
         {selfRated && (
           <section aria-label="Self-rated practice">
-            <Card>
-              <CardHeader>
-                <CardTitle>Self-rated practice</CardTitle>
-                <p className="max-w-prose text-sm text-text-muted">
-                  Your own Interview Drill and Prep Bank ratings. They are not an assessment and do
-                  not change mastery or scores.
-                </p>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                {weakSpot && (
-                  <WeakSpot
-                    profileKey={selected.key}
-                    name={nameOf(weakSpot.competencyKey)}
-                    spot={weakSpot}
-                    primary
-                  />
-                )}
-                {selfRated.length === 0 ? (
-                  <p className="text-sm text-text-secondary">Nothing rated in this profile yet.</p>
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {selfRated.map((item) => (
-                      <li
-                        key={item.competencyKey}
-                        className="flex flex-wrap justify-between gap-x-3 border-t border-border pt-2 text-sm"
-                      >
-                        <span className="font-medium text-text-primary">
-                          {nameOf(item.competencyKey)}
-                        </span>
-                        <span className="text-text-secondary">
-                          {selfRatedCounts(item.practised, item.needsPractice)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {notPractised.length > 0 && (
-                  <details>
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                      {`Not practiced yet (${notPractised.length})`}
-                    </summary>
-                    <ul className="flex flex-col gap-1 text-sm text-text-secondary">
-                      {notPractised.map(([key, name]) => (
-                        <li key={key}>{name}</li>
+            {levelRows ? (
+              <LevelPracticeList level={planLevel} rows={levelRows} primary />
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Self-rated practice</CardTitle>
+                  <p className="max-w-prose text-sm text-text-muted">
+                    Your own Interview Drill and Prep Bank ratings. They are not an assessment and do
+                    not change mastery or scores.
+                  </p>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  {weakSpot && (
+                    <WeakSpot
+                      profileKey={selected.key}
+                      name={nameOf(weakSpot.competencyKey)}
+                      spot={weakSpot}
+                      primary
+                    />
+                  )}
+                  {selfRated.length === 0 ? (
+                    <p className="text-sm text-text-secondary">Nothing rated in this profile yet.</p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {selfRated.map((item) => (
+                        <li
+                          key={item.competencyKey}
+                          className="flex flex-wrap justify-between gap-x-3 border-t border-border pt-2 text-sm"
+                        >
+                          <span className="font-medium text-text-primary">
+                            {nameOf(item.competencyKey)}
+                          </span>
+                          <span className="text-text-secondary">
+                            {selfRatedCounts(item.practised, item.needsPractice)}
+                          </span>
+                        </li>
                       ))}
                     </ul>
-                  </details>
-                )}
-              </CardContent>
-            </Card>
+                  )}
+                  {notPractised.length > 0 && (
+                    <details>
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                        {`Not practiced yet (${notPractised.length})`}
+                      </summary>
+                      <ul className="flex flex-col gap-1 text-sm text-text-secondary">
+                        {notPractised.map(([key, name]) => (
+                          <li key={key}>{name}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </section>
         )}
 
@@ -461,7 +483,7 @@ export default async function ProgressPage(
                   level={planLevel}
                   plan={plan}
                   showDrillsLink={hasReports}
-                  demotePrimary={weakSpot !== null}
+                  demotePrimary={levelRows !== null || weakSpot !== null}
                 />
               </CardContent>
             </Card>
@@ -537,7 +559,9 @@ export default async function ProgressPage(
                     )}
                   </>
                 ) : (
-                  <LinkButton href={practiceHref}>{startInterviewLabel(selected.displayName)}</LinkButton>
+                  <LinkButton href={practiceHref} variant={levelRows ? "outline" : "default"}>
+                    {startInterviewLabel(selected.displayName)}
+                  </LinkButton>
                 )
               }
               className="py-8 sm:py-10"

@@ -1,7 +1,7 @@
 "use client";
 
 import { Bookmark, BookmarkCheck, ChevronRight, ExternalLink, Lightbulb } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
 import {
@@ -97,6 +97,9 @@ const statusFilterLabels: Record<"all" | PrepBankStatus, string> = {
 
 type ProgressState = "loading" | "ready" | "error";
 
+/** Typed answers not yet saved, by Career Profile key, then question id. */
+export type PrepDrafts = Record<string, Record<string, string>>;
+
 type ActionSection = "draft" | "saved" | "rating";
 
 type ActionError = {
@@ -145,6 +148,7 @@ export function PrepBankPanel({
   onInitialPrefillApplied,
   defaultLevel = null,
   accountKey = null,
+  draftStore,
 }: {
   profileName: string;
   bank: PrepBank | null;
@@ -158,6 +162,12 @@ export function PrepBankPanel({
   defaultLevel?: string | null;
   /** Scopes the remembered level choice to the signed-in account for this tab. */
   accountKey?: string | null;
+  /** Lets typed answers outlive this panel, which is remounted on a profile switch. */
+  draftStore?: {
+    profileKey: string;
+    drafts: PrepDrafts;
+    setDrafts: Dispatch<SetStateAction<PrepDrafts>>;
+  };
 }) {
   const initialPending =
     initialCompetencyKey || initialQuestionId
@@ -172,6 +182,11 @@ export function PrepBankPanel({
       ? `${initialCompetencyKey ?? ""}\0${initialQuestionId ?? ""}`
       : null;
   const lastPrefillTargetRef = useRef(prefillTargetKey);
+  const [ownDrafts, setOwnDrafts] = useState<PrepDrafts>({});
+  const allDrafts = draftStore?.drafts ?? ownDrafts;
+  const setAllDrafts = draftStore?.setDrafts ?? setOwnDrafts;
+  const draftProfileKey = draftStore?.profileKey ?? bank?.profileKey ?? "";
+  const drafts = allDrafts[draftProfileKey] ?? {};
   const wideLayout = useWideLayout();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
@@ -183,7 +198,12 @@ export function PrepBankPanel({
   const [competencyFilter, setCompetencyFilter] = useState(initialResolved?.competency ?? "all");
   const [statusFilter, setStatusFilter] = useState<"all" | PrepBankStatus>("all");
   const [savedOnly, setSavedOnly] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(initialResolved?.selectedId ?? null);
+  // Without a deep link, reopen the question typed in last, so its answer is in view.
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialPending
+      ? (initialResolved?.selectedId ?? null)
+      : (Object.keys(drafts).at(-1) ?? null),
+  );
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const [pendingPrefill, setPendingPrefill] = useState(
     initialResolved || !initialPending ? null : initialPending,
@@ -194,7 +214,6 @@ export function PrepBankPanel({
   const [progress, setProgress] = useState<PrepBankProgress>({});
   const [progressState, setProgressState] = useState<ProgressState>("loading");
   const [progressReloadToken, setProgressReloadToken] = useState(0);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [actionError, setActionError] = useState<ActionError | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
@@ -409,8 +428,11 @@ export function PrepBankPanel({
         )
       : null;
   useUnsavedChanges(
-    Object.entries(drafts).some(
-      ([questionId, text]) => text.trim() !== (entryFor(questionId).answerDraft ?? ""),
+    Object.entries(allDrafts).some(([profileKey, group]) =>
+      Object.entries(group).some(
+        ([questionId, text]) =>
+          text.trim() !== (progress[profileKey]?.[questionId]?.answerDraft ?? ""),
+      ),
     ),
   );
 
@@ -512,10 +534,12 @@ export function PrepBankPanel({
       { rating: entry.rating, answerDraft: draftText, saved: entry.saved },
       "Draft answer saved.",
       () =>
-        setDrafts((previous) => {
-          const next = { ...previous };
-          delete next[selected.id];
-          return next;
+        setAllDrafts((previous) => {
+          const group = { ...previous[draftProfileKey] };
+          // A remounted panel can be typed in while this save runs; keep that text.
+          if (group[selected.id] !== draftText) return previous;
+          delete group[selected.id];
+          return { ...previous, [draftProfileKey]: group };
         }),
     );
   };
@@ -1042,12 +1066,15 @@ export function PrepBankPanel({
                     <textarea
                       id={`prep-bank-draft-${selected.id}`}
                       value={draftText}
-                      onChange={(event) =>
-                        setDrafts((previous) => ({
-                          ...previous,
-                          [selected.id]: event.target.value,
-                        }))
-                      }
+                      onChange={(event) => {
+                        const text = event.target.value;
+                        setAllDrafts((previous) => {
+                          const group = { ...previous[draftProfileKey] };
+                          delete group[selected.id]; // re-added last: the latest typed question
+                          group[selected.id] = text;
+                          return { ...previous, [draftProfileKey]: group };
+                        });
+                      }}
                       maxLength={PrepBankDraftMaxLength}
                       disabled={!ready || selectedPending}
                       rows={4}
@@ -1245,6 +1272,7 @@ export function PrepBankPanel({
                               if (next) openNext(next.item.id);
                             }}
                             focusRef={nextFocusRef}
+                            unsavedAnswer={drafts[selected.id] !== undefined && !draftUnchanged}
                           />
                         )}
                       </section>

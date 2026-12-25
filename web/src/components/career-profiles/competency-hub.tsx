@@ -403,7 +403,6 @@ export function CompetencyHub({
                 <li key={challenge.key}>
                   <Link
                     href={codingChallengeHref(challenge.key)}
-                    aria-label={`Practice: ${challenge.title}`}
                     className={`${linkClass} text-sm`}
                   >
                     {challenge.title} · {languageLabel(challenge.language)} ·{" "}

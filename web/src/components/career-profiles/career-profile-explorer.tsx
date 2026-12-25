@@ -6,6 +6,7 @@ import { useRef, useState, type MouseEvent } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { SaveLearningPlanButton } from "@/components/career-profiles/save-learning-plan-button";
+import { LevelPracticeList } from "@/components/progress/level-practice-list";
 import { Button, LinkButton } from "@/components/ui/button";
 import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
@@ -22,7 +23,11 @@ import {
   type CompetencyView,
   type LearningLevel,
 } from "@/lib/career-profiles/types";
-import { competencyHubHref } from "@/lib/career-profiles/links";
+import {
+  competencyHubHref,
+  prepBankQuestionHref,
+  studyWorkspaceFormHref,
+} from "@/lib/career-profiles/links";
 import {
   difficultyLabel,
   formatWeight,
@@ -31,6 +36,7 @@ import {
 } from "@/lib/career-profiles/presentation";
 import type { CodingChallenge } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
+import type { LevelPracticeRow } from "@/lib/progress/level-practice";
 import type { SkillProgressView, SkillsProgressView } from "@/lib/progress/types";
 import { cn } from "@/lib/utils";
 
@@ -225,6 +231,7 @@ export function CareerProfileExplorer({
   selectedLevel,
   codingChallenges,
   rubricStudy,
+  levelRows = null,
 }: {
   profiles: CareerProfileSummary[];
   primaryProfileKey: string | null;
@@ -236,6 +243,8 @@ export function CareerProfileExplorer({
   selectedLevel: LearningLevel;
   codingChallenges: CodingChallenge[];
   rubricStudy: CareerProfileRubricStudy | null;
+  /** The self-rated list for the selected level; null keeps the suggested learning order. */
+  levelRows?: LevelPracticeRow[] | null;
 }) {
   const { aiAccess, aiConsentState } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
@@ -259,10 +268,15 @@ export function CareerProfileExplorer({
   const profileQuery = `profile=${encodeURIComponent(selectedProfile.key)}`;
   const levelQuery = `level=${encodeURIComponent(selectedLevel)}`;
   // Without AI a learning interview cannot run, so Practice opens the key-free Prep Bank.
-  const practiceHref = (competencyKey: string) =>
-    aiBlocked
-      ? `/drills?view=prep-bank&${profileQuery}&competency=${encodeURIComponent(competencyKey)}`
-      : `/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(competencyKey)}`;
+  const practiceHref = (competencyKey: string) => {
+    if (!aiBlocked) {
+      return `/interviews/new?${profileQuery}&${levelQuery}&mode=learning&competency=${encodeURIComponent(competencyKey)}`;
+    }
+    const questionId = levelRows?.find((row) => row.competencyKey === competencyKey)?.questionId;
+    return questionId
+      ? prepBankQuestionHref(selectedProfile.key, competencyKey, questionId)
+      : `/drills?view=prep-bank&${profileQuery}&competency=${encodeURIComponent(competencyKey)}`;
+  };
   const practiceLabel = (name: string) =>
     `Practice ${name} with ${aiBlocked ? "Prep Bank questions" : "a learning interview"}`;
   const pickerRef = useRef<HTMLDetailsElement>(null);
@@ -316,6 +330,18 @@ export function CareerProfileExplorer({
   const linkedSkillCount = competencies.competencies.reduce(
     (total, competency) => total + competency.skills.length,
     0,
+  );
+
+  const studyLink = (competencyKey: string, name: string) => (
+    <LinkButton
+      href={studyWorkspaceFormHref(detail.key, competencyKey)}
+      aria-label={`Open or create study workspace for ${name}`}
+      variant="outline"
+      size="sm"
+    >
+      <BookOpen aria-hidden className="size-4" />
+      Study
+    </LinkButton>
   );
 
   return (
@@ -596,71 +622,81 @@ export function CareerProfileExplorer({
             </nav>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Suggested learning order</CardTitle>
-              <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
-                Start here: the topics that carry the most weight for {detail.displayName} and
-                still need evidence.
-              </p>
-            </CardHeader>
-            <CardContent>
-              {priorities.length === 0 ? (
-                <p className="text-sm text-text-secondary">
-                  No learning priorities identified from the current skill profile.
-                </p>
-              ) : (
-                <ol className="flex flex-col divide-y divide-border">
-                  {priorities.map((priority, index) => (
-                    <li
-                      key={priority.competencyKey}
-                      className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-3"
-                    >
-                      <span className="flex min-w-0 flex-1 items-start gap-2.5">
-                        <span className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary">
-                          {index + 1}
-                        </span>
-                        <span className="flex min-w-0 flex-col gap-0.5">
-                          <span className="font-medium text-text-primary">
-                            {priority.displayName}
-                          </span>
-                          <span className="text-xs text-text-secondary">
-                            {priority.category} · {formatWeight(priority.coverageWeight)} coverage ·{" "}
-                            {priority.assessedCount} of {priority.skillCount} linked skills assessed
-                          </span>
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 flex-wrap items-center gap-2 pl-9 sm:justify-end sm:pl-0">
-                        <LinkButton
-                          href={practiceHref(priority.competencyKey)}
-                          aria-label={practiceLabel(priority.displayName)}
-                          variant="outline"
-                          size="sm"
-                        >
-                          <GraduationCap aria-hidden className="size-4" />
-                          Practice
-                        </LinkButton>
-                        <LinkButton
-                          href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(priority.competencyKey)}`}
-                          aria-label={`Open or create study workspace for ${priority.displayName}`}
-                          variant="outline"
-                          size="sm"
-                        >
-                          <BookOpen aria-hidden className="size-4" />
-                          Study
-                        </LinkButton>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
+          {levelRows ? (
+            <LevelPracticeList
+              level={selectedLevel}
+              rows={levelRows}
+              primary={false}
+              rowAction={(row) => studyLink(row.competencyKey, row.displayName)}
+            >
               {priorities.length > 0 && (
-                <div className="mt-3 border-t border-border pt-3">
+                <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
+                  <p className="max-w-prose text-sm text-text-secondary">
+                    Your learning plan ranks by assessed evidence and exam weight.
+                  </p>
                   <SaveLearningPlanButton careerProfileKey={detail.key} />
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </LevelPracticeList>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>Suggested learning order</CardTitle>
+                <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
+                  Start here: the topics that carry the most weight for {detail.displayName} and
+                  still need evidence.
+                </p>
+              </CardHeader>
+              <CardContent>
+                {priorities.length === 0 ? (
+                  <p className="text-sm text-text-secondary">
+                    No learning priorities identified from the current skill profile.
+                  </p>
+                ) : (
+                  <ol className="flex flex-col divide-y divide-border">
+                    {priorities.map((priority, index) => (
+                      <li
+                        key={priority.competencyKey}
+                        className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-3"
+                      >
+                        <span className="flex min-w-0 flex-1 items-start gap-2.5">
+                          <span className="metric mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary-subtle text-xs font-semibold text-primary">
+                            {index + 1}
+                          </span>
+                          <span className="flex min-w-0 flex-col gap-0.5">
+                            <span className="font-medium text-text-primary">
+                              {priority.displayName}
+                            </span>
+                            <span className="text-xs text-text-secondary">
+                              {priority.category} · {formatWeight(priority.coverageWeight)} coverage ·{" "}
+                              {priority.assessedCount} of {priority.skillCount} linked skills assessed
+                            </span>
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 flex-wrap items-center gap-2 pl-9 sm:justify-end sm:pl-0">
+                          <LinkButton
+                            href={practiceHref(priority.competencyKey)}
+                            aria-label={practiceLabel(priority.displayName)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            <GraduationCap aria-hidden className="size-4" />
+                            Practice
+                          </LinkButton>
+                          {studyLink(priority.competencyKey, priority.displayName)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {priorities.length > 0 && (
+                  <div className="mt-3 border-t border-border pt-3">
+                    <SaveLearningPlanButton careerProfileKey={detail.key} />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {groups.length === 0 ? (
             <Card>
@@ -724,15 +760,7 @@ export function CareerProfileExplorer({
                                 <GraduationCap aria-hidden className="size-4" />
                                 Practice
                               </LinkButton>
-                              <LinkButton
-                                href={`/study?profile=${encodeURIComponent(detail.key)}&competency=${encodeURIComponent(competency.key)}`}
-                                aria-label={`Open or create study workspace for ${competency.displayName}`}
-                                variant="outline"
-                                size="sm"
-                              >
-                                <BookOpen aria-hidden className="size-4" />
-                                Study
-                              </LinkButton>
+                              {studyLink(competency.key, competency.displayName)}
                               <LinkButton
                                 href={competencyHubHref(detail.key, competency.key)}
                                 aria-label={`Open competency hub for ${competency.displayName}`}
