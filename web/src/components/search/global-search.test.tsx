@@ -460,7 +460,7 @@ describe("GlobalSearch", () => {
     renderSearch();
     openWithTrigger();
     await searchAndResolve(
-      makeView([drill, prep1, prep2], {
+      makeView([prep1, prep2, drill], {
         groups: [
           { type: "drill", count: 2 },
           { type: "prep_question", count: 5 },
@@ -514,6 +514,21 @@ describe("GlobalSearch", () => {
     expect(drillText).toContain("Python");
     expect(drillText.indexOf("Senior")).toBeLessThan(drillText.indexOf("Hard"));
     expect(drillText.indexOf("Hard")).toBeLessThan(drillText.indexOf("Python"));
+  });
+
+  it("orders_groups_by_the_server_ranking", async () => {
+    renderSearch();
+    openWithTrigger();
+    await searchAndResolve(
+      makeView([
+        makeItem({ id: "d1", type: "drill" }),
+        makeItem({ id: "p1", type: "prep_question" }),
+      ]),
+    );
+
+    expect(screen.getAllByRole("group").map((group) => group.getAttribute("aria-labelledby"))).toEqual(
+      ["search-group-drill", "search-group-prep_question"],
+    );
   });
 
   it("supports_arrow_home_end_enter_and_option_link_selection", async () => {

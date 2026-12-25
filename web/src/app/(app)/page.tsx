@@ -18,6 +18,7 @@ import { redirect } from "next/navigation";
 import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { RankCard } from "@/components/leaderboards/rank-card";
+import { drillCompetencyNames, WeakSpot } from "@/components/progress/weak-spot";
 import { ReviewQueueCard } from "@/components/review/review-queue-card";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,6 +45,7 @@ import { loadCompletedReports } from "@/lib/interviews/reports";
 import { sessionStatus } from "@/lib/interviews/status";
 import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
 import type { LearningPlanView } from "@/lib/progress/types";
+import { selfRatedPractice, weakestSpot } from "@/lib/progress/weak-spot";
 import type { ReviewQueueView } from "@/lib/review/types";
 import type { StudyWorkspaceSummary } from "@/lib/study/types";
 
@@ -99,13 +101,21 @@ export default async function DashboardPage() {
 
   const displayName = profile.displayName?.trim();
   const primaryKey = bootstrap.primaryCareerProfileKey;
-  const [careerProfiles, studyWorkspaces, codingChallenges, reviewQueue, drillProgress, board] =
-    await Promise.all([
+  const [
+    careerProfiles,
+    studyWorkspaces,
+    codingChallenges,
+    reviewQueue,
+    drillProgress,
+    prepProgress,
+    board,
+  ] = await Promise.all([
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
       serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
       serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(() => []),
       serverApiJson<ReviewQueueView>("/api/v1/review").catch(() => null),
       serverApiJson<unknown>("/api/v1/interview-drill-progress").catch(() => null),
+      serverApiJson<unknown>("/api/v1/prep-bank-progress").catch(() => null),
       primaryKey
         ? serverApiJson<LeaderboardBoard>(
             `/api/v1/leaderboards/${encodeURIComponent(primaryKey)}?window=week&level=all`,
@@ -138,6 +148,9 @@ export default async function DashboardPage() {
       ).catch(() => null)
     : null;
   const planItems = Array.isArray(learningPlan?.items) ? learningPlan.items : [];
+  const weakSpot = learningProfile
+    ? weakestSpot(selfRatedPractice(learningProfile.key, drillProgress, prepProgress))
+    : null;
   const nextPlanItem = planItems[0];
   const latestWorkspace = [...workspaceList].sort(
     (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
@@ -234,6 +247,10 @@ export default async function DashboardPage() {
         ? "add a Gemini API key"
         : "review AI consent";
   const reviewDue = (reviewQueue?.totalCount ?? 0) > 0;
+  // A due review (it is scheduled) and an open interview keep the hero's solid action; otherwise the
+  // named weak topic is the most specific next step, so it takes the primary.
+  const weakIsPrimary = weakSpot !== null && !reviewDue && !openInterview;
+  const heroVariant = weakIsPrimary ? "stageGhost" : "stage";
   const isNewLearner =
     interviews.length === 0 &&
     workspaceList.length === 0 &&
@@ -449,7 +466,7 @@ export default async function DashboardPage() {
             <div className="mt-1 flex flex-wrap items-center gap-2.5">
               {aiBlocked && isNewLearner && !reviewDue ? (
                 <>
-                  <LinkButton href={drillsHref} variant="stage">
+                  <LinkButton href={drillsHref} variant={heroVariant}>
                     <Dumbbell aria-hidden />
                     {hasDrillRating ? "Continue your drills" : "Start your first drill"}
                   </LinkButton>
@@ -460,14 +477,17 @@ export default async function DashboardPage() {
                 </>
               ) : aiBlocked ? (
                 <>
-                  <LinkButton href={reviewDue ? "/review" : drillsHref} variant="stage">
+                  <LinkButton href={reviewDue ? "/review" : drillsHref} variant={heroVariant}>
                     {reviewDue ? <CalendarDays aria-hidden /> : <Dumbbell aria-hidden />}
                     {reviewDue ? "Start today's review" : "Practice an interview drill"}
                   </LinkButton>
-                  <LinkButton href={unlockHref} variant="stageGhost">
-                    <Sparkles aria-hidden />
-                    {unlockLabel}
-                  </LinkButton>
+                  {/* Returning learners get the one compact notice row below instead. */}
+                  {isNewLearner && (
+                    <LinkButton href={unlockHref} variant="stageGhost">
+                      <Sparkles aria-hidden />
+                      {unlockLabel}
+                    </LinkButton>
+                  )}
                   {openInterview && (
                     <LinkButton href={`/interviews/${openInterview.id}`} variant="stageGhost">
                       <ArrowRight aria-hidden />
@@ -477,7 +497,7 @@ export default async function DashboardPage() {
                 </>
               ) : reviewDue && !openInterview ? (
                 <>
-                  <LinkButton href="/review" variant="stage">
+                  <LinkButton href="/review" variant={heroVariant}>
                     <CalendarDays aria-hidden />
                     Start today&apos;s review
                   </LinkButton>
@@ -489,7 +509,7 @@ export default async function DashboardPage() {
               ) : (
                 <LinkButton
                   href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
-                  variant="stage"
+                  variant={heroVariant}
                 >
                   {openInterview ? <ArrowRight aria-hidden /> : <Sparkles aria-hidden />}
                   {openInterview ? "Resume interview" : "Start interview"}
@@ -532,6 +552,26 @@ export default async function DashboardPage() {
           className="pointer-events-none absolute -top-10 -right-12 w-48 opacity-35 sm:opacity-45 lg:hidden"
         />
       </section>
+
+      {learningProfile && weakSpot && (
+        <section aria-label="Weakest topic">
+          <Card>
+            <CardContent>
+              <WeakSpot
+                profileKey={learningProfile.key}
+                name={
+                  drillCompetencyNames(learningProfile.key).get(weakSpot.competencyKey) ??
+                  planItems.find((item) => item.competencyKey === weakSpot.competencyKey)
+                    ?.competencyDisplayName ??
+                  weakSpot.competencyKey
+                }
+                spot={weakSpot}
+                primary={weakIsPrimary}
+              />
+            </CardContent>
+          </Card>
+        </section>
+      )}
 
       {isNewLearner && firstWeekCard}
 
@@ -576,29 +616,16 @@ export default async function DashboardPage() {
               </div>
               {!isNewLearner && (
                 <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                  {aiBlocked ? (
-                    <>
-                      <LinkButton href={unlockHref} variant="outline" size="sm">
-                        <Sparkles aria-hidden className="size-4" />
-                        {unlockLabel}
-                      </LinkButton>
-                      <LinkButton href={nextStudyHref} variant="outline" size="sm">
-                        <BookOpen aria-hidden className="size-4" />
-                        {nextPlanItem ? "Study next topic" : "Study"}
-                      </LinkButton>
-                    </>
-                  ) : (
-                    <>
-                      <LinkButton href={nextPracticeHref} variant="outline" size="sm">
-                        <GraduationCap aria-hidden className="size-4" />
-                        Practice next
-                      </LinkButton>
-                      <LinkButton href={nextStudyHref} variant="outline" size="sm">
-                        <BookOpen aria-hidden className="size-4" />
-                        {nextPlanItem ? "Study next topic" : "Study"}
-                      </LinkButton>
-                    </>
+                  {!aiBlocked && (
+                    <LinkButton href={nextPracticeHref} variant="outline" size="sm">
+                      <GraduationCap aria-hidden className="size-4" />
+                      Practice next
+                    </LinkButton>
                   )}
+                  <LinkButton href={nextStudyHref} variant="outline" size="sm">
+                    <BookOpen aria-hidden className="size-4" />
+                    {nextPlanItem ? "Study next topic" : "Study"}
+                  </LinkButton>
                 </div>
               )}
             </div>

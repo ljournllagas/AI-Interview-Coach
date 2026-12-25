@@ -1,11 +1,27 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CompetencyHubView } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 
 import { CompetencyHub } from "./competency-hub";
+
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(async (path: string) =>
+    path === "/api/v1/interview-drill-progress"
+      ? [
+          {
+            profileKey: "dotnet-backend-engineer",
+            drillId: "dotnet-ef-n-plus-one",
+            competencyKey: "dotnet.efcore-data-access",
+            rating: "needs-practice",
+            updatedAt: "2026-12-20T00:00:00Z",
+          },
+        ]
+      : [],
+  ),
+}));
 
 function hub(overrides: Partial<CompetencyHubView> = {}): CompetencyHubView {
   return {
@@ -178,7 +194,7 @@ describe("CompetencyHub", () => {
     expect(within(masteryCard).queryByText("Review due")).toBeNull();
     expect(
       within(masteryCard).getByText(
-        "Mastery counts interview, practice drill and Coding Lab evidence only. Curated resources, Prep Bank questions and Interview Drills add no mastery evidence.",
+        "Mastery counts scored evidence only: interviews, practice drills started from an interview report, and Coding Lab. Your Interview Drill and Prep Bank ratings are self-rated and counted separately.",
       ),
     ).toBeTruthy();
 
@@ -232,7 +248,7 @@ describe("CompetencyHub", () => {
         .getByRole("link", { name: "Review questions" })
         .getAttribute("href"),
     ).toBe(
-      `/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access&question=${encodeURIComponent("dotnet-backend-engineer:dotnet.efcore-data-access:junior:1")}#prep-bank`,
+      `/drills?profile=dotnet-backend-engineer&competency=dotnet.efcore-data-access&question=${encodeURIComponent("dotnet-backend-engineer:dotnet.efcore-data-access:mid:1")}#prep-bank`,
     );
     expect(
       within(practiceSection)
@@ -424,6 +440,25 @@ describe("CompetencyHub", () => {
       "IEnumerable",
     ]);
     expect(link.className.split(/\s+/)).toContain("min-h-11");
+  });
+
+  it("shows the self-rated counts for this competency next to mastery", async () => {
+    renderHub();
+
+    expect(
+      await within(cardFor("Your mastery")).findByText(
+        "Self-rated practice: 1 practiced, 1 needs practice",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("falls back to the first Prep Bank question when none matches the learner's level", () => {
+    renderHub({ learningLevel: "senior" });
+
+    const practiceSection = screen.getByRole("region", { name: "Practice and study" });
+    expect(
+      within(practiceSection).getByRole("link", { name: "Review questions" }).getAttribute("href"),
+    ).toContain(encodeURIComponent("dotnet-backend-engineer:dotnet.efcore-data-access:junior:1"));
   });
 
   it("shows review due and python/easy labels when present", () => {

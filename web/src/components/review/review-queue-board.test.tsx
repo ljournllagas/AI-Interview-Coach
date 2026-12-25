@@ -508,8 +508,12 @@ describe("ReviewQueueBoard actions", () => {
     expect(
       within(first).getByText(`Marked reviewed. Next review on ${formatManilaDate("2026-12-23T04:00:00Z")}.`),
     ).toBeTruthy();
-    // Practice links stay available after marking.
-    expect(within(first).getByRole("link", { name: "Study Async and concurrency" })).toBeTruthy();
+    // The finished card is one line; Show brings its practice links back.
+    expect(within(first).queryByRole("link")).toBeNull();
+    fireEvent.click(within(first).getByRole("button", { name: "Show Async and concurrency" }));
+    const [reopened] = screen.getAllByRole("listitem");
+    expect(within(reopened).getByRole("link", { name: "Study Async and concurrency" })).toBeTruthy();
+    expect(document.activeElement).toBe(headings()[0]);
   });
 
   it("keeps secondary actions focusable while saving and focuses an alert on failure", async () => {
@@ -579,12 +583,29 @@ describe("ReviewQueueBoard actions", () => {
     expect(within(first).queryByText("Rated Needs practice.")).toBeNull();
     expect(screen.getByText("1 of 2 handled")).toBeTruthy();
     expect(screen.getByText("(1 rated)")).toBeTruthy();
+    // The due count drops with each handled item.
+    expect(screen.getByText("1 due today")).toBeTruthy();
     fireEvent.click(next);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice question Lesson A q1" }));
-    fireEvent.click(
-      within(first).getByRole("button", { name: "Hide practice A confidently wrong RAG answer" }),
-    );
+    // Moving on collapses the rated card to its result.
     expect(within(first).getByText(message)).toBeTruthy();
+    expect(within(first).queryByText("Rated Needs practice.")).toBeNull();
+    expect(within(first).queryByRole("link")).toBeNull();
+    fireEvent.click(
+      within(first).getByRole("button", { name: "Show A confidently wrong RAG answer" }),
+    );
+    expect(document.activeElement).toBe(headings()[0]);
+    // Reopened, the panel stays closed until asked for, and hiding it collapses the card again.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Practice question A confidently wrong RAG answer" }),
+    );
+    const hide = screen.getByRole("button", { name: "Hide practice A confidently wrong RAG answer" });
+    // Hide is quiet, not the solid primary.
+    expect(hide.classList.contains("bg-primary")).toBe(false);
+    fireEvent.click(hide);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Show A confidently wrong RAG answer" }),
+    );
     // No queue refetch: the session stays stable.
     expect(apiFetchMock.mock.calls.some(([path]) => path === "/api/v1/review")).toBe(false);
   });

@@ -103,6 +103,18 @@ describe("glossary progress client", () => {
     });
   });
 
+  it("keeps a readable nextReviewAt and ignores anything else", async () => {
+    const save = async (nextReviewAt: unknown) => {
+      apiFetchMock.mockResolvedValue(row({ termId: "async-await", nextReviewAt }));
+      return saveGlossaryProgress("async-await", { rating: "got-it", saved: false });
+    };
+
+    expect((await save("2026-12-28T16:00:00Z")).nextReviewAt).toBe("2026-12-28T16:00:00Z");
+    for (const unusable of [null, undefined, "", "soon", 12]) {
+      expect((await save(unusable)).nextReviewAt).toBeUndefined();
+    }
+  });
+
   it("rejects mismatched term ids and malformed save responses", async () => {
     apiFetchMock.mockResolvedValue(row({ termId: "other-term" }));
     await expect(

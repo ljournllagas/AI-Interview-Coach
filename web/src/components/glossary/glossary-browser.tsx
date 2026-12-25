@@ -12,6 +12,7 @@ import {
 } from "@/components/drills/key-points-checklist";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
+import { formatManilaDate } from "@/lib/dates";
 import { loadGlossary } from "@/lib/glossary/client";
 import {
   filterGlossaryEntries,
@@ -44,12 +45,22 @@ type PracticeState = {
   error: string | null;
   /** True once the learner rated the current term in this session. */
   rated?: boolean;
+  /** Confirmation of that rating, with the day the term comes back. */
+  savedLine?: string;
   /** "I recalled this" ticks for the current term. */
   checklist?: ChecklistState;
 };
 
 const glossaryRatingLabels = ["Needs practice", "Got it"] as const;
 const glossaryRatingValues: readonly GlossaryProgressRating[] = ["needs-practice", "got-it"];
+const ratingPressedClass =
+  "min-h-11 aria-pressed:border-primary aria-pressed:bg-primary-subtle aria-pressed:text-primary";
+
+function ratingSavedLine(nextReviewAt: string | undefined): string {
+  if (!nextReviewAt) return "Saved.";
+  if (Date.parse(nextReviewAt) <= Date.now()) return "Saved. It's in Today's review now.";
+  return `Saved. Back in Today's review on ${formatManilaDate(nextReviewAt)}.`;
+}
 
 function hashEntryId(): string {
   const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
@@ -121,9 +132,11 @@ export function GlossaryBrowser({
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const practiceDefinitionRef = useRef<HTMLParagraphElement>(null);
   // A deep link straight into practice lands on the term heading, one Tab from Reveal definition.
-  const practiceFocusTargetRef = useRef<"term" | "practice-button" | null>(
-    practice !== null ? "term" : null,
-  );
+  const practiceFocusTargetRef = useRef<
+    "term" | "practice-button" | "next" | GlossaryProgressRating | null
+  >(practice !== null ? "term" : null);
+  const practiceNextRef = useRef<HTMLButtonElement>(null);
+  const ratingGroupRef = useRef<HTMLDivElement>(null);
   const practiceTermHeadingRef = useRef<HTMLHeadingElement>(null);
   const practicePanelHeadingRef = useRef<HTMLHeadingElement>(null);
   const practiceTermsButtonRef = useRef<HTMLButtonElement>(null);
@@ -161,7 +174,14 @@ export function GlossaryBrowser({
       practiceFocusTargetRef.current = null;
       heading.focus();
     } else {
-      const button = practiceTermsButtonRef.current;
+      // Rating disables the buttons while it saves, which drops focus, so put it back after.
+      if (practice?.pending) return;
+      const button =
+        target === "practice-button"
+          ? practiceTermsButtonRef.current
+          : target === "next"
+            ? practiceNextRef.current
+            : ratingGroupRef.current?.querySelector<HTMLButtonElement>(`[data-rating="${target}"]`);
       if (!button) return;
       practiceFocusTargetRef.current = null;
       button.focus();
@@ -296,23 +316,33 @@ export function GlossaryBrowser({
     const term = practice.session[practice.index];
     if (!term) return;
     const current = progress?.[term.id];
-    const nextRating = (current?.rating ?? null) === value ? null : value;
+    // Clears only a rating given in this attempt; the same rating as last time is saved again.
+    const nextRating = practice.rated && current?.rating === value ? null : value;
     const epoch = ++practiceActionRef.current;
     setPractice((previous) =>
-      previous ? { ...previous, pending: true, error: null } : previous,
+      previous ? { ...previous, pending: true, error: null, savedLine: undefined } : previous,
     );
     try {
       const updated = await saveGlossaryProgress(term.id, {
         rating: nextRating,
         saved: current?.saved ?? false,
+        rated: nextRating !== null,
       });
       if (!mountedRef.current || epoch !== practiceActionRef.current) return;
       setProgress((previous) => ({ ...(previous ?? {}), [term.id]: updated }));
+      practiceFocusTargetRef.current = "next";
       setPractice((previous) =>
-        previous ? { ...previous, rated: updated.rating !== null } : previous,
+        previous
+          ? {
+              ...previous,
+              rated: updated.rating !== null,
+              savedLine: ratingSavedLine(updated.nextReviewAt),
+            }
+          : previous,
       );
     } catch {
       if (!mountedRef.current || epoch !== practiceActionRef.current) return;
+      practiceFocusTargetRef.current = value;
       setPractice((previous) =>
         previous
           ? { ...previous, error: "Couldn't save your rating. Try again." }
@@ -373,6 +403,7 @@ export function GlossaryBrowser({
         revealed: false,
         error: null,
         rated: false,
+        savedLine: undefined,
         checklist: undefined,
       };
     });
@@ -712,6 +743,7 @@ export function GlossaryBrowser({
                 )}
                 {practice.revealed && (
                   <div
+                    ref={ratingGroupRef}
                     role="group"
                     aria-label="Rate this term"
                     className="flex flex-wrap items-center gap-2"
@@ -720,8 +752,11 @@ export function GlossaryBrowser({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="min-h-11"
-                      aria-pressed={practiceEntryProgress?.rating === "needs-practice"}
+                      className={ratingPressedClass}
+                      data-rating="needs-practice"
+                      aria-pressed={
+                        practice.rated === true && practiceEntryProgress?.rating === "needs-practice"
+                      }
                       aria-label={`Needs practice for ${practiceTerm.term}`}
                       aria-describedby={
                         practiceSuggestion === "needs-practice" ? practiceSuggestionId : undefined
@@ -744,8 +779,11 @@ export function GlossaryBrowser({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="min-h-11"
-                      aria-pressed={practiceEntryProgress?.rating === "got-it"}
+                      className={ratingPressedClass}
+                      data-rating="got-it"
+                      aria-pressed={
+                        practice.rated === true && practiceEntryProgress?.rating === "got-it"
+                      }
                       aria-label={`Got it for ${practiceTerm.term}`}
                       aria-describedby={
                         practiceSuggestion === "got-it" ? practiceSuggestionId : undefined
@@ -782,6 +820,7 @@ export function GlossaryBrowser({
                 </Button>
                 {practice.revealed ? (
                   <Button
+                    ref={practiceNextRef}
                     type="button"
                     variant={practice.rated ? "default" : "outline"}
                     size="sm"
@@ -806,6 +845,9 @@ export function GlossaryBrowser({
                   </Button>
                 )}
               </div>
+              <p role="status" className="text-sm text-text-secondary empty:sr-only">
+                {practice.savedLine}
+              </p>
               {practice.error && (
                 <p role="alert" className="text-sm text-danger">
                   {practice.error}

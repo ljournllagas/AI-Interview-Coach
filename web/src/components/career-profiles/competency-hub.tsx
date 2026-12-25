@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { HubSelfRated } from "@/components/progress/hub-self-rated";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -95,7 +96,8 @@ export function CompetencyHub({
   const profileKey = encodeURIComponent(hub.profileKey);
   const practiceHref = learningInterviewHref(hub.profileKey, learningLevel, hub.competency.key);
   const studyHref = studyWorkspaceFormHref(hub.profileKey, hub.competency.key);
-  const firstPrepQuestion = hub.prepQuestions[0];
+  const firstPrepQuestion =
+    hub.prepQuestions.find((item) => item.level === learningLevel) ?? hub.prepQuestions[0];
   const reviewQuestionsHref = prepBankQuestionHref(
     hub.profileKey,
     hub.competency.key,
@@ -193,9 +195,11 @@ export function CompetencyHub({
               )}
             </p>
             <p className="max-w-prose text-sm leading-relaxed text-text-muted">
-              Mastery counts interview, practice drill and Coding Lab evidence only. Curated
-              resources, Prep Bank questions and Interview Drills add no mastery evidence.
+              Mastery counts scored evidence only: interviews, practice drills started from an
+              interview report, and Coding Lab. Your Interview Drill and Prep Bank ratings are
+              self-rated and counted separately.
             </p>
+            <HubSelfRated profileKey={hub.profileKey} competencyKey={hub.competency.key} />
           </CardContent>
         </Card>
       </div>

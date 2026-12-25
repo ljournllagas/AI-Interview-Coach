@@ -629,6 +629,45 @@ public sealed class SearchEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Selected_profiles_rank_first_and_spelled_out_terms_match_their_acronym()
+    {
+        using var host = factory.WithConfig();
+        var email = UniqueEmail("search-rank");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var primary = (await CurrentProfileAsync("security-engineer")).ProfileId;
+        var secondary = (await CurrentProfileAsync("ai-engineer")).ProfileId;
+        await WithUserDbAsync(userId, async db =>
+        {
+            db.UserCareerProfiles.RemoveRange(await db.UserCareerProfiles.ToListAsync(Ct));
+            await db.SaveChangesAsync(Ct);
+            db.UserCareerProfiles.Add(new() { UserId = userId, CareerProfileId = secondary, SelectedAt = DateTimeOffset.UnixEpoch });
+            db.UserCareerProfiles.Add(new() { UserId = userId, CareerProfileId = primary, IsPrimary = true, SelectedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var ranked = await SearchAsync(client, "?q=data&limit=50");
+        var ranks = ranked.Body.GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("profileKey").GetString() switch
+            {
+                "security-engineer" => 0,
+                "ai-engineer" => 1,
+                _ => 2,
+            })
+            .ToList();
+        Assert.Equal(0, ranks[0]);
+        Assert.Contains(2, ranks);
+        Assert.Equal(ranks.Order(), ranks);
+
+        var spelledOut = await SearchAsync(client, "?q=retrieval-augmented+generation&profile=ai-engineer&limit=50");
+        var titles = spelledOut.Body.GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("title").GetString()!)
+            .ToList();
+        Assert.Contains(titles, title => title.Contains("RAG", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Pagination_offset_beyond_total_and_limit_slices()
     {
         using var host = factory.WithConfig();

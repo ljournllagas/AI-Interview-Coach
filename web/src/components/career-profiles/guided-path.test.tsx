@@ -375,6 +375,21 @@ describe("GuidedPath", () => {
     ).toBeTruthy();
   });
 
+  it("opens the Prep Bank question at the learner's level", () => {
+    renderPath({
+      view: hub({
+        prepQuestions: [
+          { id: "q-junior", level: "junior", question: "Junior?" },
+          { id: "q-mid", level: "mid", question: "Mid?" },
+        ],
+      }),
+    });
+
+    expect(
+      screen.getByRole("link", { name: "Open Prep Bank question" }).getAttribute("href"),
+    ).toContain("question=q-mid#");
+  });
+
   it("encodes special characters in hub keys without pre-encoding them", () => {
     renderPath({
       view: hub({

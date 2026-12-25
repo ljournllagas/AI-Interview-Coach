@@ -4,6 +4,7 @@ using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Search;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Drills;
+using InterviewCoach.Infrastructure.Glossary;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.PrepBank;
 using Microsoft.EntityFrameworkCore;
@@ -35,36 +36,68 @@ public sealed class SearchService(AppDbContext db)
         var query = validation.Query!;
         var candidates = new Dictionary<string, IReadOnlyList<SearchItemView>>(StringComparer.Ordinal);
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        AddStaticCandidates(candidates, counts, query, metadata);
+        var terms = SearchRules.ExpandTerms(
+            query.Q,
+            GlossaryCatalog.All.Select(entry => (IReadOnlyList<string>)[entry.Term, .. entry.Aliases]));
+        AddStaticCandidates(candidates, counts, query, terms, metadata);
         await AddUserCandidatesAsync(candidates, counts, query, metadata, cancellationToken);
+        var rank = await ProfileRankAsync(metadata, cancellationToken);
         return new DocumentOutcome<SearchView>.Ok(
-            SearchRules.BuildView(candidates, counts, query.Limit, query.Offset));
+            SearchRules.BuildView(candidates, counts, query.Limit, query.Offset, rank));
+    }
+
+    /// <summary>
+    /// Primary Career Profile first, then other selected profiles, then the rest. Items with no profile are the
+    /// learner's own study content, so they are never demoted.
+    /// </summary>
+    private async Task<Func<SearchItemView, int>> ProfileRankAsync(
+        ProfileMetadata metadata,
+        CancellationToken cancellationToken)
+    {
+        var selected = await db.UserCareerProfiles
+            .AsNoTracking()
+            .OrderByDescending(row => row.IsPrimary)
+            .ThenBy(row => row.SelectedAt)
+            .ThenBy(row => row.CareerProfileId)
+            .Select(row => row.CareerProfileId)
+            .ToListAsync(cancellationToken);
+        var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var profileId in selected)
+        {
+            if (metadata.ById.TryGetValue(profileId, out var profile))
+            {
+                ranks[profile.ProfileKey] = ranks.Count;
+            }
+        }
+
+        return item => item.ProfileKey is null ? 0 : ranks.GetValueOrDefault(item.ProfileKey, ranks.Count);
     }
 
     private static void AddStaticCandidates(
         Dictionary<string, IReadOnlyList<SearchItemView>> candidates,
         Dictionary<string, int> counts,
         SearchQuery query,
+        IReadOnlyList<string> terms,
         ProfileMetadata metadata)
     {
         if (SearchRules.IncludesType("prep_question", query.Type, query.Level))
         {
-            AddStatic(candidates, counts, "prep_question", PrepCandidates(query, metadata), query.Profile);
+            AddStatic(candidates, counts, "prep_question", PrepCandidates(query, terms, metadata), query.Profile);
         }
 
         if (SearchRules.IncludesType("drill", query.Type, query.Level))
         {
-            AddStatic(candidates, counts, "drill", DrillCandidates(query, metadata), query.Profile);
+            AddStatic(candidates, counts, "drill", DrillCandidates(query, terms, metadata), query.Profile);
         }
 
         if (SearchRules.IncludesType("coding_challenge", query.Type, query.Level))
         {
-            AddStatic(candidates, counts, "coding_challenge", CodingCandidates(query, metadata), query.Profile);
+            AddStatic(candidates, counts, "coding_challenge", CodingCandidates(query, terms, metadata), query.Profile);
         }
 
         if (SearchRules.IncludesType("competency", query.Type, query.Level))
         {
-            AddStatic(candidates, counts, "competency", CompetencyCandidates(query, metadata), query.Profile);
+            AddStatic(candidates, counts, "competency", CompetencyCandidates(query, terms, metadata), query.Profile);
         }
     }
 
@@ -169,7 +202,10 @@ public sealed class SearchService(AppDbContext db)
         }
     }
 
-    private static IEnumerable<SearchCandidate> PrepCandidates(SearchQuery query, ProfileMetadata metadata)
+    private static IEnumerable<SearchCandidate> PrepCandidates(
+        SearchQuery query,
+        IReadOnlyList<string> terms,
+        ProfileMetadata metadata)
     {
         foreach (var profile in metadata.Profiles)
         {
@@ -187,7 +223,7 @@ public sealed class SearchService(AppDbContext db)
                     continue;
                 }
 
-                if (!item.Question.Contains(query.Q, StringComparison.OrdinalIgnoreCase))
+                if (SearchRules.MatchedTerm(item.Question, terms) is null)
                 {
                     continue;
                 }
@@ -214,11 +250,14 @@ public sealed class SearchService(AppDbContext db)
         }
     }
 
-    private static IEnumerable<SearchCandidate> DrillCandidates(SearchQuery query, ProfileMetadata metadata)
+    private static IEnumerable<SearchCandidate> DrillCandidates(
+        SearchQuery query,
+        IReadOnlyList<string> terms,
+        ProfileMetadata metadata)
     {
         foreach (var entry in InterviewDrillCatalog.Entries)
         {
-            if (!entry.Title.Contains(query.Q, StringComparison.OrdinalIgnoreCase))
+            if (SearchRules.MatchedTerm(entry.Title, terms) is null)
             {
                 continue;
             }
@@ -242,20 +281,25 @@ public sealed class SearchService(AppDbContext db)
         }
     }
 
-    private static IEnumerable<SearchCandidate> CodingCandidates(SearchQuery query, ProfileMetadata metadata)
+    private static IEnumerable<SearchCandidate> CodingCandidates(
+        SearchQuery query,
+        IReadOnlyList<string> terms,
+        ProfileMetadata metadata)
     {
         foreach (var challenge in CodingChallengeCatalog.Challenges)
         {
-            var titleMatch = challenge.Title.Contains(query.Q, StringComparison.OrdinalIgnoreCase);
-            var descriptionMatch = challenge.Description.Contains(query.Q, StringComparison.OrdinalIgnoreCase);
-            if (!titleMatch && !descriptionMatch)
+            var titleMatch = SearchRules.MatchedTerm(challenge.Title, terms) is not null;
+            var descriptionTerm = SearchRules.MatchedTerm(challenge.Description, terms);
+            if (!titleMatch && descriptionTerm is null)
             {
                 continue;
             }
 
             var published = metadata.ByKey.GetValueOrDefault(challenge.CareerProfileKey);
             var title = SearchRules.ClipTitle(challenge.Title);
-            var snippet = descriptionMatch ? SearchRules.ClipSnippet(challenge.Description, query.Q) : title;
+            var snippet = descriptionTerm is not null
+                ? SearchRules.ClipSnippet(challenge.Description, descriptionTerm)
+                : title;
             string? competencyKey = challenge.CompetencyKeys.Count > 0 ? challenge.CompetencyKeys[0] : null;
             var competencyDisplayName = competencyKey is not null && published is not null
                 ? published.CompetencyDisplayNames.GetValueOrDefault(competencyKey)
@@ -277,22 +321,25 @@ public sealed class SearchService(AppDbContext db)
         }
     }
 
-    private static IEnumerable<SearchCandidate> CompetencyCandidates(SearchQuery query, ProfileMetadata metadata)
+    private static IEnumerable<SearchCandidate> CompetencyCandidates(
+        SearchQuery query,
+        IReadOnlyList<string> terms,
+        ProfileMetadata metadata)
     {
         foreach (var profile in metadata.Profiles)
         {
             foreach (var competency in profile.Competencies)
             {
-                var titleMatch = competency.DisplayName.Contains(query.Q, StringComparison.OrdinalIgnoreCase);
-                var descriptionMatch = competency.Description.Contains(query.Q, StringComparison.OrdinalIgnoreCase);
-                if (!titleMatch && !descriptionMatch)
+                var titleMatch = SearchRules.MatchedTerm(competency.DisplayName, terms) is not null;
+                var descriptionTerm = SearchRules.MatchedTerm(competency.Description, terms);
+                if (!titleMatch && descriptionTerm is null)
                 {
                     continue;
                 }
 
                 var title = SearchRules.ClipTitle(competency.DisplayName);
-                var snippet = descriptionMatch
-                    ? SearchRules.ClipSnippet(competency.Description, query.Q)
+                var snippet = descriptionTerm is not null
+                    ? SearchRules.ClipSnippet(competency.Description, descriptionTerm)
                     : title;
                 var id = $"{profile.ProfileKey}:{competency.Key}";
                 var view = new SearchItemView(

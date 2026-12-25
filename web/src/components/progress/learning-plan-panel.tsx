@@ -62,12 +62,15 @@ export function LearningPlanPanel({
   level,
   plan,
   showDrillsLink = true,
+  demotePrimary = false,
 }: {
   careerProfileKey: string;
   level: LearningLevel;
   plan: LearningPlanView;
   /** Avoid repeating the page-level Interview Drills link when an empty state already shows one. */
   showDrillsLink?: boolean;
+  /** True when the page already has a solid primary above the plan. */
+  demotePrimary?: boolean;
 }) {
   const router = useRouter();
   const { aiAccess } = useAiAccess();
@@ -246,7 +249,7 @@ export function LearningPlanPanel({
                 {aiBlocked ? (
                   <LinkButton
                     href={practiceQuestionsHref(item.competencyKey)}
-                    variant={index === 0 ? "default" : "outline"}
+                    variant={index === 0 && !demotePrimary ? "default" : "outline"}
                     size="sm"
                     className="w-full justify-center sm:w-auto"
                   >
@@ -256,7 +259,7 @@ export function LearningPlanPanel({
                 ) : (
                   <LinkButton
                     href={practiceHref(item.competencyKey)}
-                    variant={index === 0 ? "default" : "outline"}
+                    variant={index === 0 && !demotePrimary ? "default" : "outline"}
                     size="sm"
                     className="w-full justify-center sm:w-auto"
                     aria-label={`Practice ${item.competencyDisplayName} with a learning interview`}

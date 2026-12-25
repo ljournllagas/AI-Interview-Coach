@@ -1,7 +1,9 @@
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Glossary;
+using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.Progress;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -44,20 +46,21 @@ public sealed class GlossaryProgressService(AppDbContext db, TimeProvider clock)
         }
 
         var saved = input?.Saved ?? false;
+        var rated = input?.Rated == true;
         var now = clock.GetUtcNow();
         var row = await db.GlossaryTermProgresses.FirstOrDefaultAsync(
             existing => existing.TermId == trimmedTermId,
             ct);
         if (row is not null)
         {
-            if (IsUnchanged(row, nextRating, saved))
+            if (IsUnchanged(row, nextRating, saved, rated))
             {
-                return new DocumentOutcome<GlossaryProgressView>.Ok(View(row));
+                return await SavedAsync(row, ct);
             }
 
-            Apply(row, nextRating, saved, now);
+            Apply(row, nextRating, saved, rated, now);
             await db.SaveChangesAsync(ct);
-            return new DocumentOutcome<GlossaryProgressView>.Ok(View(row));
+            return await SavedAsync(row, ct);
         }
 
         var created = new GlossaryTermProgress
@@ -67,12 +70,12 @@ public sealed class GlossaryProgressService(AppDbContext db, TimeProvider clock)
             CreatedAt = now,
             UpdatedAt = now,
         };
-        Apply(created, nextRating, saved, now);
+        Apply(created, nextRating, saved, rated, now);
         db.GlossaryTermProgresses.Add(created);
         try
         {
             await db.SaveChangesAsync(ct);
-            return new DocumentOutcome<GlossaryProgressView>.Ok(View(created));
+            return await SavedAsync(created, ct);
         }
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
@@ -86,29 +89,41 @@ public sealed class GlossaryProgressService(AppDbContext db, TimeProvider clock)
                 throw;
             }
 
-            if (!IsUnchanged(winner, nextRating, saved))
+            if (!IsUnchanged(winner, nextRating, saved, rated))
             {
-                Apply(winner, nextRating, saved, now);
+                Apply(winner, nextRating, saved, rated, now);
                 await db.SaveChangesAsync(ct);
             }
 
-            return new DocumentOutcome<GlossaryProgressView>.Ok(View(winner));
+            return await SavedAsync(winner, ct);
         }
     }
 
-    private static bool IsUnchanged(GlossaryTermProgress row, string? rating, bool saved) =>
+    private async Task<DocumentOutcome<GlossaryProgressView>> SavedAsync(GlossaryTermProgress row, CancellationToken ct)
+    {
+        var nextReviewAt = await ReviewQueueService.NextReviewAtAsync(
+            db,
+            ReviewQueueRules.SourceGlossary,
+            row.TermId,
+            row.Rating,
+            row.RatedAt,
+            ct);
+        return new DocumentOutcome<GlossaryProgressView>.Ok(View(row) with { NextReviewAt = nextReviewAt });
+    }
+
+    private static bool IsUnchanged(GlossaryTermProgress row, string? rating, bool saved, bool rated) =>
         string.Equals(row.Rating, rating, StringComparison.Ordinal)
         && row.Saved == saved
-        && (rating is null || row.RatedAt is not null);
+        && (rating is null || (!rated && row.RatedAt is not null));
 
-    private static void Apply(GlossaryTermProgress row, string? rating, bool saved, DateTimeOffset now)
+    private static void Apply(GlossaryTermProgress row, string? rating, bool saved, bool rated, DateTimeOffset now)
     {
         if (rating is null)
         {
             row.Rating = null;
             row.RatedAt = null;
         }
-        else if (string.Equals(row.Rating, rating, StringComparison.Ordinal))
+        else if (!rated && string.Equals(row.Rating, rating, StringComparison.Ordinal))
         {
             row.Rating = rating;
             row.RatedAt ??= now;

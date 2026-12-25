@@ -7,7 +7,9 @@ public sealed record InterviewDrillProgressView(
     string DrillId,
     string CompetencyKey,
     string Rating,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    // Set on save responses only; list responses leave it null.
+    DateTimeOffset? NextReviewAt = null);
 
 /// <summary>An empty or missing draft clears the saved draft for that drill.</summary>
 public sealed record InterviewDrillDraftInput(string? AnswerDraft);

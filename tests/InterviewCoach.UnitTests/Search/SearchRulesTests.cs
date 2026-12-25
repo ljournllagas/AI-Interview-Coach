@@ -601,4 +601,48 @@ public sealed class SearchRulesTests
         Assert.False(SearchRules.MatchesProfile("ai-engineer", "dotnet-backend-engineer"));
         Assert.False(SearchRules.MatchesProfile(null, "ai-engineer"));
     }
+
+    [Theory]
+    [InlineData("retrieval-augmented generation", "RAG")]
+    [InlineData("Retrieval augmented generation", "RAG")]
+    [InlineData("rag", "Retrieval-augmented generation")]
+    public void Expand_terms_pairs_a_spelled_out_term_with_its_acronym(string query, string other)
+    {
+        var terms = SearchRules.ExpandTerms(query, [["Retrieval-augmented generation", "RAG"], ["Embedding", "Embeddings"]]);
+
+        Assert.Equal(query, terms[0]);
+        Assert.Contains(other, terms);
+        Assert.DoesNotContain("Embedding", terms);
+    }
+
+    [Fact]
+    public void Matched_term_takes_synonyms_as_whole_words_only()
+    {
+        string[] terms = ["retrieval-augmented generation", "RAG"];
+
+        Assert.Equal("RAG", SearchRules.MatchedTerm("Chunking for RAG pipelines", terms));
+        Assert.Equal("RAG", SearchRules.MatchedTerm("Compare two RAGs.", terms));
+        Assert.Null(SearchRules.MatchedTerm("Object storage coverage", terms));
+    }
+
+    [Fact]
+    public void Build_view_ranks_before_paging_and_keeps_round_robin_order_within_a_rank()
+    {
+        static SearchItemView Item(string id, string type, string profile) =>
+            new(id, type, id, id, profile, profile, null, null, null, null, null, "/x");
+        var candidates = new Dictionary<string, IReadOnlyList<SearchItemView>>
+        {
+            ["prep_question"] = [Item("other", "prep_question", "b"), Item("own-prep", "prep_question", "a")],
+            ["drill"] = [Item("own-drill", "drill", "a")],
+        };
+
+        var view = SearchRules.BuildView(
+            candidates,
+            new Dictionary<string, int> { ["prep_question"] = 2, ["drill"] = 1 },
+            limit: 2,
+            offset: 0,
+            rank: item => item.ProfileKey == "a" ? 0 : 1);
+
+        Assert.Equal(["own-drill", "own-prep"], view.Items.Select(item => item.Id));
+    }
 }

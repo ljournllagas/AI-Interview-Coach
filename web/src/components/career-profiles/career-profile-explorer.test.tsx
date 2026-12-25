@@ -307,7 +307,7 @@ describe("CareerProfileExplorer", () => {
 
     const picker = screen.getByRole("region", { name: "Career Profile picker" });
     for (const profile of profiles) {
-      expect(within(picker).getByText(profile.displayName)).toBeTruthy();
+      expect(within(picker).getByRole("link", { name: new RegExp(profile.displayName.replace(".", "\\.")) })).toBeTruthy();
       expect(within(picker).queryByText(profile.description)).toBeNull();
       expect(within(picker).queryByText(`Version ${profile.currentVersion}`)).toBeNull();
     }
@@ -746,6 +746,35 @@ describe("CareerProfileExplorer", () => {
         .getByRole("link", { name: "Open competency hub for Beta one" })
         .getAttribute("href"),
     ).toBe("/career-profiles/dotnet-backend-engineer/competencies/beta.one");
+  });
+
+  it("links limited users to the key-free Prep Bank for each competency", () => {
+    renderExplorerLimited();
+
+    expect(screen.queryByRole("link", { name: /with a learning interview/ })).toBeNull();
+    const links = screen.getAllByRole("link", { name: "Practice Alpha one with Prep Bank questions" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe(
+        "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=alpha.one",
+      );
+    }
+  });
+
+  it("collapses the profile chooser and returns focus to it after a pick", () => {
+    renderExplorer();
+
+    const picker = screen.getByRole("region", { name: "Career Profile picker" });
+    const disclosure = picker.querySelector("details") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary") as HTMLElement;
+    expect(disclosure.open).toBe(false);
+    expect(summary.textContent).toBe("Profile: .NET Backend EngineerChange profile");
+
+    disclosure.open = true;
+    fireEvent.click(within(picker).getByRole("link", { name: /AI Engineer/ }));
+
+    expect(disclosure.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
   });
 
   it("keeps closed competency summaries within the compact card height", () => {

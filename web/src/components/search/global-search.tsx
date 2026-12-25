@@ -281,9 +281,9 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
       options: { item: SearchItem; index: number }[];
     }[] = [];
     let index = 0;
-    for (const groupType of searchTypeOrder) {
+    // Groups follow the server's ranking: the learner's Career Profile results come first.
+    for (const groupType of new Set(view.items.map((item) => item.type))) {
       const matching = view.items.filter((item) => item.type === groupType);
-      if (matching.length === 0) continue;
       const options = matching.map((item) => ({ item, index: index++ }));
       groups.push({ type: groupType, count: groupCounts.get(groupType) ?? matching.length, options });
     }

@@ -1757,6 +1757,28 @@ public sealed class ReviewQueueService(
     private static string RecalledDescription(string ratingLabel) =>
         $"Rated {ratingLabel}.{RecalledDescriptionSuffix}";
 
+    /// <summary>
+    /// The date Today's review will use for a just-saved rating; null when nothing is rated.
+    /// </summary>
+    internal static async Task<DateTimeOffset?> NextReviewAtAsync(
+        AppDbContext db,
+        string source,
+        string itemKey,
+        string? rating,
+        DateTimeOffset? ratedAt,
+        CancellationToken ct)
+    {
+        if (rating is null || ratedAt is not { } at)
+        {
+            return null;
+        }
+
+        var completion = await db.ReviewCompletions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Source == source && row.ItemKey == itemKey, ct);
+        return ScheduleRated(source, rating, at, completion).DueAt;
+    }
+
     private static ReviewSchedule ScheduleRated(
         string source,
         string? rating,

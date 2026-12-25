@@ -82,6 +82,7 @@ beforeEach(() => {
   router.replace.mockReset();
   router.push.mockReset();
   vi.stubGlobal("matchMedia", () => ({ matches: reducedMotion }));
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.spyOn(Element.prototype, "getClientRects").mockReturnValue({ length: 1 } as DOMRectList);
 });
 
@@ -209,6 +210,24 @@ describe("TourPlayer", () => {
 
     expect(onEnd.mock.calls).toEqual([["skipped"]]);
     expect(router.replace.mock.calls).toEqual([["/"]]);
+  });
+
+  it.each(["Skip", "Escape", "finishing"])("%s_leaves_the_page_scrolled_to_the_top", async (how) => {
+    const app = await start();
+    if (how === "finishing") {
+      await goTo(app, tourStops.length - 1);
+      fireEvent.click(continueButton());
+      await frames();
+    }
+    expect(window.scrollTo).not.toHaveBeenCalled();
+
+    if (how === "Skip") fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    else if (how === "Escape") fireEvent.keyDown(continueButton(), { key: "Escape" });
+    else fireEvent.click(continueButton());
+    await frames();
+
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+    expect(onEnd.mock.calls).toEqual([[how === "finishing" ? "finished" : "skipped"]]);
   });
 
   it("popstate_does_not_send_the_learner_back_to_the_start_page", async () => {

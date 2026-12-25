@@ -1,7 +1,9 @@
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Drills;
+using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Infrastructure.Persistence;
+using InterviewCoach.Infrastructure.Progress;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -53,7 +55,7 @@ public sealed class InterviewDrillProgressService(AppDbContext db, TimeProvider 
             row.CompetencyKey = entry.CompetencyKey;
             row.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
-            return new DocumentOutcome<InterviewDrillProgressView>.Ok(View(row));
+            return await SavedAsync(row, ct);
         }
 
         var created = new InterviewDrillProgress
@@ -70,7 +72,7 @@ public sealed class InterviewDrillProgressService(AppDbContext db, TimeProvider 
         try
         {
             await db.SaveChangesAsync(ct);
-            return new DocumentOutcome<InterviewDrillProgressView>.Ok(View(created));
+            return await SavedAsync(created, ct);
         }
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
@@ -87,7 +89,7 @@ public sealed class InterviewDrillProgressService(AppDbContext db, TimeProvider 
             winner.CompetencyKey = entry.CompetencyKey;
             winner.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
-            return new DocumentOutcome<InterviewDrillProgressView>.Ok(View(winner));
+            return await SavedAsync(winner, ct);
         }
     }
 
@@ -197,6 +199,20 @@ public sealed class InterviewDrillProgressService(AppDbContext db, TimeProvider 
             await db.SaveChangesAsync(ct);
             return new DocumentOutcome<InterviewDrillDraftView>.Ok(DraftView(winner));
         }
+    }
+
+    private async Task<DocumentOutcome<InterviewDrillProgressView>> SavedAsync(
+        InterviewDrillProgress row,
+        CancellationToken ct)
+    {
+        var nextReviewAt = await ReviewQueueService.NextReviewAtAsync(
+            db,
+            ReviewQueueRules.SourceDrill,
+            ReviewQueueRules.DrillKey(row.ProfileKey, row.DrillId),
+            row.Rating,
+            row.UpdatedAt,
+            ct);
+        return new DocumentOutcome<InterviewDrillProgressView>.Ok(View(row) with { NextReviewAt = nextReviewAt });
     }
 
     private static InterviewDrillDraftView DraftView(InterviewDrillDraft row) =>

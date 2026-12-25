@@ -1097,9 +1097,8 @@ describe("DashboardPage", () => {
     expect(primary.getAttribute("href")).toBe("/drills");
     expect(primary.className).toContain("bg-[linear-gradient");
     const unlockLinks = screen.getAllByRole("link", { name: "Add Gemini API key" });
-    expect(unlockLinks).toHaveLength(2);
-    expect(unlockLinks.some((link) => link.className.includes("bg-[linear-gradient"))).toBe(false);
-    expect(unlockLinks.some((link) => link.className.includes("border-white/15"))).toBe(true);
+    expect(unlockLinks).toHaveLength(1);
+    expect(notice.contains(unlockLinks[0])).toBe(true);
     expect(screen.queryByText(/You're in limited mode/)).toBeNull();
   });
 
@@ -1136,10 +1135,9 @@ describe("DashboardPage", () => {
     expect(primary.className).toContain("bg-[linear-gradient");
     expect(screen.queryByRole("link", { name: "Practice an interview drill" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Progress & insights/ })).toBeNull();
-    const unlock = screen
-      .getAllByRole("link", { name: "Add Gemini API key" })
-      .find((link) => link.className.includes("border-white/15"));
-    expect(unlock?.getAttribute("href")).toBe("/settings#gemini-key");
+    expect(screen.getByRole("link", { name: "Add Gemini API key" }).getAttribute("href")).toBe(
+      "/settings#gemini-key",
+    );
   });
 
   it("says AI consent is missing on the interview step when only consent blocks AI", async () => {
@@ -1520,5 +1518,95 @@ describe("Dashboard rank card", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "View leaderboard" })).toBeNull();
+  });
+});
+
+describe("Dashboard weakest topic", () => {
+  const rated = (rating: string, extra: Record<string, string>) => ({
+    profileKey: "dotnet-backend-engineer",
+    competencyKey: "dotnet.async-concurrency",
+    rating,
+    updatedAt: "2026-12-20T00:00:00Z",
+    ...extra,
+  });
+
+  function weakApi(
+    drills: unknown[],
+    prep: unknown[] | Error,
+    reviewQueue: ReviewQueueView = emptyReviewQueue,
+  ) {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
+      if (path === "/api/v1/interviews") return [interview("ended")];
+      if (path === "/api/v1/review") return reviewQueue;
+      if (path === "/api/v1/career-profiles") {
+        return [
+          {
+            key: "dotnet-backend-engineer",
+            displayName: ".NET Backend Engineer",
+            description: "",
+            currentVersion: 2,
+          },
+        ];
+      }
+      if (path === "/api/v1/study-workspaces" || path === "/api/v1/coding-challenges") return [];
+      if (path === "/api/v1/interview-drill-progress") return drills;
+      if (path === "/api/v1/prep-bank-progress") {
+        if (prep instanceof Error) throw prep;
+        return prep;
+      }
+      if (path.startsWith("/api/v1/learning-plan")) return null;
+      return { ...bootstrap, profileComplete: true, aiConsentState: "current" };
+    });
+  }
+
+  const block = () => screen.queryByRole("region", { name: "Weakest topic" });
+  const heroStart = () => screen.getAllByRole("link", { name: "Start interview" })[0];
+
+  it("names the weakest competency and takes the solid action from the hero", async () => {
+    weakApi(
+      [rated("needs-practice", { drillId: "dotnet-async-deadlock" })],
+      [rated("needs-practice", { questionId: "q1" }), rated("needs-practice", { questionId: "q2" })],
+    );
+
+    render(await DashboardPage());
+
+    const region = block() as HTMLElement;
+    expect(region.textContent).toContain("Self-rated: 1 drill, 2 questions Needs practice");
+    const action = within(region).getByRole("link", { name: /Practice it/ });
+    expect(action.getAttribute("href")).toBe(
+      "/drills?profile=dotnet-backend-engineer&drill=dotnet-async-deadlock",
+    );
+    expect(action.className).toContain("bg-primary");
+    expect(heroStart().className).not.toContain("bg-[linear-gradient");
+  });
+
+  it("stays secondary while a review is due", async () => {
+    weakApi([], [rated("needs-practice", { questionId: "q1" })], {
+      ...emptyReviewQueue,
+      totalCount: 1,
+      counts: { learningPlan: 0, quizMiss: 0, drill: 1, prepBank: 0, total: 1 },
+      items: [reviewItem("drill", "dr-1", "Rate this drill again")],
+    });
+
+    render(await DashboardPage());
+
+    const action = within(block() as HTMLElement).getByRole("link", { name: /Practice it/ });
+    expect(action.getAttribute("href")).toBe(
+      "/drills?view=prep-bank&profile=dotnet-backend-engineer&question=q1",
+    );
+    expect(action.className).not.toContain("bg-primary ");
+  });
+
+  it("shows nothing when nothing needs practice or a fetch fails", async () => {
+    weakApi([rated("solid", { drillId: "dotnet-async-deadlock" })], []);
+    const { unmount } = render(await DashboardPage());
+    expect(block()).toBeNull();
+    unmount();
+
+    weakApi([rated("needs-practice", { drillId: "dotnet-async-deadlock" })], new Error("offline"));
+    render(await DashboardPage());
+    expect(block()).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
   });
 });

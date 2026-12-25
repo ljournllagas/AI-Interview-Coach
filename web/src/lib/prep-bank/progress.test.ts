@@ -130,6 +130,7 @@ describe("prep bank progress client", () => {
       answerDraft,
       saved: true,
       updatedAt: "2026-12-21T10:00:00.000Z",
+      nextReviewAt: null,
     });
 
     expect(apiFetchMock).toHaveBeenCalledWith(

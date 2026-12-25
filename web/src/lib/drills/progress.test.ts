@@ -104,6 +104,7 @@ describe("interview drill progress client", () => {
     await expect(saveDrillRating("ai-engineer", "ai-rag-retrieval-quality", "solid")).resolves.toEqual({
       rating: "solid",
       updatedAt: "2026-12-19T10:00:00.000Z",
+      nextReviewAt: null,
     });
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/interview-drill-progress/ai-engineer/ai-rag-retrieval-quality",

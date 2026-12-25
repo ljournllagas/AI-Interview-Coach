@@ -111,10 +111,13 @@ export default async function DrillsPage(props?: {
 
   return (
     <div className="flex flex-col gap-3">
-      <PageHeader
-        title="Interview Drills"
-        description="Practice role-specific interview answers and a full prep bank. No Gemini API key needed."
-      />
+      {/* On phones the description would push the prompt off the first screen. */}
+      <div className="max-sm:[&_p]:sr-only">
+        <PageHeader
+          title="Interview Drills"
+          description="Practice role-specific interview answers and a full prep bank. No Gemini API key needed."
+        />
+      </div>
       {profiles.length === 0 || !selected ? (
         <EmptyState
           icon={Dumbbell}

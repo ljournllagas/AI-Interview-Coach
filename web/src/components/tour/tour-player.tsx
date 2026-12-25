@@ -97,12 +97,18 @@ export default function TourPlayer({
     endRef.current = end;
   });
 
+  // The tour scrolls to its targets; leave the page at the top, where the first action is.
+  const endAtTop = (outcome: TourOutcome) => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    end(outcome);
+  };
+
   const leave = () => {
     if (index === last) {
-      end("finished");
+      endAtTop("finished");
       return;
     }
-    end("skipped");
+    endAtTop("skipped");
     if (pathname !== origin.path) router.replace(origin.href);
   };
 
@@ -113,7 +119,7 @@ export default function TourPlayer({
       return;
     }
     if (index === last) {
-      end("finished");
+      endAtTop("finished");
       return;
     }
 

@@ -764,6 +764,19 @@ export function CodingLab({
                     <span>{difficultyLabel(activeChallenge.difficulty)}</span>
                   </div>
                 </div>
+                {/* Below xl the editor sits under the whole problem. */}
+                <a
+                  href={`#code-editor-${activeChallenge.key}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    const editor = document.getElementById(`code-editor-${activeChallenge.key}`);
+                    editor?.scrollIntoView?.({ block: "start" });
+                    editor?.focus({ preventScroll: true });
+                  }}
+                  className="inline-flex min-h-11 w-fit items-center rounded-field text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:hidden"
+                >
+                  Skip to editor
+                </a>
                 <p className="text-sm leading-relaxed text-text-secondary">
                   {activeChallenge.description}
                 </p>
@@ -882,17 +895,23 @@ export function CodingLab({
                       >
                         Skip to Run tests
                       </a>
-                      <CodeEditor
-                        value={draft}
-                        onChange={(next) =>
-                          setDrafts((current) => ({ ...current, [challenge.key]: next }))
-                        }
-                        label={`${challenge.title} code`}
-                        language={challenge.language}
-                        path={`coding/${challenge.key}.${challenge.language === "python" ? "py" : "cs"}`}
-                        readOnly={runningKey !== null}
-                        height="18rem"
-                      />
+                      <div
+                        id={`code-editor-${challenge.key}`}
+                        tabIndex={-1}
+                        className="min-w-0 scroll-mt-24 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      >
+                        <CodeEditor
+                          value={draft}
+                          onChange={(next) =>
+                            setDrafts((current) => ({ ...current, [challenge.key]: next }))
+                          }
+                          label={`${challenge.title} code`}
+                          language={challenge.language}
+                          path={`coding/${challenge.key}.${challenge.language === "python" ? "py" : "cs"}`}
+                          readOnly={runningKey !== null}
+                          height="18rem"
+                        />
+                      </div>
                       <div
                         id={`run-tests-row-${challenge.key}`}
                         tabIndex={-1}

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatManilaDate } from "@/lib/dates";
 import { loadGlossary } from "@/lib/glossary/client";
 import { loadGlossaryProgress, saveGlossaryProgress } from "@/lib/glossary/progress";
 import type { GlossaryEntryView, GlossaryProgress } from "@/lib/glossary/types";
@@ -899,6 +900,7 @@ describe("GlossaryBrowser practice mode", () => {
       expect(saveGlossaryProgressMock).toHaveBeenCalledWith("target-entry", {
         rating: "got-it",
         saved: true,
+        rated: true,
       }),
     );
     // The pressed state follows the saved response, so wait for the save to settle.
@@ -916,6 +918,7 @@ describe("GlossaryBrowser practice mode", () => {
       expect(saveGlossaryProgressMock).toHaveBeenCalledWith("target-entry", {
         rating: null,
         saved: true,
+        rated: false,
       }),
     );
     await waitFor(() =>
@@ -1042,6 +1045,57 @@ describe("GlossaryBrowser practice mode", () => {
     ).not.toContain("bg-primary");
   });
 
+  it.each([
+    [undefined, "Saved."],
+    ["2000-01-01T00:00:00Z", "Saved. It's in Today's review now."],
+    ["2099-01-01T00:00:00Z", `Saved. Back in Today's review on ${formatManilaDate("2099-01-01T00:00:00Z")}.`],
+  ])(
+    "saves last time's rating again, says when it returns (%s) and focuses Next term",
+    async (nextReviewAt, line) => {
+      saveGlossaryProgressMock.mockResolvedValue({
+        rating: "got-it",
+        ratedAt: "2026-12-20T10:00:00Z",
+        saved: false,
+        updatedAt: "2026-12-20T10:00:00Z",
+        nextReviewAt,
+      });
+      render(
+        <GlossaryBrowser
+          initialEntries={entries}
+          loadFailed={false}
+          initialQuery=""
+          initialProgress={{
+            "source-entry": progressEntry("source-entry", { rating: "got-it", saved: false }),
+            "target-entry": progressEntry("target-entry", { rating: "got-it", saved: false }),
+          }}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+      const panel = screen.getByRole("region", { name: "Glossary practice" });
+      const term = within(panel).getByRole("heading", { level: 3 }).textContent;
+      fireEvent.click(within(panel).getByRole("button", { name: `Reveal definition for ${term}` }));
+      const gotIt = within(panel).getByRole("button", { name: `Got it for ${term}` });
+      expect(gotIt.getAttribute("aria-pressed")).toBe("false");
+
+      gotIt.focus();
+      fireEvent.click(gotIt);
+
+      await waitFor(() => expect(within(panel).getByText(line).getAttribute("role")).toBe("status"));
+      expect(saveGlossaryProgressMock).toHaveBeenCalledWith(expect.any(String), {
+        rating: "got-it",
+        saved: false,
+        rated: true,
+      });
+      expect(gotIt.getAttribute("aria-pressed")).toBe("true");
+      expect(document.activeElement).toBe(
+        within(panel).getByRole("button", { name: "Next term" }),
+      );
+
+      fireEvent.click(within(panel).getByRole("button", { name: "Next term" }));
+      expect(within(panel).queryByText(line)).toBeNull();
+    },
+  );
+
   it("suggests a practice rating from recall ticks without saving it", async () => {
     mockSaveSuccess();
     render(
@@ -1129,11 +1183,10 @@ describe("GlossaryBrowser practice mode", () => {
         "Couldn't save your rating. Try again.",
       ),
     );
-    expect(
-      within(panel).getByRole("button", { name: "Needs practice for Alpha Source" }).getAttribute(
-        "aria-pressed",
-      ),
-    ).toBe("true");
+    // Nothing was rated in this attempt, and focus goes back to the button to retry with.
+    const retry = within(panel).getByRole("button", { name: "Got it for Alpha Source" });
+    expect(retry.getAttribute("aria-pressed")).toBe("false");
+    expect(document.activeElement).toBe(retry);
 
     fireEvent.click(within(panel).getByRole("button", { name: "Exit practice" }));
     expect(within(article("source-entry")).getByText("Progress: Needs practice · Saved")).toBeTruthy();

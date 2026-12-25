@@ -27,14 +27,17 @@ public sealed record GlossaryEntryView(
     IReadOnlyList<GlossaryRelatedCompetencyView> RelatedCompetencies,
     IReadOnlyList<GlossaryRelatedQuestionView> RelatedQuestions);
 
-public sealed record GlossaryProgressInput(string? Rating, bool? Saved);
+// Rated: the learner rated just now, so an unchanged rating restarts its review date. Bookmark saves omit it.
+public sealed record GlossaryProgressInput(string? Rating, bool? Saved, bool? Rated = null);
 
 public sealed record GlossaryProgressView(
     string TermId,
     string? Rating,
     DateTimeOffset? RatedAt,
     bool Saved,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    // Set on save responses only; list responses leave it null.
+    DateTimeOffset? NextReviewAt = null);
 
 public static class GlossaryProgressErrors
 {

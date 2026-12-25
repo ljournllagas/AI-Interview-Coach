@@ -525,6 +525,18 @@ describe("CodingLab", () => {
     expect(await screen.findByText("O(n) time")).toBeTruthy();
   });
 
+  it("offers a Skip to editor link that focuses the editor below xl", () => {
+    render(<CodingLab challenges={[hardChallenge]} />);
+
+    const link = screen.getByRole("link", { name: "Skip to editor" });
+    expect(link.className).toContain("xl:hidden");
+    fireEvent.click(link);
+
+    const editor = document.getElementById(link.getAttribute("href")!.slice(1));
+    expect(document.activeElement).toBe(editor);
+    expect(editor?.childElementCount).toBeGreaterThan(0);
+  });
+
   it("renders hard difficulty labels", async () => {
     render(<CodingLab challenges={[hardChallenge]} />);
 

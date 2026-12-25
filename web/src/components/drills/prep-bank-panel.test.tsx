@@ -1066,7 +1066,12 @@ describe("PrepBankPanel", () => {
     expect(putCalls()[0]?.[1]).toEqual({
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rating: "needs-practice", answerDraft: "Stored draft", saved: true }),
+      body: JSON.stringify({
+        rating: "needs-practice",
+        answerDraft: "Stored draft",
+        saved: true,
+        rated: true,
+      }),
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
@@ -1140,7 +1145,8 @@ describe("PrepBankPanel", () => {
       (await screen.findByRole("alert")).textContent,
     ).toBe("Couldn't save your rating. Try again.");
     expect(screen.getAllByText("Got it").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Got it" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Last time: Got it")).toBeTruthy();
+    expect(screen.queryByText(/^Saved\./)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -2105,5 +2111,47 @@ describe("PrepBankPanel", () => {
         .getAllByRole("checkbox")
         .every((box) => !(box as HTMLInputElement).checked),
     ).toBe(true);
+  });
+
+  it("saves the stored rating again, ends with the next weak question and keeps it listed", async () => {
+    const [first, second] = bank.items;
+    apiFetchMock.mockImplementation(async (path, init) => {
+      if (path === progressPath) {
+        return [
+          progressRow({ questionId: first.id, rating: "needs-practice" }),
+          progressRow({ questionId: second.id, rating: "needs-practice" }),
+        ];
+      }
+      if (path === coachPath) return [];
+      if (init?.method === "PUT") {
+        return {
+          ...progressRow({ questionId: first.id, rating: "got-it" }),
+          nextReviewAt: "2026-01-01T00:00:00.000Z",
+        };
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    chooseStatus("needs-review");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    expect(screen.getByText("Last time: Needs practice")).toBeTruthy();
+    const gotIt = screen.getByRole("button", { name: "Got it" });
+    gotIt.focus();
+    fireEvent.click(gotIt);
+
+    const next = await screen.findByRole("button", { name: "Next weak question" });
+    expect(screen.getByRole("link", { name: "Today's review" }).getAttribute("href")).toBe("/review");
+    expect(screen.getByRole("button", { name: "Got it" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(next);
+    expect(screen.queryByText(/^Last time/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(putCalls()).toHaveLength(1);
+
+    fireEvent.click(next);
+    const heading = screen.getByRole("heading", { level: 3, name: second.question });
+    expect(document.activeElement).toBe(heading);
+    expect(screen.queryByText(/^Saved\./)).toBeNull();
   });
 });
