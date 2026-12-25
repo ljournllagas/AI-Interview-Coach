@@ -1,4 +1,11 @@
-import { ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, Sparkles, Target } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChartNoAxesCombined,
+  ChevronRight,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -32,6 +39,7 @@ import {
 } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
+import { targetScoreForLevel } from "@/lib/interviews/study-prompt";
 import { normalizeProgressActivity } from "@/lib/progress/activity";
 import type {
   CareerProfileSummary,
@@ -226,6 +234,54 @@ export default async function ProgressPage(
     : overview.recentReports[0]
       ? `/interviews/${overview.recentReports[0].interviewId}`
       : null;
+  const latestTarget = overview.latest ? targetScoreForLevel(overview.latest.targetLevel) : null;
+  const latestGap =
+    overview.latest && latestTarget !== null
+      ? Number(overview.latest.overall.toFixed(1)) - latestTarget
+      : null;
+
+  // The learner's own Career Profiles lead; the rest wait behind "Other profiles".
+  const learnerKeys = new Set(bootstrap?.selectedCareerProfileKeys ?? []);
+  const orderedProfiles =
+    defaultProfileKey === null
+      ? profiles
+      : [...profiles].sort(
+          (left, right) =>
+            Number(right.key === defaultProfileKey) - Number(left.key === defaultProfileKey),
+        );
+  const myProfiles =
+    learnerKeys.size === 0
+      ? orderedProfiles
+      : orderedProfiles.filter(
+          (profile) =>
+            learnerKeys.has(profile.key) ||
+            profile.key === defaultProfileKey ||
+            profile.key === selected.key,
+        );
+  const otherProfiles = orderedProfiles.filter((profile) => !myProfiles.includes(profile));
+  const profileChip = (profile: CareerProfileSummary) => {
+    const current = profile.key === selected.key;
+    const presentation = profilePresentation(profile.key);
+    const Icon = presentation.icon;
+
+    return (
+      <Link
+        key={profile.key}
+        href={`/progress?profile=${encodeURIComponent(profile.key)}`}
+        aria-current={current ? "page" : undefined}
+        data-profile-accent={presentation.accent}
+        className={cn(
+          "inline-flex min-h-11 h-full items-center justify-start gap-1.5 rounded-full border px-3.5 py-2 text-left text-sm leading-snug transition-colors sm:whitespace-nowrap",
+          current
+            ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
+            : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
+        )}
+      >
+        <Icon aria-hidden className="size-3.5 shrink-0" />
+        {profile.displayName}
+      </Link>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-6 lg:gap-7">
@@ -268,40 +324,24 @@ export default async function ProgressPage(
       )}
 
       <div className="flex flex-col gap-6">
-        <nav
-          aria-label="Career Profile"
-          className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
-        >
-          {(defaultProfileKey === null
-            ? profiles
-            : [...profiles].sort(
-                (left, right) =>
-                  Number(right.key === defaultProfileKey) -
-                  Number(left.key === defaultProfileKey),
-              )
-          ).map((profile) => {
-            const current = profile.key === selected.key;
-            const presentation = profilePresentation(profile.key);
-            const Icon = presentation.icon;
-
-            return (
-              <Link
-                key={profile.key}
-                href={`/progress?profile=${encodeURIComponent(profile.key)}`}
-                aria-current={current ? "page" : undefined}
-                data-profile-accent={presentation.accent}
-                className={cn(
-                  "inline-flex min-h-11 h-full items-center justify-start gap-1.5 rounded-full border px-3.5 py-2 text-left text-sm leading-snug transition-colors sm:whitespace-nowrap",
-                  current
-                    ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                    : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
-                )}
-              >
-                <Icon aria-hidden className="size-3.5 shrink-0" />
-                {profile.displayName}
-              </Link>
-            );
-          })}
+        <nav aria-label="Career Profile" className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            {myProfiles.map((profile) => profileChip(profile))}
+          </div>
+          {otherProfiles.length > 0 && (
+            <details className="group/other">
+              <summary className="tap-link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-field text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                <ChevronRight
+                  aria-hidden
+                  className="size-4 shrink-0 transition-transform group-open/other:rotate-90"
+                />
+                {`Other profiles (${otherProfiles.length})`}
+              </summary>
+              <div className="grid grid-cols-2 gap-2 pt-2 sm:flex sm:flex-wrap">
+                {otherProfiles.map((profile) => profileChip(profile))}
+              </div>
+            </details>
+          )}
         </nav>
         {defaultProfileKey && selected.key !== defaultProfileKey && (
           <p className="max-w-prose text-sm text-text-muted">
@@ -321,7 +361,8 @@ export default async function ProgressPage(
               <CardHeader>
                 <CardTitle>Learning plan</CardTitle>
                 <p className="max-w-prose text-sm text-text-muted">
-                  Your saved priorities and review schedule for {selected.displayName}.
+                  Your saved priorities and review schedule for {selected.displayName}. Mastery is
+                  a practice-evidence score from 0 to 100; interview scores below are out of 10.
                 </p>
               </CardHeader>
               <CardContent>
@@ -336,10 +377,6 @@ export default async function ProgressPage(
             </Card>
           </section>
         )}
-
-        <LearningActivity activity={activity} />
-
-        <SignalPointsList />
 
         <section className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -436,6 +473,15 @@ export default async function ProgressPage(
                         <p className="text-sm font-medium text-stage-faint">
                           {scoreBand(overview.latest.overall).label}
                         </p>
+                        {latestTarget !== null && latestGap !== null && (
+                          <p data-target-gap className="text-sm text-stage-soft">
+                            {`${levelLabel(overview.latest.targetLevel)} target ${latestTarget.toFixed(1)} · ${
+                              Math.abs(latestGap) < 0.05
+                                ? "on target"
+                                : `${Math.abs(latestGap).toFixed(1)} ${latestGap > 0 ? "above" : "below"} target`
+                            }`}
+                          </p>
+                        )}
                       </div>
                       <SignalOrb live={false} className="hidden w-20 shrink-0 sm:block" />
                     </div>
@@ -705,6 +751,11 @@ export default async function ProgressPage(
 
           <SkillCatalogue key={selected.key} careerProfileKey={selected.key} skills={skills.skills} />
         </section>
+
+        {/* Activity and points come after the readiness signal: plan, score, dimensions, gaps. */}
+        <LearningActivity activity={activity} />
+
+        <SignalPointsList />
       </div>
     </div>
   );

@@ -84,11 +84,13 @@ export function CompetencyHub({
   learningLevel,
   aiBlocked,
   blockers,
+  account = null,
 }: {
   hub: CompetencyHubView;
   learningLevel: LearningLevel;
   aiBlocked: boolean;
   blockers: { needsKey: boolean; needsConsent: boolean };
+  account?: string | null;
 }) {
   const profileKey = encodeURIComponent(hub.profileKey);
   const practiceHref = learningInterviewHref(hub.profileKey, learningLevel, hub.competency.key);
@@ -131,6 +133,7 @@ export function CompetencyHub({
         learningLevel={learningLevel}
         aiBlocked={aiBlocked}
         blockers={blockers}
+        account={account}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -246,10 +249,14 @@ export function CompetencyHub({
                 ) : (
                   <LinkButton href={practiceHref}>Practice</LinkButton>
                 )}
-                {aiBlocked && (
+                {aiBlocked ? (
                   <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
                     {blockedPracticeNote} Study, Prep Bank questions, Interview Drills and Coding
                     Lab stay available.
+                  </p>
+                ) : (
+                  <p className="max-w-prose text-sm leading-relaxed text-text-muted">
+                    Starts a learning interview on this competency at your target level.
                   </p>
                 )}
               </div>

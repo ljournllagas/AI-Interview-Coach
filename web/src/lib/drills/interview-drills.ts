@@ -27,7 +27,7 @@ export type DrillRatingOption = {
 export const drillRatingOptions: readonly DrillRatingOption[] = [
   {
     value: "needs-practice",
-    label: "Needs more practice",
+    label: "Needs practice",
     definition: "Missed key points or could not explain the reasoning.",
     coaching:
       "Re-read the key points, say the answer out loud again, then replay the drill and rate it again.",

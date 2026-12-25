@@ -9,6 +9,15 @@ public sealed record InterviewDrillProgressView(
     string Rating,
     DateTimeOffset UpdatedAt);
 
+/// <summary>An empty or missing draft clears the saved draft for that drill.</summary>
+public sealed record InterviewDrillDraftInput(string? AnswerDraft);
+
+public sealed record InterviewDrillDraftView(
+    string ProfileKey,
+    string DrillId,
+    string? AnswerDraft,
+    DateTimeOffset? UpdatedAt);
+
 public static class InterviewDrillProgressErrors
 {
     public static readonly (int Status, string Code, string Detail) ProfileNotFound =

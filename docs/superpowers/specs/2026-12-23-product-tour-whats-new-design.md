@@ -84,7 +84,7 @@ The work succeeds when:
 - **R29:** "Take the tour" must start the Product Tour at stop 1 from any page that shows it, whatever the value of `tourSeen`.
 - **R30:** When the user finishes or skips the Product Tour, the app must send `tourSeen: true`. A browser Back or Forward action that does not reload the browser page counts as a skip.
 - **R31:** If the browser page reloads, closes or unloads during the tour, for any reason, the app must not save `tourSeen`.
-- **R32:** If the user skips with "Skip" or Escape, the app must stay on the current page. When the tour ends, focus must move to the avatar button.
+- **R32:** If the user skips with "Skip" or Escape, the app must return to the page where the tour started (the Dashboard after onboarding), with a replace so history does not grow. A browser Back or Forward that ends the tour leaves the learner where the browser went. When the tour ends, focus must move to the avatar button. (Changed 2026-12-24 from "stay on the current page", after the UI/UX audit found that skipping left learners on an unrelated stop such as `/study`.)
 - **R50:** The tour must replace the current browser history entry when it changes page. It must not add entries.
 - **R51:** The tour must end without a message and without saving `tourSeen` if a stop shows one of these:
   - the app error screen

@@ -19,7 +19,7 @@ import { ScoreRing } from "@/components/ui/score-ring";
 
 import { AnswerDiffView } from "./answer-diff";
 import { HintExchange } from "./learning-hints";
-import { ReportItemExplainer } from "./report-item-explainer";
+import { ReportSectionExplainer, type ReportExplainerChoice } from "./report-item-explainer";
 import { ReportNav, revealSection } from "./report-nav";
 import { Fragment, useEffect, useState } from "react";
 
@@ -35,13 +35,19 @@ import { competencyHubHref } from "@/lib/career-profiles/links";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
+import { explainRubricBand } from "@/lib/interviews/rubric-band";
 import { scoreBand } from "@/lib/interviews/score-band";
 import {
   buildStudyPrompt,
   targetScoreForLevel,
   type StudyCompetencyGuidance,
 } from "@/lib/interviews/study-prompt";
-import type { InterviewDetail, InterviewReportView, TurnView } from "@/lib/interviews/types";
+import type {
+  InterviewDetail,
+  InterviewReportDocument,
+  InterviewReportView,
+  TurnView,
+} from "@/lib/interviews/types";
 import type { PracticeDrillView } from "@/lib/practice/types";
 
 const pollIntervalMs = 5_000;
@@ -67,7 +73,114 @@ function hasSubstance(value: string | null | undefined): boolean {
   return (value ?? "").replace(/[^\p{L}\p{N}]/gu, "").length > 0;
 }
 
+/**
+ * Names a report item in the "What to explain" select by its first words, so the learner can
+ * tell the items apart without opening each one. Backticks are dropped: an option shows plain text.
+ */
+export function explainerItemLabel(text: string, maxLength = 60): string {
+  const plain = text.replace(/`/g, "").replace(/\s+/g, " ").trim();
+  if (plain.length <= maxLength) return plain;
+
+  const cut = plain.slice(0, maxLength - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  const words = lastSpace > maxLength / 2 ? cut.slice(0, lastSpace) : cut;
+
+  return `${words.replace(/[\s.,;:!?-]+$/u, "")}…`;
+}
+
+/** Whether the versioned rubric has band guidance for this dimension and score. */
+function hasRubricGuidance(
+  rubric: Pick<CareerProfileRubricStudy, "dimensions"> | null | undefined,
+  dimensionKey: string,
+  score: number,
+): boolean {
+  const { current, next } = explainRubricBand(rubric, dimensionKey, score);
+  return current !== null || next !== null;
+}
+
 /** The ended-room report (R10): scores, coverage, per-question evaluations, and the retry states. */
+/** Items in one question that can be explained: each substantive improvement, then the stronger answer. */
+function questionExplainerChoices(
+  evaluation: InterviewReportView["evaluations"][number],
+): ReportExplainerChoice[] {
+  const choices: ReportExplainerChoice[] = evaluation.weaknesses.flatMap((weakness, index) =>
+    hasSubstance(weakness)
+      ? [
+          {
+            key: `improvement-${index}`,
+            label: explainerItemLabel(weakness),
+            item: { itemKind: "turn_improvement" as const, turnId: evaluation.turnId, itemIndex: index },
+            sourceLabel: `question ${evaluation.sequence}, improvement ${index + 1}`,
+          },
+        ]
+      : [],
+  );
+  if (hasSubstance(evaluation.improvedAnswer)) {
+    choices.push({
+      key: "stronger-answer",
+      label: "Stronger answer",
+      item: { itemKind: "stronger_answer", turnId: evaluation.turnId },
+      sourceLabel: `question ${evaluation.sequence}, stronger answer`,
+    });
+  }
+
+  return choices;
+}
+
+/** Each assessed dimension with evidence can be explained. */
+function dimensionExplainerChoices(
+  dimensions: readonly InterviewReportDocument["dimensions"][number][],
+): ReportExplainerChoice[] {
+  return dimensions
+    .filter((dimension) => dimension.assessed && hasSubstance(dimension.evidence))
+    .map((dimension) => ({
+      key: dimension.key,
+      label: dimension.displayName,
+      item: { itemKind: "report_dimension" as const, dimensionKey: dimension.key },
+      sourceLabel: `${dimension.displayName} evidence`,
+    }));
+}
+
+/** The rubric band and the next band, shown open for the weakest dimension (all on request). */
+function RubricBandGuidance({
+  rubric,
+  dimensionKey,
+  displayName,
+  score,
+}: {
+  rubric: Pick<CareerProfileRubricStudy, "dimensions"> | null | undefined;
+  dimensionKey: string;
+  displayName: string;
+  score: number;
+}) {
+  const { current, next } = explainRubricBand(rubric, dimensionKey, score);
+  if (current === null && next === null) return null;
+
+  return (
+    <section
+      aria-label={`Rubric guidance for ${displayName}`}
+      data-rubric-open
+      className="flex flex-col gap-1 rounded-field border border-border bg-background/60 px-3 py-2.5 text-sm leading-relaxed text-text-secondary"
+    >
+      <p className="text-xs font-medium text-text-muted">Rubric band guidance</p>
+      {current !== null && <p>{`Band ${current.band}: ${current.description}`}</p>}
+      {next !== null && <p>{`To reach band ${next.band}: ${next.description}`}</p>}
+    </section>
+  );
+}
+
+/**
+ * A readable label for a competency the interview plan does not name, so a raw key such as
+ * `dotnet.secure-coding` never shows: the last segment, with words in sentence case.
+ */
+export function readableCompetencyKey(key: string): string {
+  const segment = key.split(".").filter(Boolean).pop() ?? key;
+  const words = segment.replace(/[-_]+/g, " ").trim();
+  if (words === "") return key;
+
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function ReportView({
   interview,
   turns = [],
@@ -107,6 +220,12 @@ export function ReportView({
   const [studyPromptOpen, setStudyPromptOpen] = useState(false);
   const [drillBusyTurnId, setDrillBusyTurnId] = useState<string | null>(null);
   const [drillError, setDrillError] = useState<string | null>(null);
+  // Questions where the learner asked for rubric guidance on every dimension, not just the weakest.
+  const [allGuidanceTurnIds, setAllGuidanceTurnIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  // Whether the learner asked for rubric guidance on every report dimension, not just the weakest.
+  const [allDimensionGuidance, setAllDimensionGuidance] = useState(false);
   const report = live ?? initialReport;
   const pending = report?.status === "pending";
 
@@ -182,8 +301,31 @@ export function ReportView({
       evaluation.dimensions.some((dimension) => dimension.key === dimensionKey),
     )?.turnId;
 
+  // Rubric band guidance stays open only for the weakest assessed technical dimension that has
+  // guidance (the first of a tie), as in the per-question view; the rest wait behind one control.
+  const hasDimensionGuidance = (
+    dimension: InterviewReportDocument["dimensions"][number],
+  ): dimension is InterviewReportDocument["dimensions"][number] & { score: number } =>
+    dimension.assessed &&
+    dimension.score !== null &&
+    hasRubricGuidance(rubric, dimension.key, dimension.score);
+  const weakestGuidedDimension = technicalDimensions
+    .filter(hasDimensionGuidance)
+    .reduce<(InterviewReportDocument["dimensions"][number] & { score: number }) | null>(
+      (weakest, dimension) =>
+        weakest === null || dimension.score < weakest.score ? dimension : weakest,
+      null,
+    );
+  const otherGuidedDimensionCount = [...technicalDimensions, ...languageDimensions].filter(
+    (dimension) =>
+      hasDimensionGuidance(dimension) && dimension.key !== weakestGuidedDimension?.key,
+  ).length;
+  const showDimensionGuidance = (dimension: InterviewReportDocument["dimensions"][number]) =>
+    allDimensionGuidance || dimension.key === weakestGuidedDimension?.key;
+
   const competencyName = (key: string) =>
-    interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
+    interview.coverage.find((item) => item.competencyKey === key)?.displayName ??
+    readableCompetencyKey(key);
   const studyHubKeys = studyHubCompetencyKeys ? new Set(studyHubCompetencyKeys) : null;
   const canStudyHub = (key: string) => studyHubKeys?.has(key) ?? false;
   let weakestEvaluation: { turnId: string; mean: number; sequence: number; index: number } | null =
@@ -578,23 +720,34 @@ export function ReportView({
                     <li key={`${index}-${weakness}`} className="flex gap-2">
                       <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />
                       {hasSubstance(weakness) ? (
-                        <div className="flex min-w-0 flex-col gap-2">
-                          <span className="text-pretty">{weakness}</span>
-                          {report?.status === "completed" && (
-                            <ReportItemExplainer
-                              key={`${report.id}-priority-${index}`}
-                              interviewId={interview.id}
-                              item={{ itemKind: "priority_improvement", itemIndex: index }}
-                              sourceLabel={`priority improvement ${index + 1}`}
-                            />
-                          )}
-                        </div>
+                        <span className="text-pretty">{weakness}</span>
                       ) : (
                         weakness
                       )}
                     </li>
                   ))}
                 </ul>
+                {report?.status === "completed" && (
+                  <div className="pt-2">
+                    <ReportSectionExplainer
+                      key={`${report.id}-priority`}
+                      interviewId={interview.id}
+                      sectionLabel="priority improvements"
+                      choices={reportDocument.weaknesses.flatMap((weakness, index) =>
+                        hasSubstance(weakness)
+                          ? [
+                              {
+                                key: `priority-${index}`,
+                                label: explainerItemLabel(weakness),
+                                item: { itemKind: "priority_improvement" as const, itemIndex: index },
+                                sourceLabel: `priority improvement ${index + 1}`,
+                              },
+                            ]
+                          : [],
+                      )}
+                    />
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -631,6 +784,25 @@ export function ReportView({
                     const answer = turns.find((turn) => turn.id === evaluation.turnId)?.answer;
                     const hints = hintsByTurn.get(evaluation.turnId);
                     const hasScores = evaluation.dimensions.length > 0;
+                    // Rubric guidance shows for this answer's weakest dimension; the rest wait
+                    // behind one control, so the one fix is not lost among five disclosures.
+                    const guidedDimensions = evaluation.dimensions.filter(
+                      (dimension) =>
+                        dimension.assessed &&
+                        dimension.score !== null &&
+                        hasRubricGuidance(rubric, dimension.key, dimension.score),
+                    );
+                    const weakestGuidedKey = guidedDimensions.reduce<
+                      (typeof guidedDimensions)[number] | null
+                    >(
+                      (weakest, dimension) =>
+                        weakest === null || (dimension.score ?? 0) < (weakest.score ?? 0)
+                          ? dimension
+                          : weakest,
+                      null,
+                    )?.key;
+                    const showAllGuidance = allGuidanceTurnIds.has(evaluation.turnId);
+                    const dimensionListId = `dimension-scores-${evaluation.turnId}`;
                     return (
                       <li
                         key={evaluation.turnId}
@@ -727,25 +899,7 @@ export function ReportView({
                                           aria-hidden
                                           className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
                                         />
-                                        {hasSubstance(weakness) ? (
-                                          <div className="flex min-w-0 flex-col gap-2">
-                                            <span className="text-pretty">{weakness}</span>
-                                            {report?.status === "completed" && (
-                                              <ReportItemExplainer
-                                                key={`${report.id}-turn-${evaluation.turnId}-improvement-${index}`}
-                                                interviewId={interview.id}
-                                                item={{
-                                                  itemKind: "turn_improvement",
-                                                  turnId: evaluation.turnId,
-                                                  itemIndex: index,
-                                                }}
-                                                sourceLabel={`question ${evaluation.sequence}, improvement ${index + 1}`}
-                                              />
-                                            )}
-                                          </div>
-                                        ) : (
-                                          <span className="text-pretty">{weakness}</span>
-                                        )}
+                                        <span className="text-pretty">{weakness}</span>
                                       </li>
                                     ))}
                                   </ul>
@@ -760,17 +914,6 @@ export function ReportView({
                                     <p className="text-sm leading-relaxed text-pretty text-text-primary">
                                       {evaluation.improvedAnswer}
                                     </p>
-                                    {report?.status === "completed" && (
-                                      <ReportItemExplainer
-                                        key={`${report.id}-turn-${evaluation.turnId}-stronger`}
-                                        interviewId={interview.id}
-                                        item={{
-                                          itemKind: "stronger_answer",
-                                          turnId: evaluation.turnId,
-                                        }}
-                                        sourceLabel={`question ${evaluation.sequence}, stronger answer`}
-                                      />
-                                    )}
                                   </section>
                                   {hasSubstance(answer) && (
                                     <AnswerDiffView
@@ -780,10 +923,19 @@ export function ReportView({
                                   )}
                                 </>
                               )}
+                              {report?.status === "completed" && (
+                                <ReportSectionExplainer
+                                  key={`${report.id}-turn-${evaluation.turnId}`}
+                                  interviewId={interview.id}
+                                  sectionLabel={`question ${evaluation.sequence}`}
+                                  choices={questionExplainerChoices(evaluation)}
+                                />
+                              )}
                             </div>
                           </div>
                           {hasScores && (
                             <ul
+                              id={dimensionListId}
                               aria-label="Dimension scores"
                               className="mt-4 grid gap-2 lg:grid-cols-2 lg:gap-3"
                             >
@@ -808,17 +960,43 @@ export function ReportView({
                                       {dimension.evidence}
                                     </p>
                                   )}
-                                  {dimension.assessed && dimension.score !== null && (
-                                    <RubricBandExplainer
-                                      rubric={rubric}
-                                      dimensionKey={dimension.key}
-                                      displayName={dimension.displayName}
-                                      score={dimension.score}
-                                    />
-                                  )}
+                                  {dimension.assessed &&
+                                    dimension.score !== null &&
+                                    (showAllGuidance || dimension.key === weakestGuidedKey) && (
+                                      <RubricBandExplainer
+                                        rubric={rubric}
+                                        dimensionKey={dimension.key}
+                                        displayName={dimension.displayName}
+                                        score={dimension.score}
+                                      />
+                                    )}
                                 </li>
                               ))}
                             </ul>
+                          )}
+                          {guidedDimensions.length > 1 && (
+                            <button
+                              type="button"
+                              aria-expanded={showAllGuidance}
+                              aria-controls={dimensionListId}
+                              onClick={() =>
+                                setAllGuidanceTurnIds((current) => {
+                                  const next = new Set(current);
+                                  if (next.has(evaluation.turnId)) next.delete(evaluation.turnId);
+                                  else next.add(evaluation.turnId);
+                                  return next;
+                                })
+                              }
+                              className="mt-2 inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background print:hidden"
+                            >
+                              <ChevronRight
+                                aria-hidden
+                                className={`size-4 shrink-0 transition-transform ${showAllGuidance ? "rotate-90" : ""}`}
+                              />
+                              {showAllGuidance
+                                ? "Hide guidance for other dimensions"
+                                : "Show guidance for all dimensions"}
+                            </button>
                           )}
                           {report?.status === "completed" && (
                             <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
@@ -870,7 +1048,7 @@ export function ReportView({
               </p>
             </CardHeader>
             <CardContent className="flex flex-col gap-1">
-              <div className="flex flex-col divide-y divide-border">
+              <div id="report-technical-dimensions" className="flex flex-col divide-y divide-border">
                 {technicalDimensions.map((dimension) => (
                   <div key={dimension.key} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -915,154 +1093,143 @@ export function ReportView({
                         </a>
                       )}
                     </p>
-                    <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
-                      {dimension.assessed && dimension.score !== null && (
-                        <RubricBandExplainer
-                          rubric={rubric}
-                          dimensionKey={dimension.key}
-                          displayName={dimension.displayName}
-                          score={dimension.score}
-                        />
-                      )}
-                      {report?.status === "completed" &&
-                        dimension.assessed &&
-                        hasSubstance(dimension.evidence) && (
-                          <ReportItemExplainer
-                            key={`${report.id}-dimension-${dimension.key}`}
-                            interviewId={interview.id}
-                            item={{ itemKind: "report_dimension", dimensionKey: dimension.key }}
-                            sourceLabel={`${dimension.displayName} evidence`}
+                    {dimension.assessed &&
+                      dimension.score !== null &&
+                      showDimensionGuidance(dimension) && (
+                        <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
+                          <RubricBandGuidance
+                            rubric={rubric}
+                            dimensionKey={dimension.key}
+                            displayName={dimension.displayName}
+                            score={dimension.score}
                           />
-                        )}
-                    </div>
+                        </div>
+                      )}
                   </div>
                 ))}
               </div>
-              <p className="pt-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
-                Technical subtotal:{" "}
+              <p className="pt-2 text-xs text-text-muted">
+                Technical dimensions:{" "}
                 {Math.round(
                   technicalDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
                 )}
-                % of 100%
+                % of the overall weight
               </p>
+              {languageDimensions.length > 0 && (
+                <section
+                  id="report-language"
+                  aria-labelledby="report-language-title"
+                  className="mt-4 flex scroll-mt-32 flex-col gap-1 border-t border-border pt-4 xl:scroll-mt-24"
+                >
+                  <h3
+                    id="report-language-title"
+                    className="font-heading text-base font-semibold text-text-primary"
+                  >
+                    Language &amp; delivery
+                  </h3>
+                  <p className="max-w-prose text-sm text-text-muted">
+                    Scored separately from technical depth, so language never reads as an
+                    engineering verdict.
+                  </p>
+                  <div
+                    id="report-language-dimensions"
+                    className="flex flex-col divide-y divide-border pt-2"
+                  >
+                    {languageDimensions.map((dimension) => (
+                      <div
+                        key={dimension.key}
+                        className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span className="font-medium text-text-primary">
+                            {dimension.displayName}
+                          </span>
+                          <span className="flex items-baseline gap-3 text-sm">
+                            <span className="font-semibold text-text-primary">
+                              {scoreLabel(dimension.score, dimension.assessed)}
+                            </span>
+                            <span className="text-text-muted">
+                              Weight {Math.round(dimension.weight * 100)}%
+                            </span>
+                          </span>
+                        </div>
+                        {dimension.assessed && dimension.score !== null && (
+                          <ScoreBar value={dimension.score} />
+                        )}
+                        <p className="text-sm text-text-secondary">
+                          {dimension.evidence}{" "}
+                          <a
+                            href="#report-questions"
+                            className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
+                          >
+                            View questions
+                          </a>
+                        </p>
+                        {dimension.assessed &&
+                          dimension.score !== null &&
+                          showDimensionGuidance(dimension) && (
+                            <div className="empty:hidden flex flex-col gap-1.5 pt-2.5">
+                              <RubricBandGuidance
+                                rubric={rubric}
+                                dimensionKey={dimension.key}
+                                displayName={dimension.displayName}
+                                score={dimension.score}
+                              />
+                            </div>
+                          )}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="pt-2 text-xs text-text-muted">
+                    Language dimensions:{" "}
+                    {Math.round(
+                      languageDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) *
+                        100,
+                    )}
+                    % of the overall weight
+                  </p>
+                </section>
+              )}
+              {otherGuidedDimensionCount > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={allDimensionGuidance}
+                  aria-controls={
+                    languageDimensions.length > 0
+                      ? "report-technical-dimensions report-language-dimensions"
+                      : "report-technical-dimensions"
+                  }
+                  onClick={() => setAllDimensionGuidance((current) => !current)}
+                  className="mt-2 inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background print:hidden"
+                >
+                  <ChevronRight
+                    aria-hidden
+                    className={`size-4 shrink-0 transition-transform ${allDimensionGuidance ? "rotate-90" : ""}`}
+                  />
+                  {allDimensionGuidance
+                    ? weakestGuidedDimension
+                      ? "Hide guidance for other dimensions"
+                      : "Hide rubric guidance"
+                    : weakestGuidedDimension
+                      ? "Show guidance for all dimensions"
+                      : "Show rubric guidance"}
+                </button>
+              )}
+              {report?.status === "completed" && (
+                <div className="pt-2">
+                  <ReportSectionExplainer
+                    key={`${report.id}-dimensions`}
+                    interviewId={interview.id}
+                    sectionLabel="dimensions"
+                    choices={dimensionExplainerChoices([
+                      ...technicalDimensions,
+                      ...languageDimensions,
+                    ])}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
-
-          {languageDimensions.length > 0 && (
-            <Card id="report-language" className="scroll-mt-32 xl:scroll-mt-24">
-              <CardHeader>
-                <CardTitle>Language &amp; delivery</CardTitle>
-                <p className="max-w-prose text-sm text-text-muted">
-                  Scored separately from technical depth, so language never reads as an engineering
-                  verdict.
-                </p>
-              </CardHeader>
-              <CardContent className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-xs tracking-wide text-text-muted uppercase">
-                    <tr className="border-b border-border">
-                      <th className="py-2 pr-4 font-medium">Dimension</th>
-                      <th className="py-2 pr-4 font-medium">Score</th>
-                      <th className="py-2 pr-4 font-medium">Weight</th>
-                      <th className="hidden py-2 font-medium md:table-cell">Evidence</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {languageDimensions.map((dimension) => (
-                      <Fragment key={dimension.key}>
-                        <tr className="border-t border-border align-top">
-                          <td className="py-3 pr-4 font-medium text-text-primary">
-                            {dimension.displayName}
-                          </td>
-                          <td className="py-3 pr-4 text-text-primary">
-                            {scoreLabel(dimension.score, dimension.assessed)}
-                          </td>
-                          <td className="py-3 pr-4 text-text-secondary">
-                            {Math.round(dimension.weight * 100)}%
-                          </td>
-                          <td className="hidden py-3 text-text-secondary md:table-cell">
-                            {dimension.evidence}{" "}
-                            <a
-                              href="#report-questions"
-                              className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
-                            >
-                              View questions
-                            </a>
-                            <div className="empty:hidden flex flex-col gap-1.5 pt-4">
-                              {dimension.assessed && dimension.score !== null && (
-                                <RubricBandExplainer
-                                  rubric={rubric}
-                                  dimensionKey={dimension.key}
-                                  displayName={dimension.displayName}
-                                  score={dimension.score}
-                                />
-                              )}
-                              {report?.status === "completed" &&
-                                dimension.assessed &&
-                                hasSubstance(dimension.evidence) && (
-                                  <ReportItemExplainer
-                                    key={`${report.id}-language-desktop-${dimension.key}`}
-                                    interviewId={interview.id}
-                                    item={{
-                                      itemKind: "report_dimension",
-                                      dimensionKey: dimension.key,
-                                    }}
-                                    sourceLabel={`${dimension.displayName} evidence`}
-                                  />
-                                )}
-                            </div>
-                          </td>
-                        </tr>
-                        <tr className="md:hidden">
-                          <td colSpan={3} className="pb-3 text-text-secondary">
-                            {dimension.evidence}{" "}
-                            <a
-                              href="#report-questions"
-                              className="tap-link whitespace-nowrap font-medium text-primary hover:underline"
-                            >
-                              View questions
-                            </a>
-                            <div className="empty:hidden flex flex-col gap-1.5 pt-4">
-                              {dimension.assessed && dimension.score !== null && (
-                                <RubricBandExplainer
-                                  rubric={rubric}
-                                  dimensionKey={dimension.key}
-                                  displayName={dimension.displayName}
-                                  score={dimension.score}
-                                />
-                              )}
-                              {report?.status === "completed" &&
-                                dimension.assessed &&
-                                hasSubstance(dimension.evidence) && (
-                                  <ReportItemExplainer
-                                    key={`${report.id}-language-mobile-${dimension.key}`}
-                                    interviewId={interview.id}
-                                    item={{
-                                      itemKind: "report_dimension",
-                                      dimensionKey: dimension.key,
-                                    }}
-                                    sourceLabel={`${dimension.displayName} evidence`}
-                                  />
-                                )}
-                            </div>
-                          </td>
-                        </tr>
-                      </Fragment>
-                    ))}
-                    <tr className="border-t border-border">
-                      <td className="py-2 text-xs font-medium tracking-[0.12em] text-text-muted uppercase" colSpan={4}>
-                        Language subtotal:{" "}
-                        {Math.round(
-                          languageDimensions.reduce((sum, dimension) => sum + dimension.weight, 0) * 100,
-                        )}
-                        % of 100%
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
-          )}
 
           <div
             className={

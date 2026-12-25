@@ -6,6 +6,7 @@ import {
   Check,
   Code2,
   Dumbbell,
+  ExternalLink,
   FileText,
   GraduationCap,
   Layers,
@@ -27,7 +28,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SignalOrb } from "@/components/ui/signal-orb";
-import { aiAccessBlockers } from "@/lib/ai/key-state";
+import { addKeyHref, aiAccessBlockers, GEMINI_KEY_URL } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { aiErrorAction } from "@/lib/api/ai-errors";
 import { ApiError } from "@/lib/api/errors";
@@ -339,6 +340,8 @@ export function NewInterviewForm({
     targetLevel === "" && "a target level",
   ].filter((choice): choice is string => Boolean(choice));
   const disabled = busy || missing.length > 0 || aiBlocked;
+  const selectedProfileDescription =
+    selectableProfiles.find((profile) => profile.key === careerProfileKey)?.description ?? "";
   // While the consent dialog is open, nothing is being submitted yet.
   const submitting = busy && !consent.open;
 
@@ -375,6 +378,7 @@ export function NewInterviewForm({
 
   if (aiBlocked) {
     const needsConsentOnly = blockers.needsConsent && !blockers.needsKey;
+    const limitedOnly = blockers.needsKey && !blockers.needsConsent && aiAccess.limitedMode;
     const gateProfileKey = initial?.careerProfileKey ?? developerProfile.primaryCareerProfileKey;
     const canUseCodingLab =
       codingProfileKeys == null
@@ -416,7 +420,23 @@ export function NewInterviewForm({
           </h2>
           <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">{description}</p>
         </div>
-        <AiUnavailableNotice feature="interview" />
+        {limitedOnly ? (
+          // The description already says limited mode once, so only the key actions follow.
+          <div data-feature="interview" className="flex flex-wrap items-center gap-2.5">
+            <LinkButton href={addKeyHref()}>Add Gemini API key</LinkButton>
+            <a
+              href={GEMINI_KEY_URL}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="tap-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-hover underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+            >
+              Get a Gemini API key
+              <ExternalLink aria-hidden className="size-3.5" />
+            </a>
+          </div>
+        ) : (
+          <AiUnavailableNotice feature="interview" />
+        )}
         <div className="flex flex-wrap items-center gap-2.5 border-t border-border pt-4">
           <span className="text-sm font-medium text-text-primary">Keep learning without AI</span>
           <LinkButton
@@ -567,19 +587,22 @@ export function NewInterviewForm({
                       <span className="text-xs leading-snug text-text-secondary">
                         {presentation.hook}
                       </span>
-                      <span
-                        className={cn(
-                          "text-sm leading-relaxed text-text-secondary",
-                          selected ? "mt-1 block" : "sr-only",
-                        )}
-                      >
-                        {profile.description}
-                      </span>
+                      {/* Read with the tile; the selected one is also shown below the grid, so tiles keep one height. */}
+                      <span className="sr-only">{profile.description}</span>
                     </span>
                   </label>
                 );
               })}
             </div>
+            {selectedProfileDescription && (
+              <p
+                aria-hidden
+                data-selected-profile-description
+                className="mt-3 max-w-2xl text-sm leading-relaxed text-text-secondary"
+              >
+                {selectedProfileDescription}
+              </p>
+            )}
           </fieldset>
         </section>
 

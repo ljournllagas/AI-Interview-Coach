@@ -98,7 +98,7 @@ export function ReviewQueueCard({ initialQueue }: { initialQueue: ReviewQueueVie
                   key={`${item.source}:${item.itemKey}`}
                   className="flex min-w-0 flex-col gap-0.5"
                 >
-                  <span className="min-w-0 break-words text-sm font-medium text-text-primary">
+                  <span className="line-clamp-2 min-w-0 break-words text-sm font-medium text-text-primary">
                     {renderInlineCode(item.title)}
                   </span>
                   <span className="text-xs text-text-muted">{reviewSourceLabel(item.source)}</span>

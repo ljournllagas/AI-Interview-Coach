@@ -49,6 +49,7 @@ public abstract class InterviewTestBase(ApiFactory factory) : IAsyncLifetime
             DELETE FROM leaderboard_members;
             DELETE FROM study_workspaces;
             DELETE FROM interview_drill_progress;
+            DELETE FROM interview_drill_drafts;
             DELETE FROM prep_bank_progress;
             DELETE FROM glossary_term_progress;
             DELETE FROM answer_coach_evaluations;

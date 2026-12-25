@@ -78,7 +78,14 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   ).toBeVisible();
   await expect(page.getByText("Loading saved practice progress.")).toHaveCount(0);
 
+  // Prep Bank opens at the learner's target level; the junior question needs all levels.
+  const prepBank = page.locator("#prep-bank");
   const draftBox = page.getByLabel("Write your answer first (optional)");
+  await expect(prepBank.getByText(/starting at your target level: Senior\.$/)).toBeVisible();
+  await expect(draftBox).toHaveAttribute("id", /:senior:/);
+  await prepBank.getByRole("button", { name: "Show all levels" }).click();
+  await expect(prepBank.getByRole("button", { name: "Show all levels" })).toHaveCount(0);
+  await expect(prepBank.getByLabel("Level", { exact: true })).toHaveValue("all");
   await expect(draftBox).toHaveAttribute("id", `prep-bank-draft-${QuestionId}`);
 
   const bankResponse = await page.request.get(`/api/v1/interview-prep/${Dotnet}`);
@@ -95,9 +102,9 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   await expect(announcement).toHaveText("Draft answer saved.");
   await page.getByRole("button", { name: "Reveal model answer" }).click();
   await page.getByRole("button", { name: "Needs practice" }).click();
-  await expect(announcement).toHaveText("Saved rating: Needs practice. Status: Needs review.");
-  await page.getByRole("button", { name: "Save question" }).click();
-  await expect(announcement).toHaveText("Question saved.");
+  await expect(announcement).toHaveText("Saved rating: Needs practice.");
+  await page.getByRole("button", { name: "Bookmark", exact: true }).click();
+  await expect(announcement).toHaveText("Question bookmarked.");
 
   await page.goto("/progress");
   await page.getByRole("link", { name: "My Answers" }).click();
@@ -133,8 +140,8 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   ]);
   await expect(card.getByText(`Your draft: ${draftText}`)).toBeVisible();
   await expect(card.getByText("Rating: Needs practice")).toBeVisible();
-  await expect(card.getByText("Saved", { exact: true })).toBeVisible();
-  const openLink = page.getByRole("link", { name: /^Open Prep Bank question:/ });
+  await expect(card.getByText("Bookmarked", { exact: true })).toBeVisible();
+  const openLink = page.getByRole("link", { name: /^Open question:/ });
   await expect(openLink).toBeVisible();
   await expect(openLink).toHaveText("Open question");
   expect(await openLink.getAttribute("aria-label")).not.toContain("`");
@@ -165,7 +172,7 @@ test("prep_bank_practice_shows_in_my_answers_and_opens_the_question", async ({ p
   await expect(page.getByLabel("Sort")).toHaveValue("recent");
   await expect(status).toHaveText("Showing 1 of 1 answers.");
 
-  await page.getByRole("link", { name: /^Open Prep Bank question:/ }).click();
+  await page.getByRole("link", { name: /^Open question:/ }).click();
   await expect(page).toHaveURL(
     `/drills?profile=${Dotnet}&competency=${CompetencyKey}&question=dotnet-backend-engineer%3Adotnet.csharp-type-system%3Ajunior%3A1#prep-bank`,
   );

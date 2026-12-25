@@ -217,6 +217,16 @@ describe("CompetencyHub", () => {
     expect(practiceGrid.className.split(/\s+/)).toContain("grid");
     expect(practiceGrid.className.split(/\s+/)).toContain("md:grid-cols-3");
     expect(practiceGrid.children).toHaveLength(3);
+    // Every action carries one caption, so the three buttons and their captions line up.
+    for (const column of [...practiceGrid.children]) {
+      expect(column.querySelectorAll("a")).toHaveLength(1);
+      expect(column.querySelectorAll("p")).toHaveLength(1);
+    }
+    expect(
+      within(practiceSection).getByText(
+        "Starts a learning interview on this competency at your target level.",
+      ),
+    ).toBeTruthy();
     expect(
       within(practiceSection)
         .getByRole("link", { name: "Review questions" })

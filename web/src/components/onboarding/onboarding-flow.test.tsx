@@ -263,6 +263,21 @@ describe("OnboardingFlow", () => {
     expect(screen.getByRole("alert").textContent).toContain("Google rejected this Gemini API key.");
   });
 
+  it("left panel lists one expectation per step and matches the promised count", () => {
+    const { container } = renderFlow(onboardingView("profile"));
+
+    expect(screen.getByText(/Four short steps before your first rehearsal/)).toBeTruthy();
+    const aside = container.querySelector("aside") as HTMLElement;
+    const items = within(aside).getAllByRole("listitem");
+    expect(items).toHaveLength(4);
+    expect(items.map((item) => item.textContent)).toEqual([
+      "1Tell us your name, role and target level",
+      "2Pick your Career Profiles and a primary one",
+      "3Add a Gemini API key, or continue in limited mode",
+      "4Review what is sent to Gemini and accept the notice",
+    ]);
+  });
+
   it("explains required profile fields and uses helpful autocomplete and input modes", () => {
     renderFlow(onboardingView("profile"));
 
@@ -285,6 +300,81 @@ describe("OnboardingFlow", () => {
     expect(save.hasAttribute("aria-describedby")).toBe(false);
     expect(screen.queryByText("Display name and Current role are required.")).toBeNull();
     expect(screen.getByText("Changes save to your profile.").id).toBe("profile-required-hint");
+  });
+
+  it("pre-selects a target level from the role until the learner picks one, and saves it", async () => {
+    apiFetchMock.mockImplementation(async (path, init) => {
+      const method = init?.method ?? "GET";
+      if (path === "/api/v1/developer-profile" && method === "PUT") return profile as never;
+      if (path === "/api/v1/onboarding" && method === "GET") return onboardingView("career-profiles") as never;
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+    renderFlow(onboardingView("profile"));
+    const level = screen.getByLabelText("Default target level (optional)") as HTMLSelectElement;
+    expect(level.value).toBe("");
+    expect(screen.queryByText("Suggested from your role. Change it if it doesn't fit.")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ada" } });
+    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Junior developer" } });
+    expect(level.value).toBe("junior");
+    const hint = screen.getByText("Suggested from your role. Change it if it doesn't fit.");
+    expect(level.getAttribute("aria-describedby")).toBe(hint.id);
+
+    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Staff engineer" } });
+    expect(level.value).toBe("architect");
+
+    fireEvent.change(level, { target: { value: "senior" } });
+    expect(screen.queryByText("Suggested from your role. Change it if it doesn't fit.")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Junior developer" } });
+    expect(level.value).toBe("senior");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/api/v1/developer-profile",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({
+            displayName: "Ada",
+            currentRole: "Junior developer",
+            yearsExperience: null,
+            defaultTargetLevel: "senior",
+          }),
+        }),
+      ),
+    );
+  });
+
+  it("lists target levels with the labels used elsewhere and explains AI-assessed", () => {
+    renderFlow(onboardingView("profile"));
+    const level = screen.getByLabelText("Default target level (optional)") as HTMLSelectElement;
+    expect([...level.options].map((option) => [option.value, option.textContent])).toEqual([
+      ["", "No default"],
+      ["junior", "Junior"],
+      ["mid", "Mid-level"],
+      ["senior", "Senior"],
+      ["architect", "Architect"],
+      ["ai_assessed", "AI-assessed (level set from your answers)"],
+    ]);
+  });
+
+  it("never replaces a saved target level with the one the role suggests", () => {
+    renderFlow(onboardingView("profile"), {
+      profile: { displayName: "Ada", currentRole: "Junior developer", yearsExperience: null, defaultTargetLevel: "mid" },
+    });
+    const level = screen.getByLabelText("Default target level (optional)") as HTMLSelectElement;
+    expect(level.value).toBe("mid");
+    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "Principal engineer" } });
+    expect(level.value).toBe("mid");
+    expect(screen.queryByText("Suggested from your role. Change it if it doesn't fit.")).toBeNull();
+  });
+
+  it("pre-selects the suggested level for a stored role with no saved level", () => {
+    renderFlow(onboardingView("profile"), {
+      profile: { displayName: "Ada", currentRole: "Graduate engineer", yearsExperience: null, defaultTargetLevel: null },
+    });
+    expect((screen.getByLabelText("Default target level (optional)") as HTMLSelectElement).value).toBe("junior");
+    expect(screen.getByText("Suggested from your role. Change it if it doesn't fit.")).toBeTruthy();
   });
 
   it("renders semantic steps with aria-current, 44px completed-step controls and hidden check icons", () => {

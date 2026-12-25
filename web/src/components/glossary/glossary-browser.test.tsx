@@ -869,7 +869,11 @@ describe("GlossaryBrowser practice mode", () => {
     expect(
       within(panel).getByRole("button", { name: "Saved in practice for Beta Target" }),
     ).toBeTruthy();
-    expect(within(panel).getByRole("button", { name: "Next term" })).toBeTruthy();
+    // Before reveal the only forward action is Reveal; skipping is a quiet ghost button.
+    expect(within(panel).queryByRole("button", { name: "Next term" })).toBeNull();
+    const skip = within(panel).getByRole("button", { name: "Skip term" });
+    expect(skip.className.split(/\s+/)).not.toContain("bg-primary");
+    expect(skip.className.split(/\s+/)).not.toContain("border-border");
     expect(within(panel).getByRole("button", { name: "Exit practice" })).toBeTruthy();
 
     fireEvent.click(revealButton);
@@ -897,11 +901,14 @@ describe("GlossaryBrowser practice mode", () => {
         saved: true,
       }),
     );
-    expect(
-      within(panel).getByRole("button", { name: "Got it for Beta Target" }).getAttribute(
-        "aria-pressed",
-      ),
-    ).toBe("true");
+    // The pressed state follows the saved response, so wait for the save to settle.
+    await waitFor(() =>
+      expect(
+        within(panel).getByRole("button", { name: "Got it for Beta Target" }).getAttribute(
+          "aria-pressed",
+        ),
+      ).toBe("true"),
+    );
 
     saveGlossaryProgressMock.mockClear();
     fireEvent.click(within(panel).getByRole("button", { name: "Got it for Beta Target" }));
@@ -910,6 +917,13 @@ describe("GlossaryBrowser practice mode", () => {
         rating: null,
         saved: true,
       }),
+    );
+    await waitFor(() =>
+      expect(
+        within(panel).getByRole("button", { name: "Got it for Beta Target" }).getAttribute(
+          "aria-pressed",
+        ),
+      ).toBe("false"),
     );
 
     fireEvent.click(within(panel).getByRole("button", { name: "Next term" }));
@@ -924,8 +938,9 @@ describe("GlossaryBrowser practice mode", () => {
         "aria-expanded",
       ),
     ).toBe("false");
+    expect(within(panel).queryByRole("button", { name: "Finish practice" })).toBeNull();
 
-    fireEvent.click(within(panel).getByRole("button", { name: "Finish practice" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Skip and finish" }));
     expect(screen.queryByRole("region", { name: "Glossary practice" })).toBeNull();
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice terms" })),
@@ -990,6 +1005,74 @@ describe("GlossaryBrowser practice mode", () => {
     const secondGroup = within(panel).getByRole("group", { name: "Rate this term" });
     fireEvent.click(within(secondGroup).getByRole("button", { name: /^Got it for / }));
     await waitFor(() => expect(finishButton().className.split(/\s+/)).toContain("bg-primary"));
+  });
+
+  it("keeps one solid primary when a term was rated in an earlier session", () => {
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{
+          "source-entry": {
+            rating: "got-it",
+            ratedAt: "2026-12-19T10:00:00Z",
+            saved: false,
+            updatedAt: "2026-12-19T10:00:00Z",
+          },
+          "target-entry": {
+            rating: "got-it",
+            ratedAt: "2026-12-19T10:00:00Z",
+            saved: false,
+            updatedAt: "2026-12-19T10:00:00Z",
+          },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    const solid = within(panel)
+      .getAllByRole("button")
+      .filter((button) => button.className.split(/\s+/).includes("bg-primary"));
+    expect(solid.map((button) => button.textContent)).toEqual(["Reveal definition"]);
+    const firstTerm = within(panel).getByRole("heading", { level: 3 }).textContent;
+    fireEvent.click(within(panel).getByRole("button", { name: `Reveal definition for ${firstTerm}` }));
+    expect(
+      within(panel).getByRole("button", { name: "Next term" }).className.split(/\s+/),
+    ).not.toContain("bg-primary");
+  });
+
+  it("suggests a practice rating from recall ticks without saving it", async () => {
+    mockSaveSuccess();
+    render(
+      <GlossaryBrowser
+        initialEntries={[source]}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Reveal definition for Alpha Source" }));
+    const recall = within(panel).getByRole("group", { name: "Tick what you recalled" });
+    const boxes = within(recall).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(2);
+
+    fireEvent.click(boxes[0]);
+    const needs = within(panel).getByRole("button", { name: "Needs practice for Alpha Source" });
+    expect(needs.getAttribute("aria-describedby")).toBe("glossary-practice-suggested-source-entry");
+    expect(document.getElementById("glossary-practice-suggested-source-entry")?.textContent).toBe(
+      "Suggested from your ticks: Needs practice.",
+    );
+    fireEvent.click(boxes[1]);
+    expect(
+      within(panel).getByRole("button", { name: "Got it for Alpha Source" }).getAttribute("aria-describedby"),
+    ).toBe("glossary-practice-suggested-source-entry");
+    expect(saveGlossaryProgressMock).not.toHaveBeenCalled();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Got it for Alpha Source" }));
+    await waitFor(() => expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1));
   });
 
   it("toggles practice bookmarks preserving rating and scopes practice errors", async () => {
@@ -1104,7 +1187,8 @@ describe("GlossaryBrowser practice mode", () => {
     const panel = screen.getByRole("region", { name: "Glossary practice" });
     expect(within(panel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
     expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
-    expect(document.activeElement).not.toBe(
+    // The deep link lands on the term heading, one Tab from Reveal definition.
+    expect(document.activeElement).toBe(
       within(panel).getByRole("heading", { level: 3, name: "Alpha Source" }),
     );
     cleanup();
@@ -1149,6 +1233,34 @@ describe("GlossaryBrowser practice mode", () => {
     const panel = screen.getByRole("region", { name: "Glossary practice" });
     expect(within(panel).getByRole("heading", { level: 3, name: "Beta Target" })).toBeTruthy();
     expect(within(panel).getByText("Term 1 of 2")).toBeTruthy();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(panel).getByRole("heading", { level: 3, name: "Beta Target" }),
+      ),
+    );
+  });
+
+  it("skips a term before reveal without rating it, and finishes on the last term", async () => {
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Skip term" }));
+    expect(within(panel).getByText("Term 2 of 2")).toBeTruthy();
+    expect(document.activeElement).toBe(within(panel).getByRole("heading", { level: 3 }));
+    expect(within(panel).queryByRole("button", { name: "Finish practice" })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Skip and finish" }));
+    expect(screen.queryByRole("region", { name: "Glossary practice" })).toBeNull();
+    expect(saveGlossaryProgressMock).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice terms" })),
+    );
   });
 });
 

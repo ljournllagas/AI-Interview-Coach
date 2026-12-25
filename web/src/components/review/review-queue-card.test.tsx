@@ -60,13 +60,13 @@ describe("ReviewQueueCard", () => {
     expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
     expect(screen.getByText("4 due today")).toBeTruthy();
     expect(screen.getByText("1 learning plan · 1 quiz miss · 2 drills")).toBeTruthy();
-    expect(screen.getByText("Async and concurrency")).toBeTruthy();
+    // Previews follow Today's review order: in-place recall before learning plans.
     expect(screen.getByText("Async quiz")).toBeTruthy();
     expect(screen.getByText("Drill one")).toBeTruthy();
-    expect(screen.queryByText("Drill two")).toBeNull();
-    expect(screen.getByText("Learning plan")).toBeTruthy();
+    expect(screen.getByText("Drill two")).toBeTruthy();
+    expect(screen.queryByText("Async and concurrency")).toBeNull();
     expect(screen.getByText("Quiz question")).toBeTruthy();
-    expect(screen.getByText("Interview drill")).toBeTruthy();
+    expect(screen.getAllByText("Interview drill")).toHaveLength(2);
     const heading = screen.getByRole("heading", { name: "Due for review" });
     const header = heading.closest("[data-slot='card-header']") as HTMLElement;
     expect(header).toBeTruthy();
@@ -77,9 +77,11 @@ describe("ReviewQueueCard", () => {
     const list = screen.getByRole("list");
     expect(list.className).toContain("grid-cols-1");
     expect(list.className).toContain("lg:grid-cols-3");
-    const topic = screen.getByText("Async and concurrency");
+    const topic = screen.getByText("Async quiz");
     expect(topic.className).toContain("min-w-0");
     expect(topic.className).toContain("break-words");
+    // Long titles, such as full Prep Bank questions, clamp to two lines as on Today's review.
+    expect(topic.className).toContain("line-clamp-2");
   });
 
   it("renders inline code in preview titles without raw backticks", () => {

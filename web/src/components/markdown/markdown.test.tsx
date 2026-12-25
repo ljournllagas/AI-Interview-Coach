@@ -8,6 +8,7 @@ import { GlossaryProvider } from "@/components/glossary/glossary-provider";
 import type { GlossaryEntryView } from "@/lib/glossary/types";
 
 import { MarkdownEditor } from "./markdown-editor";
+import { profileSampleLanguage } from "./code-samples";
 import { MarkdownView } from "./markdown-view";
 
 const mermaidMock = vi.hoisted(() => ({
@@ -151,7 +152,8 @@ describe("MarkdownView", () => {
     await waitFor(() => expect(container.querySelector("[data-mermaid-diagram] svg")).toBeTruthy());
     const diagram = container.querySelector("[data-mermaid-diagram]") as HTMLElement;
     expect(diagram.getAttribute("role")).toBe("img");
-    expect(diagram.getAttribute("aria-label")).toBe("Diagram");
+    expect(diagram.getAttribute("aria-label")).toBe("Diagram: Start, End");
+    expect(diagram.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(diagram.querySelector("script")).toBeNull();
     expect(diagram.querySelector("style")).toBeNull();
     expect(diagram.querySelector("foreignObject")).toBeNull();
@@ -165,6 +167,75 @@ describe("MarkdownView", () => {
       expect.stringMatching(/^mermaid-/),
       'flowchart TD\n  A["Start"] --> B["End"]',
     );
+  });
+
+  it("names a rendered diagram, hides the drawing and offers a closed text version", async () => {
+    mermaidMock.render.mockResolvedValue({
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" role="graphics-document document"><g><text>Request</text></g></svg>',
+    });
+    render(
+      <MarkdownView
+        markdown={[
+          "```mermaid",
+          "flowchart LR",
+          '    Req["Request"] --> Check{"Supported by cited evidence?"}',
+          '    Check -->|"Yes"| Use["Use the answer"]',
+          "```",
+        ].join("\n")}
+      />,
+    );
+
+    // Axe's svg-img-alt and role-img-alt checks: exactly one exposed image, and it has a real name.
+    const image = await screen.findByRole("img", {
+      name: "Diagram: Request, Supported by cited evidence?, Use the answer",
+    });
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(image.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByRole("graphics-document")).toBeNull();
+
+    const disclosure = image.parentElement!.querySelector("details[data-mermaid-text]") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    const summary = disclosure.querySelector("summary")!;
+    expect(summary.textContent).toBe("Diagram as text");
+    fireEvent.click(summary);
+    expect(disclosure.open).toBe(true);
+    const lists = disclosure.querySelectorAll("li");
+    expect([...lists].map((item) => item.textContent)).toEqual([
+      "Request",
+      "Supported by cited evidence?",
+      "Use the answer",
+      "Request →  to Supported by cited evidence?",
+      "Supported by cited evidence? →  to Use the answer (Yes)",
+    ]);
+  });
+
+  it("names a diagram from accTitle and describes it from accDescr", async () => {
+    render(
+      <MarkdownView
+        markdown={[
+          "```mermaid",
+          "sequenceDiagram",
+          "    accTitle: Tool call loop",
+          "    accDescr: The app validates every tool call before it runs.",
+          "    participant App as Application",
+          "    App->>Tool: Execute",
+          "```",
+        ].join("\n")}
+      />,
+    );
+    const image = await screen.findByRole("img", { name: "Diagram: Tool call loop" });
+    expect(image.getAttribute("aria-describedby")).toBeTruthy();
+    expect(document.getElementById(image.getAttribute("aria-describedby")!)?.textContent).toBe(
+      "The app validates every tool call before it runs.",
+    );
+  });
+
+  it("shows the diagram source in the text version when it can't read the diagram", async () => {
+    render(<MarkdownView markdown={["```mermaid", "pie title Pets", '  "Dogs" : 3', "```"].join("\n")} />);
+    const image = await screen.findByRole("img", { name: "Diagram" });
+    const disclosure = image.parentElement!.querySelector("details[data-mermaid-text]")!;
+    expect(disclosure.querySelector("figcaption")?.textContent).toBe("Diagram source");
+    expect(disclosure.querySelector("pre code")?.textContent).toContain('"Dogs" : 3');
   });
 
   it("falls back to a safe code block for unsafe Mermaid or rendering failures", async () => {
@@ -410,3 +481,70 @@ describe("MarkdownView glossary explainers", () => {
   });
 });
 
+describe("MarkdownView paired code samples", () => {
+  const paired = [
+    "Intro paragraph.",
+    "",
+    "```csharp",
+    'Console.WriteLine("hi");',
+    "```",
+    "",
+    "```python",
+    'print("hi")',
+    "```",
+    "",
+    "Outro paragraph.",
+  ].join("\n");
+
+  it("keeps both samples open when no language is preferred", () => {
+    const { container } = render(<MarkdownView markdown={paired} />);
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("[data-code-block='csharp']")).toBeTruthy();
+    expect(container.querySelector("[data-code-block='python']")).toBeTruthy();
+  });
+
+  it("shows the C# sample open and the Python sample in a closed disclosure for a C# track", () => {
+    const { container } = render(<MarkdownView markdown={paired} preferredSampleLanguage="csharp" />);
+    const details = container.querySelectorAll("details");
+    expect(details).toHaveLength(1);
+    const disclosure = details[0];
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.getAttribute("data-code-sample-alt")).toBe("python");
+    expect(disclosure.querySelector("summary")?.textContent).toBe("Python version");
+    expect(disclosure.querySelector("[data-code-block='python']")?.textContent).toBe('print("hi")');
+    const open = container.querySelector("[data-code-block='csharp']") as HTMLElement;
+    expect(open.closest("details")).toBeNull();
+    expect(open.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Intro paragraph.")).toBeTruthy();
+    expect(screen.getByText("Outro paragraph.")).toBeTruthy();
+  });
+
+  it("puts the Python sample first and C# in a disclosure for a Python track", () => {
+    const { container } = render(<MarkdownView markdown={paired} preferredSampleLanguage="python" />);
+    const disclosure = container.querySelector("details") as HTMLDetailsElement;
+    expect(disclosure.querySelector("summary")?.textContent).toBe("C# version");
+    const open = container.querySelector("[data-code-block='python']") as HTMLElement;
+    expect(open.closest("details")).toBeNull();
+    expect(open.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(disclosure.querySelector("summary") as HTMLElement);
+    expect(disclosure.querySelector("[data-code-block='csharp']")?.textContent).toBe(
+      'Console.WriteLine("hi");',
+    );
+  });
+
+  it("leaves a lone sample and non-adjacent samples open", () => {
+    const lone = "```csharp\nvar x = 1;\n```\n\nText between.\n\n```python\nx = 1\n```";
+    const { container } = render(<MarkdownView markdown={lone} preferredSampleLanguage="csharp" />);
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("[data-code-block='python']")).toBeTruthy();
+  });
+
+  it("maps Career Profiles to their coding-track language", () => {
+    expect(profileSampleLanguage("dotnet-backend-engineer")).toBe("csharp");
+    expect(profileSampleLanguage("data-scientist")).toBe("python");
+    expect(profileSampleLanguage("engineering-manager")).toBeNull();
+    expect(profileSampleLanguage("constructor")).toBeNull();
+    expect(profileSampleLanguage(null)).toBeNull();
+  });
+});

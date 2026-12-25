@@ -70,7 +70,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(System.Text.Json.JsonValueKind.Null, body.GetProperty("answer").ValueKind);
         Assert.Equal(System.Text.Json.JsonValueKind.Null, body.GetProperty("answerId").ValueKind);
         Assert.Equal(System.Text.Json.JsonValueKind.Null, body.GetProperty("evaluation").ValueKind);
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, body.GetProperty("original").ValueKind);
+        AssertReadyOriginal(body);
         Assert.Equal(0, ai.CallCount);
 
         var read = await client.GetAsync($"/api/v1/practice-drills/{id}", Ct);
@@ -95,7 +95,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("answeredAt").ValueKind);
         Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("evaluatedAt").ValueKind);
         Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("evaluation").ValueKind);
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, readBody.GetProperty("original").ValueKind);
+        AssertReadyOriginal(readBody);
     }
 
     [Fact]
@@ -354,7 +354,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
     }
 
     [Fact]
-    public async Task Answers_persist_then_evaluate_and_show_original_only_when_evaluated()
+    public async Task Answers_persist_then_evaluate_and_show_stronger_original_answer_only_when_evaluated()
     {
         var ai = new FakeAiProvider();
         ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
@@ -368,7 +368,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
 
         var drillId = await CreateDrillAsync(client, token, seeded);
         var before = await ReadDrillAsync(client, drillId);
-        Assert.Equal(JsonValueKind.Null, before.GetProperty("original").ValueKind);
+        AssertReadyOriginal(before);
         Assert.Equal(JsonValueKind.Null, before.GetProperty("evaluation").ValueKind);
         var answerId = Guid.NewGuid();
 
@@ -654,7 +654,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal("answered", answered.GetProperty("status").GetString());
         Assert.Equal("New answer.", answered.GetProperty("answer").GetString());
         Assert.Equal(JsonValueKind.Null, answered.GetProperty("evaluation").ValueKind);
-        Assert.Equal(JsonValueKind.Null, answered.GetProperty("original").ValueKind);
+        AssertReadyOriginal(answered);
         Assert.Equal(1, ai.CallCount);
 
         var different = await ApiClient.SendAsync(
@@ -1031,6 +1031,18 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         var body = await ApiClient.ReadJson(response);
         Assert.Equal(code, body.GetProperty("code").GetString());
         Assert.Equal(detail, body.GetProperty("detail").GetString());
+    }
+
+    // Before evaluation the first answer and its feedback are visible; its stronger answer is not.
+    private static void AssertReadyOriginal(JsonElement drill)
+    {
+        var original = drill.GetProperty("original");
+        Assert.Equal(JsonValueKind.Object, original.ValueKind);
+        Assert.Equal("Old answer.", original.GetProperty("answer").GetString());
+        var evaluation = original.GetProperty("evaluation");
+        Assert.Equal("Old weakness", evaluation.GetProperty("weaknesses")[0].GetString());
+        Assert.Equal(5, evaluation.GetProperty("dimensions")[0].GetProperty("score").GetInt32());
+        Assert.Equal(string.Empty, evaluation.GetProperty("improvedAnswer").GetString());
     }
 
     private static async Task<SeededTurn> SeedGradedTurnAsync(

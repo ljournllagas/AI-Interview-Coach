@@ -100,6 +100,32 @@ describe("AppLayout", () => {
     expect(screen.getByRole("main").getAttribute("tabindex")).toBe("-1");
   });
 
+  it("avatar_initials_come_from_the_developer_profile_display_name", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "dev@example.com" };
+      if (path === "/api/v1/bootstrap") return { appVersion: "dev" };
+      if (path === "/api/v1/developer-profile") return { displayName: "Ada Lovelace" };
+      return [];
+    });
+
+    render(await AppLayout({ children: null }));
+
+    expect(screen.getByRole("button", { name: "AL, Account menu" })).toBeTruthy();
+  });
+
+  it("avatar_initials_fall_back_to_the_email_when_the_profile_fails", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return { email: "ada.lovelace@example.com" };
+      if (path === "/api/v1/bootstrap") return { appVersion: "dev" };
+      if (path === "/api/v1/developer-profile") throw new Error("down");
+      return [];
+    });
+
+    render(await AppLayout({ children: null }));
+
+    expect(screen.getByRole("button", { name: "AL, Account menu" })).toBeTruthy();
+  });
+
   it("passes_mapped_career_profiles_to_the_header_search_palette", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === "/auth/me") return { email: "ada@example.com" };

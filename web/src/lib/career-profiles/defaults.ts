@@ -1,3 +1,5 @@
+import { inferTargetLevel } from "@/lib/onboarding/infer-level";
+
 import { isLearningLevel, type LearningLevel } from "./types";
 
 /** Requested profile, then the saved default, then the first published profile. */
@@ -13,12 +15,16 @@ export function resolveCareerProfile<T extends { key: string }>(
   );
 }
 
-/** Requested level, then the saved default, then Mid-level. */
+/**
+ * Requested level, then the saved default, then the level the learner's role names
+ * ("Junior developer" -> junior), then Mid-level.
+ */
 export function resolveLearningLevel(
   requested: string | null | undefined,
   defaultLevel: string | null | undefined,
+  currentRole?: string | null,
 ): LearningLevel {
   if (isLearningLevel(requested)) return requested;
   if (isLearningLevel(defaultLevel)) return defaultLevel;
-  return "mid";
+  return inferTargetLevel(currentRole) ?? "mid";
 }

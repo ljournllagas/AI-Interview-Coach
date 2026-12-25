@@ -51,6 +51,11 @@ export default function TourPlayer({
   const router = useRouter();
   const pathname = usePathname();
   const [{ index, startPath }, setStep] = useState({ index: 0, startPath: pathname });
+  // A skip returns the learner to the page where the tour started, with its query and hash.
+  const [origin] = useState(() => ({
+    path: pathname,
+    href: `${window.location.pathname}${window.location.search}${window.location.hash}`,
+  }));
   const [interview, setInterview] = useState<OpenInterview | null>(null);
   const [reducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -92,7 +97,14 @@ export default function TourPlayer({
     endRef.current = end;
   });
 
-  const leave = () => end(index === last ? "finished" : "skipped");
+  const leave = () => {
+    if (index === last) {
+      end("finished");
+      return;
+    }
+    end("skipped");
+    if (pathname !== origin.path) router.replace(origin.href);
+  };
 
   const advance = () => {
     if (!view.ready) return;

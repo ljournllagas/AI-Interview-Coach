@@ -29,11 +29,13 @@ public sealed class ReviewQueueService(
 
     private const string QuizMissDescription = "Missed in the latest quiz attempt.";
 
-    private const string DrillDescription = "Rated Needs more practice.";
+    private const string DrillDescription = "Rated Needs practice.";
 
     private const string PrepBankDescription = "Rated Needs practice.";
 
     private const string GlossaryDescription = "Rated Needs practice.";
+
+    private const string RecalledDescriptionSuffix = " Recall it again to keep it fresh.";
 
     private const string ExplainBackDescription = "Key points missed in your latest explanation.";
 
@@ -41,14 +43,27 @@ public sealed class ReviewQueueService(
     {
         var now = clock.GetUtcNow();
         var completions = await LoadCompletionsAsync(ct);
+        var upcoming = new List<DateTimeOffset>();
         var (learningPlanItems, nextReviewAt) = await BuildLearningPlanItemsAsync(now, completions, ct);
-        var quizItems = await BuildQuizMissItemsAsync(now, completions, ct);
-        var drillItems = await BuildDrillItemsAsync(now, completions, ct);
-        var prepBankItems = await BuildPrepBankItemsAsync(now, completions, ct);
-        var glossaryItems = await BuildGlossaryItemsAsync(now, completions, ct);
-        var explainBackItems = await BuildExplainBackItemsAsync(now, completions, ct);
-        var codingAttemptItems = await BuildCodingAttemptItemsAsync(now, completions, ct);
-        var practiceDrillItems = await BuildPracticeDrillItemsAsync(now, completions, ct);
+        var quizItems = await BuildQuizMissItemsAsync(now, completions, upcoming, ct);
+        var drillItems = await BuildDrillItemsAsync(now, completions, upcoming, ct);
+        var prepBankItems = await BuildPrepBankItemsAsync(now, completions, upcoming, ct);
+        var glossaryItems = await BuildGlossaryItemsAsync(now, completions, upcoming, ct);
+        var explainBackItems = await BuildExplainBackItemsAsync(now, completions, upcoming, ct);
+        var codingAttemptItems = await BuildCodingAttemptItemsAsync(now, completions, upcoming, ct);
+        var practiceDrillItems = await BuildPracticeDrillItemsAsync(now, completions, upcoming, ct);
+        foreach (var dueAt in upcoming)
+        {
+            if (dueAt > now && (nextReviewAt is null || dueAt < nextReviewAt))
+            {
+                nextReviewAt = dueAt;
+            }
+        }
+
+        var hasReviewHistory = completions.Count > 0
+            || await db.InterviewDrillProgress.AsNoTracking().AnyAsync(ct)
+            || await db.PrepBankProgress.AsNoTracking().AnyAsync(row => row.RatedAt != null, ct)
+            || await db.GlossaryTermProgresses.AsNoTracking().AnyAsync(row => row.RatedAt != null, ct);
         var items = ReviewQueueRules.SelectSession(
             learningPlanItems,
             quizItems,
@@ -76,7 +91,13 @@ public sealed class ReviewQueueService(
                 + codingAttemptItems.Count
                 + practiceDrillItems.Count);
         return new DocumentOutcome<ReviewQueueView>.Ok(
-            new ReviewQueueView(ReviewQueueRules.ManilaToday(now), counts.Total, items, counts, nextReviewAt));
+            new ReviewQueueView(
+                ReviewQueueRules.ManilaToday(now),
+                counts.Total,
+                items,
+                counts,
+                nextReviewAt,
+                hasReviewHistory));
     }
 
     public async Task<DocumentOutcome<ReviewCompletionView>> CompleteAsync(
@@ -107,6 +128,35 @@ public sealed class ReviewQueueService(
             }
         }
 
+        var outcome = ReviewQueueRules.CanonicalizeOutcome(input?.Outcome);
+        var rating = input?.Rating?.Trim();
+        if (input?.Outcome is not null && outcome is null)
+        {
+            errors["outcome"] = ["Choose skip, recalled or missed."];
+        }
+        else if (source is not null && outcome is not null)
+        {
+            var allowed = outcome == ReviewQueueRules.OutcomeSkip
+                ? ReviewQueueRules.IsSkippableSource(source)
+                : ReviewQueueRules.IsOutcomeSource(source);
+            if (!allowed)
+            {
+                errors["outcome"] = ["This review item can't take that outcome."];
+            }
+        }
+
+        if (input?.Rating is not null && source is not null)
+        {
+            if (!ReviewQueueRules.IsRatedSource(source) || !ReviewQueueRules.IsValidRating(source, rating))
+            {
+                errors["rating"] = ["Choose a rating for this review item."];
+            }
+            else if (outcome is not null)
+            {
+                errors["rating"] = ["Send a rating or an outcome, not both."];
+            }
+        }
+
         if (errors.Count > 0)
         {
             return new DocumentOutcome<ReviewCompletionView>.Invalid(errors);
@@ -114,15 +164,20 @@ public sealed class ReviewQueueService(
 
         ReviewQueueRules.TryCanonicalizeItemKey(source!, trimmedKey!, out var canonicalKey);
         var now = clock.GetUtcNow();
+        if (ReviewQueueRules.IsRatedSource(source!) && (input?.Rating is not null || outcome is not null))
+        {
+            return await CompleteRatedAsync(source!, canonicalKey, input?.Rating is null ? null : rating, now, ct);
+        }
+
         return source switch
         {
             ReviewQueueRules.SourceLearningPlan => await CompleteLearningPlanAsync(canonicalKey, now, ct),
-            ReviewQueueRules.SourceQuizMiss => await CompleteQuizMissAsync(canonicalKey, now, ct),
+            ReviewQueueRules.SourceQuizMiss => await CompleteQuizMissAsync(canonicalKey, outcome, now, ct),
             ReviewQueueRules.SourceDrill => await CompleteDrillAsync(canonicalKey, now, ct),
             ReviewQueueRules.SourceGlossary => await CompleteGlossaryAsync(canonicalKey, now, ct),
-            ReviewQueueRules.SourceExplainBack => await CompleteExplainBackAsync(canonicalKey, now, ct),
-            ReviewQueueRules.SourceCodingAttempt => await CompleteCodingAttemptAsync(canonicalKey, now, ct),
-            ReviewQueueRules.SourcePracticeDrill => await CompletePracticeDrillAsync(canonicalKey, now, ct),
+            ReviewQueueRules.SourceExplainBack => await CompleteExplainBackAsync(canonicalKey, outcome, now, ct),
+            ReviewQueueRules.SourceCodingAttempt => await CompleteCodingAttemptAsync(canonicalKey, outcome, now, ct),
+            ReviewQueueRules.SourcePracticeDrill => await CompletePracticeDrillAsync(canonicalKey, outcome, now, ct),
             _ => await CompletePrepBankAsync(canonicalKey, now, ct),
         };
     }
@@ -238,6 +293,7 @@ public sealed class ReviewQueueService(
     private async Task<IReadOnlyList<ReviewItemView>> BuildQuizMissItemsAsync(
         DateTimeOffset now,
         IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        List<DateTimeOffset> upcoming,
         CancellationToken ct)
     {
         var latestAttempts = await db.StudyQuizAttempts
@@ -354,6 +410,7 @@ public sealed class ReviewQueueService(
                         completion.NextReviewAt,
                         now))
                 {
+                    upcoming.Add(completion.NextReviewAt);
                     continue;
                 }
 
@@ -396,11 +453,11 @@ public sealed class ReviewQueueService(
     private async Task<IReadOnlyList<ReviewItemView>> BuildDrillItemsAsync(
         DateTimeOffset now,
         IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        List<DateTimeOffset> upcoming,
         CancellationToken ct)
     {
         var drillRows = await db.InterviewDrillProgress
             .AsNoTracking()
-            .Where(row => row.Rating == InterviewDrillRatings.NeedsPractice)
             .ToListAsync(ct);
         if (drillRows.Count == 0)
         {
@@ -413,8 +470,17 @@ public sealed class ReviewQueueService(
         foreach (var row in drillRows)
         {
             var entry = InterviewDrillCatalog.Find(row.ProfileKey, row.DrillId);
-            if (entry is null)
+            if (entry is null || !InterviewDrillRatings.IsValid(row.Rating))
             {
+                continue;
+            }
+
+            var key = ReviewQueueRules.DrillKey(row.ProfileKey, row.DrillId);
+            completions.TryGetValue((ReviewQueueRules.SourceDrill, key), out var completion);
+            var schedule = ScheduleRated(ReviewQueueRules.SourceDrill, row.Rating, row.UpdatedAt, completion);
+            if (now < schedule.DueAt)
+            {
+                upcoming.Add(schedule.DueAt);
                 continue;
             }
 
@@ -447,20 +513,8 @@ public sealed class ReviewQueueService(
                 competencyDisplayName ??= entry.CompetencyKey;
             }
 
-            var key = ReviewQueueRules.DrillKey(row.ProfileKey, row.DrillId);
-            completions.TryGetValue((ReviewQueueRules.SourceDrill, key), out var completion);
-            if (completion is not null
-                && ReviewQueueRules.IsFixedIntervalSuppressed(
-                    completion.CompletedAt,
-                    row.UpdatedAt,
-                    completion.NextReviewAt,
-                    now))
-            {
-                continue;
-            }
-
             candidates.Add(new DrillCandidate(
-                row.UpdatedAt,
+                schedule.DueAt,
                 row.ProfileKey,
                 row.DrillId,
                 new ReviewItemView(
@@ -471,8 +525,10 @@ public sealed class ReviewQueueService(
                     entry.CompetencyKey,
                     competencyDisplayName,
                     entry.Title,
-                    DrillDescription,
-                    row.UpdatedAt,
+                    row.Rating == InterviewDrillRatings.NeedsPractice
+                        ? DrillDescription
+                        : RecalledDescription(row.Rating == InterviewDrillRatings.Strong ? "Strong" : "Solid"),
+                    schedule.DueAt,
                     row.DrillId,
                     null,
                     null,
@@ -490,11 +546,12 @@ public sealed class ReviewQueueService(
     private async Task<IReadOnlyList<ReviewItemView>> BuildPrepBankItemsAsync(
         DateTimeOffset now,
         IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        List<DateTimeOffset> upcoming,
         CancellationToken ct)
     {
         var progressRows = await db.PrepBankProgress
             .AsNoTracking()
-            .Where(row => row.Rating == PrepBankRatings.NeedsPractice)
+            .Where(row => row.Rating != null && row.RatedAt != null)
             .ToListAsync(ct);
         if (progressRows.Count == 0)
         {
@@ -506,8 +563,16 @@ public sealed class ReviewQueueService(
         var candidates = new List<PrepBankCandidate>();
         foreach (var row in progressRows)
         {
-            if (row.RatedAt is not { } ratedAt)
+            if (row.RatedAt is not { } ratedAt || !PrepBankRatings.IsValid(row.Rating))
             {
+                continue;
+            }
+
+            completions.TryGetValue((ReviewQueueRules.SourcePrepBank, row.QuestionId), out var completion);
+            var schedule = ScheduleRated(ReviewQueueRules.SourcePrepBank, row.Rating, ratedAt, completion);
+            if (now < schedule.DueAt)
+            {
+                upcoming.Add(schedule.DueAt);
                 continue;
             }
 
@@ -535,19 +600,8 @@ public sealed class ReviewQueueService(
                 profileContexts[row.ProfileKey] = context;
             }
 
-            completions.TryGetValue((ReviewQueueRules.SourcePrepBank, row.QuestionId), out var completion);
-            if (completion is not null
-                && ReviewQueueRules.IsFixedIntervalSuppressed(
-                    completion.CompletedAt,
-                    ratedAt,
-                    completion.NextReviewAt,
-                    now))
-            {
-                continue;
-            }
-
             candidates.Add(new PrepBankCandidate(
-                ratedAt,
+                schedule.DueAt,
                 row.ProfileKey,
                 item.CompetencyKey,
                 row.QuestionId,
@@ -559,8 +613,8 @@ public sealed class ReviewQueueService(
                     item.CompetencyKey,
                     item.CompetencyDisplayName,
                     item.Question,
-                    PrepBankDescription,
-                    ratedAt,
+                    row.Rating == PrepBankRatings.NeedsPractice ? PrepBankDescription : RecalledDescription("Got it"),
+                    schedule.DueAt,
                     null,
                     null,
                     null,
@@ -587,11 +641,12 @@ public sealed class ReviewQueueService(
     private async Task<IReadOnlyList<ReviewItemView>> BuildGlossaryItemsAsync(
         DateTimeOffset now,
         IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        List<DateTimeOffset> upcoming,
         CancellationToken ct)
     {
         var progressRows = await db.GlossaryTermProgresses
             .AsNoTracking()
-            .Where(row => row.Rating == GlossaryTermRatings.NeedsPractice && row.RatedAt != null)
+            .Where(row => row.Rating != null && row.RatedAt != null)
             .ToListAsync(ct);
         if (progressRows.Count == 0)
         {
@@ -601,7 +656,8 @@ public sealed class ReviewQueueService(
         var candidates = new List<GlossaryCandidate>();
         foreach (var row in progressRows)
         {
-            if (row.RatedAt is not { } ratedAt)
+            if (row.RatedAt is not { } ratedAt
+                || !ReviewQueueRules.IsValidRating(ReviewQueueRules.SourceGlossary, row.Rating))
             {
                 continue;
             }
@@ -614,18 +670,15 @@ public sealed class ReviewQueueService(
             }
 
             completions.TryGetValue((ReviewQueueRules.SourceGlossary, row.TermId), out var completion);
-            if (completion is not null
-                && ReviewQueueRules.IsFixedIntervalSuppressed(
-                    completion.CompletedAt,
-                    ratedAt,
-                    completion.NextReviewAt,
-                    now))
+            var schedule = ScheduleRated(ReviewQueueRules.SourceGlossary, row.Rating, ratedAt, completion);
+            if (now < schedule.DueAt)
             {
+                upcoming.Add(schedule.DueAt);
                 continue;
             }
 
             candidates.Add(new GlossaryCandidate(
-                ratedAt,
+                schedule.DueAt,
                 row.TermId,
                 new ReviewItemView(
                     ReviewQueueRules.SourceGlossary,
@@ -635,12 +688,17 @@ public sealed class ReviewQueueService(
                     null,
                     null,
                     entry.Term,
-                    GlossaryDescription,
-                    ratedAt,
+                    row.Rating == GlossaryTermRatings.NeedsPractice ? GlossaryDescription : RecalledDescription("Got it"),
+                    schedule.DueAt,
                     null,
                     null,
                     null,
-                    null)));
+                    null,
+                    GlossaryContent: string.IsNullOrWhiteSpace(entry.Definition)
+                        ? null
+                        : new ReviewGlossaryContentView(
+                            entry.Definition.Trim(),
+                            string.IsNullOrWhiteSpace(entry.Example) ? null : entry.Example.Trim()))));
         }
 
         return candidates
@@ -653,6 +711,7 @@ public sealed class ReviewQueueService(
     private async Task<IReadOnlyList<ReviewItemView>> BuildExplainBackItemsAsync(
         DateTimeOffset now,
         IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        List<DateTimeOffset> upcoming,
         CancellationToken ct)
     {
         var latestAttempts = await db.StudyExplainBackAttempts
@@ -709,6 +768,7 @@ public sealed class ReviewQueueService(
                     completion.NextReviewAt,
                     now))
             {
+                upcoming.Add(completion.NextReviewAt);
                 continue;
             }
 
@@ -801,6 +861,7 @@ public sealed class ReviewQueueService(
     private async Task<IReadOnlyList<ReviewItemView>> BuildCodingAttemptItemsAsync(
         DateTimeOffset now,
         IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        List<DateTimeOffset> upcoming,
         CancellationToken ct)
     {
         var latestAttempts = await db.CodingAttempts
@@ -846,6 +907,7 @@ public sealed class ReviewQueueService(
                     completion.NextReviewAt,
                     now))
             {
+                upcoming.Add(completion.NextReviewAt);
                 continue;
             }
 
@@ -912,6 +974,7 @@ public sealed class ReviewQueueService(
     private async Task<IReadOnlyList<ReviewItemView>> BuildPracticeDrillItemsAsync(
         DateTimeOffset now,
         IReadOnlyDictionary<(string Source, string ItemKey), ReviewCompletion> completions,
+        List<DateTimeOffset> upcoming,
         CancellationToken ct)
     {
         var drills = await LatestEvaluatedDrills()
@@ -958,6 +1021,7 @@ public sealed class ReviewQueueService(
                     completion.NextReviewAt,
                     now))
             {
+                upcoming.Add(completion.NextReviewAt);
                 continue;
             }
 
@@ -1063,6 +1127,7 @@ public sealed class ReviewQueueService(
 
     private async Task<DocumentOutcome<ReviewCompletionView>> CompleteExplainBackAsync(
         string canonicalKey,
+        string? outcome,
         DateTimeOffset now,
         CancellationToken ct)
     {
@@ -1118,17 +1183,24 @@ public sealed class ReviewQueueService(
             return Ok(completion);
         }
 
+        var (explainBackNext, explainBackStep) = ActionSchedule(
+            outcome,
+            now,
+            ReviewQueueRules.AttemptBaseStep(attempt.CreatedAt, completion?.CompletedAt, completion?.Step ?? 0),
+            completion);
         return await UpsertAsync(
             completion,
             ReviewQueueRules.SourceExplainBack,
             canonicalKey,
             now,
-            now + ReviewQueueRules.WeakReviewInterval,
+            explainBackNext,
+            explainBackStep,
             ct);
     }
 
     private async Task<DocumentOutcome<ReviewCompletionView>> CompleteCodingAttemptAsync(
         string canonicalKey,
+        string? outcome,
         DateTimeOffset now,
         CancellationToken ct)
     {
@@ -1170,17 +1242,20 @@ public sealed class ReviewQueueService(
             return Ok(completion);
         }
 
+        var (codingNext, codingStep) = ActionSchedule(outcome, now, 0, completion);
         return await UpsertAsync(
             completion,
             ReviewQueueRules.SourceCodingAttempt,
             canonicalKey,
             now,
-            now + ReviewQueueRules.WeakReviewInterval,
+            codingNext,
+            codingStep,
             ct);
     }
 
     private async Task<DocumentOutcome<ReviewCompletionView>> CompletePracticeDrillAsync(
         string canonicalKey,
+        string? outcome,
         DateTimeOffset now,
         CancellationToken ct)
     {
@@ -1210,12 +1285,14 @@ public sealed class ReviewQueueService(
             return Ok(completion);
         }
 
+        var (practiceNext, practiceStep) = ActionSchedule(outcome, now, 0, completion);
         return await UpsertAsync(
             completion,
             ReviewQueueRules.SourcePracticeDrill,
             canonicalKey,
             now,
-            now + ReviewQueueRules.WeakReviewInterval,
+            practiceNext,
+            practiceStep,
             ct);
     }
 
@@ -1276,11 +1353,19 @@ public sealed class ReviewQueueService(
 
         var mastery = LearningPlanRules.ComputeMastery(evidence, now, completion?.CompletedAt);
         var nextReviewAt = now + LearningPlanRules.ReviewInterval(mastery.EvidenceCount, mastery.MasteryScore);
-        return await UpsertAsync(completion, ReviewQueueRules.SourceLearningPlan, canonicalKey, now, nextReviewAt, ct);
+        return await UpsertAsync(
+            completion,
+            ReviewQueueRules.SourceLearningPlan,
+            canonicalKey,
+            now,
+            nextReviewAt,
+            completion?.Step ?? 0,
+            ct);
     }
 
     private async Task<DocumentOutcome<ReviewCompletionView>> CompleteQuizMissAsync(
         string canonicalKey,
+        string? outcome,
         DateTimeOffset now,
         CancellationToken ct)
     {
@@ -1339,12 +1424,18 @@ public sealed class ReviewQueueService(
             return Ok(completion);
         }
 
+        var (quizNext, quizStep) = ActionSchedule(
+            outcome,
+            now,
+            ReviewQueueRules.AttemptBaseStep(attempt.CreatedAt, completion?.CompletedAt, completion?.Step ?? 0),
+            completion);
         return await UpsertAsync(
             completion,
             ReviewQueueRules.SourceQuizMiss,
             canonicalKey,
             now,
-            now + ReviewQueueRules.WeakReviewInterval,
+            quizNext,
+            quizStep,
             ct);
     }
 
@@ -1395,6 +1486,7 @@ public sealed class ReviewQueueService(
             canonicalKey,
             now,
             now + ReviewQueueRules.WeakReviewInterval,
+            completion?.Step ?? 0,
             ct);
     }
 
@@ -1437,6 +1529,7 @@ public sealed class ReviewQueueService(
             canonicalKey,
             now,
             now + ReviewQueueRules.WeakReviewInterval,
+            completion?.Step ?? 0,
             ct);
     }
 
@@ -1494,8 +1587,187 @@ public sealed class ReviewQueueService(
             canonicalKey,
             now,
             now + ReviewQueueRules.WeakReviewInterval,
+            completion?.Step ?? 0,
             ct);
     }
+
+    private async Task<DocumentOutcome<ReviewCompletionView>> CompleteRatedAsync(
+        string source,
+        string canonicalKey,
+        string? rating,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var target = source switch
+        {
+            ReviewQueueRules.SourceDrill => await FindDrillTargetAsync(canonicalKey, ct),
+            ReviewQueueRules.SourceGlossary => await FindGlossaryTargetAsync(canonicalKey, ct),
+            _ => await FindPrepBankTargetAsync(canonicalKey, ct),
+        };
+        if (target is null)
+        {
+            return NotFound();
+        }
+
+        var completion = await FindCompletionAsync(source, canonicalKey, ct);
+        var prior = ScheduleRated(source, target.Rating, target.RatedAt, completion);
+        if (now < prior.DueAt)
+        {
+            // Not in today's review: replay an identical request and refuse anything else, so a repeated
+            // request can never climb the ladder twice.
+            return completion is not null && (rating is null || string.Equals(rating, target.Rating, StringComparison.Ordinal))
+                ? Ok(completion)
+                : NotFound();
+        }
+
+        if (rating is null)
+        {
+            return await UpsertAsync(
+                completion,
+                source,
+                canonicalKey,
+                now,
+                ReviewQueueRules.SkipUntil(now),
+                prior.Step,
+                ct);
+        }
+
+        var step = ReviewQueueRules.NextStep(prior.Step, ReviewQueueRules.IsRecalledRating(source, rating));
+        target.Apply(rating, now);
+        return await UpsertAsync(
+            completion,
+            source,
+            canonicalKey,
+            now,
+            ReviewQueueRules.LadderDueAt(now, step),
+            step,
+            ct);
+    }
+
+    private async Task<RatedTarget?> FindDrillTargetAsync(string canonicalKey, CancellationToken ct)
+    {
+        var colon = canonicalKey.IndexOf(':');
+        if (colon <= 0)
+        {
+            return null;
+        }
+
+        var profileKey = canonicalKey[..colon];
+        var drillId = canonicalKey[(colon + 1)..];
+        if (InterviewDrillCatalog.Find(profileKey, drillId) is null)
+        {
+            return null;
+        }
+
+        var row = await db.InterviewDrillProgress
+            .FirstOrDefaultAsync(item => item.ProfileKey == profileKey && item.DrillId == drillId, ct);
+        if (row is null || !InterviewDrillRatings.IsValid(row.Rating))
+        {
+            return null;
+        }
+
+        return new RatedTarget(row.Rating, row.UpdatedAt, (rating, at) =>
+        {
+            row.Rating = rating;
+            row.UpdatedAt = at;
+        });
+    }
+
+    private async Task<RatedTarget?> FindPrepBankTargetAsync(string canonicalKey, CancellationToken ct)
+    {
+        var rows = await db.PrepBankProgress
+            .Where(item => item.QuestionId == canonicalKey && item.Rating != null && item.RatedAt != null)
+            .ToListAsync(ct);
+        foreach (var row in rows)
+        {
+            if (row.RatedAt is not { } ratedAt || !PrepBankRatings.IsValid(row.Rating))
+            {
+                continue;
+            }
+
+            var bank = await prepBanks.GetAsync(row.ProfileKey, ct);
+            if (bank is null
+                || !bank.Items.Any(item => string.Equals(item.Id, canonicalKey, StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            return new RatedTarget(row.Rating, ratedAt, (rating, at) =>
+            {
+                if (!string.Equals(row.Rating, rating, StringComparison.Ordinal))
+                {
+                    row.Rating = rating;
+                    row.RatedAt = at;
+                }
+
+                row.UpdatedAt = at;
+            });
+        }
+
+        return null;
+    }
+
+    private async Task<RatedTarget?> FindGlossaryTargetAsync(string canonicalKey, CancellationToken ct)
+    {
+        if (!GlossaryCatalog.All.Any(entry => string.Equals(entry.Id, canonicalKey, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        var row = await db.GlossaryTermProgresses
+            .FirstOrDefaultAsync(item => item.TermId == canonicalKey && item.Rating != null && item.RatedAt != null, ct);
+        if (row?.RatedAt is not { } ratedAt
+            || !ReviewQueueRules.IsValidRating(ReviewQueueRules.SourceGlossary, row.Rating))
+        {
+            return null;
+        }
+
+        return new RatedTarget(row.Rating, ratedAt, (rating, at) =>
+        {
+            if (!string.Equals(row.Rating, rating, StringComparison.Ordinal))
+            {
+                row.Rating = rating;
+                row.RatedAt = at;
+            }
+
+            row.UpdatedAt = at;
+        });
+    }
+
+    private static (DateTimeOffset NextReviewAt, int Step) ActionSchedule(
+        string? outcome,
+        DateTimeOffset now,
+        int baseStep,
+        ReviewCompletion? completion)
+    {
+        if (outcome is null)
+        {
+            return (now + ReviewQueueRules.WeakReviewInterval, completion?.Step ?? 0);
+        }
+
+        if (outcome == ReviewQueueRules.OutcomeSkip)
+        {
+            return (ReviewQueueRules.SkipUntil(now), ReviewQueueRules.ClampStep(baseStep));
+        }
+
+        var step = ReviewQueueRules.NextStep(baseStep, outcome == ReviewQueueRules.OutcomeRecalled);
+        return (ReviewQueueRules.LadderDueAt(now, step), step);
+    }
+
+    private static string RecalledDescription(string ratingLabel) =>
+        $"Rated {ratingLabel}.{RecalledDescriptionSuffix}";
+
+    private static ReviewSchedule ScheduleRated(
+        string source,
+        string? rating,
+        DateTimeOffset ratedAt,
+        ReviewCompletion? completion) =>
+        ReviewQueueRules.ScheduleRated(
+            ReviewQueueRules.IsRecalledRating(source, rating),
+            ratedAt,
+            completion?.CompletedAt,
+            completion?.NextReviewAt,
+            completion?.Step ?? 0);
 
     private Task<ReviewCompletion?> FindCompletionAsync(string source, string canonicalKey, CancellationToken ct) =>
         db.ReviewCompletions.FirstOrDefaultAsync(
@@ -1508,12 +1780,14 @@ public sealed class ReviewQueueService(
         string canonicalKey,
         DateTimeOffset now,
         DateTimeOffset nextReviewAt,
+        int step,
         CancellationToken ct)
     {
         if (completion is not null)
         {
             completion.CompletedAt = now;
             completion.NextReviewAt = nextReviewAt;
+            completion.Step = ReviewQueueRules.ClampStep(step);
             await db.SaveChangesAsync(ct);
             return Ok(completion);
         }
@@ -1525,6 +1799,7 @@ public sealed class ReviewQueueService(
             ItemKey = canonicalKey,
             CompletedAt = now,
             NextReviewAt = nextReviewAt,
+            Step = ReviewQueueRules.ClampStep(step),
         };
         db.ReviewCompletions.Add(created);
         try
@@ -1544,6 +1819,7 @@ public sealed class ReviewQueueService(
 
             winner.CompletedAt = now;
             winner.NextReviewAt = nextReviewAt;
+            winner.Step = ReviewQueueRules.ClampStep(step);
             await db.SaveChangesAsync(ct);
             return Ok(winner);
         }
@@ -1551,7 +1827,12 @@ public sealed class ReviewQueueService(
 
     private static DocumentOutcome<ReviewCompletionView> Ok(ReviewCompletion completion) =>
         new DocumentOutcome<ReviewCompletionView>.Ok(
-            new ReviewCompletionView(completion.Source, completion.ItemKey, completion.CompletedAt, completion.NextReviewAt));
+            new ReviewCompletionView(
+                completion.Source,
+                completion.ItemKey,
+                completion.CompletedAt,
+                completion.NextReviewAt,
+                completion.Step));
 
     private static DocumentOutcome<ReviewCompletionView> NotFound() =>
         new DocumentOutcome<ReviewCompletionView>.Failed(
@@ -1561,6 +1842,8 @@ public sealed class ReviewQueueService(
 
     private static bool IsUniqueViolation(DbUpdateException exception) =>
         exception.InnerException is PostgresException { SqlState: "23505" };
+
+    private sealed record RatedTarget(string? Rating, DateTimeOffset RatedAt, Action<string, DateTimeOffset> Apply);
 
     private sealed record LearningPlanCandidate(
         DateTimeOffset DueAt,

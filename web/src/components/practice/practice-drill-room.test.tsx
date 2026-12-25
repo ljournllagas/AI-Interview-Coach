@@ -292,6 +292,126 @@ it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", (
     );
   });
 
+  it("labels the question card and offers a closed first-answer review in the ready state", () => {
+    render(
+      <PracticeDrillRoom
+        rubric={rubricFixture()}
+        initialDrill={drill({
+          original: {
+            answer: "Old answer.",
+            evaluation: {
+              ...originalEvaluation(),
+              dimensions: [
+                {
+                  key: "technical_accuracy",
+                  displayName: "Technical Accuracy",
+                  score: 5,
+                  assessed: true,
+                  evidence: "Old evidence.",
+                },
+                {
+                  key: "testing",
+                  displayName: "Testing",
+                  score: 3,
+                  assessed: true,
+                  evidence: "Old testing.",
+                },
+                {
+                  key: "leadership",
+                  displayName: "Leadership",
+                  score: null,
+                  assessed: false,
+                  evidence: "",
+                },
+                {
+                  key: "delivery",
+                  displayName: "Delivery",
+                  score: 8,
+                  assessed: true,
+                  evidence: "Old delivery.",
+                },
+              ],
+            },
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Interview question")).toBeTruthy();
+    const summary = screen.getByText("Your first answer and what to improve");
+    const details = summary.closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(screen.queryByText("Old answer.")).toBeNull();
+    expect(
+      summary.compareDocumentPosition(screen.getByLabelText("Your answer")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+
+    expect(screen.getByText("Old answer.")).toBeTruthy();
+    expect(screen.getByText("Old weakness")).toBeTruthy();
+    const focus = screen.getByRole("heading", { name: "Rubric focus" }).parentElement as HTMLElement;
+    const focusItems = within(focus).getAllByRole("listitem").map((item) => item.textContent);
+    expect(focusItems).toEqual([
+      "Testing · first score 3.0To reach band 5-6: Solid.",
+      "Technical Accuracy · first score 5.0To reach band 7-8: Strong.",
+    ]);
+    expect(screen.queryByText("Old improved answer.")).toBeNull();
+    expect(screen.queryByText("Old strength")).toBeNull();
+  });
+
+  it("shows the first answer and what to improve from the API's ready payload, which withholds the stronger answer", () => {
+    // GET /practice-drills/{id} returns `original` in the ready state with improvedAnswer "".
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          status: "ready",
+          original: { answer: "Old answer.", evaluation: { ...originalEvaluation(), improvedAnswer: "" } },
+        })}
+      />,
+    );
+    const details = screen
+      .getByText("Your first answer and what to improve")
+      .closest("details") as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    expect(screen.getByText("Old answer.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What to improve" })).toBeTruthy();
+    expect(screen.getByText("Old weakness")).toBeTruthy();
+    expect(screen.queryByText(/Stronger answer/)).toBeNull();
+  });
+
+  it("omits the first-answer review when the drill has no original answer", () => {
+    render(<PracticeDrillRoom initialDrill={drill({ original: null })} />);
+    expect(screen.queryByText("Your first answer and what to improve")).toBeNull();
+  });
+
+  it("shows the Gemini tier note beside the AI action, not as a page banner", () => {
+    const { container } = render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "active",
+          keySource: "personal",
+          maskedKey: null,
+          tier: "free",
+          limitedMode: false,
+          aiAvailable: true,
+        }}
+        initialAiConsentState="current"
+      >
+        <PracticeDrillRoom initialDrill={drill()} />
+      </AiAccessProvider>,
+    );
+    const tier = screen.getByText("Gemini key is on the free tier");
+    const send = screen.getByRole("button", { name: "Send answer" });
+    expect(send.compareDocumentPosition(tier) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const question = screen.getByText("Interview question");
+    expect(question.compareDocumentPosition(tier) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelectorAll("details")).toHaveLength(1);
+  });
+
   it("renders the practice drill question with inline code and no raw backticks", () => {
     render(
       <PracticeDrillRoom

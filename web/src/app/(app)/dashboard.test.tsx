@@ -758,13 +758,13 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
     expect(screen.getByText("6 due today")).toBeTruthy();
     expect(screen.getByText("2 learning plans · 1 quiz miss · 3 drills")).toBeTruthy();
-    expect(screen.getByText("First preview")).toBeTruthy();
+    // Previews follow Today's review order: in-place recall items before learning plans.
     expect(screen.getByText("Second preview")).toBeTruthy();
     expect(screen.getByText("Third preview")).toBeTruthy();
-    expect(screen.queryByText("Fourth preview")).toBeNull();
-    expect(screen.getByText("Learning plan")).toBeTruthy();
+    expect(screen.getByText("Fourth preview")).toBeTruthy();
+    expect(screen.queryByText("First preview")).toBeNull();
     expect(screen.getByText("Quiz question")).toBeTruthy();
-    expect(screen.getByText("Interview drill")).toBeTruthy();
+    expect(screen.getAllByText("Interview drill")).toHaveLength(2);
     expect(
       screen.getByRole("link", { name: /Open today's review/ }).getAttribute("href"),
     ).toBe("/review");
@@ -1459,6 +1459,56 @@ describe("Dashboard rank card", () => {
     expect(serverApiJsonMock).toHaveBeenCalledWith(
       "/api/v1/leaderboards/ai-engineer?window=week&level=all",
     );
+  });
+
+  it("comes_after_the_learning_track_todays_review_and_the_score_cards", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/developer-profile") return { displayName: null };
+      if (path === "/api/v1/interviews") return [interview("ended")];
+      if (path === "/api/v1/career-profiles") {
+        return [
+          { key: "ai-engineer", displayName: "AI Engineer", description: "AI.", currentVersion: 2 },
+        ];
+      }
+      if (path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/coding-challenges") return [];
+      if (path.startsWith("/api/v1/learning-plan")) {
+        return {
+          careerProfileKey: "ai-engineer",
+          displayName: "AI Engineer",
+          profileVersionNumber: 2,
+          completedCount: 0,
+          items: [],
+          suggested: [],
+        };
+      }
+      if (path === "/api/v1/review") {
+        return {
+          ...emptyReviewQueue,
+          totalCount: 1,
+          counts: { ...emptyReviewQueue.counts, learningPlan: 1, total: 1 },
+          items: [reviewItem("learning_plan", "lp-1", "First preview")],
+        };
+      }
+      if (path.startsWith("/api/v1/leaderboards/")) {
+        return leaderboardBoard({
+          profileKey: "ai-engineer",
+          viewer: { row: leaderboardRow({ isViewer: true }), hidden: false, nextAbove: null },
+        });
+      }
+      return { ...bootstrap, primaryCareerProfileKey: "ai-engineer" };
+    });
+
+    render(await DashboardPage());
+
+    const leaderboard = screen.getByText("Leaderboard");
+    const nextStep = document.querySelector("[data-tour='next-step']") as HTMLElement;
+    const review = screen.getByRole("region", { name: "Due for review" });
+    expect(nextStep.compareDocumentPosition(leaderboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(review.compareDocumentPosition(leaderboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The sparse points card sits below the score cards, not above them.
+    const scoreCard = screen.getByText("Interviews completed");
+    expect(scoreCard.compareDocumentPosition(leaderboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("keeps the page when the leaderboard fails", async () => {

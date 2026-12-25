@@ -107,6 +107,11 @@ function ChallengeExamples({ challenge }: { challenge: CodingChallenge }) {
   );
 }
 
+/** Whitespace-insensitive code, so reformatting the stub does not count as an attempt. */
+function normalizedCode(code: string): string {
+  return code.replace(/\s+/g, "");
+}
+
 function ChallengeHints({
   challenge,
   revealedCount,
@@ -568,7 +573,6 @@ export function CodingLab({
   return (
     <div className="flex flex-col gap-5">
       {profileChallenges.length === 0 && limitedNotice}
-      {!aiBlocked && <AiTierNotice />}
       {activeJobContext && (
         <p className="flex min-w-0 flex-wrap items-center gap-1 rounded-tile border border-border p-3 text-sm text-text-secondary">
           <span className="font-medium text-text-primary">Coaching for:</span>{" "}
@@ -581,7 +585,9 @@ export function CodingLab({
         aria-label="Coding Lab controls"
         className="rounded-panel border border-border bg-surface p-3 shadow-[var(--shadow-low)]"
       >
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-wrap sm:items-end">
+        {/* Filters first, then the challenge they narrow. Below 2xl the Challenge select gets its
+            own full-width row so long titles and statuses aren't cut off. */}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end 2xl:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1.5fr)]">
           <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-1">
             <span>Career Profile</span>
             <select
@@ -589,39 +595,13 @@ export function CodingLab({
               aria-label="Career Profile"
               value={profileFilter}
               onChange={(event) => changeProfile(event.target.value)}
-              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
+              className="field-input min-h-11 w-full py-0 text-sm"
             >
               {profileOrder.map((key) => (
                 <option key={key} value={key}>
                   {`${profileDisplayName(key)} (${challenges.filter((challenge) => challenge.careerProfileKey === key).length})`}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-1 sm:min-w-56 sm:flex-1">
-            <span>Challenge</span>
-            <select
-              id="coding-challenge"
-              aria-label="Challenge"
-              value={activeChallenge?.key ?? ""}
-              onChange={(event) => setActiveKey(event.target.value)}
-              disabled={filteredChallenges.length === 0}
-              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
-            >
-              {filteredChallenges.length === 0 && (
-                <option value="">No challenges match</option>
-              )}
-              {filteredChallenges.map((challenge) => {
-                const latest = results[challenge.key] ?? rowsFor(challenge.key)[0];
-                const statusText = latest
-                  ? codingStatusSummary(latest.status, latest.passedTests, latest.totalTests)
-                  : "Not attempted";
-                return (
-                  <option key={challenge.key} value={challenge.key}>
-                    {`${challenge.title} · ${difficultyLabel(challenge.difficulty)} · ${statusText}`}
-                  </option>
-                );
-              })}
             </select>
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary">
@@ -632,7 +612,7 @@ export function CodingLab({
               value={languageFilter}
               onChange={(event) => setLanguageFilter(event.target.value)}
               disabled={profileChallenges.length === 0}
-              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
+              className="field-input min-h-11 w-full py-0 text-sm sm:min-w-28"
             >
               <option value="all">All</option>
               {languageOptions.map((language) => (
@@ -650,7 +630,7 @@ export function CodingLab({
               value={difficultyFilter}
               onChange={(event) => setDifficultyFilter(event.target.value)}
               disabled={profileChallenges.length === 0}
-              className="field-input min-h-11 w-full py-0 text-sm sm:w-auto"
+              className="field-input min-h-11 w-full py-0 text-sm sm:min-w-28"
             >
               <option value="all">All</option>
               {difficultyOptions.map((difficulty) => (
@@ -658,6 +638,32 @@ export function CodingLab({
                   {difficultyLabel(difficulty)}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-3 2xl:col-span-1">
+            <span>Challenge</span>
+            <select
+              id="coding-challenge"
+              aria-label="Challenge"
+              value={activeChallenge?.key ?? ""}
+              onChange={(event) => setActiveKey(event.target.value)}
+              disabled={filteredChallenges.length === 0}
+              className="field-input min-h-11 w-full py-0 text-sm"
+            >
+              {filteredChallenges.length === 0 && (
+                <option value="">No challenges match</option>
+              )}
+              {filteredChallenges.map((challenge) => {
+                const latest = results[challenge.key] ?? rowsFor(challenge.key)[0];
+                const statusText = latest
+                  ? codingStatusSummary(latest.status, latest.passedTests, latest.totalTests)
+                  : "Not attempted";
+                return (
+                  <option key={challenge.key} value={challenge.key}>
+                    {`${challenge.title} · ${difficultyLabel(challenge.difficulty)} · ${statusText}`}
+                  </option>
+                );
+              })}
             </select>
           </label>
         </div>
@@ -801,6 +807,59 @@ export function CodingLab({
                     result?.status === "passed" ||
                     historyRows.some((row) => row.status === "passed");
                   const hasAttempt = result !== undefined || historyRows.length > 0;
+                  // The solution unlocks after a run of the learner's own code, not the stub.
+                  const starter = normalizedCode(challenge.starterCode);
+                  const triedOwnCode = historyRows.some(
+                    (row) => normalizedCode(row.code) !== starter,
+                  );
+                  const hintsUsed =
+                    (revealedHintCounts[challenge.key] ?? 0) >= challenge.hints.length;
+                  const solutionConfirm = confirmingSolution ? (
+                    <div
+                      id={`solution-confirm-${challenge.key}`}
+                      className="flex flex-col gap-2 rounded-tile border border-border p-3"
+                    >
+                      <p className="text-sm text-text-secondary">
+                        {hintsUsed
+                          ? "This shows one working answer."
+                          : "This shows one working answer. Try the hints first: working it out yourself helps you remember it."}
+                      </p>
+                      <p className="text-sm text-text-secondary">
+                        Opening the solution means this challenge can no longer earn Signal Points.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-11"
+                          aria-controls={`solution-code-${challenge.key}`}
+                          aria-expanded={false}
+                          onClick={() => {
+                            setConfirmingSolutionKeys((current) => ({
+                              ...current,
+                              [challenge.key]: false,
+                            }));
+                            void loadSolution(challenge.key);
+                          }}
+                        >
+                          Reveal solution
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="min-h-11"
+                          onClick={() =>
+                            setConfirmingSolutionKeys((current) => ({
+                              ...current,
+                              [challenge.key]: false,
+                            }))
+                          }
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null;
                   const failedHistoryLoad =
                     result === undefined &&
                     historyRows.length === 0 &&
@@ -808,6 +867,21 @@ export function CodingLab({
 
                   return (
                     <>
+                      <a
+                        href={`#run-tests-${challenge.key}`}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          const button = document.getElementById(`run-tests-${challenge.key}`);
+                          const row = document.getElementById(`run-tests-row-${challenge.key}`);
+                          const target =
+                            button instanceof HTMLButtonElement && !button.disabled ? button : row;
+                          target?.scrollIntoView?.({ block: "nearest" });
+                          target?.focus({ preventScroll: true });
+                        }}
+                        className="sr-only rounded-field text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus:not-sr-only focus:inline-flex focus:min-h-11 focus:w-fit focus:items-center focus:px-1 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      >
+                        Skip to Run tests
+                      </a>
                       <CodeEditor
                         value={draft}
                         onChange={(next) =>
@@ -819,12 +893,17 @@ export function CodingLab({
                         readOnly={runningKey !== null}
                         height="18rem"
                       />
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div
+                        id={`run-tests-row-${challenge.key}`}
+                        tabIndex={-1}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      >
                         <p className="text-xs text-text-muted">
                           {trimmedLength.toLocaleString("en-US")} /{" "}
                           {maxCodeLength.toLocaleString("en-US")} characters
                         </p>
                         <Button
+                          id={`run-tests-${challenge.key}`}
                           type="button"
                           disabled={
                             runningKey !== null || feedbackKey !== null || empty || overLimit
@@ -999,6 +1078,11 @@ export function CodingLab({
                               to Google Gemini under your AI consent. It uses your monthly AI
                               budget.
                             </p>
+                            {!aiBlocked && (
+                              <div className="mt-2">
+                                <AiTierNotice />
+                              </div>
+                            )}
                           </div>
                           {result.feedback && (
                             <div
@@ -1125,6 +1209,37 @@ export function CodingLab({
                               Loading reference solution.
                             </p>
                           )
+                        ) : hasAttempt && !triedOwnCode && !failedHistoryLoad &&
+                          !solutionView && solutionStatus === undefined ? (
+                          <div className="flex flex-col gap-2">
+                            <p className="text-sm text-text-secondary">
+                              Change the starter code and run the tests to unlock the reference
+                              solution. Trying it yourself first helps you remember it.
+                            </p>
+                            {hintsUsed ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="min-h-11 w-fit"
+                                aria-controls={`solution-confirm-${challenge.key}`}
+                                aria-expanded={confirmingSolution}
+                                onClick={() =>
+                                  setConfirmingSolutionKeys((current) => ({
+                                    ...current,
+                                    [challenge.key]: true,
+                                  }))
+                                }
+                              >
+                                I&apos;m stuck, show the reference solution
+                              </Button>
+                            ) : (
+                              <p className="text-sm text-text-secondary">
+                                Still stuck? Work through the hints first.
+                              </p>
+                            )}
+                            {solutionConfirm}
+                          </div>
                         ) : hasAttempt || failedHistoryLoad ? (
                           solutionView ? (
                             <SolutionContent view={solutionView} />
@@ -1165,56 +1280,13 @@ export function CodingLab({
                               >
                                 Reveal reference solution
                               </Button>
-                              {confirmingSolution && (
-                                <div
-                                  id={`solution-confirm-${challenge.key}`}
-                                  className="flex flex-col gap-2 rounded-tile border border-border p-3"
-                                >
-                                  <p className="text-sm text-text-secondary">
-                                    This shows one working answer. Try the hints first if you want to
-                                    keep practicing.
-                                  </p>
-                                  <p className="text-sm text-text-secondary">
-                                    Opening the solution means this challenge can no longer earn Signal Points.
-                                  </p>
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      className="min-h-11"
-                                      aria-controls={`solution-code-${challenge.key}`}
-                                      aria-expanded={false}
-                                      onClick={() => {
-                                        setConfirmingSolutionKeys((current) => ({
-                                          ...current,
-                                          [challenge.key]: false,
-                                        }));
-                                        void loadSolution(challenge.key);
-                                      }}
-                                    >
-                                      Reveal solution
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      className="min-h-11"
-                                      onClick={() =>
-                                        setConfirmingSolutionKeys((current) => ({
-                                          ...current,
-                                          [challenge.key]: false,
-                                        }))
-                                      }
-                                    >
-                                      Cancel
-                                    </Button>
-                                  </div>
-                                </div>
-                              )}
+                              {solutionConfirm}
                             </div>
                           )
                         ) : (
                           <p className="text-sm text-text-secondary">
-                            Run tests at least once to unlock the reference solution.
+                            Change the starter code and run the tests to unlock the reference
+                            solution.
                           </p>
                         )}
                         {compareable && (

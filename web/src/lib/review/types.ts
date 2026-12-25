@@ -8,6 +8,8 @@ export type ReviewQueueView = {
   counts: ReviewSourceCounts;
   nextReviewAt: string | null;
   items: ReviewItemView[];
+  /** True once the learner has rated a recall item or acted on Today's review. */
+  hasReviewHistory?: boolean;
 };
 
 export type ReviewSourceCounts = {
@@ -44,6 +46,12 @@ export type ReviewItemView = {
   practiceDrillId?: string | null;
   practiceDrillSourceInterviewId?: string | null;
   practiceDrillSourceJobDescriptionId?: string | null;
+  glossaryContent?: ReviewGlossaryContent | null;
+};
+
+export type ReviewGlossaryContent = {
+  definition: string;
+  example: string | null;
 };
 
 export type ReviewQuizQuestion = {
@@ -74,19 +82,35 @@ export type ReviewCompletionView = {
   itemKey: string;
   completedAt: string;
   nextReviewAt: string;
+  step?: number;
 };
+
+/**
+ * A Today's review action: skip, an outcome for quiz and Explain It Back, a self-rating, or, with
+ * neither, the Learning Plan "Mark reviewed" that keeps the evidence-based mastery schedule.
+ */
+export type ReviewCompletionRequest =
+  | { outcome: "skip" }
+  | { outcome: "recalled" | "missed" }
+  | { rating: string }
+  | { outcome?: never; rating?: never };
 
 export type ReviewPracticeAccess =
   | { available: true }
   | { available: false; label: string; href: string };
 
-function emptyQueue(today = "", nextReviewAt: string | null = null): ReviewQueueView {
+function emptyQueue(
+  today = "",
+  nextReviewAt: string | null = null,
+  hasReviewHistory = false,
+): ReviewQueueView {
   return {
     today,
     totalCount: 0,
     counts: { learningPlan: 0, quizMiss: 0, drill: 0, prepBank: 0, glossary: 0, explainBack: 0, codingAttempt: 0, practiceDrill: 0, total: 0 },
     nextReviewAt,
     items: [],
+    hasReviewHistory,
   };
 }
 
@@ -144,6 +168,13 @@ function normalizePrepBankContent(value: unknown): ReviewPrepBankContent | null 
   return { modelAnswer, rubricSignal, source: { title, publisher, url } };
 }
 
+function normalizeGlossaryContent(value: unknown): ReviewGlossaryContent | null {
+  if (!isRecord(value)) return null;
+  const definition = trimmedString(value.definition);
+  if (!definition) return null;
+  return { definition, example: trimmedString(value.example) };
+}
+
 /** Treats malformed payloads as an empty queue instead of breaking the card or board. */
 export function normalizeReviewQueue(value: unknown): ReviewQueueView {
   if (!value || typeof value !== "object" || Array.isArray(value)) return emptyQueue();
@@ -153,16 +184,20 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
     typeof record.nextReviewAt === "string" && record.nextReviewAt.length > 0
       ? record.nextReviewAt
       : null;
-  if (!Array.isArray(record.items)) return emptyQueue(today, nextReviewAt);
-  const items = record.items.filter(isReviewItem).map((item) => {
+  // Older API payloads have no flag; treat a scheduled next review as history.
+  const hasReviewHistory =
+    typeof record.hasReviewHistory === "boolean" ? record.hasReviewHistory : nextReviewAt !== null;
+  if (!Array.isArray(record.items)) return emptyQueue(today, nextReviewAt, hasReviewHistory);
+  const items = orderReviewSession(record.items.filter(isReviewItem)).map((item) => {
     const raw = item as Record<string, unknown>;
     return {
       ...item,
       quizQuestion: normalizeQuizQuestion(raw.quizQuestion),
       prepBankContent: normalizePrepBankContent(raw.prepBankContent),
+      glossaryContent: normalizeGlossaryContent(raw.glossaryContent),
     };
   });
-  if (items.length === 0) return emptyQueue(today, nextReviewAt);
+  if (items.length === 0) return emptyQueue(today, nextReviewAt, hasReviewHistory);
   const rawCounts =
     record.counts && typeof record.counts === "object" && !Array.isArray(record.counts)
       ? (record.counts as Record<string, unknown>)
@@ -202,7 +237,44 @@ export function normalizeReviewQueue(value: unknown): ReviewQueueView {
     },
     nextReviewAt,
     items,
+    hasReviewHistory: true,
   };
+}
+
+/** Sources the learner can recall in place on Today's review when their content is present. */
+const inPlaceRecallSources = new Set(["quiz_miss", "drill", "prep_bank", "glossary", "explain_back"]);
+
+/**
+ * Session order: in-place recall first, then Learning Plan items (which recall one drill of the
+ * competency), then items that send the learner to another tool (Coding Lab, practice drill).
+ */
+export function reviewSessionRank(source: string): number {
+  if (inPlaceRecallSources.has(source)) return 0;
+  if (source === "learning_plan") return 1;
+  return 2;
+}
+
+/** Stable reorder by `reviewSessionRank`, keeping the server's order within each rank. */
+export function orderReviewSession<T extends Pick<ReviewItemView, "source">>(items: readonly T[]): T[] {
+  return items
+    .map((item, index) => ({ item, index, rank: reviewSessionRank(item.source) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((entry) => entry.item);
+}
+
+const reviewRatingLabels: Record<string, string> = {
+  "needs-practice": "Needs practice",
+  solid: "Solid",
+  strong: "Strong",
+  "got-it": "Got it",
+};
+
+/**
+ * The one label set Today's review shows for a stored rating: "Needs practice" / "Solid" / "Strong"
+ * for Interview Drills and "Needs practice" / "Got it" for Prep Bank and glossary terms.
+ */
+export function reviewRatingLabel(rating: string): string {
+  return reviewRatingLabels[rating] ?? rating;
 }
 
 const sourceLabels: Record<string, string> = {
@@ -218,6 +290,29 @@ const sourceLabels: Record<string, string> = {
 
 export function reviewSourceLabel(source: string): string {
   return sourceLabels[source] ?? source;
+}
+
+const countKeyBySource: Record<string, Exclude<keyof ReviewSourceCounts, "total">> = {
+  learning_plan: "learningPlan",
+  quiz_miss: "quizMiss",
+  drill: "drill",
+  prep_bank: "prepBank",
+  glossary: "glossary",
+  explain_back: "explainBack",
+  coding_attempt: "codingAttempt",
+  practice_drill: "practiceDrill",
+};
+
+/** Per-source counts of the given items, so a breakdown can describe exactly the items shown. */
+export function countReviewSources(items: readonly Pick<ReviewItemView, "source">[]): ReviewSourceCounts {
+  const counts: ReviewSourceCounts = { ...emptyQueue().counts };
+  for (const item of items) {
+    const key = countKeyBySource[item.source];
+    if (!key) continue;
+    counts[key] = (counts[key] ?? 0) + 1;
+    counts.total += 1;
+  }
+  return counts;
 }
 
 export function formatReviewBreakdown(counts: ReviewSourceCounts): string {
@@ -271,8 +366,28 @@ export function formatReviewDueLabel(item: Pick<ReviewItemView, "source" | "dueA
   if (item.source === "explain_back") return `Explained ${date}`;
   if (item.source === "coding_attempt") return `Attempted ${date}`;
   if (item.source === "practice_drill") return `Evaluated ${date}`;
-  if (item.source === "drill" || item.source === "prep_bank" || item.source === "glossary") {
-    return `Rated ${date}`;
-  }
   return `Due ${date}`;
+}
+
+const estimatedMinutesBySource: Record<string, number> = {
+  drill: 3,
+  prep_bank: 3,
+  explain_back: 2,
+  quiz_miss: 1,
+  glossary: 1,
+};
+
+/**
+ * Rough minutes for a set of in-place recall items, or null when any item sends the learner to
+ * another page (learning plan, Coding Lab, practice drill), where no honest estimate exists.
+ */
+export function estimateReviewMinutes(items: Pick<ReviewItemView, "source">[]): number | null {
+  if (items.length === 0) return null;
+  let minutes = 0;
+  for (const item of items) {
+    const perItem = estimatedMinutesBySource[item.source];
+    if (perItem === undefined) return null;
+    minutes += perItem;
+  }
+  return minutes;
 }

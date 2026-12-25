@@ -24,6 +24,7 @@ import type { SkillsProgressView } from "@/lib/progress/types";
 
 type DeveloperProfile = {
   defaultTargetLevel: string | null;
+  currentRole?: string | null;
 };
 
 const headerDescription =
@@ -77,6 +78,7 @@ export default async function CareerProfilesPage(props?: {
   const level: LearningLevel = resolveLearningLevel(
     requestedLevel,
     developerProfile.defaultTargetLevel,
+    developerProfile.currentRole,
   );
 
   let detail: CareerProfileDetail;

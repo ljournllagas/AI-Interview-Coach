@@ -850,7 +850,7 @@ describe("InterviewRoom", () => {
       />,
     );
 
-    const link = await screen.findByRole("link", { name: "Study this gap: system-design" });
+    const link = await screen.findByRole("link", { name: "Study this gap: System design" });
     expect(link.getAttribute("href")).toBe(
       "/career-profiles/dotnet-backend-engineer/competencies/system-design",
     );
@@ -1223,7 +1223,11 @@ describe("InterviewRoom", () => {
     expect(screen.queryByRole("button", { name: "Give me a hint" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Explain the concept" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Show a worked example" })).toBeNull();
-    expect(document.activeElement?.textContent).toBe("All 3 hints used for this question.");
+    // Focus moves in a passive effect, which React may flush after the commit that rendered
+    // the third hint (findBy runs outside act), so wait for it instead of reading it once.
+    await waitFor(() =>
+      expect(document.activeElement?.textContent).toBe("All 3 hints used for this question."),
+    );
 
     const bodies = hintRequestBodies(path);
     expect(bodies).toHaveLength(3);

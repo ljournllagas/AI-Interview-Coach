@@ -147,8 +147,8 @@ describe("prep bank progress client", () => {
     expect(prepBankStatus("needs-practice")).toBe("needs-review");
     expect(prepBankStatus("got-it")).toBe("strong");
     expect(prepBankStatusLabel(null)).toBe("Not practiced");
-    expect(prepBankStatusLabel("needs-practice")).toBe("Needs review");
-    expect(prepBankStatusLabel("got-it")).toBe("Strong");
+    expect(prepBankStatusLabel("needs-practice")).toBe("Needs practice");
+    expect(prepBankStatusLabel("got-it")).toBe("Got it");
     expect(prepBankStatusTone(null)).toBe("neutral");
     expect(prepBankStatusTone("needs-practice")).toBe("warning");
     expect(prepBankStatusTone("got-it")).toBe("success");

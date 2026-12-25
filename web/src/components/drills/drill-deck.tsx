@@ -7,25 +7,41 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
+import {
+  checklistSuggestion,
+  KeyPointsChecklist,
+  toggleChecklist,
+  type ChecklistState,
+} from "@/components/drills/key-points-checklist";
 import { PrepBankPanel } from "@/components/drills/prep-bank-panel";
+import { profileSampleLanguage } from "@/components/markdown/code-samples";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { requestAnswerCoachFeedback } from "@/lib/answer-coach/client";
-import {
-  AnswerCoachAnswerMaxLength,
-  answerCoachEvaluationKey,
-} from "@/lib/answer-coach/types";
+import { answerCoachEvaluationKey } from "@/lib/answer-coach/types";
 import { useAnswerCoachEvaluations } from "@/lib/answer-coach/use-evaluations";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
+import { learningLevels, type LearningLevel } from "@/lib/career-profiles/types";
+import {
+  clearLegacyDrillDraft,
+  DrillDraftMaxLength,
+  loadDrillDrafts,
+  readLegacyDrillDrafts,
+  saveDrillDraft,
+  type DrillDrafts,
+} from "@/lib/drills/drafts";
+import { levelsForDrill } from "@/lib/drills/drill-levels";
 import {
   drillRatingOption,
   drillRatingOptions,
   drillsForProfile,
   type DrillRating,
+  type InterviewDrill,
 } from "@/lib/drills/interview-drills";
 import {
   loadDrillProgress,
@@ -35,11 +51,57 @@ import {
 } from "@/lib/drills/progress";
 import { inlineCodeHeadingClassName, renderInlineCode } from "@/lib/glossary/inline-code";
 import type { PrepBank } from "@/lib/prep-bank/types";
+import { readDraft, writeDraft } from "@/lib/unsaved-drafts";
 import { cn } from "@/lib/utils";
 
 import { useWideLayout } from "./use-wide-layout";
 
 export type DrillView = "drills" | "prep-bank";
+
+const levelFilters = ["all", "junior", "mid", "senior", "architect"] as const;
+type LevelFilter = (typeof levelFilters)[number];
+
+function isLevelFilter(value: unknown): value is LevelFilter {
+  return typeof value === "string" && (levelFilters as readonly string[]).includes(value);
+}
+
+/** Tab-scoped memory of the learner's drill level choice, per account. */
+function drillLevelChoiceKey(accountKey: string): string {
+  return `drill-level:${accountKey}`;
+}
+
+function levelLabel(level: LearningLevel): string {
+  return learningLevels.find((entry) => entry.value === level)?.label ?? level;
+}
+
+function drillLevelsText(drillId: string): string {
+  return levelsForDrill(drillId).map(levelLabel).join(", ");
+}
+
+function drillSuitsLevel(drillId: string, level: LevelFilter): boolean {
+  return level === "all" || levelsForDrill(drillId).includes(level);
+}
+
+/**
+ * The level the drill list shows: an explicit choice when drills exist for it, else the
+ * learner's default target level when drills exist for it, else all levels.
+ */
+function resolveLevelFilter(
+  drills: readonly InterviewDrill[],
+  levelChoice: LevelFilter | null,
+  defaultLevel: string | null | undefined,
+): { filter: LevelFilter; fromDefault: boolean } {
+  const hasDrills = (level: LevelFilter) =>
+    level === "all" || drills.some((drill) => drillSuitsLevel(drill.id, level));
+  if (levelChoice !== null && hasDrills(levelChoice)) {
+    return { filter: levelChoice, fromDefault: false };
+  }
+  const normalized = defaultLevel?.trim().toLowerCase() ?? null;
+  if (isLevelFilter(normalized) && normalized !== "all" && hasDrills(normalized)) {
+    return { filter: normalized, fromDefault: true };
+  }
+  return { filter: "all", fromDefault: false };
+}
 
 type PracticeNavigation = {
   profileKey: string;
@@ -101,6 +163,8 @@ export function DrillDeck({
   initialDrillId = null,
   initialCompetencyKey = null,
   initialQuestionId = null,
+  accountKey = null,
+  defaultLevel = null,
 }: {
   profiles: { key: string; displayName: string }[];
   initialProfileKey: string;
@@ -109,11 +173,36 @@ export function DrillDeck({
   initialDrillId?: string | null;
   initialCompetencyKey?: string | null;
   initialQuestionId?: string | null;
+  /** Scopes tab-kept level choices (and drafts from earlier versions) to the signed-in account. */
+  accountKey?: string | null;
+  /** The learner's default target level from the Developer Profile; drills open at it when they can. */
+  defaultLevel?: string | null;
 }) {
   const startingProfileKey = profiles.some((profile) => profile.key === initialProfileKey)
     ? initialProfileKey
     : (profiles[0]?.key ?? "");
   const startingDrillId = resolvedDrillId(startingProfileKey, initialDrillId);
+  // A deep link to a drill opens it whatever its level.
+  const deepLinkedDrill =
+    initialDrillId !== null &&
+    drillsForProfile(startingProfileKey).some((drill) => drill.id === initialDrillId);
+  const [levelChoice, setLevelChoice] = useState<LevelFilter | null>(() =>
+    deepLinkedDrill &&
+    !drillSuitsLevel(
+      initialDrillId ?? "",
+      resolveLevelFilter(drillsForProfile(startingProfileKey), null, defaultLevel).filter,
+    )
+      ? "all"
+      : null,
+  );
+  const [openedFromDeepLink] = useState(deepLinkedDrill);
+  const levelChoiceRef = useRef(levelChoice);
+  const levelSelectRef = useRef<HTMLSelectElement>(null);
+  const [savedDrafts, setSavedDrafts] = useState<DrillDrafts>({});
+  const [draftsState, setDraftsState] = useState<"loading" | "ready" | "error">("loading");
+  const [draftsReloadToken, setDraftsReloadToken] = useState(0);
+  const [draftSavingKey, setDraftSavingKey] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<{ key: string; message: string } | null>(null);
   const [activeProfileKey, setActiveProfileKey] = useState(startingProfileKey);
   const [view, setView] = useState<DrillView>(initialView);
   const searchString = useSearchParams().toString();
@@ -166,6 +255,7 @@ export function DrillDeck({
   const coach = useAnswerCoachEvaluations();
   const { refreshAiAccess } = useAiAccess();
   const [drillAnswerDrafts, setDrillAnswerDrafts] = useState<Record<string, string>>({});
+  const [checklists, setChecklists] = useState<Record<string, ChecklistState>>({});
   const [coachPendingKey, setCoachPendingKey] = useState<string | null>(null);
   const [coachError, setCoachError] = useState<{ key: string; message: string } | null>(null);
   const coachAttemptsRef = useRef<Record<string, { answerSignature: string; answerId: string }>>({});
@@ -200,6 +290,76 @@ export function DrillDeck({
   }, [activeDrillId]);
 
   useEffect(() => {
+    levelChoiceRef.current = levelChoice;
+  }, [levelChoice]);
+
+  // An explicit level choice from earlier in this tab wins over the default level, unless a
+  // deep link opened a specific drill.
+  useEffect(() => {
+    if (!accountKey || openedFromDeepLink) return;
+    const stored = readDraft<unknown>(drillLevelChoiceKey(accountKey));
+    if (!isLevelFilter(stored)) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setLevelChoice((current) => current ?? stored);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountKey, openedFromDeepLink]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadDrillDrafts()
+      .then((loaded) => {
+        if (cancelled) return;
+        setSavedDrafts(loaded);
+        setDraftsState("ready");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDraftsState("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftsReloadToken]);
+
+  // Drafts that earlier versions kept in this tab move to the account once. A draft the
+  // account already has wins; the tab copy is then dropped.
+  const legacyMigrationStartedRef = useRef(false);
+  useEffect(() => {
+    if (draftsState !== "ready" || !accountKey || legacyMigrationStartedRef.current) return;
+    legacyMigrationStartedRef.current = true;
+    for (const legacy of readLegacyDrillDrafts(accountKey)) {
+      const { profileKey, drillId, text } = legacy;
+      if (savedDrafts[profileKey]?.[drillId]) {
+        clearLegacyDrillDraft(accountKey, profileKey, drillId);
+        continue;
+      }
+      void saveDrillDraft(profileKey, drillId, text.slice(0, DrillDraftMaxLength))
+        .then((saved) => {
+          clearLegacyDrillDraft(accountKey, profileKey, drillId);
+          if (!mountedRef.current || saved === null) return;
+          setSavedDrafts((previous) => ({
+            ...previous,
+            [profileKey]: { ...(previous[profileKey] ?? {}), [drillId]: saved },
+          }));
+        })
+        .catch(() => {
+          // Keep the tab copy for the next visit, and show it now so it can be saved by hand.
+          if (!mountedRef.current) return;
+          const key = `${profileKey}:${drillId}`;
+          setDrillAnswerDrafts((previous) =>
+            Object.prototype.hasOwnProperty.call(previous, key)
+              ? previous
+              : { ...previous, [key]: text },
+          );
+        });
+    }
+  }, [accountKey, draftsState, savedDrafts]);
+
+  useEffect(() => {
     if (searchString === lastSearchStringRef.current) return;
     lastSearchStringRef.current = searchString;
     const next = navigationFromSearch(
@@ -217,6 +377,18 @@ export function DrillDeck({
       : previousDrill && drills.some((drill) => drill.id === previousDrill)
         ? previousDrill
         : (drills[0]?.id ?? null);
+    // A link to a drill outside the level shown opens it, with all levels listed.
+    if (
+      next.requestedDrillId &&
+      nextDrillId === next.requestedDrillId &&
+      !drillSuitsLevel(
+        nextDrillId,
+        resolveLevelFilter(drills, levelChoiceRef.current, defaultLevel).filter,
+      )
+    ) {
+      levelChoiceRef.current = "all";
+      setLevelChoice("all");
+    }
     activeProfileKeyRef.current = next.profileKey;
     activeDrillIdRef.current = nextDrillId;
     activeKeyRef.current = nextDrillId ? `${next.profileKey}:${nextDrillId}` : "";
@@ -249,7 +421,7 @@ export function DrillDeck({
       const nextProfile = profiles.find((entry) => entry.key === next.profileKey);
       setAnnouncement(`Switched to ${nextProfile?.displayName ?? next.profileKey} drills.`);
     }
-  }, [searchString, profiles, initialProfileKey]);
+  }, [searchString, profiles, initialProfileKey, defaultLevel]);
 
   useEffect(() => {
     const applyHash = () => {
@@ -341,21 +513,34 @@ export function DrillDeck({
   const presentation = profilePresentation(activeProfileKey);
   const ProfileIcon = presentation.icon;
   const drills = drillsForProfile(activeProfileKey);
+  const { filter: levelFilter, fromDefault: levelFromDefault } = resolveLevelFilter(
+    drills,
+    levelChoice,
+    defaultLevel,
+  );
+  const visibleDrills = drills.filter((drill) => drillSuitsLevel(drill.id, levelFilter));
   const profileProgress = progress[activeProfileKey] ?? {};
   const drilledCount = drills.filter((drill) => profileProgress[drill.id]).length;
-  const firstUnrated = drills.find((drill) => !profileProgress[drill.id]);
+  const firstUnrated = visibleDrills.find((drill) => !profileProgress[drill.id]);
   const currentDrill =
-    drills.find((drill) => drill.id === activeDrillId) ?? drills[0] ?? null;
-  const currentIndex = currentDrill ? drills.indexOf(currentDrill) : -1;
+    visibleDrills.find((drill) => drill.id === activeDrillId) ?? visibleDrills[0] ?? null;
+  const currentIndex = currentDrill ? visibleDrills.indexOf(currentDrill) : -1;
   const currentKey = currentDrill ? `${activeProfileKey}:${currentDrill.id}` : "";
   const revealed = currentKey !== "" && revealedFor === currentKey;
   const storedRating = currentDrill ? (profileProgress[currentDrill.id]?.rating ?? null) : null;
   const nextDrill =
-    currentDrill && drills.length > 1 ? drills[(currentIndex + 1) % drills.length] : null;
+    currentDrill && visibleDrills.length > 1
+      ? visibleDrills[(currentIndex + 1) % visibleDrills.length]
+      : null;
   const ratingCopy = storedRating ? drillRatingOption(storedRating) : null;
   const currentSaving = savingKeys.has(currentKey);
-  const ratingsDisabled =
-    progressState !== "ready" || resetting || confirmingReset || currentSaving;
+  // Saving keeps the radios enabled (aria-disabled) so focus stays on the chosen rating.
+  const ratingsDisabled = progressState !== "ready" || resetting || confirmingReset;
+  const currentChecklist = currentKey ? checklists[currentKey] : undefined;
+  const suggestedIndex = currentDrill
+    ? checklistSuggestion(currentChecklist, currentDrill.keyPoints.length, drillRatingOptions.length)
+    : null;
+  const suggestedRating = suggestedIndex === null ? null : drillRatingOptions[suggestedIndex].value;
   const currentEvaluation =
     currentKey && currentDrill
       ? (coach.evaluations[
@@ -364,9 +549,13 @@ export function DrillDeck({
       : null;
   const hasLocalDraft =
     currentKey !== "" && Object.prototype.hasOwnProperty.call(drillAnswerDrafts, currentKey);
+  const savedDraft = currentDrill ? (savedDrafts[activeProfileKey]?.[currentDrill.id] ?? null) : null;
   const effectiveDraft = hasLocalDraft
     ? (drillAnswerDrafts[currentKey] ?? "")
-    : (currentEvaluation?.answer ?? "");
+    : (savedDraft ?? currentEvaluation?.answer ?? "");
+  const draftUnchanged = effectiveDraft.trim() === (savedDraft ?? "");
+  const draftSaving = draftSavingKey !== null && draftSavingKey === currentKey;
+  const draftErrorMessage = draftError?.key === currentKey ? draftError.message : null;
   const coachPending = coachPendingKey !== null && coachPendingKey === currentKey;
   const coachRequestError = coachError?.key === currentKey ? coachError.message : null;
   const coachRequestDisabled =
@@ -382,6 +571,12 @@ export function DrillDeck({
   useEffect(() => {
     activeKeyRef.current = currentKey;
   }, [currentKey]);
+
+  // The list can fall back to another drill when the level changes; keep the ref on the shown one.
+  const currentDrillId = currentDrill?.id ?? null;
+  useEffect(() => {
+    activeDrillIdRef.current = currentDrillId;
+  }, [currentDrillId]);
 
   useEffect(() => {
     const target = pendingRevealFocusRef.current;
@@ -431,7 +626,9 @@ export function DrillDeck({
     if (resettingRef.current || key === activeProfileKey) return;
     const nextProfile = profiles.find((entry) => entry.key === key);
     const nextProgress = progress[key] ?? {};
-    const nextDrills = drillsForProfile(key);
+    const allNextDrills = drillsForProfile(key);
+    const nextLevel = resolveLevelFilter(allNextDrills, levelChoice, defaultLevel).filter;
+    const nextDrills = allNextDrills.filter((drill) => drillSuitsLevel(drill.id, nextLevel));
     const nextDrill = nextDrills.find((drill) => !nextProgress[drill.id]) ?? nextDrills[0];
     pendingRevealFocusRef.current = null;
     activeProfileKeyRef.current = key;
@@ -468,6 +665,82 @@ export function DrillDeck({
     setAnnouncement(`Opened drill: ${title ?? drill?.title ?? drillId}.`);
   };
 
+  const chooseLevel = (level: LevelFilter, focusSelect = false) => {
+    if (resettingRef.current) return;
+    levelChoiceRef.current = level;
+    setLevelChoice(level);
+    if (accountKey) writeDraft(drillLevelChoiceKey(accountKey), level);
+    const nextVisible = drills.filter((drill) => drillSuitsLevel(drill.id, level));
+    if (currentDrill && !nextVisible.some((drill) => drill.id === currentDrill.id)) {
+      const nextDrill =
+        nextVisible.find((drill) => !profileProgress[drill.id]) ?? nextVisible[0] ?? null;
+      pendingRevealFocusRef.current = null;
+      setActiveDrillId(nextDrill?.id ?? null);
+      activeKeyRef.current = nextDrill ? `${activeProfileKey}:${nextDrill.id}` : "";
+      setRevealedFor(null);
+      setConfirmingReset(false);
+      setCoachError(null);
+    }
+    setAnnouncement(
+      level === "all"
+        ? `Showing all ${drills.length} drills.`
+        : `Showing ${nextVisible.length} of ${drills.length} drills at ${levelLabel(level)} level.`,
+    );
+    if (focusSelect) levelSelectRef.current?.focus();
+  };
+
+  const handleSaveDraft = () => {
+    if (!currentDrill || draftsState !== "ready" || draftSavingKey !== null || draftUnchanged) {
+      return;
+    }
+    const key = currentKey;
+    const profileKey = activeProfileKey;
+    const drillId = currentDrill.id;
+    const text = effectiveDraft;
+    setDraftError(null);
+    setAnnouncement("");
+    setDraftSavingKey(key);
+    void saveDrillDraft(profileKey, drillId, text)
+      .then((saved) => {
+        if (!mountedRef.current) return;
+        setSavedDrafts((previous) => {
+          const group = { ...(previous[profileKey] ?? {}) };
+          if (saved === null) {
+            delete group[drillId];
+          } else {
+            group[drillId] = saved;
+          }
+          return { ...previous, [profileKey]: group };
+        });
+        // Keep the text in the box as written, so clearing it never brings back older text.
+        setDrillAnswerDrafts((previous) =>
+          Object.prototype.hasOwnProperty.call(previous, key)
+            ? previous
+            : { ...previous, [key]: text },
+        );
+        setDraftSavingKey((current) => (current === key ? null : current));
+        if (activeKeyRef.current === key) {
+          setAnnouncement(saved === null ? "Draft answer cleared." : "Draft answer saved.");
+        }
+      })
+      .catch(() => {
+        if (!mountedRef.current) return;
+        setDraftSavingKey((current) => (current === key ? null : current));
+        if (activeKeyRef.current === key) {
+          setDraftError({ key, message: "Couldn't save your draft. Try again." });
+        }
+      });
+  };
+
+  const retryDrafts = () => {
+    setDraftsState("loading");
+    setDraftsReloadToken((token) => token + 1);
+    // The retry control goes away while drafts load, so keep focus on the answer box.
+    if (currentDrill) {
+      document.getElementById(`drill-answer-${activeProfileKey}-${currentDrill.id}`)?.focus();
+    }
+  };
+
   const reveal = () => {
     if (!currentDrill) return;
     pendingRevealFocusRef.current = "revealed-heading";
@@ -478,6 +751,12 @@ export function DrillDeck({
   const replay = () => {
     pendingRevealFocusRef.current = "reveal-button";
     setRevealedFor(null);
+    setChecklists((previous) => {
+      if (!(currentKey in previous)) return previous;
+      const next = { ...previous };
+      delete next[currentKey];
+      return next;
+    });
     setAnnouncement("Key points hidden. Replay the drill when you are ready.");
   };
 
@@ -662,9 +941,12 @@ export function DrillDeck({
       delete nextAttempts[key];
       coachAttemptsRef.current = nextAttempts;
       setCoachPendingKey((current) => (current === key ? null : current));
+      // The box then shows the answer that got feedback, unless an account draft differs from it.
+      const accountDraft = savedDrafts[profileKey]?.[drillId] ?? null;
       setDrillAnswerDrafts((previous) => {
         if (!Object.prototype.hasOwnProperty.call(previous, key)) return previous;
         if (previous[key] !== answer) return previous;
+        if (accountDraft !== null && accountDraft !== answer.trim()) return previous;
         const next = { ...previous };
         delete next[key];
         return next;
@@ -702,9 +984,74 @@ export function DrillDeck({
     openDrill(drillId, undefined, true);
   };
 
+  const levelFilterControls = (
+    <div
+      className={wideLayout ? "flex flex-col gap-1.5" : "flex flex-wrap items-end gap-x-3 gap-y-2"}
+    >
+      <div
+        className={
+          wideLayout ? "flex flex-col gap-1" : "flex min-w-[9.5rem] flex-col gap-1 sm:max-w-[12rem]"
+        }
+      >
+        <label htmlFor="drills-level" className="text-sm font-medium text-text-primary">
+          Level
+        </label>
+        <select
+          ref={levelSelectRef}
+          id="drills-level"
+          value={levelFilter}
+          disabled={resetting}
+          onChange={(event) => chooseLevel(event.target.value as LevelFilter)}
+          className="field-input min-h-11 text-sm"
+        >
+          {levelFilters.map((level) => {
+            const count =
+              level === "all"
+                ? drills.length
+                : drills.filter((drill) => drillSuitsLevel(drill.id, level)).length;
+            if (level !== "all" && count === 0) return null;
+            return (
+              <option key={level} value={level}>
+                {level === "all" ? "All levels" : levelLabel(level)} ({count})
+              </option>
+            );
+          })}
+        </select>
+      </div>
+      <div
+        className={
+          wideLayout
+            ? "flex flex-wrap items-center gap-x-2"
+            : "flex min-h-11 flex-wrap items-center gap-x-2"
+        }
+      >
+        <p className="text-sm text-text-secondary">
+          Showing {visibleDrills.length} of {drills.length} drills
+          {levelFilter === "all"
+            ? "."
+            : levelFromDefault
+              ? `, starting at your target level: ${levelLabel(levelFilter)}.`
+              : ` at ${levelLabel(levelFilter)} level.`}
+        </p>
+        {levelFromDefault && (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            // In the narrow list column the link wraps under the line; keep its text aligned.
+            className={wideLayout ? "-ml-3.5" : undefined}
+            onClick={() => chooseLevel("all", true)}
+          >
+            Show all levels
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
   const drillList = (
     <ol className="flex flex-col gap-2">
-      {drills.map((drill, index) => {
+      {visibleDrills.map((drill, index) => {
         const current = drill.id === currentDrill.id;
         const entry = profileProgress[drill.id];
         const statusText = entry
@@ -731,8 +1078,14 @@ export function DrillDeck({
                   {index + 1}. {drill.title}
                 </span>
               </span>
-              <span className="text-xs leading-relaxed text-text-secondary">
-                {drill.competencyName}
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <StatusPill tone="neutral">
+                  <span className="sr-only">Levels: </span>
+                  {drillLevelsText(drill.id)}
+                </StatusPill>
+                <span className="text-xs leading-relaxed text-text-secondary">
+                  {drill.competencyName}
+                </span>
               </span>
               {progressState === "ready" && (
                 <span
@@ -927,15 +1280,36 @@ export function DrillDeck({
         ) : (
           <>
             <h2 className="sr-only">Drills for {profileName}</h2>
+            {wideLayout && (
+              <a
+                href="#current-drill"
+                onClick={(event) => {
+                  event.preventDefault();
+                  const title = drillTitleRef.current;
+                  if (!title) return;
+                  title.scrollIntoView?.({ block: "start" });
+                  title.focus({ preventScroll: true });
+                }}
+                className="sr-only rounded-field text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus:not-sr-only focus:mb-2 focus:inline-flex focus:min-h-11 focus:items-center focus:px-1 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Skip to current drill
+              </a>
+            )}
+            {!wideLayout && <div className="mb-3">{levelFilterControls}</div>}
             <div className="grid gap-5 xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start">
               {wideLayout ? (
-                <aside
-                  aria-label="Drill list"
-                  data-profile-accent={presentation.accent}
-                  className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-24"
-                >
-                  {drillList}
-                </aside>
+                // The level filter tops the list column so the prompt, answer field and
+                // Reveal key points stay in the first screen at 1280 and 1440 wide.
+                <div className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-24">
+                  {levelFilterControls}
+                  <aside
+                    aria-label="Drill list"
+                    data-profile-accent={presentation.accent}
+                    className="flex min-w-0 flex-col gap-2"
+                  >
+                    {drillList}
+                  </aside>
+                </div>
               ) : (
                 <details
                   className="group rounded-tile border border-border bg-surface"
@@ -951,7 +1325,7 @@ export function DrillDeck({
                     <span className="line-clamp-1">
                       {listOpen
                         ? "Choose another question"
-                        : `Question ${currentIndex + 1} of ${drills.length}: ${currentDrill.title}`}
+                        : `Question ${currentIndex + 1} of ${visibleDrills.length}: ${currentDrill.title}`}
                     </span>
                     <ChevronRight
                       aria-hidden
@@ -975,6 +1349,7 @@ export function DrillDeck({
               <CardHeader>
                 <CardTitle
                   ref={drillTitleRef}
+                  id="current-drill"
                   tabIndex={-1}
                   className="scroll-mt-24 text-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-2xl"
                 >
@@ -987,6 +1362,8 @@ export function DrillDeck({
                   <span>{currentDrill.competencyName}</span>
                   <span aria-hidden>·</span>
                   <span>Rubric focus: {currentDrill.rubricFocus}</span>
+                  <span aria-hidden>·</span>
+                  <span>Levels: {drillLevelsText(currentDrill.id)}</span>
                 </div>
               </CardHeader>
               <CardContent className="flex min-w-0 flex-col gap-3">
@@ -999,8 +1376,7 @@ export function DrillDeck({
                   </p>
                   {!revealed && (
                     <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-                      Think through your answer out loud or jot down your structure before revealing
-                      the key points.
+                      Plan your answer out loud or in notes before you reveal the key points.
                     </p>
                   )}
                 </div>
@@ -1014,20 +1390,55 @@ export function DrillDeck({
                   <textarea
                     id={`drill-answer-${activeProfileKey}-${currentDrill.id}`}
                     value={effectiveDraft}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      const text = event.target.value;
                       setDrillAnswerDrafts((previous) => ({
                         ...previous,
-                        [currentKey]: event.target.value,
-                      }))
-                    }
-                    maxLength={AnswerCoachAnswerMaxLength}
+                        [currentKey]: text,
+                      }));
+                    }}
+                    maxLength={DrillDraftMaxLength}
                     rows={4}
                     className="field-textarea"
                   />
-                  <p className="text-sm leading-relaxed text-text-muted">
-                    Your draft stays on this page until you request AI feedback. Requesting feedback
-                    saves your answer with the feedback.
-                  </p>
+                  {/* One compact row keeps Reveal key points in the first screen on desktop. */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    {/* Stays focusable when it turns disabled after a save, so focus is not lost. */}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                      disabled={draftsState !== "ready" || draftSavingKey !== null || draftUnchanged}
+                      focusableWhenDisabled
+                      onClick={handleSaveDraft}
+                    >
+                      {draftSaving ? "Saving…" : "Save draft"}
+                    </Button>
+                    <p className="text-sm leading-relaxed text-text-muted">
+                      Saved to your account so you can compare it with the model answer.
+                    </p>
+                  </div>
+                  {draftErrorMessage && (
+                    <p role="alert" className="text-sm text-danger">
+                      {draftErrorMessage}
+                    </p>
+                  )}
+                  {draftsState === "error" && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p role="alert" className="text-sm text-danger">
+                        Couldn&apos;t load your saved drafts. Try again.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11"
+                        onClick={retryDrafts}
+                      >
+                        Retry drafts
+                      </Button>
+                    </div>
+                  )}
                 </section>
 
                 {!revealed ? (
@@ -1047,11 +1458,19 @@ export function DrillDeck({
                       >
                         Key points
                       </h3>
-                      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
-                        {currentDrill.keyPoints.map((point) => (
-                          <li key={point}>{renderInlineCode(point)}</li>
-                        ))}
-                      </ul>
+                      <KeyPointsChecklist
+                        idPrefix={`drill-${activeProfileKey}-${currentDrill.id}`}
+                        points={currentDrill.keyPoints.map((point) => renderInlineCode(point))}
+                        checked={currentChecklist?.checked ?? []}
+                        touched={currentChecklist?.touched ?? false}
+                        ratingLabels={drillRatingOptions.map((option) => option.label)}
+                        onCheckedChange={(index, value) =>
+                          setChecklists((previous) => ({
+                            ...previous,
+                            [currentKey]: toggleChecklist(previous[currentKey], index, value),
+                          }))
+                        }
+                      />
                     </section>
 
                     <section
@@ -1061,7 +1480,10 @@ export function DrillDeck({
                       <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
                         Model answer outline
                       </h3>
-                      <MarkdownView markdown={currentDrill.modelAnswer} />
+                      <MarkdownView
+                        markdown={currentDrill.modelAnswer}
+                        preferredSampleLanguage={profileSampleLanguage(activeProfileKey)}
+                      />
                     </section>
 
                     {currentDrill.sources.length > 0 && (
@@ -1108,12 +1530,16 @@ export function DrillDeck({
                         How did that answer compare?
                       </legend>
                       <p className="text-sm leading-relaxed text-text-muted">
-                        Pick the closest match to save it and see your next step.
+                        {suggestedRating
+                          ? "The suggested rating comes from the points you ticked. Pick the closest match to save it and see your next step."
+                          : "Pick the closest match to save it and see your next step."}
                       </p>
                       <div className="flex flex-col gap-2">
                         {drillRatingOptions.map((option) => {
                           const checked = storedRating === option.value;
                           const descriptionId = `${currentDrill.id}-rating-${option.value}-desc`;
+                          const suggested = suggestedRating === option.value;
+                          const suggestedId = `${descriptionId}-suggested`;
 
                           return (
                             <label
@@ -1131,13 +1557,23 @@ export function DrillDeck({
                                 value={option.value}
                                 className="radio mt-0.5"
                                 aria-label={option.label}
-                                aria-describedby={descriptionId}
+                                aria-describedby={
+                                  suggested ? `${suggestedId} ${descriptionId}` : descriptionId
+                                }
+                                aria-disabled={currentSaving ? "true" : undefined}
                                 checked={checked}
                                 disabled={ratingsDisabled}
                                 onChange={() => rate(currentDrill.id, option.value)}
                               />
                               <span className="flex min-w-0 flex-col gap-0.5">
-                                <span className="font-medium text-text-primary">{option.label}</span>
+                                <span className="flex flex-wrap items-center gap-2">
+                                  <span className="font-medium text-text-primary">{option.label}</span>
+                                  {suggested && (
+                                    <StatusPill tone="primary">
+                                      <span id={suggestedId}>Suggested</span>
+                                    </StatusPill>
+                                  )}
+                                </span>
                                 <span
                                   id={descriptionId}
                                   className="text-sm leading-relaxed text-text-secondary"
@@ -1228,6 +1664,8 @@ export function DrillDeck({
               ? clearPendingPrepFocus
               : undefined
           }
+          defaultLevel={defaultLevel}
+          accountKey={accountKey}
         />
       </div>
     </div>

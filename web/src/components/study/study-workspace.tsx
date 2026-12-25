@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowLeft, ChevronRight, Dumbbell, Pencil } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Dumbbell, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
@@ -213,6 +213,75 @@ function sectionNavLinkClass(active: boolean): string {
   return active
     ? "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-primary bg-primary-subtle px-3.5 text-xs font-medium whitespace-nowrap text-primary"
     : "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-xs whitespace-nowrap text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+}
+
+type ScrollCue = "none" | "left" | "right" | "both";
+
+const scrollCueMask: Record<ScrollCue, string> = {
+  none: "",
+  right: "[mask-image:linear-gradient(to_right,black_85%,transparent)]",
+  left: "[mask-image:linear-gradient(to_left,black_85%,transparent)]",
+  both: "[mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]",
+};
+
+/**
+ * A row that scrolls sideways on narrow screens. The edge that hides more links fades out and
+ * shows a chevron, so the learner can see that the row scrolls (the scrollbar itself is hidden).
+ */
+function SideScrollRow({ children }: { children: ReactNode }) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [cue, setCue] = useState<ScrollCue>("none");
+
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const update = () => {
+      const maxScroll = row.scrollWidth - row.clientWidth;
+      const left = row.scrollLeft > 1;
+      const right = maxScroll > 1 && row.scrollLeft < maxScroll - 1;
+      setCue(left && right ? "both" : left ? "left" : right ? "right" : "none");
+    };
+    update();
+    row.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      row.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  const edgeCue =
+    "pointer-events-none absolute inset-y-0 flex w-10 items-center from-background to-transparent text-text-secondary";
+
+  return (
+    <div className="relative">
+      <div
+        ref={rowRef}
+        data-scroll-cue={cue}
+        className={`flex flex-nowrap gap-2 overflow-x-auto scroll-px-12 px-4 py-2 [scrollbar-width:none] sm:px-6 md:px-8 lg:px-10 [&::-webkit-scrollbar]:hidden ${scrollCueMask[cue]}`}
+      >
+        {children}
+      </div>
+      {(cue === "left" || cue === "both") && (
+        <span
+          aria-hidden
+          data-scroll-edge="left"
+          className={`${edgeCue} left-0 justify-start bg-linear-to-r pl-1`}
+        >
+          <ChevronLeft className="size-5" />
+        </span>
+      )}
+      {(cue === "right" || cue === "both") && (
+        <span
+          aria-hidden
+          data-scroll-edge="right"
+          className={`${edgeCue} right-0 justify-end bg-linear-to-l pr-1`}
+        >
+          <ChevronRight className="size-5" />
+        </span>
+      )}
+    </div>
+  );
 }
 
 export type StudyWorkspaceFocus = {
@@ -824,6 +893,9 @@ export function StudyWorkspace({
           Generating lesson from your saved resources.
         </p>
       )}
+      {/* The key's billing tier shows once per page, with the first actions that send content
+          to Gemini (the lesson generator always renders before Reference). */}
+      {!aiBlocked && <AiTierNotice />}
     </div>
   );
 
@@ -943,40 +1015,41 @@ export function StudyWorkspace({
 
       <nav
         aria-label="Workspace sections"
-        className="sticky top-16 z-20 -mx-4 flex flex-nowrap gap-2 overflow-x-auto border-y border-border bg-background/95 px-4 py-2 backdrop-blur [scrollbar-width:none] sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:-mx-10 lg:px-10"
+        className="sticky top-16 z-20 -mx-4 border-y border-border bg-background/95 backdrop-blur sm:-mx-6 md:-mx-8 lg:-mx-10"
       >
-        {sections.map((section) => {
-          const active = activeSection === section.id;
+        <SideScrollRow>
+          {sections.map((section) => {
+            const active = activeSection === section.id;
 
-          return (
-            <a
-              key={section.id}
-              data-study-nav={section.id}
-              href={`#${section.id}`}
-              aria-current={active ? "location" : undefined}
-              onClick={() => setActiveSection(section.id)}
-              className={sectionNavLinkClass(active)}
-            >
-              <span className={section.shortLabel ? "sm:hidden" : undefined}>
-                {section.shortLabel ?? section.label}
-              </span>
-              {section.shortLabel && (
-                <span className="hidden sm:inline">{section.label}</span>
-              )}
-              {section.count !== undefined && (
-                <span className="rounded-full bg-background px-1.5 py-0.5 text-xs font-medium text-text-secondary tabular-nums">
-                  {section.count}
+            return (
+              <a
+                key={section.id}
+                data-study-nav={section.id}
+                href={`#${section.id}`}
+                aria-current={active ? "location" : undefined}
+                onClick={() => setActiveSection(section.id)}
+                className={sectionNavLinkClass(active)}
+              >
+                <span className={section.shortLabel ? "sm:hidden" : undefined}>
+                  {section.shortLabel ?? section.label}
                 </span>
-              )}
-            </a>
-          );
-        })}
+                {section.shortLabel && (
+                  <span className="hidden sm:inline">{section.label}</span>
+                )}
+                {section.count !== undefined && (
+                  <span className="rounded-full bg-background px-1.5 py-0.5 text-xs font-medium text-text-secondary tabular-nums">
+                    {section.count}
+                  </span>
+                )}
+              </a>
+            );
+          })}
+        </SideScrollRow>
       </nav>
 
       {aiBlocked && (
         <AiUnavailableNotice feature="study" actionVariant="outline" compact />
       )}
-      {!aiBlocked && <AiTierNotice />}
 
       {error && (
         <p
@@ -1250,7 +1323,13 @@ export function StudyWorkspace({
                   </div>
                 ) : (
                   <p className="text-sm text-text-secondary">
-                    No lessons yet. Add a resource, then generate your first lesson.
+                    {noResources
+                      ? "No lessons yet. Add a resource, then generate your first lesson."
+                      : `No lessons yet. Generate your first lesson from ${
+                          workspace.resources.length === 1
+                            ? "this resource"
+                            : `these ${workspace.resources.length} resources`
+                        }.`}
                   </p>
                 )}
               </>
@@ -1459,6 +1538,7 @@ export function StudyWorkspace({
                 Generating reference from your saved resources.
               </p>
             )}
+            {/* The key's billing tier shows once per page, beside the lesson generator. */}
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {workspace.referenceDocs.length === 0 ? (
