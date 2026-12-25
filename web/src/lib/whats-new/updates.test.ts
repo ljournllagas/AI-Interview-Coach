@@ -21,9 +21,9 @@ describe("updates file", () => {
     for (const { link } of updates) if (link) expect(link.href).toMatch(/^\/(?!\/)/);
   });
 
-  it("starts_with_the_leaderboard_social_update", () => {
-    expect(updates[0].id).toBe("2026-12-rivals");
-    expect(updates[0].link).toEqual({ href: "/career-profiles", label: "Open Career Profiles" });
+  it("starts_with_the_coding_rating_update", () => {
+    expect(updates[0].id).toBe("2026-12-coding-rating");
+    expect(updates[0].link).toEqual({ href: "/coding", label: "Open Coding Lab" });
   });
 
   it("has_at_least_four_updates", () => {
