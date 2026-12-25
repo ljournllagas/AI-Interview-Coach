@@ -1,6 +1,6 @@
 # Signal Points, Career Profile leaderboards and social features
 
-**Tier:** Full · **Status:** approved · **Branch:** feat/leaderboards-release-2 (from main)
+**Tier:** Full · **Status:** built · **Branch:** feat/leaderboards-release-2 (from main)
 
 ## Goal
 

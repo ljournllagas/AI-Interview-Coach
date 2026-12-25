@@ -471,10 +471,11 @@ public sealed class PracticeDrillService(
             || drill.Evaluation is null
             ? null
             : JsonSerializer.Deserialize<PracticeDrillEvaluationView>(drill.Evaluation, JsonOptions);
+        // The learner's first answer and its stored feedback are shown in every status, so the
+        // ready drill can be answered with the weaknesses in view. The first evaluation's
+        // stronger answer stays withheld until the drill is evaluated, so it can't be copied.
         PracticeDrillOriginalView? original = null;
-        if (sourceKind == "interview"
-            && drill.Status == PracticeDrillStatuses.Evaluated
-            && drill.SourceTurnId is { } sourceTurnId)
+        if (sourceKind == "interview" && drill.SourceTurnId is { } sourceTurnId)
         {
             var sourceTurn = await db.InterviewTurns
                 .AsNoTracking()
@@ -482,18 +483,12 @@ public sealed class PracticeDrillService(
             var sourceEvaluation = await db.AnswerEvaluations
                 .AsNoTracking()
                 .FirstOrDefaultAsync(row => row.TurnId == sourceTurnId, ct);
-            var stored = sourceEvaluation is null
-                ? null
-                : JsonSerializer.Deserialize<StoredEvaluationScores>(sourceEvaluation.Scores, JsonOptions);
-            if (sourceTurn is not null && stored is not null)
+            if (sourceTurn is not null && sourceEvaluation is not null)
             {
-                original = new PracticeDrillOriginalView(
-                    sourceTurn.Answer ?? string.Empty,
-                    new PracticeDrillEvaluationView(
-                        stored.Dimensions ?? [],
-                        stored.Strengths ?? [],
-                        stored.Weaknesses ?? [],
-                        stored.ImprovedAnswer ?? string.Empty));
+                original = BuildOriginal(
+                    sourceTurn.Answer,
+                    sourceEvaluation.Scores,
+                    includeImprovedAnswer: drill.Status == PracticeDrillStatuses.Evaluated);
             }
         }
 
@@ -524,6 +519,31 @@ public sealed class PracticeDrillService(
             drill.SourcePrepBriefId,
             drill.SourceQuestionIndex,
             sourceJobDescriptionId);
+    }
+
+    internal static PracticeDrillOriginalView? BuildOriginal(
+        string? answer,
+        string? storedScores,
+        bool includeImprovedAnswer)
+    {
+        if (string.IsNullOrWhiteSpace(storedScores))
+        {
+            return null;
+        }
+
+        var stored = JsonSerializer.Deserialize<StoredEvaluationScores>(storedScores, JsonOptions);
+        if (stored is null)
+        {
+            return null;
+        }
+
+        return new PracticeDrillOriginalView(
+            answer ?? string.Empty,
+            new PracticeDrillEvaluationView(
+                stored.Dimensions ?? [],
+                stored.Strengths ?? [],
+                stored.Weaknesses ?? [],
+                includeImprovedAnswer ? stored.ImprovedAnswer ?? string.Empty : string.Empty));
     }
 
     private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);

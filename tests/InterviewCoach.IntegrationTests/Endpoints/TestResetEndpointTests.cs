@@ -36,6 +36,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM practice_drills;
             DELETE FROM study_workspaces;
             DELETE FROM interview_drill_progress;
+            DELETE FROM interview_drill_drafts;
             DELETE FROM prep_bank_progress;
             DELETE FROM glossary_term_progress;
             DELETE FROM answer_coach_evaluations;
@@ -242,6 +243,15 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 DrillId = "ai-rag-retrieval-quality",
                 CompetencyKey = "ai.retrieval-search",
                 Rating = InterviewDrillRatings.Solid,
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            });
+            db.InterviewDrillDrafts.Add(new InterviewDrillDraft
+            {
+                Id = Guid.NewGuid(),
+                ProfileKey = "ai-engineer",
+                DrillId = "ai-rag-retrieval-quality",
+                AnswerDraft = "Seeded draft.",
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
             });
@@ -468,6 +478,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.SkillAssessments.AnyAsync(Ct));
             Assert.False(await db.CodingAttempts.AnyAsync(Ct));
             Assert.False(await db.InterviewDrillProgress.AnyAsync(Ct));
+            Assert.False(await db.InterviewDrillDrafts.AnyAsync(Ct));
             Assert.False(await db.PrepBankProgress.AnyAsync(Ct));
             Assert.False(await db.GlossaryTermProgresses.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachEvaluations.AnyAsync(Ct));

@@ -209,6 +209,7 @@ public sealed class DeletionService(
         await db.CodingAttempts.ExecuteDeleteAsync(ct);
         await db.StudyWorkspaces.ExecuteDeleteAsync(ct);
         await db.InterviewDrillProgress.ExecuteDeleteAsync(ct);
+        await db.InterviewDrillDrafts.ExecuteDeleteAsync(ct);
         await db.PrepBankProgress.ExecuteDeleteAsync(ct);
         await db.GlossaryTermProgresses.ExecuteDeleteAsync(ct);
         await db.AnswerCoachEvaluations.ExecuteDeleteAsync(ct);

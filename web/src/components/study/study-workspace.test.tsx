@@ -473,6 +473,85 @@ describe("StudyWorkspace", () => {
     expect(spans.some((span) => span.className.includes("text-xs"))).toBe(true);
   });
 
+  it("fades the edge of the section row that hides more links", () => {
+    render(
+      <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Workspace sections" });
+    const row = nav.querySelector("[data-scroll-cue]") as HTMLElement;
+    // jsdom has no layout: the row fits, so nothing fades.
+    expect(row.getAttribute("data-scroll-cue")).toBe("none");
+    expect(row.className).toContain("overflow-x-auto");
+    expect(nav.className).toContain("sticky");
+    const edges = () =>
+      [...nav.querySelectorAll("[data-scroll-edge]")].map((edge) =>
+        edge.getAttribute("data-scroll-edge"),
+      );
+    expect(edges()).toEqual([]);
+
+    let scrollLeft = 0;
+    Object.defineProperty(row, "scrollWidth", { configurable: true, get: () => 700 });
+    Object.defineProperty(row, "clientWidth", { configurable: true, get: () => 390 });
+    Object.defineProperty(row, "scrollLeft", { configurable: true, get: () => scrollLeft });
+    fireEvent.scroll(row);
+    expect(row.getAttribute("data-scroll-cue")).toBe("right");
+    expect(row.className).toContain("mask-image:linear-gradient(to_right");
+    // A chevron marks the hidden edge too; it is decorative and never takes a click.
+    expect(edges()).toEqual(["right"]);
+    const right = nav.querySelector('[data-scroll-edge="right"]') as HTMLElement;
+    expect(right.getAttribute("aria-hidden")).toBe("true");
+    expect(right.className).toContain("pointer-events-none");
+    expect(right.className).toContain("from-background");
+    expect(right.querySelector("svg")).not.toBeNull();
+
+    scrollLeft = 150;
+    fireEvent.scroll(row);
+    expect(row.getAttribute("data-scroll-cue")).toBe("both");
+    expect(edges()).toEqual(["left", "right"]);
+
+    scrollLeft = 310;
+    fireEvent.scroll(row);
+    expect(row.getAttribute("data-scroll-cue")).toBe("left");
+    expect(edges()).toEqual(["left"]);
+  });
+
+  it("shows the key's billing tier once, next to the lesson generator", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "active",
+          keySource: "personal",
+          maskedKey: "••••••••1234",
+          tier: "free",
+          limitedMode: false,
+          aiAvailable: true,
+        }}
+        initialAiConsentState="current"
+      >
+        <StudyWorkspace initial={workspace()} aiConsentState="current" budgetExhausted={false} />
+      </AiAccessProvider>,
+    );
+
+    const notices = screen.getAllByText("Gemini key is on the free tier");
+    // One notice per page, with the first AI action group; Reference does not repeat it.
+    expect(notices.map((notice) => notice.closest("section[id]")?.id)).toEqual([
+      "study-lessons",
+    ]);
+    expect(
+      within(document.getElementById("study-reference") as HTMLElement).queryByText(
+        /Gemini key/,
+      ),
+    ).toBeNull();
+    // Nothing sits between the section row and the Mission card any more.
+    const mission = document.getElementById("study-mission") as HTMLElement;
+    for (const notice of notices) {
+      expect(
+        mission.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   it("keeps a non-skipping heading outline from sections through lesson prose", () => {
     const base = workspace();
     const withHeadings = workspace({
@@ -1432,10 +1511,30 @@ describe("StudyWorkspace", () => {
     );
 
     const generate = screen.getByRole("button", { name: "Generate lesson" });
-    const empty = screen.getByText("No lessons yet. Add a resource, then generate your first lesson.");
+    const resourceCount = workspace().resources.length;
+    const empty = screen.getByText(
+      resourceCount === 1
+        ? "No lessons yet. Generate your first lesson from this resource."
+        : `No lessons yet. Generate your first lesson from these ${resourceCount} resources.`,
+    );
+    expect(screen.queryByText(/Add a resource, then generate/)).toBeNull();
     expect(generate.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(generate.classList.contains("bg-primary")).toBe(true);
     expect(screen.queryByRole("navigation", { name: "Lesson outline" })).toBeNull();
+  });
+
+  it("asks_for_a_resource_first_when_there_are_no_lessons_and_no_resources", () => {
+    render(
+      <StudyWorkspace
+        initial={workspace({ lessons: [], resources: [] })}
+        aiConsentState="current"
+        budgetExhausted={false}
+      />,
+    );
+
+    expect(
+      screen.getByText("No lessons yet. Add a resource, then generate your first lesson."),
+    ).toBeTruthy();
   });
 
   it("updates the lesson outline after completing a lesson and reloading quiz attempts", async () => {

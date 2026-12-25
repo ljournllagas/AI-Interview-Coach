@@ -197,6 +197,32 @@ describe("TourPlayer", () => {
     expect(onEnd.mock.calls).toEqual([["skipped"]]);
   });
 
+  it.each(["Skip", "Escape"])("%s_returns_to_the_page_where_the_tour_started", async (how) => {
+    const app = await start();
+    await goTo(app, 2);
+    await frames(3000);
+    router.replace.mockReset();
+
+    if (how === "Skip") fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    else fireEvent.keyDown(continueButton(), { key: "Escape" });
+    await frames();
+
+    expect(onEnd.mock.calls).toEqual([["skipped"]]);
+    expect(router.replace.mock.calls).toEqual([["/"]]);
+  });
+
+  it("popstate_does_not_send_the_learner_back_to_the_start_page", async () => {
+    const app = await start();
+    await goTo(app, 2);
+    router.replace.mockReset();
+
+    fireEvent.popState(window);
+    await frames();
+
+    expect(onEnd.mock.calls).toEqual([["skipped"]]);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
   it("stop_4_waits_for_the_open_interview_result", async () => {
     let resolve!: (value: OpenInterview) => void;
     const app = await start({ openInterview: new Promise((done) => (resolve = done)) });

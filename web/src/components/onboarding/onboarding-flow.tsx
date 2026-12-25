@@ -17,6 +17,7 @@ import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { getNotice, noticeUpdatedLabel } from "@/lib/consent/notices";
 import { saveLeaderboardMe } from "@/lib/leaderboards/api";
 import type { LeaderboardMe } from "@/lib/leaderboards/types";
+import { inferTargetLevel } from "@/lib/onboarding/infer-level";
 import { suggestedProfileKeys } from "@/lib/onboarding/profile-suggestions";
 import {
   stepLabels,
@@ -46,13 +47,22 @@ type CareerProfileOption = { key: string; displayName: string; description: stri
 
 type KeyChoice = "key" | "limited";
 
-const levels = ["junior", "mid", "senior", "architect", "ai_assessed"];
-
-const stageExpectations = [
-  "Set your profile and pick your Career Profiles",
-  "Add a Gemini API key, or continue in limited mode",
-  "Review what is sent to Gemini and accept the notice",
+// The labels used across the app; AI-assessed says in plain words what it does.
+const levels = [
+  { value: "junior", label: "Junior" },
+  { value: "mid", label: "Mid-level" },
+  { value: "senior", label: "Senior" },
+  { value: "architect", label: "Architect" },
+  { value: "ai_assessed", label: "AI-assessed (level set from your answers)" },
 ];
+
+/** One line per onboarding step, so the left panel lists the same steps the stepper counts. */
+const stageExpectations: Record<OnboardingStep, string> = {
+  profile: "Tell us your name, role and target level",
+  "career-profiles": "Pick your Career Profiles and a primary one",
+  "gemini-key": "Add a Gemini API key, or continue in limited mode",
+  consent: "Review what is sent to Gemini and accept the notice",
+};
 
 function consentHighlights(version: string, paragraphs: string[]) {
   if (version === "2026-12-24-leaderboards") {
@@ -196,7 +206,13 @@ export function OnboardingFlow({
   const [displayName, setDisplayName] = useState(profile.displayName ?? "");
   const [currentRole, setCurrentRole] = useState(profile.currentRole ?? "");
   const [years, setYears] = useState(profile.yearsExperience?.toString() ?? "");
-  const [targetLevel, setTargetLevel] = useState(profile.defaultTargetLevel ?? "");
+  // A saved level always wins. Without one, the level the role names is pre-selected, and it
+  // follows the role until the learner picks a level themselves.
+  const [levelChosen, setLevelChosen] = useState(profile.defaultTargetLevel !== null);
+  const [targetLevel, setTargetLevel] = useState(
+    profile.defaultTargetLevel ?? inferTargetLevel(profile.currentRole) ?? "",
+  );
+  const levelSuggested = !levelChosen && targetLevel !== "";
   const [selectedKeys, setSelectedKeys] = useState<string[]>(
     selections.length > 0
       ? selections.map((row) => row.profileKey)
@@ -429,15 +445,15 @@ export function OnboardingFlow({
               <SignalWave count={32} seed={23} />
             </div>
             <ol className="hidden flex-col gap-3 text-sm text-stage-secondary lg:flex">
-              {stageExpectations.map((item, index) => (
-                <li key={item} className="flex items-start gap-2.5">
+              {stepOrder.map((stepKey, index) => (
+                <li key={stepKey} className="flex items-start gap-2.5">
                   <span
                     aria-hidden
                     className="metric mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-xs font-semibold text-stage-mint"
                   >
                     {index + 1}
                   </span>
-                  <span>{item}</span>
+                  <span>{stageExpectations[stepKey]}</span>
                 </li>
               ))}
             </ol>
@@ -579,7 +595,11 @@ export function OnboardingFlow({
                     value={currentRole}
                     maxLength={160}
                     autoComplete="organization-title"
-                    onChange={(event) => setCurrentRole(event.target.value)}
+                    onChange={(event) => {
+                      const nextRole = event.target.value;
+                      setCurrentRole(nextRole);
+                      if (!levelChosen) setTargetLevel(inferTargetLevel(nextRole) ?? "");
+                    }}
                   />
                   <p className="text-sm text-text-secondary">
                     We suggest matching Career Profiles from this in the next step.
@@ -610,15 +630,24 @@ export function OnboardingFlow({
                       id="onboarding-level"
                       className="field-input"
                       value={targetLevel}
-                      onChange={(event) => setTargetLevel(event.target.value)}
+                      aria-describedby={levelSuggested ? "onboarding-level-hint" : undefined}
+                      onChange={(event) => {
+                        setLevelChosen(true);
+                        setTargetLevel(event.target.value);
+                      }}
                     >
                       <option value="">No default</option>
-                      {levels.map((level) => (
-                        <option key={level} value={level}>
-                          {level.replace("_", "-")}
+                      {levels.map(({ value, label }) => (
+                        <option key={value} value={value}>
+                          {label}
                         </option>
                       ))}
                     </select>
+                    {levelSuggested && (
+                      <p id="onboarding-level-hint" className="text-sm text-text-secondary">
+                        Suggested from your role. Change it if it doesn&apos;t fit.
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">

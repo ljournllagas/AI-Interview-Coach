@@ -22,8 +22,8 @@ function localPath(value: string | string[] | undefined): string {
 const highlights = [
   {
     icon: BarChart3,
-    title: ".NET and AI roles",
-    body: "Adaptive sessions across the competencies that actually get assessed.",
+    title: "11 Career Profiles",
+    body: "Engineering, data, AI, cloud, security and engineering management roles, with adaptive sessions on the competencies that get assessed.",
   },
   {
     icon: FileCheck2,

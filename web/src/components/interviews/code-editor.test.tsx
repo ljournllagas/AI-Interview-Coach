@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@monaco-editor/react", () => ({
@@ -8,9 +9,15 @@ vi.mock("@monaco-editor/react", () => ({
 
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
-import { configureMonacoLoader, resolvedMonacoTheme } from "./code-editor";
+import {
+  CodeEditor,
+  codeEditorKeyboardHelp,
+  configureMonacoLoader,
+  resolvedMonacoTheme,
+} from "./code-editor";
 
 afterEach(() => {
+  cleanup();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.theme;
@@ -41,5 +48,35 @@ describe("resolvedMonacoTheme", () => {
 
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     expect(resolvedMonacoTheme()).toBe("studio-light");
+  });
+});
+
+describe("CodeEditor keyboard help", () => {
+  it("shows how to leave the editor and links it to the editor group", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<CodeEditor value="" onChange={() => undefined} label="Answer code" describedBy="extra" />);
+
+    const help = screen.getByText(codeEditorKeyboardHelp);
+    expect(codeEditorKeyboardHelp).toContain("Ctrl+M");
+    expect(codeEditorKeyboardHelp).toContain("Ctrl+Shift+M");
+    const group = screen.getByRole("group", { name: "Answer code" });
+    expect(group.getAttribute("aria-describedby")).toBe(`extra ${help.id}`);
+  });
+
+  it("describes the editor with the help alone when no description is passed", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<CodeEditor value="" onChange={() => undefined} label="Answer code" />);
+    const help = screen.getByText(codeEditorKeyboardHelp);
+    expect(screen.getByRole("group", { name: "Answer code" }).getAttribute("aria-describedby")).toBe(
+      help.id,
+    );
   });
 });

@@ -6,13 +6,19 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 import { BrandMark } from "./brand-mark";
-import { isCurrent, navGroupsFor } from "./nav";
+import { isCurrent, navGroupsFor, navItemName } from "./nav";
 import { NavPending } from "./nav-pending";
 
 /** Icon rail for tablet widths, where the full sidebar would crowd the form. */
-export function TabletRail({ openInterviewId }: { openInterviewId?: string | null }) {
+export function TabletRail({
+  openInterviewId,
+  codingOptional = false,
+}: {
+  openInterviewId?: string | null;
+  codingOptional?: boolean;
+}) {
   const pathname = usePathname();
-  const groups = navGroupsFor(openInterviewId);
+  const groups = navGroupsFor(openInterviewId, { codingOptional });
 
   return (
     <aside
@@ -47,9 +53,9 @@ export function TabletRail({ openInterviewId }: { openInterviewId?: string | nul
                       <Link
                         href={item.href}
                         data-tour={item.tourId}
-                        aria-label={item.label}
+                        aria-label={navItemName(item)}
                         aria-current={current ? "page" : undefined}
-                        data-tooltip={item.label}
+                        data-tooltip={navItemName(item)}
                         className={cn(
                           "rail-tooltip relative grid size-11 shrink-0 place-items-center rounded-field text-stage-secondary outline-none hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
                           current &&

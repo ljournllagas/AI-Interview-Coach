@@ -285,6 +285,7 @@ function setupApi(
   developerProfile: {
     primaryCareerProfileKey: string | null;
     defaultTargetLevel: string | null;
+    selectedCareerProfileKeys?: string[];
   } = { primaryCareerProfileKey: null, defaultTargetLevel: null },
   activity: ProgressActivityView | null = activityView(),
 ) {
@@ -292,7 +293,12 @@ function setupApi(
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/career-profiles") return profiles as never;
     if (path === "/api/v1/developer-profile") return { defaultTargetLevel: developerProfile.defaultTargetLevel } as never;
-    if (path === "/api/v1/bootstrap") return { primaryCareerProfileKey: developerProfile.primaryCareerProfileKey } as never;
+    if (path === "/api/v1/bootstrap") {
+      return {
+        primaryCareerProfileKey: developerProfile.primaryCareerProfileKey,
+        selectedCareerProfileKeys: developerProfile.selectedCareerProfileKeys,
+      } as never;
+    }
     if (path === "/api/v1/coding-challenges") {
       return [{ careerProfileKey: dotnet.key }] as never;
     }
@@ -1405,6 +1411,120 @@ describe("ProgressPage", () => {
     expect(nav.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(viewing.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(plan.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("orders_plan_score_dimensions_and_gaps_before_activity_and_signal_points", async () => {
+    setupApi(
+      [dotnet],
+      {
+        [dotnet.key]: {
+          overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7) }),
+          skills: skillsOverview(),
+          recommendations: [],
+          plan: learningPlan({ careerProfileKey: dotnet.key, displayName: dotnet.displayName }),
+        },
+      },
+      { primaryCareerProfileKey: dotnet.key, defaultTargetLevel: null },
+    );
+
+    render(await ProgressPage());
+
+    const order = [
+      screen.getByRole("region", { name: "Learning plan" }),
+      screen.getByText("Latest comparable score"),
+      screen.getByText("Dimension breakdown"),
+      screen.getByText("Recurring gaps to practice"),
+      screen.getByRole("region", { name: "Learning activity" }),
+      screen.getByRole("heading", { name: "Signal Points" }),
+    ];
+    for (let index = 1; index < order.length; index += 1) {
+      expect(
+        order[index - 1].compareDocumentPosition(order[index]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it("states_the_gap_between_the_latest_score_and_the_target_level", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7) }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
+    });
+
+    const { container } = render(await ProgressPage());
+
+    const gap = container.querySelector("[data-target-gap]") as HTMLElement;
+    expect(gap.textContent).toBe("Senior target 7.5 · 0.5 below target");
+  });
+
+  it("labels_the_mastery_scale_next_to_scores_out_of_ten", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7) }),
+        skills: skillsOverview(),
+        recommendations: [],
+        plan: learningPlan({ careerProfileKey: dotnet.key, displayName: dotnet.displayName }),
+      },
+    });
+
+    render(await ProgressPage());
+
+    expect(
+      screen.getByText(/Mastery is a practice-evidence score from 0 to 100; interview scores below are out of 10\./),
+    ).toBeTruthy();
+  });
+
+  it("shows_the_learners_profiles_first_and_the_rest_behind_other_profiles", async () => {
+    setupApi(
+      [ai, dotnet],
+      {
+        [dotnet.key]: { overview: overview(), skills: skillsOverview(), recommendations: [] },
+      },
+      {
+        primaryCareerProfileKey: dotnet.key,
+        defaultTargetLevel: null,
+        selectedCareerProfileKeys: [dotnet.key],
+      },
+    );
+
+    render(await ProgressPage());
+
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+    const other = nav.querySelector("details") as HTMLDetailsElement;
+    expect(other.open).toBe(false);
+    expect(within(other).getByText("Other profiles (1)")).toBeTruthy();
+    expect(within(other).getByRole("link", { name: ai.displayName })).toBeTruthy();
+    const mine = within(nav).getByRole("link", { name: dotnet.displayName });
+    expect(other.contains(mine)).toBe(false);
+    expect(mine.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("keeps_a_viewed_profile_outside_the_learners_set_in_the_main_row", async () => {
+    setupApi(
+      [ai, dotnet],
+      {
+        [ai.key]: {
+          overview: overview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+          skills: skillsOverview({ careerProfileKey: ai.key, displayName: ai.displayName }),
+          recommendations: [],
+        },
+      },
+      {
+        primaryCareerProfileKey: dotnet.key,
+        defaultTargetLevel: null,
+        selectedCareerProfileKeys: [dotnet.key],
+      },
+    );
+
+    render(await ProgressPage({ searchParams: Promise.resolve({ profile: ai.key }) }));
+
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+    expect(nav.querySelector("details")).toBeNull();
+    expect(within(nav).getByRole("link", { name: ai.displayName }).getAttribute("aria-current")).toBe(
+      "page",
+    );
   });
 
   it("shows_the_learning_activity_error_alert_for_null_or_invalid_activity_payloads", async () => {

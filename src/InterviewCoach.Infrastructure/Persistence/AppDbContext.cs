@@ -140,6 +140,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<InterviewDrillProgress> InterviewDrillProgress => Set<InterviewDrillProgress>();
 
+    public DbSet<InterviewDrillDraft> InterviewDrillDrafts => Set<InterviewDrillDraft>();
+
     public DbSet<PrepBankProgress> PrepBankProgress => Set<PrepBankProgress>();
 
     public DbSet<PrepBrief> PrepBriefs => Set<PrepBrief>();

@@ -198,7 +198,7 @@ The curated resources (item 1) and interview prep bank (item 2) are scored by a 
 
 ## Three new Career Profiles (2026-12-24)
 
-This section holds the current totals. Glossary links reflect the daily audit of 2026-12-25 (D-136). It covers `full-stack-product-engineer`, `data-scientist` and `forward-deployed-ai-engineer` (D-126).
+This section holds the current totals. Glossary links reflect the daily audit of 2026-12-25 (D-149). It covers `full-stack-product-engineer`, `data-scientist` and `forward-deployed-ai-engineer` (D-126).
 
 | Profile | Version | Competencies | Prep | Resources | Drills | Competencies with a drill | Coding (easy/medium/hard) | Glossary links |
 |---|---:|---:|---:|---:|---:|---:|---|---:|

@@ -81,14 +81,14 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                 {`Rating: ${answerLibraryRatingLabel(entry.item.rating)}`}
               </p>
             )}
-            {entry.item.saved && <p className="text-sm text-text-secondary">Saved</p>}
+            {entry.item.saved && <p className="text-sm text-text-secondary">Bookmarked</p>}
             <div className="flex flex-wrap gap-2">
               <LinkButton
                 href={entry.item.deepLink}
                 variant="outline"
                 size="sm"
                 className={actionLinkClass}
-                aria-label={`Open Prep Bank question: ${titleText}`}
+                aria-label={`Open question: ${titleText}`}
               >
                 Open question
               </LinkButton>
@@ -120,7 +120,7 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                 variant="outline"
                 size="sm"
                 className={actionLinkClass}
-                aria-label={`Open practice drill: ${titleText}`}
+                aria-label={`Open drill: ${titleText}`}
               >
                 Open drill
               </LinkButton>
@@ -181,7 +181,7 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                 variant="outline"
                 size="sm"
                 className={actionLinkClass}
-                aria-label={`Open Coding Lab attempt: ${titleText}`}
+                aria-label={`Open in Coding Lab: ${titleText}`}
               >
                 Open in Coding Lab
               </LinkButton>

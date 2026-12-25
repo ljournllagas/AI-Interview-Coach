@@ -112,7 +112,7 @@ export async function skipTour(page: Page): Promise<void> {
 
 /** Clicks Sign out in the Account menu. */
 export async function signOutFromHeader(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /^Account menu/ }).click();
+  await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("dialog", { name: "Account" }).getByRole("button", { name: "Sign out" }).click();
 }
 

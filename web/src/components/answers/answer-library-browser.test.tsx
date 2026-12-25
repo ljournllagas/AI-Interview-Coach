@@ -587,9 +587,9 @@ describe("AnswerLibraryBrowser cards", () => {
     const draftLine = within(prepCard).getByText("Your draft: Draft mentions alpha.");
     expect(draftLine.className.split(/\s+/)).toContain("break-words");
     expect(within(prepCard).getByText("Rating: Needs practice")).toBeTruthy();
-    expect(within(prepCard).getByText("Saved")).toBeTruthy();
+    expect(within(prepCard).getByText("Bookmarked")).toBeTruthy();
     const prepLink = within(prepCard).getByRole("link", {
-      name: `Open Prep Bank question: ${prepTitle}`,
+      name: `Open question: ${prepTitle}`,
     });
     expect(prepLink.textContent).toBe("Open question");
     expectActionLink(
@@ -605,7 +605,7 @@ describe("AnswerLibraryBrowser cards", () => {
     ).toBeTruthy();
     expect(within(prepSecondCard).queryByText(/Your draft:/)).toBeNull();
     expect(within(prepSecondCard).queryByText(/Rating:/)).toBeNull();
-    expect(within(prepSecondCard).queryByText("Saved")).toBeNull();
+    expect(within(prepSecondCard).queryByText("Bookmarked")).toBeNull();
 
     const drillAnsweredCard = cardFor("How does hybrid retrieval work?");
     expect(
@@ -620,7 +620,7 @@ describe("AnswerLibraryBrowser cards", () => {
     expect(within(drillAnsweredCard).queryByText(/Before:/)).toBeNull();
     expect(within(drillAnsweredCard).queryByText(/Stronger answer:/)).toBeNull();
     const drillAnsweredLink = within(drillAnsweredCard).getByRole("link", {
-      name: "Open practice drill: How does hybrid retrieval work?",
+      name: "Open drill: How does hybrid retrieval work?",
     });
     expect(drillAnsweredLink.textContent).toBe("Open drill");
     expectActionLink(drillAnsweredLink, "/practice/drill-answered");
@@ -643,7 +643,7 @@ describe("AnswerLibraryBrowser cards", () => {
     ).toBeTruthy();
     expectActionLink(
       within(drillEvaluatedCard).getByRole("link", {
-        name: "Open practice drill: How do you evaluate retrieval quality?",
+        name: "Open drill: How do you evaluate retrieval quality?",
       }),
       "/practice/drill-evaluated",
     );
@@ -667,7 +667,7 @@ describe("AnswerLibraryBrowser cards", () => {
     ).toBeTruthy();
     expectActionLink(
       within(prepBriefCard).getByRole("link", {
-        name: "Open practice drill: Prep brief drill question",
+        name: "Open drill: Prep brief drill question",
       }),
       "/practice/drill-prep-brief",
     );
@@ -710,7 +710,7 @@ describe("AnswerLibraryBrowser cards", () => {
     ).toBeTruthy();
     expect(within(passedCard).getByText("All tests passed.")).toBeTruthy();
     const passedLink = within(passedCard).getByRole("link", {
-      name: "Open Coding Lab attempt: Distinct values in order",
+      name: "Open in Coding Lab: Distinct values in order",
     });
     expect(passedLink.textContent).toBe("Open in Coding Lab");
     expectActionLink(
@@ -727,7 +727,7 @@ describe("AnswerLibraryBrowser cards", () => {
     expect(within(failedCard).getByText("2 of 4 tests passed.")).toBeTruthy();
     expectActionLink(
       within(failedCard).getByRole("link", {
-        name: "Open Coding Lab attempt: Top K tokens",
+        name: "Open in Coding Lab: Top K tokens",
       }),
       "/coding?challenge=top-k-tokens#challenge-top-k-tokens",
     );

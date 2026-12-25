@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import ReactMarkdown, { type Components, type UrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -10,6 +11,13 @@ import { remarkGlossaryTerms } from "@/lib/glossary/remark-glossary";
 import type { GlossaryEntryView } from "@/lib/glossary/types";
 import { cn } from "@/lib/utils";
 
+import {
+  altSampleProperty,
+  remarkPairedCodeSamples,
+  sampleLanguage,
+  sampleLanguageLabels,
+  type SampleLanguage,
+} from "./code-samples";
 import { MermaidDiagram } from "./mermaid-diagram";
 
 const allowedSchemes = /^(https?:|mailto:)/i;
@@ -64,6 +72,33 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
   );
 }
 
+/** The off-track sample of a C#/Python pair, closed until the learner asks for it. */
+function AltCodeSample({ code, language }: { code: string; language: SampleLanguage }) {
+  return (
+    <details
+      data-code-sample-alt={language}
+      className="group/sample my-3 rounded-field border border-border px-3 [&_pre]:mt-1 [&_pre]:mb-3"
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+        <ChevronRight
+          aria-hidden
+          className="size-4 shrink-0 transition-transform group-open/sample:rotate-90"
+        />
+        {`${sampleLanguageLabels[language]} version`}
+      </summary>
+      <CodeBlock code={code} language={language} />
+    </details>
+  );
+}
+
+function altSampleOf(node: unknown): SampleLanguage | null {
+  const properties =
+    typeof node === "object" && node !== null && "properties" in node
+      ? (node as { properties?: Record<string, unknown> }).properties
+      : undefined;
+  return sampleLanguage(properties?.[altSampleProperty]);
+}
+
 /** Shift lesson prose headings to H4+ so they nest under the lesson title. */
 function shiftedHeadings(offset: number): Components {
   const make = (level: number) => {
@@ -86,19 +121,29 @@ export function MarkdownView({
   className,
   size = "default",
   headingOffset = 0,
+  preferredSampleLanguage = null,
 }: {
   markdown: string;
   className?: string;
   size?: "default" | "lesson";
   /** Added to each markdown heading level (clamped to h6). */
   headingOffset?: number;
+  /**
+   * The learner's code-sample language. In each adjacent C#/Python pair this sample shows
+   * first and the other sits in a closed disclosure. Null or omitted keeps both open.
+   */
+  preferredSampleLanguage?: SampleLanguage | null;
 }) {
   const lesson = size === "lesson";
   const entries = useGlossaryEntries();
   const [openState, setOpenState] = useState<GlossaryOpenState>(null);
   const remarkPlugins = useMemo(
-    () => (entries.length > 0 ? [remarkGfm, remarkGlossaryTerms(entries)] : [remarkGfm]),
-    [entries],
+    () => [
+      remarkGfm,
+      ...(entries.length > 0 ? [remarkGlossaryTerms(entries)] : []),
+      ...(preferredSampleLanguage ? [remarkPairedCodeSamples(preferredSampleLanguage)] : []),
+    ],
+    [entries, preferredSampleLanguage],
   );
   const components = useMemo<Components>(() => {
     const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
@@ -114,10 +159,14 @@ export function MarkdownView({
       pre({ children }) {
         return <>{children}</>;
       },
-      code({ className, children }) {
+      code({ node, className, children }) {
         const raw = String(children ?? "");
         const text = raw.replace(/\n$/, "");
         const language = codeLanguage(className);
+        const alt = altSampleOf(node);
+        if (alt) {
+          return <AltCodeSample code={text} language={alt} />;
+        }
         if (language || raw.includes("\n")) {
           return <CodeBlock code={text} language={language} />;
         }

@@ -237,6 +237,11 @@ public sealed class AccountExportService(
             .OrderBy(row => row.ProfileKey, StringComparer.Ordinal)
             .ThenBy(row => row.DrillId, StringComparer.Ordinal)
             .ToList();
+        var drillDraftRows = await db.InterviewDrillDrafts.AsNoTracking().ToListAsync(ct);
+        var interviewDrillDrafts = drillDraftRows
+            .OrderBy(row => row.ProfileKey, StringComparer.Ordinal)
+            .ThenBy(row => row.DrillId, StringComparer.Ordinal)
+            .ToList();
         var prepBankRows = await db.PrepBankProgress.AsNoTracking().ToListAsync(ct);
         var prepBankProgress = prepBankRows
             .OrderBy(row => row.ProfileKey, StringComparer.Ordinal)
@@ -388,6 +393,7 @@ public sealed class AccountExportService(
             studyQuizAttempts = quizAttempts,
             studyExplainBackAttempts = explainBackAttempts,
             interviewDrillProgress,
+            interviewDrillDrafts,
             prepBankProgress,
             glossaryTermProgress,
             answerCoachEvaluations,

@@ -173,7 +173,8 @@ describe("CodeAnswerForm", () => {
       "Static review only — your code is not compiled or run, and tests are not executed.",
     );
 
-    expect(editor.getAttribute("aria-describedby")).toBe(notice.id);
+    const help = screen.getByText(/To leave the editor, press Ctrl\+M/);
+    expect(editor.getAttribute("aria-describedby")).toBe(`${notice.id} ${help.id}`);
   });
 
   it("disables_submit_while_the_value_is_over_the_limit", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,11 @@ import {
   prepBankQuestionHref,
   studyWorkspaceFormHref,
 } from "@/lib/career-profiles/links";
+import {
+  guidedPathStorageKey,
+  readGuidedPathChecks,
+  writeGuidedPathChecks,
+} from "@/lib/career-profiles/guided-path-progress";
 import { learningLevels, type CompetencyHubView, type LearningLevel } from "@/lib/career-profiles/types";
 
 type GuidedDuration = 10 | 20 | 30;
@@ -63,22 +68,64 @@ const GUIDED_STEPS: readonly GuidedStep[] = [
   },
 ];
 
+/** Steps whose evidence the hub already carries; these check themselves and cannot be unchecked. */
+function evidenceSteps(hub: CompetencyHubView): Set<GuidedStep["id"]> {
+  const steps = new Set<GuidedStep["id"]>();
+  if (hub.mastery.drillEvidenceCount > 0 || hub.mastery.codingEvidenceCount > 0) {
+    steps.add("recall-practice");
+  }
+  if (hub.mastery.interviewEvidenceCount > 0 || hub.studyWorkspaces.length > 0) {
+    steps.add("prove-it");
+  }
+
+  return steps;
+}
+
 export function GuidedPath({
   hub,
   learningLevel,
   aiBlocked,
   blockers,
+  account,
 }: {
   hub: CompetencyHubView;
   learningLevel: LearningLevel;
   aiBlocked: boolean;
   blockers: { needsKey: boolean; needsConsent: boolean };
+  /** The signed-in email; without it the checks stay in this page only. */
+  account?: string | null;
 }) {
   const [duration, setDuration] = useState<GuidedDuration>(10);
-  const [completed, setCompleted] = useState<Record<string, boolean>>({});
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
   const instanceId = useId();
+  const storageKey = account ? guidedPathStorageKey(account, hub.profileKey, hub.competency.key) : null;
+  const fromEvidence = evidenceSteps(hub);
+  const completed = (id: GuidedStep["id"]) => fromEvidence.has(id) || Boolean(checked[id]);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    const saved = readGuidedPathChecks(storageKey);
+    if (saved.length === 0) return;
+    // Saved checks are only readable in the browser, after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setChecked(Object.fromEntries(saved.map((id) => [id, true])));
+  }, [storageKey]);
+
+  const toggleStep = (id: GuidedStep["id"], value: boolean) => {
+    setChecked((previous) => {
+      const next = { ...previous, [id]: value };
+      if (storageKey) {
+        writeGuidedPathChecks(
+          storageKey,
+          Object.keys(next).filter((key) => next[key]),
+        );
+      }
+      return next;
+    });
+  };
+
   const visibleSteps = GUIDED_STEPS.filter((step) => duration >= step.visibleFrom);
-  const nextStep = visibleSteps.find((step) => !completed[step.id]) ?? null;
+  const nextStep = visibleSteps.find((step) => !completed(step.id)) ?? null;
   const levelLabel = learningLevels.find((entry) => entry.value === learningLevel)?.label ?? learningLevel;
   const firstPrep = hub.prepQuestions[0];
   const firstDrill = hub.drills[0];
@@ -96,8 +143,9 @@ export function GuidedPath({
         <CardHeader>
           <CardTitle>Start here</CardTitle>
           <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
-            Follow this short path at your own pace. Your checklist stays in this tab only: it is
-            not saved and is not mastery, Proficiency, Prep Bank progress or review evidence.
+            {storageKey
+              ? "Pick a session length and work down the steps; practice you have already done is checked for you, and your checks are saved in this browser."
+              : "Pick a session length and work down the steps; practice you have already done is checked for you, and your checks stay on this page only."}
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -123,7 +171,7 @@ export function GuidedPath({
             {visibleSteps.map((step) => (
               <li
                 key={step.id}
-                className="flex flex-col border-t border-border pt-3 first:border-t-0 first:pt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
+                className="flex flex-col border-t border-border pt-3 first:border-t-0 first:pt-0 lg:flex-row lg:items-start lg:justify-between lg:gap-4"
               >
                 <div className="flex min-w-0 flex-col lg:flex-1">
                   <label
@@ -133,14 +181,24 @@ export function GuidedPath({
                     <input
                       type="checkbox"
                       id={`${instanceId}-${step.id}`}
-                      checked={Boolean(completed[step.id])}
-                      onChange={(event) =>
-                        setCompleted((prev) => ({ ...prev, [step.id]: event.target.checked }))
+                      checked={completed(step.id)}
+                      disabled={fromEvidence.has(step.id)}
+                      aria-describedby={
+                        fromEvidence.has(step.id) ? `${instanceId}-${step.id}-evidence` : undefined
                       }
-                      className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      onChange={(event) => toggleStep(step.id, event.target.checked)}
+                      className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default"
                     />
                     <span>{step.title}</span>
                   </label>
+                  {fromEvidence.has(step.id) && (
+                    <p
+                      id={`${instanceId}-${step.id}-evidence`}
+                      className="text-xs font-medium text-success"
+                    >
+                      Done from your practice history
+                    </p>
+                  )}
                   <p className="text-sm leading-relaxed text-text-secondary">
                     {step.id === "know-target"
                       ? `Read the ${levelLabel} expectation for this competency.`
@@ -160,7 +218,8 @@ export function GuidedPath({
                     </div>
                   )}
                 </div>
-                <div className="flex flex-wrap items-start gap-x-4 lg:items-center lg:justify-end">
+                {/* Links share the title row: both start at the top and are 44px high. */}
+                <div className="flex flex-wrap items-start gap-x-4 lg:justify-end">
                   {step.id === "know-target" && (
                     <a href="#hub-target-expectation" className={linkClass}>
                       Read target expectation

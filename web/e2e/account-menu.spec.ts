@@ -16,7 +16,7 @@ for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 720 });
     await signIn(page);
 
-    const avatar = page.getByRole("button", { name: /^Account menu/ });
+    const avatar = page.getByRole("button", { name: /Account menu/ });
     const box = await avatar.boundingBox();
     expect(box!.width).toBeGreaterThanOrEqual(44);
     expect(box!.height).toBeGreaterThanOrEqual(44);

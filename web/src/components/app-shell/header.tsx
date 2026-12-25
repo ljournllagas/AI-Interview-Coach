@@ -78,12 +78,16 @@ export function ThemeToggle({ localOnly = false }: { localOnly?: boolean }) {
 
 export function Header({
   email,
+  displayName,
   openInterviewId,
   searchProfiles = [],
+  codingOptional = false,
 }: {
   email: string;
+  displayName?: string | null;
   openInterviewId?: string | null;
   searchProfiles?: readonly SearchProfileOption[];
+  codingOptional?: boolean;
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -136,13 +140,14 @@ export function Header({
         </span>
         <GlobalSearch profiles={searchProfiles} />
         <ThemeToggle />
-        <AccountMenu email={email} />
+        <AccountMenu email={email} displayName={displayName} />
       </div>
 
       <MobileDrawer
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         openInterviewId={openInterviewId}
+        codingOptional={codingOptional}
       />
     </header>
   );

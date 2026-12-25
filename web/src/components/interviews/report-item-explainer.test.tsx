@@ -7,7 +7,7 @@ import type { AiAccess } from "@/lib/api/client";
 import { requestReportItemExplainer } from "@/lib/explainer/client";
 import type { ReportExplainerItem } from "@/lib/explainer/types";
 
-import { ReportItemExplainer } from "./report-item-explainer";
+import { ReportItemExplainer, ReportSectionExplainer } from "./report-item-explainer";
 
 vi.mock("@/lib/explainer/client", () => ({
   requestReportItemExplainer: vi.fn(),
@@ -152,5 +152,57 @@ describe("ReportItemExplainer", () => {
     expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
     const modeButton = screen.getByRole("button", { name: modeName }) as HTMLButtonElement;
     expect(modeButton.disabled).toBe(true);
+  });
+});
+
+describe("ReportSectionExplainer", () => {
+  const choices = [
+    {
+      key: "improvement-0",
+      label: "Improvement 1",
+      item: { itemKind: "turn_improvement", turnId: "t1", itemIndex: 0 } as ReportExplainerItem,
+      sourceLabel: "question 1, improvement 1",
+    },
+    { key: "stronger-answer", label: "Stronger answer", item, sourceLabel },
+  ];
+
+  function renderSection(list = choices) {
+    return render(
+      <AiAccessProvider initialAiAccess={availableAccess} initialAiConsentState="current">
+        <ReportSectionExplainer interviewId="interview-1" sectionLabel="question 1" choices={list} />
+      </AiAccessProvider>,
+    );
+  }
+
+  it("renders_nothing_without_choices", () => {
+    const { container } = renderSection([]);
+    expect(container.textContent).toBe("");
+  });
+
+  it("keeps_the_item_toggle_for_a_single_choice", () => {
+    renderSection([choices[1]]);
+    expect(screen.getByRole("button", { name: toggleName })).toBeTruthy();
+    expect(screen.queryByLabelText("What to explain")).toBeNull();
+  });
+
+  it("resets_the_explanation_when_the_learner_picks_another_item", async () => {
+    requestMock.mockResolvedValue({ explanation: "First.", citations: [] } as never);
+    renderSection();
+
+    const toggle = screen.getByRole("button", { name: "Explain this (question 1)" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Explain this simply for question 1, improvement 1" }),
+    );
+    await waitFor(() => expect(screen.getByText("First.")).toBeTruthy());
+    expect(requestMock).toHaveBeenLastCalledWith("interview-1", "simpler", choices[0].item);
+
+    fireEvent.change(screen.getByLabelText("What to explain"), {
+      target: { value: "stronger-answer" },
+    });
+    expect(screen.queryByText("First.")).toBeNull();
+    expect(screen.getByRole("button", { name: modeName })).toBeTruthy();
   });
 });

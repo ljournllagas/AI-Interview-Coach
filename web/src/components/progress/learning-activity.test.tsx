@@ -11,7 +11,7 @@ import type {
   ProgressActivityView,
 } from "@/lib/progress/types";
 
-import { LearningActivity } from "./learning-activity";
+import { groupActivityRows, LearningActivity } from "./learning-activity";
 
 const weekStart = "2026-12-21T00:00:00+08:00";
 const weekEnd = "2026-12-28T00:00:00+08:00";
@@ -267,5 +267,45 @@ describe("LearningActivity", () => {
 
     expect(container.querySelector("button, form, input, select, textarea")).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("groupActivityRows", () => {
+  it("collapses_repeated_rows_of_the_same_kind_and_day", () => {
+    const rows = groupActivityRows([
+      event("glossary_rated", { id: "g1", href: "/glossary#a", occurredAt: "2026-12-22T09:00:00Z" }),
+      event("glossary_rated", { id: "g2", href: "/glossary#b", occurredAt: "2026-12-22T08:00:00Z" }),
+      event("drill_rated", { id: "d1", occurredAt: "2026-12-22T07:00:00Z" }),
+      event("glossary_rated", { id: "g3", occurredAt: "2026-12-22T06:00:00Z" }),
+      event("glossary_rated", { id: "g4", occurredAt: "2026-12-22T05:00:00Z" }),
+      event("glossary_rated", { id: "g5", occurredAt: "2026-12-20T05:00:00Z" }),
+    ]);
+
+    expect(rows.map((row) => row.label)).toEqual([
+      "Rated 4 glossary terms",
+      progressActivityLabels.drill_rated,
+      progressActivityLabels.glossary_rated,
+    ]);
+    // A group links to its newest event.
+    expect(rows[0]).toMatchObject({ id: "g1", href: "/glossary#a", count: 4 });
+  });
+
+  it("renders_one_row_per_group_in_the_timeline", () => {
+    render(
+      <LearningActivity
+        activity={activity({
+          counts: counts({ glossaryRatings: 2, total: 2 }),
+          timeline: [
+            event("glossary_rated", { id: "g1" }),
+            event("glossary_rated", { id: "g2" }),
+          ],
+        })}
+      />,
+    );
+
+    const list = screen.getByRole("list", { name: "Recent learning activity" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(items[0].textContent).toContain("Rated 2 glossary terms");
   });
 });

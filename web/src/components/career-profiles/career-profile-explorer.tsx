@@ -321,17 +321,23 @@ export function CareerProfileExplorer({
             const inMyProfiles = selectedKeys.includes(profile.key);
 
             return (
-              <div key={profile.key} className="flex min-w-0 flex-col gap-1.5">
+              // The tile holds its "Add to my profiles" action, so every action sits inside a tile
+              // and lines up at the tile's bottom edge.
+              <div
+                key={profile.key}
+                data-profile-tile
+                data-profile-accent={presentation.accent}
+                className={cn(
+                  "flex min-w-0 flex-col gap-2 rounded-tile border p-3 transition-colors sm:p-4",
+                  selected
+                    ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                    : "border-border bg-surface has-[a:hover]:border-border-strong has-[a:hover]:bg-background",
+                )}
+              >
                 <Link
                   href={`/career-profiles?profile=${encodeURIComponent(profile.key)}&level=${encodeURIComponent(selectedLevel)}`}
                   aria-current={selected ? "page" : undefined}
-                  data-profile-accent={presentation.accent}
-                  className={cn(
-                    "group flex min-w-0 flex-1 flex-col gap-2 rounded-tile border p-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4",
-                    selected
-                      ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                      : "border-border bg-surface hover:border-border-strong hover:bg-background",
-                  )}
+                  className="group flex min-w-0 flex-1 flex-col gap-2 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <span className="flex items-start justify-between gap-2">
                     <span className="profile-icon grid size-9 shrink-0 place-items-center rounded-field">
@@ -365,7 +371,7 @@ export function CareerProfileExplorer({
                     size="sm"
                     disabled={addingKey !== null}
                     onClick={() => void addToProfiles(profile)}
-                    className="w-full justify-center"
+                    className="mt-auto w-full justify-center"
                   >
                     {addingKey === profile.key ? "Adding…" : "Add to my profiles"}
                   </Button>

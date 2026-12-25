@@ -83,6 +83,8 @@ function setupApi({
   developerProfileError,
   bootstrap = defaultBootstrap,
   bootstrapError,
+  drillProgress = [] as unknown[],
+  drillProgressError,
 }: {
   review?: ReviewQueueView;
   reviewError?: Error;
@@ -90,6 +92,8 @@ function setupApi({
   developerProfileError?: Error;
   bootstrap?: Bootstrap;
   bootstrapError?: Error;
+  drillProgress?: unknown[];
+  drillProgressError?: Error;
 } = {}) {
   serverApiJsonMock.mockImplementation(async (path: string) => {
     if (path === "/api/v1/review") {
@@ -103,6 +107,10 @@ function setupApi({
     if (path === "/api/v1/bootstrap") {
       if (bootstrapError) throw bootstrapError;
       return bootstrap;
+    }
+    if (path === "/api/v1/interview-drill-progress") {
+      if (drillProgressError) throw drillProgressError;
+      return drillProgress;
     }
     throw new Error(`unexpected ${path}`);
   });
@@ -130,11 +138,46 @@ describe("ReviewPage", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Async and concurrency" })).toBeTruthy();
     expect(
       screen
-        .getByRole("link", { name: "Practice Async and concurrency" })
+        .getByRole("link", { name: "Mock interview Async and concurrency" })
         .getAttribute("href"),
     ).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=senior&mode=learning&competency=dotnet.async-concurrency",
     );
+  });
+
+  it("loads saved drill ratings so a learning plan item doesn't recall a drill rated today", async () => {
+    setupApi({
+      drillProgress: [
+        {
+          profileKey: "dotnet-backend-engineer",
+          drillId: "dotnet-async-threadpool",
+          rating: "solid",
+          // Dec 21 in Manila, the queue's today.
+          updatedAt: "2026-12-20T16:30:00Z",
+        },
+      ],
+    });
+
+    render(await ReviewPage());
+
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/interview-drill-progress");
+    expect(screen.queryByRole("button", { name: /Practice question/ })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Study Async and concurrency" }).classList.contains("bg-primary"),
+    ).toBe(true);
+  });
+
+  it("keeps the plan recall when saved drill ratings can't be loaded", async () => {
+    setupApi({ drillProgressError: new Error("offline") });
+
+    render(await ReviewPage());
+
+    expect(screen.getByRole("button", { name: "Practice question Async and concurrency" })).toBeTruthy();
+  });
+
+  it("redirects to sign-in when the drill ratings fetch is unauthorized", async () => {
+    setupApi({ drillProgressError: new UnauthorizedError() });
+    await expect(ReviewPage()).rejects.toThrow("redirect:/signin?returnUrl=%2Freview");
   });
 
   it("renders the empty state with the next review date", async () => {
@@ -189,7 +232,7 @@ describe("ReviewPage", () => {
 
     expect(
       screen
-        .getByRole("link", { name: "Practice Async and concurrency" })
+        .getByRole("link", { name: "Mock interview Async and concurrency" })
         .getAttribute("href"),
     ).toBe(
       "/interviews/new?profile=dotnet-backend-engineer&level=mid&mode=learning&competency=dotnet.async-concurrency",
@@ -201,7 +244,7 @@ describe("ReviewPage", () => {
 
     render(await ReviewPage());
 
-    expect(screen.getByRole("link", { name: "Practice Async and concurrency" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Mock interview Async and concurrency" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Add Gemini API key/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Review AI consent/ })).toBeNull();
   });
@@ -229,7 +272,13 @@ describe("ReviewPage", () => {
     expect(practice.getAttribute("href")).toBe(
       "/drills?view=prep-bank&profile=dotnet-backend-engineer&competency=dotnet.async-concurrency",
     );
-    expect(practice.classList.contains("bg-primary")).toBe(true);
+    // The in-place drill recall for the competency leads; Practice questions is secondary.
+    expect(practice.classList.contains("bg-primary")).toBe(false);
+    expect(
+      screen
+        .getByRole("button", { name: "Practice question Async and concurrency" })
+        .classList.contains("bg-primary"),
+    ).toBe(true);
     const settingsLinks = screen.getAllByRole("link", { name: "Add Gemini API key" });
     expect(settingsLinks).toHaveLength(1);
     expect(settingsLinks[0].getAttribute("href")).toBe("/settings#gemini-key");

@@ -520,9 +520,33 @@ describe("NewInterviewForm", () => {
   it("renders_api_profile_descriptions_in_profile_cards", () => {
     renderForm();
 
-    expect(screen.getByText("Backend engineering on .NET.")).toBeTruthy();
+    expect(screen.getAllByText("Backend engineering on .NET.").length).toBeGreaterThan(0);
     expect(screen.getByText("Building production systems on language models.")).toBeTruthy();
     expect(screen.queryByText(/LLM integration, RAG/)).toBeNull();
+  });
+
+  it("profile_tiles_keep_one_height_and_show_the_selected_description_below_the_grid", () => {
+    const { container } = renderForm();
+
+    const tiles = [...container.querySelectorAll<HTMLLabelElement>("label[data-profile-accent]")];
+    expect(tiles.length).toBeGreaterThan(1);
+    // Every tile carries its description only for screen readers, so no tile grows when picked.
+    for (const tile of tiles) {
+      const description = tile.querySelector("span.sr-only");
+      expect(description).not.toBeNull();
+    }
+    const below = container.querySelector("[data-selected-profile-description]") as HTMLElement;
+    expect(below.getAttribute("aria-hidden")).toBe("true");
+    const profileRadios = [
+      ...container.querySelectorAll<HTMLInputElement>('input[name="career-profile"]'),
+    ];
+    const selected = profileRadios.find((radio) => radio.checked)!;
+    const selectedProfile = profiles.find((profile) => profile.key === selected.value)!;
+    expect(below.textContent).toBe(selectedProfile.description);
+
+    const other = profileRadios.find((radio) => radio !== selected)!;
+    fireEvent.click(other);
+    expect(below.textContent).toBe(profiles.find((profile) => profile.key === other.value)!.description);
   });
 
   it("replace_the_form_with_an_unlock_gate_in_limited_mode", () => {
@@ -550,7 +574,9 @@ describe("NewInterviewForm", () => {
     expect(
       screen.getByRole("heading", { name: "Unlock AI interviews with a Gemini API key" }),
     ).toBeTruthy();
-    expect(screen.getAllByText(/limited mode/).length).toBeGreaterThan(0);
+    // The limited-mode message is said once: the badge names it, one sentence explains it.
+    expect(screen.getAllByText(/You're in limited mode/)).toHaveLength(1);
+    expect(screen.getByText("Limited mode")).toBeTruthy();
     expect(screen.getByText(/key-free interview drills/)).toBeTruthy();
     const addKey = screen.getByRole("link", { name: "Add Gemini API key" });
     expect(addKey.getAttribute("href")).toBe("/settings#gemini-key");

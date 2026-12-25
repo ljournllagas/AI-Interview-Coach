@@ -96,14 +96,14 @@ test("a new user goes through all nine stops one time", async ({ page }) => {
 
   await goOn(page).click();
   await expect(tour(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Account menu/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /Account menu/ })).toBeFocused();
   await expect.poll(() => tourSeen(page)).toBe(true);
 
   await page.reload();
   await expectNoTour(page);
 });
 
-test("Skip stays on the page and ends the tour for good", async ({ page }) => {
+test("Skip returns to the start page and ends the tour for good", async ({ page }) => {
   await signInNewUser(page);
   await page.goto("/");
   await goToStop(page, 3);
@@ -111,8 +111,8 @@ test("Skip stays on the page and ends the tour for good", async ({ page }) => {
   await tour(page).getByRole("button", { name: "Skip" }).click();
 
   await expect(tour(page)).toHaveCount(0);
-  await expect(page).toHaveURL("http://localhost:3000/study");
-  await expect(page.getByRole("button", { name: /^Account menu/ })).toBeFocused();
+  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page.getByRole("button", { name: /Account menu/ })).toBeFocused();
   await expect.poll(() => tourSeen(page)).toBe(true);
   await page.goto("/");
   await expectNoTour(page);
@@ -227,7 +227,7 @@ test("a card behind the header scrolls into view", async ({ page }) => {
   const section = page.locator('[data-tour="next-step"]');
   await section.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - 30));
   await expect.poll(async () => (await box(section)).y).toBeLessThan(64);
-  await page.getByRole("button", { name: /^Account menu/ }).click();
+  await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("button", { name: "Take the tour" }).click();
   await expectStop(page, 1);
 
@@ -242,7 +242,7 @@ test("stop 4 stays on the page without a cursor when the interview list fails", 
   // The tour asks for the list again when it starts from the menu.
   await tour(page).getByRole("button", { name: "Skip" }).click();
   await page.route("**/api/v1/interviews", (route) => route.abort());
-  await page.getByRole("button", { name: /^Account menu/ }).click();
+  await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("button", { name: "Take the tour" }).click();
   await goToStop(page, 3);
   await goOn(page).click();
@@ -289,7 +289,7 @@ test("the keyboard alone controls the tour", async ({ page }) => {
   await page.keyboard.press("Escape");
 
   await expect(tour(page)).toHaveCount(0);
-  await expect(page).toHaveURL("http://localhost:3000/career-profiles");
+  await expect(page).toHaveURL("http://localhost:3000/");
   await expect.poll(() => tourSeen(page)).toBe(true);
 });
 
@@ -321,7 +321,7 @@ test("the menu says so when the tour code cannot load", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   await page.route("**/_next/static/**", (route) => route.abort());
 
-  await page.getByRole("button", { name: /^Account menu/ }).click();
+  await page.getByRole("button", { name: /Account menu/ }).click();
   const menu = page.getByRole("dialog", { name: "Account" });
   await menu.getByRole("button", { name: "Take the tour" }).click();
 
@@ -335,7 +335,7 @@ test("Take the tour starts it again from another page", async ({ page }) => {
   await signIn(page);
   await page.goto("/progress");
 
-  await page.getByRole("button", { name: /^Account menu/ }).click();
+  await page.getByRole("button", { name: /Account menu/ }).click();
   await page
     .getByRole("dialog", { name: "Account" })
     .getByRole("button", { name: "Take the tour" })
