@@ -108,3 +108,76 @@ P1-1 and P1-2 are bugs to fix whichever is chosen.
 - Next dev server with test sign-in; performance not judged. Screen reader output, reduced motion and keyboard walks of Coding Lab and Study not checked.
 - Seeding: rating timestamps were moved back 4 days in the local test database. Study workspaces got curated resources but no manual one (a deviation from the guide). Task runs changed some ratings.
 - The full-route sweep used one persona (Jun); dark mode covered 8 routes.
+
+## Round 1 (after "Fix my weak spot", changed screens)
+
+**Overall: 7.8 / 10 (was 7.2). Learning effectiveness: 7.5 / 10 (was 5.5).** Persona tasks: 14 of 15 pass (was 9); 1 of 12 learning tasks fails (was 6). No P1 found.
+
+### Scores
+
+| Criterion | R0 | R1 | Evidence and what blocks the next level |
+|---|---|---|---|
+| Learning effectiveness | 5.5 | **7.5** | Weak spot named with evidence on Dashboard, Progress and hub; drills, Prep Bank, review and glossary now end with a return date and a next item. Not 8: Coding Lab has no rating and no next challenge (round 0 did not call this out). A3 alone would cap at 8.0. |
+| Career-specific UX | 7.0 | **7.5** | Hub opens the question at the learner's level; Glossary and Coding Lab default to the profile; search matches acronyms. Not 8: explorer "Practice" opens a Junior question for an Architect. |
+| Readability | 7.5 | **7.5** | Prompts link some terms. Not 8: "did" and "unknown" are linked as jargon, many real terms are not linked, Prep Bank intro runs about 105 characters a line. |
+| Visual hierarchy | 7.0 | **8.0** | At 1440 the task and primary action lead; review no longer makes "Hide" the primary; profile chooser is collapsed. Not 9: at 390 "Reveal key points" is below the first screen and "Reset progress" sits above the task. |
+| Consistency with design system | 7.5 | **8.0** | One key link on Dashboard, compact limited-mode row in Study. Small departures: a second "Next step" card beside the finish block, two key links in Prep Bank after reveal, rule line through the rating heading, "Practice question" beside "Practice term". |
+| Alignment | 8.0 | **8.0** | Minor: the rule line above; ragged hero button widths at 390. |
+| Responsiveness | 8.0 | **8.5** | No overflow on screens checked at 390 and 820; drill and Prep prompts now start in the first screen; after rating the next button is focused and in view. Not 9: first action below the fold at 390. |
+| Accessibility | 8.0 | **7.5** | axe on 11 changed views (1440 light and dark, 390 light): clean except the competency hub, `label-content-name-mismatch` (serious) on Coding Lab links. The code predates round 1, so round 0's 8.0 was 0.5 too high. Focus now moves correctly after rating; still drops to `body` between onboarding steps. |
+| Usability | 6.5 | **7.5** | 93% of tasks pass; sidebar and browser navigation now warn about drafts. Not 8: switching Career Profile still drops a typed draft silently. |
+
+### Persona tasks
+
+| Task | R0 | R1 | Steps | What happened |
+|---|---|---|---|---|
+| A1 Jun: find weakest topic, drill it | FAIL | PASS | 1 | Dashboard "Practice it" lands on the weak drill. |
+| A2 Jun: Prep Bank answer, rate, next | FAIL | PASS | 1 after rating | "Saved. Back in Today's review on Dec 28" and focused "Next weak question". |
+| A3 Jun: look up a term mid-drill | FAIL | **FAIL** | n/a | Lookup works where a term is linked (2 steps, draft intact). Jun's weak drill has none ("singleton", "scoped" unlinked); 5 of 19 .NET drill prompts have a link; Search has no glossary results. |
+| B1 Sam: today's review | PASS | PASS | 1 to open, 21 for 5 | Done cards collapse, due count drops, end offers the next items. |
+| B2 Sam: coding challenge, run tests | PASS | PASS | 2 | Tests ran. |
+| B3 Sam: practice on "caching" | PASS | PASS | 2 | Still another profile's question: Full-Stack has no "caching" content, and Search does not say so. |
+| C1 Ari: architecture prompt | PASS | PASS | 1 | Cloud & Solutions Architect, "starting at your target level: Architect". |
+| C2 Ari: level expectation, then practise | FAIL | PASS | 2 (4 to reach Architect) | Passes narrowly: "Practice" opens a Junior question. The hub route takes 3 and lands on Architect. |
+| C3 Ari: practised vs not | FAIL | PASS | 1 | Progress "Self-rated practice" with per-competency counts and "Not practiced yet (15)". |
+| D1 Kit: RAG practice | PASS | PASS | 1 | Dashboard "Practice it". |
+| D2 Kit: mark weak, see return | FAIL | PASS | in place | "Last time: Needs practice", same rating saves again, "It's in Today's review now." |
+| D3 Kit: official study resource | PASS | PASS | 4 | Explorer, competency, hub, resource. |
+| E1 Mo: onboard on phone, first prompt | PASS | PASS | 11 taps | Tour no longer leaves the page scrolled. Round 0 said 10; that was a miscount of the same flow. |
+| E2 Mo: drill, rate, next | PASS | PASS | 1 to drill, 1 to next | Prompt in the first screen. |
+| E3 Mo: progress and next action | PASS | PASS | 2 taps | "Practice it" startable on Progress. |
+
+Round 0 findings: P1-1 to P1-4 are fixed (P1-2 keeps a level defect). P2-2, P2-4 to P2-7 and P2-9 to P2-11 are fixed; acronym search (P2-8) is fixed. P2-1 (drafts) and P2-3 (term lookup) are partly fixed.
+
+### Findings: P2
+
+| # | Seen | Smallest fix | Files (under `web/src/`) |
+|---|---|---|---|
+| R1-1 | Switching Career Profile and back empties a typed draft in drills and Prep Bank, with no warning. | Confirm before switching, or keep drafts above the per-profile remount. | `components/drills/drill-deck.tsx` (`PrepBankPanel key={activeProfileKey}`; drill-side cause not traced), `prep-bank-panel.tsx` |
+| R1-2 | After rating with an unsaved typed answer the block says "Saved.", but only the rating was stored. | Save the draft with the rating, or say "Rating saved. Draft not saved." | `components/drills/finish-block.tsx`, `drill-deck.tsx`, `prep-bank-panel.tsx` |
+| R1-3 | "How **did** you handle it?" links "did" to Difference-in-differences (Mo's first drill); "unknown" links to the TypeScript type. | Match short all-caps aliases case-sensitively; skip common words. | `lib/glossary/match.ts`, `components/drills/glossary-text.tsx` |
+| R1-4 | Term links are too sparse for A3. | Add aliases (singleton, scoped, DI lifetime) to glossary content, or add glossary results to Search. | glossary content, `components/search/global-search.tsx` |
+| R1-5 | Explorer "Practice" drops the level (`/drills?view=prep-bank&competency=...`). | Link the question at the learner's level, as the hub now does. | `components/career-profiles/career-profile-explorer.tsx` |
+| R1-6 | "Learning plan / Suggested priorities" and "Suggested learning order" ignore self-ratings, so two "what next" lists disagree (weak FinOps above, Data architecture below). | See signature moment. | `components/progress/learning-plan-panel.tsx`, `career-profile-explorer.tsx` |
+| R1-7 | Coding Lab after a run: hints and a checklist, but no rating, no return, no next challenge. | One "Next challenge" button, then the shared finish block. | `components/coding/coding-lab.tsx` |
+
+### Findings: P3
+
+- Hub Coding Lab links: `aria-label="Practice: {title}"` does not contain the visible text. One line; restores Accessibility to 8.5. (`competency-hub.tsx`)
+- Drill finish block sits above a second "Next step" card. It only picks drills, so weak Prep Bank questions are reached from the Dashboard. (`drill-deck.tsx`, `finish-block.tsx`)
+- An open review item has no solid primary ("Reveal key points" looks like "Open drill"); header keeps "showing 5"; glossary card shows both "Practice question" and "Practice term". (`review-queue-card.tsx`)
+- Prep Bank after reveal: two AI blocks and two "Add Gemini API key" links.
+- "Reset progress" sits above the task at 390 and 820.
+- Dashboard due previews all open `/review`, not the item.
+- Rule line through "How did that answer compare?"; arrow keys still save each rating passed through; onboarding step focus and no preselected profile (see the backlog).
+
+### Signature moment for round 2
+
+**Readiness at my level.** One ranked list per competency at the target level (not practised, needs practice, solid), from key-free self-ratings, clearly labelled as self-rated, with one "Practice next" button. It replaces the competing suggested list when there are no reports, fixes R1-6 and is the main missing piece for Learning effectiveness 9. Mastery rules stay unchanged.
+
+### Limitations
+
+- Scores cover changed screens. Unchanged screens spot-checked at 1440 and 390 (Settings, Interview History, Job Descriptions, My Answers): no overflow, console errors or axe violations.
+- Another process reset and used the test database during the run. I waited for it to stop and re-seeded; checks made before the reset (A1, A2, B1, C2, C3, D1, D2, finish blocks, draft guard, 820 blocks) were not repeated.
+- No Gemini key; no certification content; Next dev server with test sign-in; performance not judged.
+- Not checked: screen reader output, reduced motion, dark mode by eye (axe only), keyboard-only walks of Prep Bank, glossary, review, Study and Coding Lab (drill rating only), Leaderboard.
