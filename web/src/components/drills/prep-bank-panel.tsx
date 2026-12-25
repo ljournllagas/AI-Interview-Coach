@@ -10,6 +10,7 @@ import {
   toggleChecklist,
   type ChecklistState,
 } from "@/components/drills/key-points-checklist";
+import { MissNote, missNoteText } from "@/components/drills/miss-note";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { FinishBlock } from "@/components/drills/finish-block";
 import { GlossaryText } from "@/components/drills/glossary-text";
@@ -570,7 +571,11 @@ export function PrepBankPanel({
       (savedEntry) => {
         const returns = reviewReturn(savedEntry.nextReviewAt);
         setRatedThisVisit((previous) => new Set(previous).add(questionId));
-        setAnnouncement(`${message} ${returnSentence(returns)}`.trim());
+        const missText =
+          rating === "needs-practice"
+            ? missNoteText(signalParts.points, checklists[questionId]?.checked)
+            : "";
+        setAnnouncement([message, returnSentence(returns), missText].filter(Boolean).join(" "));
         if (selectedIdRef.current === questionId) {
           // Keep it selected even when the rating moves it out of the status filter.
           setSelectedId(questionId);
@@ -1273,6 +1278,14 @@ export function PrepBankPanel({
                             }}
                             focusRef={nextFocusRef}
                             unsavedAnswer={drafts[selected.id] !== undefined && !draftUnchanged}
+                            note={
+                              currentAttempt.rating === "needs-practice" && (
+                                <MissNote
+                                  points={signalParts.points}
+                                  checked={selectedChecklist?.checked}
+                                />
+                              )
+                            }
                           />
                         )}
                       </section>

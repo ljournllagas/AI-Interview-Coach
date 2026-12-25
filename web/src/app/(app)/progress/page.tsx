@@ -53,10 +53,12 @@ import type {
   SkillsProgressView,
 } from "@/lib/progress/types";
 import {
+  loadSelfRatedSources,
   selfRatedCounts,
   selfRatedPractice,
   weakestSpot,
   type SelfRatedCompetency,
+  type SelfRatedSources,
 } from "@/lib/progress/weak-spot";
 import { cn } from "@/lib/utils";
 
@@ -100,8 +102,13 @@ export default async function ProgressPage(
   let validCompetencyKeys: string[] | null = null;
   let competencies: CareerProfileCompetencies["competencies"] = [];
   let selfRated: SelfRatedCompetency[] | null = null;
-  let drillRows: unknown = null;
-  let prepRows: unknown = null;
+  let sources: SelfRatedSources = {
+    drills: null,
+    prep: null,
+    coding: null,
+    glossary: null,
+    glossaryProgress: null,
+  };
   let prepBank: unknown = null;
   let defaultProfileKey: string | null = null;
   let defaultTargetLevel: string | null = null;
@@ -132,8 +139,7 @@ export default async function ProgressPage(
           plan,
           loadedChallenges,
           loadedCompetencies,
-          drillRows,
-          prepRows,
+          sources,
           prepBank,
         ] = await Promise.all([
             serverApiJson<ProgressOverviewView>(`/api/v1/progress/overview?${query}`),
@@ -148,15 +154,14 @@ export default async function ProgressPage(
             serverApiJsonOrNull<CareerProfileCompetencies>(
               `/api/v1/career-profiles/${encodeURIComponent(selected.key)}/competencies`,
             ),
-            serverApiJson<unknown>("/api/v1/interview-drill-progress").catch(() => null),
-            serverApiJson<unknown>("/api/v1/prep-bank-progress").catch(() => null),
+            loadSelfRatedSources(serverApiJson),
             serverApiJson<unknown>(
               `/api/v1/interview-prep/${encodeURIComponent(selected.key)}`,
             ).catch(() => null),
           ]);
         codingChallenges = Array.isArray(loadedChallenges) ? loadedChallenges : [];
         competencies = loadedCompetencies?.competencies ?? [];
-        selfRated = selfRatedPractice(selected.key, drillRows, prepRows);
+        selfRated = selfRatedPractice(selected.key, sources);
         validCompetencyKeys = loadedCompetencies
           ? loadedCompetencies.competencies.map((competency) => competency.key)
           : null;
@@ -253,8 +258,7 @@ export default async function ProgressPage(
     selected.key,
     planLevel,
     validCompetencyKeys ? competencies : null,
-    drillRows,
-    prepRows,
+    sources,
     prepBank,
   );
   const selectedPresentation = profilePresentation(selected.key);
@@ -416,8 +420,8 @@ export default async function ProgressPage(
                 <CardHeader>
                   <CardTitle>Self-rated practice</CardTitle>
                   <p className="max-w-prose text-sm text-text-muted">
-                    Your own Interview Drill and Prep Bank ratings. They are not an assessment and do
-                    not change mastery or scores.
+                    From your ratings and code runs. They are not an assessment and do not change
+                    mastery or scores.
                   </p>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">

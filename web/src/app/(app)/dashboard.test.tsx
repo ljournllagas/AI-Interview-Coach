@@ -1534,8 +1534,15 @@ describe("Dashboard weakest topic", () => {
     drills: unknown[],
     prep: unknown[] | Error,
     reviewQueue: ReviewQueueView = emptyReviewQueue,
+    other: { coding?: unknown[]; glossary?: unknown; glossaryProgress?: unknown[] } = {},
   ) {
     serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/coding-attempts/results") return other.coding ?? [];
+      if (path === "/api/v1/glossary") {
+        if (other.glossary instanceof Error) throw other.glossary;
+        return other.glossary ?? [];
+      }
+      if (path === "/api/v1/glossary-progress") return other.glossaryProgress ?? [];
       if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
       if (path === "/api/v1/interviews") return [interview("ended")];
       if (path === "/api/v1/review") return reviewQueue;
@@ -1579,6 +1586,58 @@ describe("Dashboard weakest topic", () => {
     );
     expect(action.className).toContain("bg-primary");
     expect(heroStart().className).not.toContain("bg-[linear-gradient");
+  });
+
+  const glossaryTerm = {
+    id: "deadlock",
+    term: "Deadlock",
+    definition: "Two waits.",
+    relatedCompetencies: [
+      {
+        profileKey: "dotnet-backend-engineer",
+        profileDisplayName: ".NET Backend Engineer",
+        competencyKey: "dotnet.async-concurrency",
+        competencyDisplayName: "Async",
+        deepLink: "/x",
+      },
+    ],
+  };
+  const otherResults = {
+    coding: [rated("needs-practice", { challengeKey: "retry-delays" })],
+    glossary: [glossaryTerm],
+    glossaryProgress: [
+      {
+        termId: "deadlock",
+        rating: "needs-practice",
+        ratedAt: "2026-12-20T00:00:00Z",
+        saved: false,
+        updatedAt: "2026-12-20T00:00:00Z",
+      },
+    ],
+  };
+
+  it("counts code runs and glossary ratings, and opens the challenge first", async () => {
+    weakApi([], [], emptyReviewQueue, otherResults);
+
+    render(await DashboardPage());
+
+    const region = block() as HTMLElement;
+    expect(region.textContent).toContain(
+      "Self-rated: 1 coding challenge, 1 glossary term Needs practice",
+    );
+    expect(within(region).getByRole("link", { name: /Practice it/ }).getAttribute("href")).toBe(
+      "/coding?challenge=retry-delays#challenge-retry-delays",
+    );
+  });
+
+  it("hides the block when the glossary catalogue cannot be read", async () => {
+    weakApi([rated("needs-practice", { drillId: "d" })], [], emptyReviewQueue, {
+      glossary: new Error("offline"),
+    });
+
+    render(await DashboardPage());
+
+    expect(block()).toBeNull();
   });
 
   it("stays secondary while a review is due", async () => {

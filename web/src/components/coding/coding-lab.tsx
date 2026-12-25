@@ -25,9 +25,12 @@ import type {
   CodingChallenge,
   CodingFeedbackView,
   CodingJobContext,
+  CodingRating,
+  CodingRatingView,
   CodingSolutionView,
 } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
+import { returnSentence, reviewReturn } from "@/lib/drills/next-weak";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +47,14 @@ function difficultyLabel(difficulty: CodingChallenge["difficulty"]): string {
 }
 
 const hintTierLabels = ["Approach nudge", "High-level outline", "Edge cases and pitfalls"] as const;
+
+const ratingOptions = [
+  { value: "needs-practice", label: "Needs practice" },
+  { value: "got-it", label: "Got it" },
+] as const;
+
+/** A rating save in this visit. `returns` is set once the save succeeds. */
+type RatingSave = { pending?: boolean; returns?: string | null; error?: string };
 
 function ChallengeExampleItem({
   example,
@@ -266,6 +277,8 @@ export function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView
     createdAt: item.createdAt,
     previousAttempt: item.previousAttempt,
     feedback: item.feedback,
+    rating: item.rating,
+    ratedAt: item.ratedAt,
   };
 }
 
@@ -366,6 +379,7 @@ export function CodingLab({
   const [solutionStatuses, setSolutionStatuses] = useState<Record<string, "loading" | "error">>({});
   const [solutionLockedByServer, setSolutionLockedByServer] = useState<Record<string, boolean>>({});
   const [compareOpen, setCompareOpen] = useState<Record<string, boolean>>({});
+  const [ratingSaves, setRatingSaves] = useState<Record<string, RatingSave>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
   const { aiAccess, aiConsentState, refreshAiAccess } = useAiAccess();
@@ -524,6 +538,42 @@ export function CodingLab({
     setResults((current) => ({ ...current, [challenge.key]: toAttemptView(item) }));
     setErrors((current) => ({ ...current, [challenge.key]: null }));
     setConsentErrors((current) => ({ ...current, [challenge.key]: false }));
+  };
+
+  const rateAttempt = async (challengeKey: string, attemptId: string, rating: CodingRating) => {
+    const pressedButton = document.activeElement as HTMLElement | null;
+    setRatingSaves((current) => ({ ...current, [attemptId]: { pending: true } }));
+    let save: RatingSave;
+    try {
+      const saved = await apiFetch<CodingRatingView>(
+        `/api/v1/coding-attempts/${attemptId}/rating`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rating }),
+        },
+      );
+      setHistory((current) => ({
+        ...current,
+        [challengeKey]: (current[challengeKey] ?? []).map((row) =>
+          row.id === attemptId ? { ...row, rating: saved.rating, ratedAt: saved.ratedAt } : row,
+        ),
+      }));
+      save = { returns: reviewReturn(saved.nextReviewAt) };
+    } catch (caught) {
+      save = { error: userMessage(caught, "Couldn't save your rating. Try again.") };
+    }
+    // Flushed so the buttons are enabled again before focus moves.
+    flushSync(() => setRatingSaves((current) => ({ ...current, [attemptId]: save })));
+    // Disabling the pressed button can drop focus to the body. Leave it if the learner moved on.
+    const active = document.activeElement;
+    if (
+      activeKeyRef.current === challengeKey &&
+      (active === pressedButton || active === document.body)
+    ) {
+      const next = save.error ? null : document.getElementById(`next-challenge-${challengeKey}`);
+      (next ?? pressedButton)?.focus();
+    }
   };
 
   const getFeedback = async (challenge: CodingChallenge, attempt: CodingAttemptView) => {
@@ -839,6 +889,10 @@ export function CodingLab({
                   const latest = history[challenge.key]?.[0];
                   const latestCode = latest?.code ?? "";
                   const compareId = `code-compare-${challenge.key}`;
+                  // Only a passing latest attempt can be rated; its history row holds the rating.
+                  const ratable =
+                    result?.status === "passed" && latest?.id === result.id ? latest : null;
+                  const ratingSave = ratable ? ratingSaves[ratable.id] : undefined;
                   const compareable =
                     !solutionLocked &&
                     solutionView !== undefined &&
@@ -1083,8 +1137,63 @@ export function CodingLab({
                           )}
                         </>
                       )}
+                      {ratable && (
+                        <section
+                          aria-labelledby={`rating-${challenge.key}`}
+                          className="flex flex-col gap-2"
+                        >
+                          <h3
+                            id={`rating-${challenge.key}`}
+                            className="font-heading text-sm font-semibold text-text-primary"
+                          >
+                            How did it go?
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {ratingOptions.map((option) => (
+                              <Button
+                                key={option.value}
+                                type="button"
+                                variant="outline"
+                                className="min-h-11 aria-pressed:border-primary aria-pressed:bg-primary-subtle aria-pressed:text-primary"
+                                aria-pressed={ratable.rating === option.value}
+                                disabled={ratingSave?.pending}
+                                onClick={() => {
+                                  // A rating from before this visit saves again, so a due item moves on.
+                                  if (
+                                    ratingSave?.returns !== undefined &&
+                                    ratable.rating === option.value
+                                  ) {
+                                    return;
+                                  }
+                                  void rateAttempt(challenge.key, ratable.id, option.value);
+                                }}
+                              >
+                                {option.label}
+                              </Button>
+                            ))}
+                          </div>
+                          {ratingSave?.error && (
+                            <p role="alert" className="text-sm text-danger">
+                              {ratingSave.error}
+                            </p>
+                          )}
+                          <div aria-live="polite" className="flex flex-col gap-1">
+                            {ratingSave?.returns !== undefined && (
+                              <p className="text-sm text-text-primary">
+                                {`Saved. ${returnSentence(ratingSave.returns)}`.trim()}
+                              </p>
+                            )}
+                            {ratable.rating === "needs-practice" && (
+                              <p className="text-sm text-text-secondary">
+                                Next time, write it again from a blank editor without hints.
+                              </p>
+                            )}
+                          </div>
+                        </section>
+                      )}
                       {result && nextChallenge && (
                         <Button
+                          id={`next-challenge-${challenge.key}`}
                           type="button"
                           variant={passed ? "outline" : "ghost"}
                           className="min-h-11 w-fit"

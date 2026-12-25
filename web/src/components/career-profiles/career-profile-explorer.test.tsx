@@ -909,6 +909,7 @@ describe("CareerProfileExplorer", () => {
     rated: 0,
     total: 1,
     needsPractice: 0,
+    weakOnlyIn: [],
     href: "/drills?profile=dotnet-backend-engineer&drill=d1",
     questionId: "q1",
   };

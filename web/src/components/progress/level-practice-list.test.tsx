@@ -16,6 +16,7 @@ function row(name: string, overrides: Partial<LevelPracticeRow> = {}): LevelPrac
     rated: 0,
     total: 3,
     needsPractice: 0,
+    weakOnlyIn: [],
     href: `/drills?drill=${name}`,
     questionId: null,
     ...overrides,
@@ -40,7 +41,7 @@ describe("LevelPracticeList", () => {
     render(<LevelPracticeList level="mid" rows={[]} primary />);
     expect(
       screen.getByText(
-        "From your own ratings. Not an assessment, and it does not change mastery or scores.",
+        "From your ratings and code runs. Not an assessment, and it does not change mastery or scores.",
       ),
     ).toBeTruthy();
   });
@@ -70,6 +71,27 @@ describe("LevelPracticeList", () => {
     expect(itemOf("Three").textContent).toContain("1 of 1 Mid-level item practiced");
     expect(itemOf("None").textContent).toContain("No key-free practice at this level");
     expect(within(itemOf("None")).queryByRole("link")).toBeNull();
+  });
+
+  it("names Coding Lab and the Glossary when only they make a row weak", () => {
+    render(
+      <LevelPracticeList
+        level="mid"
+        primary
+        rows={[
+          row("Code", { status: "needs-practice", weakOnlyIn: ["coding"] }),
+          row("Words", { status: "needs-practice", weakOnlyIn: ["glossary"] }),
+          row("Both", { status: "needs-practice", weakOnlyIn: ["coding", "glossary"] }),
+        ]}
+      />,
+    );
+
+    expect(itemOf("Code").textContent).toContain("Needs practice in Coding Lab");
+    expect(itemOf("Words").textContent).toContain("Needs practice in the Glossary");
+    expect(itemOf("Both").textContent).toContain(
+      "Needs practice in Coding Lab and in the Glossary",
+    );
+    expect(itemOf("Code").textContent).not.toContain("at another level");
   });
 
   it("says which level a row is not practiced at, and what is weak when it has no item there", () => {

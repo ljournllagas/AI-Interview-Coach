@@ -935,3 +935,68 @@ describe("ReviewRecallCard unsaved answer", () => {
     expect(hasUnsavedChanges()).toBe(false);
   });
 });
+
+describe("ReviewRecallCard Next time note", () => {
+  const complete = () => ({
+    source: "glossary",
+    itemKey: "idempotency",
+    completedAt: "2026-12-20T10:00:00Z",
+    nextReviewAt,
+  });
+  const saved = "Saved rating: Needs practice. Next review on Dec 24, 2026.";
+  const next = { label: "Next item", onNext: () => undefined };
+
+  it("adds the unticked glossary point between the saved line and Next item, and announces it", async () => {
+    routeApi({ [completePath]: complete });
+    const onAnnounce = vi.fn();
+    render(
+      <ReviewRecallCard
+        item={glossaryItem()}
+        ariaSuffix="Idempotency"
+        onAnnounce={onAnnounce}
+        next={next}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal definition Idempotency" }));
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Needs practice Idempotency" }));
+
+    const note = (await screen.findByText("Next time, add:")).parentElement!;
+    expect(note.previousElementSibling?.textContent).toBe(saved);
+    expect(note.textContent).toBe("Next time, add:I gave an example of it in use");
+    expect(onAnnounce).toHaveBeenCalledWith(
+      `${saved} Next time, add: I gave an example of it in use`,
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Next item after Idempotency" }),
+    );
+  });
+
+  it.each([
+    ["drill", drillItem(), drillTitle, "Reveal key points"],
+    ["Prep Bank", prepBankItem(), prepTitle, "Reveal model answer"],
+  ])("guides a %s recall rated Needs practice", async (_, item, suffix, reveal) => {
+    routeApi({
+      "/api/v1/interview-drill-progress": () => [],
+      "/api/v1/prep-bank-progress": () => [],
+      [completePath]: complete,
+    });
+    render(<ReviewRecallCard item={item} ariaSuffix={suffix} />);
+    fireEvent.click(screen.getByRole("button", { name: `${reveal} ${suffix}` }));
+    fireEvent.click(screen.getByRole("button", { name: `Needs practice ${suffix}` }));
+    expect(
+      await screen.findByText(
+        "Next time, say your answer out loud first, then tick what you covered.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("shows no note after Got it", async () => {
+    routeApi({ [completePath]: complete });
+    render(<ReviewRecallCard item={glossaryItem()} ariaSuffix="Idempotency" />);
+    fireEvent.click(screen.getByRole("button", { name: "Reveal definition Idempotency" }));
+    fireEvent.click(screen.getByRole("button", { name: "Got it Idempotency" }));
+    await screen.findByText(/^Saved rating: Got it/);
+    expect(screen.queryByText(/Next time/)).toBeNull();
+  });
+});

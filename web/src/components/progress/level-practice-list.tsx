@@ -23,6 +23,8 @@ const headings: Record<LearningLevel, string> = {
   architect: "Practice for Architect level",
 };
 
+const weakSourceNames = { coding: "in Coding Lab", glossary: "in the Glossary" } as const;
+
 const statuses = {
   "needs-practice": { label: "Needs practice", tone: "warning" },
   "not-practiced": { label: "Not practiced at this level", tone: "neutral" },
@@ -51,14 +53,17 @@ export function LevelPracticeList({
 
   const item = (row: LevelPracticeRow) => {
     const nothing = row.total === 0 && row.status !== "needs-practice";
-    // Every count is at this level; a weak rating from elsewhere is named, not counted.
+    // Every count is at this level; weakness from elsewhere is named, not counted.
     const details = [
       row.total === 0
         ? "No key-free practice at this level"
         : `${row.rated} of ${row.total} ${levelNames[level]} ${row.total === 1 ? "item" : "items"} practiced`,
       row.needsPractice > 0
         ? `${row.needsPractice} ${row.needsPractice === 1 ? "needs" : "need"} practice`
-        : row.status === "needs-practice" && "Rated “Needs practice” at another level",
+        : row.status === "needs-practice" &&
+          (row.weakOnlyIn.length > 0
+            ? `Needs practice ${row.weakOnlyIn.map((source) => weakSourceNames[source]).join(" and ")}`
+            : "Rated “Needs practice” at another level"),
     ];
 
     return (
@@ -97,7 +102,7 @@ export function LevelPracticeList({
       <CardHeader>
         <CardTitle>{headings[level]}</CardTitle>
         <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
-          From your own ratings. Not an assessment, and it does not change mastery or scores.
+          From your ratings and code runs. Not an assessment, and it does not change mastery or scores.
         </p>
       </CardHeader>
       <CardContent>

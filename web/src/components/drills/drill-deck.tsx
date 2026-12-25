@@ -15,6 +15,7 @@ import {
   toggleChecklist,
   type ChecklistState,
 } from "@/components/drills/key-points-checklist";
+import { MissNote, missNoteText } from "@/components/drills/miss-note";
 import { PrepBankPanel, type PrepDrafts } from "@/components/drills/prep-bank-panel";
 import { profileSampleLanguage } from "@/components/markdown/code-samples";
 import { MarkdownView } from "@/components/markdown/markdown-view";
@@ -855,6 +856,10 @@ export function DrillDeck({
     // A pointer pick moves on to the next button. Arrow keys stay in the radio group.
     focusNextRef.current = pointerPickRef.current ? { key, from: document.activeElement } : null;
 
+    const points = drills.find((drill) => drill.id === drillId)?.keyPoints ?? [];
+    const missText =
+      rating === "needs-practice" ? missNoteText(points, checklists[key]?.checked) : "";
+
     void saveDrillRating(profileKey, drillId, rating)
       .then((response) => {
         setProgress((previous) => ({
@@ -878,7 +883,9 @@ export function DrillDeck({
           setSaveError(false);
           const option = drillRatingOption(response.rating);
           setAnnouncement(
-            `Saved rating: ${option.label}. ${option.coaching} ${returnSentence(returns)}`.trim(),
+            [`Saved rating: ${option.label}. ${option.coaching}`, returnSentence(returns), missText]
+              .filter(Boolean)
+              .join(" "),
           );
         }
       })
@@ -1723,6 +1730,14 @@ export function DrillDeck({
                         }}
                         focusRef={nextFocusRef}
                         unsavedAnswer={hasLocalDraft && !draftUnchanged}
+                        note={
+                          currentAttempt.rating === "needs-practice" && (
+                            <MissNote
+                              points={currentDrill.keyPoints}
+                              checked={currentChecklist?.checked}
+                            />
+                          )
+                        }
                       />
                     )}
 

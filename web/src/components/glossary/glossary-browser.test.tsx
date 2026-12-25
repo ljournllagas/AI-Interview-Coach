@@ -1574,3 +1574,40 @@ describe("GlossaryBrowser practice isolation and pending state", () => {
     expect(within(article("source-entry")).getByText("Progress: Got it")).toBeTruthy();
   });
 });
+
+describe("GlossaryBrowser Next time note", () => {
+  it("guides after Needs practice, announces it and clears on the next term", async () => {
+    mockSaveSuccess();
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+    const panel = screen.getByRole("region", { name: "Glossary practice" });
+    const term = () => within(panel).getByRole("heading", { level: 3 }).textContent;
+    fireEvent.click(within(panel).getByRole("button", { name: `Reveal definition for ${term()}` }));
+    for (const box of within(panel).getAllByRole("checkbox")) fireEvent.click(box);
+    fireEvent.click(within(panel).getByRole("button", { name: `Needs practice for ${term()}` }));
+
+    const text = "You ticked every point. Next time, say them all before you reveal the answer.";
+    // The visible note, plus the copy the saved line's live region announces.
+    await waitFor(() => expect(within(panel).getByText(text, { selector: "p" })).toBeTruthy());
+    expect(
+      within(panel)
+        .getAllByRole("status")
+        .some((region) => region.textContent === `Saved. ${text}`),
+    ).toBe(true);
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Next term" }));
+    expect(within(panel).queryByText(/Next time/)).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: `Reveal definition for ${term()}` }));
+    expect(within(panel).queryByText(/Next time/)).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: `Got it for ${term()}` }));
+    await waitFor(() => expect(within(panel).getByText("Saved.")).toBeTruthy());
+    expect(within(panel).queryByText(/Next time/)).toBeNull();
+  });
+});

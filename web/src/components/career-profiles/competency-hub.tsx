@@ -196,8 +196,8 @@ export function CompetencyHub({
             </p>
             <p className="max-w-prose text-sm leading-relaxed text-text-muted">
               Mastery counts scored evidence only: interviews, practice drills started from an
-              interview report, and Coding Lab. Your Interview Drill and Prep Bank ratings are
-              self-rated and counted separately.
+              interview report, and Coding Lab. Self-rated practice, from your ratings and code
+              runs, is counted separately.
             </p>
             <HubSelfRated profileKey={hub.profileKey} competencyKey={hub.competency.key} />
           </CardContent>

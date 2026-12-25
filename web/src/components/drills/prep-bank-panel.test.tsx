@@ -1057,7 +1057,9 @@ describe("PrepBankPanel", () => {
     fireEvent.click(needsPractice);
     expect(
       (await screen.findByRole("status", { name: "Prep Bank practice updates" })).textContent,
-    ).toBe("Saved rating: Needs practice.");
+    ).toBe(
+      "Saved rating: Needs practice. Next time, say your answer out loud first, then tick what you covered.",
+    );
     expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
     expect(screen.getAllByText("Needs practice").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Needs practice" }).getAttribute("aria-pressed")).toBe(
@@ -2153,5 +2155,37 @@ describe("PrepBankPanel", () => {
     const heading = screen.getByRole("heading", { level: 3, name: second.question });
     expect(document.activeElement).toBe(heading);
     expect(screen.queryByText(/^Saved\./)).toBeNull();
+  });
+});
+
+describe("PrepBankPanel Next time note", () => {
+  it("guides after Needs practice, announces it and drops it after Got it", async () => {
+    apiFetchMock.mockImplementation(async (path, init) => {
+      if (path === progressPath || path === coachPath) return [];
+      if (init?.method === "PUT") {
+        const body = JSON.parse(String(init.body));
+        return progressRow({ questionId: bank.items[0].id, rating: body.rating });
+      }
+      throw new Error(`unexpected apiFetch: ${path}`);
+    });
+    renderPanel();
+    await waitReady();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
+
+    const text = "Next time, say your answer out loud first, then tick what you covered.";
+    const note = await screen.findByText(text);
+    expect(note.closest('[aria-label="Rate this answer"]')).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent).toContain(
+      text,
+    );
+
+    const gotIt = screen.getByRole("button", { name: "Got it" });
+    await waitFor(() => expect(gotIt.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(gotIt);
+    await waitFor(() => expect(screen.queryByText(text)).toBeNull());
+    expect(
+      screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent,
+    ).not.toContain("Next time");
   });
 });

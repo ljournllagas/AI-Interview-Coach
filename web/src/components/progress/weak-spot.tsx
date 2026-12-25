@@ -23,12 +23,16 @@ export function WeakSpot({
   /** False when the page already has a solid primary that is more urgent. */
   primary: boolean;
 }) {
-  const evidence = [
-    spot.weakDrills > 0 && `${spot.weakDrills} ${spot.weakDrills === 1 ? "drill" : "drills"}`,
-    spot.weakQuestions > 0 &&
-      `${spot.weakQuestions} ${spot.weakQuestions === 1 ? "question" : "questions"}`,
-  ]
-    .filter(Boolean)
+  const evidence = (
+    [
+      [spot.weakDrills, "drill"],
+      [spot.weakQuestions, "question"],
+      [spot.weakChallenges, "coding challenge"],
+      [spot.weakTerms, "glossary term"],
+    ] as const
+  )
+    .filter(([count]) => count > 0)
+    .map(([count, noun]) => `${count} ${noun}${count === 1 ? "" : "s"}`)
     .join(", ");
 
   return (

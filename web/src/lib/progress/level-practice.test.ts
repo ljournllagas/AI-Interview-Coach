@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { levelPractice } from "./level-practice";
+import type { SelfRatedSources } from "./weak-spot";
 
 // A fixed catalogue, so these rules do not move when drills are added or re-levelled.
 vi.mock("@/lib/drills/interview-drills", () => ({
@@ -48,8 +49,19 @@ function rows(
   drillRows: unknown[] = [],
   prepRows: unknown[] = [],
   questions: ReturnType<typeof question>[] = [],
+  extra: Partial<SelfRatedSources> = {},
 ) {
-  return levelPractice("p", "mid", competencies, drillRows, prepRows, { items: questions })!;
+  return levelPractice("p", "mid", competencies, sources(drillRows, prepRows, extra), {
+    items: questions,
+  })!;
+}
+
+function sources(
+  drills: unknown,
+  prep: unknown,
+  extra: Partial<SelfRatedSources> = {},
+): SelfRatedSources {
+  return { drills, prep, coding: [], glossary: [], glossaryProgress: [], ...extra };
 }
 
 describe("levelPractice", () => {
@@ -57,6 +69,57 @@ describe("levelPractice", () => {
     const [a] = rows([competency("a")], [drill("a", "needs-practice", 1, "a-junior")]);
 
     expect(a).toMatchObject({ status: "needs-practice", needsPractice: 0, rated: 0, total: 2 });
+    expect(a.weakOnlyIn).toEqual([]);
+  });
+
+  it("names coding and glossary when only they make a competency weak", () => {
+    const coding = [row("a", "needs-practice", 1, { challengeKey: "c" })];
+    const glossary = [
+      {
+        id: "t",
+        term: "T",
+        definition: "d",
+        relatedCompetencies: [
+          {
+            profileKey: "p",
+            profileDisplayName: "P",
+            competencyKey: "b",
+            competencyDisplayName: "B",
+            deepLink: "/x",
+          },
+        ],
+      },
+    ];
+    const glossaryProgress = [
+      {
+        termId: "t",
+        rating: "needs-practice",
+        ratedAt: "2026-12-02T00:00:00Z",
+        saved: false,
+        updatedAt: "2026-12-02T00:00:00Z",
+      },
+    ];
+    const list = rows([competency("a"), competency("b")], [], [], [], {
+      coding,
+      glossary,
+      glossaryProgress,
+    });
+
+    expect(list.map((item) => [item.competencyKey, item.status, item.weakOnlyIn])).toEqual([
+      ["b", "needs-practice", ["glossary"]],
+      ["a", "needs-practice", ["coding"]],
+    ]);
+    expect(list[0].href).toBe("/glossary?profile=p&competency=b");
+    expect(list[1].href).toBe("/coding?challenge=c#challenge-c");
+
+    const [withDrill] = rows(
+      [competency("a")],
+      [drill("a", "needs-practice", 1, "a-junior")],
+      [],
+      [],
+      { coding },
+    );
+    expect(withDrill.weakOnlyIn).toEqual([]);
   });
 
   it("counts weak items only among the items at the level", () => {
@@ -218,10 +281,14 @@ describe("levelPractice", () => {
     const list = [competency("a")];
     const bank = { items: [] };
 
-    expect(levelPractice("p", "mid", null, [], [], bank)).toBeNull();
-    expect(levelPractice("p", "mid", list, null, [], bank)).toBeNull();
-    expect(levelPractice("p", "mid", list, [], null, bank)).toBeNull();
-    expect(levelPractice("p", "mid", list, [], [], null)).toBeNull();
-    expect(levelPractice("p", "mid", list, [], [], { items: "no" })).toBeNull();
+    const ok = sources([], []);
+
+    expect(levelPractice("p", "mid", null, ok, bank)).toBeNull();
+    expect(levelPractice("p", "mid", list, sources(null, []), bank)).toBeNull();
+    expect(levelPractice("p", "mid", list, sources([], null), bank)).toBeNull();
+    expect(levelPractice("p", "mid", list, sources([], [], { coding: null }), bank)).toBeNull();
+    expect(levelPractice("p", "mid", list, sources([], [], { glossary: null }), bank)).toBeNull();
+    expect(levelPractice("p", "mid", list, ok, null)).toBeNull();
+    expect(levelPractice("p", "mid", list, ok, { items: "no" })).toBeNull();
   });
 });

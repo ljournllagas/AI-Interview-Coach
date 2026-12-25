@@ -10,6 +10,7 @@ import {
   toggleChecklist,
   type ChecklistState,
 } from "@/components/drills/key-points-checklist";
+import { MissNote, missNoteText } from "@/components/drills/miss-note";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatManilaDate } from "@/lib/dates";
@@ -504,6 +505,12 @@ export function GlossaryBrowser({
   const practiceSuggestion =
     practiceSuggestionIndex === null ? null : glossaryRatingValues[practiceSuggestionIndex];
   const practiceSuggestionId = practiceTerm ? `glossary-practice-suggested-${practiceTerm.id}` : undefined;
+  // Only for a rating given to this term in this attempt; the next term clears it.
+  const showMissNote =
+    practice?.revealed === true &&
+    practice.rated === true &&
+    Boolean(practice.savedLine) &&
+    practiceEntryProgress?.rating === "needs-practice";
   const articleBusy = pendingTermId !== null || practice?.pending === true;
 
   return (
@@ -847,7 +854,15 @@ export function GlossaryBrowser({
               </div>
               <p role="status" className="text-sm text-text-secondary empty:sr-only">
                 {practice.savedLine}
+                {showMissNote && (
+                  <span className="sr-only">
+                    {` ${missNoteText(practicePoints, practice.checklist?.checked)}`}
+                  </span>
+                )}
               </p>
+              {showMissNote && (
+                <MissNote points={practicePoints} checked={practice.checklist?.checked} />
+              )}
               {practice.error && (
                 <p role="alert" className="text-sm text-danger">
                   {practice.error}

@@ -21,6 +21,7 @@ import type {
 import type { CodingChallenge } from "@/lib/coding/types";
 import type { LeaderboardBoard } from "@/lib/leaderboards/types";
 import { levelPractice } from "@/lib/progress/level-practice";
+import { loadSelfRatedSources, type SelfRatedSources } from "@/lib/progress/weak-spot";
 import type { SkillsProgressView } from "@/lib/progress/types";
 
 type DeveloperProfile = {
@@ -88,8 +89,7 @@ export default async function CareerProfilesPage(props?: {
   let codingChallenges: CodingChallenge[];
   let rubricStudy: CareerProfileRubricStudy | null;
   let board: LeaderboardBoard | null;
-  let drillRows: unknown;
-  let prepRows: unknown;
+  let sources: SelfRatedSources;
   let prepBank: unknown;
 
   try {
@@ -101,8 +101,7 @@ export default async function CareerProfilesPage(props?: {
       codingChallenges,
       rubricStudy,
       board,
-      drillRows,
-      prepRows,
+      sources,
       prepBank,
     ] = await Promise.all([
       serverApiJson<CareerProfileDetail>(`/api/v1/career-profiles/${key}`),
@@ -117,8 +116,7 @@ export default async function CareerProfilesPage(props?: {
       serverApiJson<LeaderboardBoard>(`/api/v1/leaderboards/${key}?window=week&level=all`).catch(
         () => null,
       ),
-      serverApiJson<unknown>("/api/v1/interview-drill-progress").catch(() => null),
-      serverApiJson<unknown>("/api/v1/prep-bank-progress").catch(() => null),
+      loadSelfRatedSources(serverApiJson),
       serverApiJson<unknown>(`/api/v1/interview-prep/${key}`).catch(() => null),
     ]);
   } catch (error) {
@@ -148,8 +146,7 @@ export default async function CareerProfilesPage(props?: {
           selected.key,
           level,
           competencies.competencies,
-          drillRows,
-          prepRows,
+          sources,
           prepBank,
         )}
       />

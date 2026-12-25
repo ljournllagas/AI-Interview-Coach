@@ -2168,3 +2168,177 @@ describe("CodingLab unsaved code", () => {
     expect(hasUnsavedChanges()).toBe(false);
   });
 });
+
+describe("CodingLab rating and return date", () => {
+  const second: CodingChallenge = {
+    ...challenges[0],
+    key: "chunk-by-size",
+    title: "Chunk by size",
+  };
+  const note = "Next time, write it again from a blank editor without hints.";
+
+  function ratingView(rating: string, nextReviewAt = "2099-01-10T00:00:00Z") {
+    return { id: "attempt-1", rating, ratedAt: "2026-12-25T00:00:00Z", nextReviewAt };
+  }
+
+  function renderRows(rows: CodingAttemptHistoryView[], save: () => unknown = () => null) {
+    installApiMock(save);
+    render(
+      <CodingLab
+        challenges={[...challenges, second]}
+        initialHistory={{ "distinct-in-order": rows }}
+      />,
+    );
+  }
+
+  const choice = (name: "Needs practice" | "Got it") =>
+    screen.getByRole("button", { name }) as HTMLButtonElement;
+  const pressed = (name: "Needs practice" | "Got it") => choice(name).getAttribute("aria-pressed");
+  const noChoice = () => {
+    expect(screen.queryByRole("button", { name: "Needs practice" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
+  };
+
+  it("offers the choice after a passing run, saves it and says when it returns", async () => {
+    let resolveSave: (value: unknown) => void = () => undefined;
+    installApiMock((_url, init) =>
+      init?.method === "POST"
+        ? attempt()
+        : new Promise((resolve) => {
+            resolveSave = resolve;
+          }),
+    );
+    render(<CodingLab challenges={[...challenges, second]} />);
+    noChoice();
+
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await screen.findByRole("button", { name: "Needs practice" });
+    expect(pressed("Needs practice")).toBe("false");
+    expect(pressed("Got it")).toBe("false");
+    expect(screen.queryByText(note)).toBeNull();
+
+    choice("Needs practice").focus();
+    fireEvent.click(choice("Needs practice"));
+    await waitFor(() => expect(choice("Needs practice").disabled).toBe(true));
+    expect(choice("Got it").disabled).toBe(true);
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/api/v1/coding-attempts/attempt-1/rating",
+        expect.objectContaining({ method: "PUT", body: JSON.stringify({ rating: "needs-practice" }) }),
+      ),
+    );
+
+    await act(async () => resolveSave(ratingView("needs-practice")));
+    expect(pressed("Needs practice")).toBe("true");
+    expect(choice("Needs practice").disabled).toBe(false);
+    expect(screen.getByText("Saved. Back in Today's review on Jan 10, 2099.")).toBeTruthy();
+    expect(screen.getByText(note)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next challenge" }));
+  });
+
+  it("shows a saved rating as pressed after a reload, and a second choice overwrites it", async () => {
+    renderRows([historyItem({ rating: "needs-practice", ratedAt: "2026-12-20T00:00:00Z" })], () =>
+      ratingView("got-it", "2000-01-01T00:00:00Z"),
+    );
+    expect(pressed("Needs practice")).toBe("true");
+    expect(pressed("Got it")).toBe("false");
+    expect(screen.getByText(note)).toBeTruthy();
+    expect(screen.queryByText(/^Saved\./)).toBeNull();
+
+    fireEvent.click(choice("Got it"));
+
+    expect(await screen.findByText("Saved. It's in Today's review now.")).toBeTruthy();
+    expect(pressed("Got it")).toBe("true");
+    expect(pressed("Needs practice")).toBe("false");
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
+  it("saves the pressed rating again after a reload, so a due item can move on", async () => {
+    renderRows([historyItem({ rating: "got-it" })], () => ratingView("got-it"));
+
+    fireEvent.click(choice("Got it"));
+
+    expect(await screen.findByText(/^Saved\./)).toBeTruthy();
+    fireEvent.click(choice("Got it"));
+    expect(nonSolutionCalls()).toHaveLength(1);
+  });
+
+  it("shows no choice for a failed run", () => {
+    renderRows([historyItem({ status: "failed", passedTests: 1 })]);
+
+    noChoice();
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
+  it("shows the choice for the latest attempt only", () => {
+    renderRows([
+      historyItem({ id: "attempt-2", rating: "got-it" }),
+      historyItem({ id: "attempt-1", rating: "needs-practice" }),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Load attempt 2 for Distinct values in order" }));
+    noChoice();
+    expect(screen.queryByText(note)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Load attempt 1 for Distinct values in order" }));
+    expect(pressed("Got it")).toBe("true");
+  });
+
+  it("keeps the choice available when the save fails", async () => {
+    let fail = true;
+    renderRows([historyItem()], () => {
+      if (fail) throw new Error("offline");
+      return ratingView("got-it");
+    });
+
+    choice("Got it").focus();
+    fireEvent.click(choice("Got it"));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Couldn't save your rating. Try again.",
+    );
+    expect(pressed("Got it")).toBe("false");
+    expect(choice("Got it").disabled).toBe(false);
+    expect(document.activeElement).toBe(choice("Got it"));
+    expect(screen.queryByText(/^Saved\./)).toBeNull();
+
+    fail = false;
+    fireEvent.click(choice("Got it"));
+    expect(await screen.findByText(/^Saved\./)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps a rating with its own challenge when the learner switches during the save", async () => {
+    let resolveSave: (value: unknown) => void = () => undefined;
+    installApiMock(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+    render(
+      <CodingLab
+        challenges={[...challenges, second]}
+        initialHistory={{
+          "distinct-in-order": [historyItem()],
+          "chunk-by-size": [historyItem({ id: "attempt-9", challengeKey: "chunk-by-size" })],
+        }}
+      />,
+    );
+    const select = screen.getByLabelText("Challenge");
+
+    fireEvent.click(choice("Needs practice"));
+    await waitFor(() => expect(choice("Needs practice").disabled).toBe(true));
+    fireEvent.change(select, { target: { value: "chunk-by-size" } });
+    expect(choice("Needs practice").disabled).toBe(false);
+    await act(async () => resolveSave(ratingView("needs-practice")));
+
+    expect(pressed("Needs practice")).toBe("false");
+    expect(screen.queryByText(/^Saved\./)).toBeNull();
+    expect(screen.queryByText(note)).toBeNull();
+
+    fireEvent.change(select, { target: { value: "distinct-in-order" } });
+    expect(pressed("Needs practice")).toBe("true");
+    expect(screen.getByText(/^Saved\./)).toBeTruthy();
+  });
+});

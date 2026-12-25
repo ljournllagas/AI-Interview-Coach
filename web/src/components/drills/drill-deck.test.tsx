@@ -2982,3 +2982,33 @@ describe("DrillDeck", () => {
     });
   });
 });
+
+describe("DrillDeck Next time note", () => {
+  it("shows the unticked points with the saved line after Needs practice only", async () => {
+    let rating = "needs-practice";
+    overrideApiFetch((path, init) =>
+      init?.method === "PUT"
+        ? Promise.resolve(progressRow("ai-engineer", aiDrills[0].id, rating as "needs-practice"))
+        : undefined,
+    );
+    await renderReadyDeck("ai-engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const boxes = within(screen.getByRole("region", { name: "Key points" })).getAllByRole("checkbox");
+    fireEvent.click(boxes[0]);
+    expect(screen.queryByText(/Next time/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Needs practice" }));
+
+    const lead = await screen.findByText("Next time, add:");
+    const note = lead.parentElement!;
+    expect(note.previousElementSibling?.textContent).toMatch(/^Saved\./);
+    expect(within(note).getAllByRole("listitem")).toHaveLength(aiDrills[0].keyPoints.length - 1);
+    expect(screen.getByText(/^Saved rating: /).textContent).toContain("Next time, add: ");
+
+    rating = "solid";
+    fireEvent.click(screen.getByRole("radio", { name: "Solid" }));
+    await screen.findByText(/^Saved rating: Solid/);
+    expect(screen.queryByText("Next time, add:")).toBeNull();
+    expect(screen.getByText(/^Saved rating: Solid/).textContent).not.toContain("Next time");
+  });
+});

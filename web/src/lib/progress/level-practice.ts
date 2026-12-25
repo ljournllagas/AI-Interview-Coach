@@ -1,11 +1,15 @@
-// One ranked practice list per Career Profile and learning level, from the learner's own ratings.
+// One ranked practice list per Career Profile and learning level, from the learner's ratings and code runs.
 // Server only: it reads the drill catalogue and the Prep Bank. It never feeds mastery or scores.
 
 import { interviewDrillHref, prepBankQuestionHref } from "@/lib/career-profiles/links";
 import type { LearningLevel } from "@/lib/career-profiles/types";
 import { levelsForDrill } from "@/lib/drills/drill-levels";
 import { drillsForProfile } from "@/lib/drills/interview-drills";
-import { selfRatedPractice, weakSpotHref } from "@/lib/progress/weak-spot";
+import {
+  selfRatedPractice,
+  weakSpotHref,
+  type SelfRatedSources,
+} from "@/lib/progress/weak-spot";
 
 export type LevelPracticeStatus = "needs-practice" | "not-practiced" | "solid";
 
@@ -18,6 +22,8 @@ export type LevelPracticeRow = {
   total: number;
   /** Zero on a "needs-practice" row when the weak rating is from another level. */
   needsPractice: number;
+  /** Set when only these make the competency weak: no drill or Prep Bank rating does. */
+  weakOnlyIn: ("coding" | "glossary")[];
   /** The item to practice next, or null when there is none. */
   href: string | null;
   /** The Prep Bank question to open for this competency, or null when there is none. */
@@ -32,7 +38,7 @@ function ratingsById(profileKey: string, rows: unknown[], idField: string): Map<
   );
 }
 
-/** Null when the competencies, either rating list or the Prep Bank could not be read. */
+/** Null when the competencies, any source of the signal or the Prep Bank could not be read. */
 export function levelPractice(
   profileKey: string,
   level: LearningLevel,
@@ -40,16 +46,15 @@ export function levelPractice(
     | readonly { key: string; displayName: string; coverageWeight: number }[]
     | null
     | undefined,
-  drillRows: unknown,
-  prepRows: unknown,
+  sources: SelfRatedSources,
   bank: unknown,
 ): LevelPracticeRow[] | null {
-  const practice = selfRatedPractice(profileKey, drillRows, prepRows);
+  const practice = selfRatedPractice(profileKey, sources);
   const questions = (bank as { items?: unknown } | null | undefined)?.items;
   if (!competencies || !practice || !Array.isArray(questions)) return null;
 
-  const drillRatings = ratingsById(profileKey, drillRows as unknown[], "drillId");
-  const questionRatings = ratingsById(profileKey, prepRows as unknown[], "questionId");
+  const drillRatings = ratingsById(profileKey, sources.drills as unknown[], "drillId");
+  const questionRatings = ratingsById(profileKey, sources.prep as unknown[], "questionId");
   const drills = drillsForProfile(profileKey).filter((drill) =>
     levelsForDrill(drill.id).includes(level),
   );
@@ -92,6 +97,13 @@ export function levelPractice(
       rated,
       total: items.length,
       needsPractice,
+      weakOnlyIn:
+        entry && entry.weakDrills + entry.weakQuestions === 0
+          ? [
+              ...(entry.weakChallenges > 0 ? (["coding"] as const) : []),
+              ...(entry.weakTerms > 0 ? (["glossary"] as const) : []),
+            ]
+          : [],
       href: weakAtAnyLevel ? weakSpotHref(profileKey, entry) : (next?.href ?? null),
       questionId: entry?.weakQuestionId ?? question?.id ?? null,
     };

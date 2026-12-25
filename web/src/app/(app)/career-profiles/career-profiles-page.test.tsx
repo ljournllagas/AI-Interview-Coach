@@ -237,6 +237,9 @@ function setupApi(options: ApiOptions = {}) {
     }
     if (path === "/api/v1/interview-drill-progress") return [] as never;
     if (path === "/api/v1/prep-bank-progress") return [] as never;
+    if (path === "/api/v1/coding-attempts/results") return [] as never;
+    if (path === "/api/v1/glossary") return [] as never;
+    if (path === "/api/v1/glossary-progress") return [] as never;
     if (path.startsWith("/api/v1/interview-prep/") && options.prepBank) {
       return options.prepBank as never;
     }

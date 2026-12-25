@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { Button } from "@/components/ui/button";
 import { returnSentence } from "@/lib/drills/next-weak";
@@ -12,6 +12,7 @@ export function FinishBlock({
   onNext,
   focusRef,
   unsavedAnswer,
+  note,
 }: {
   /** From reviewReturn: "now", a date, or null when unknown. */
   returns: string | null;
@@ -22,6 +23,8 @@ export function FinishBlock({
   focusRef: Ref<HTMLElement>;
   /** The answer box holds changes that rating did not store. */
   unsavedAnswer: boolean;
+  /** Guidance after a miss, between the saved line and the next button. */
+  note?: ReactNode;
 }) {
   return (
     <div
@@ -48,6 +51,7 @@ export function FinishBlock({
         {unsavedAnswer &&
           " Changes to your answer aren't saved yet: use Save draft to keep them."}
       </p>
+      {note}
       {nextLabel ? (
         <Button
           ref={focusRef as Ref<HTMLButtonElement>}

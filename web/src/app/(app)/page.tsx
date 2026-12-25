@@ -45,7 +45,11 @@ import { loadCompletedReports } from "@/lib/interviews/reports";
 import { sessionStatus } from "@/lib/interviews/status";
 import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
 import type { LearningPlanView } from "@/lib/progress/types";
-import { selfRatedPractice, weakestSpot } from "@/lib/progress/weak-spot";
+import {
+  loadSelfRatedSources,
+  selfRatedPractice,
+  weakestSpot,
+} from "@/lib/progress/weak-spot";
 import type { ReviewQueueView } from "@/lib/review/types";
 import type { StudyWorkspaceSummary } from "@/lib/study/types";
 
@@ -106,16 +110,14 @@ export default async function DashboardPage() {
     studyWorkspaces,
     codingChallenges,
     reviewQueue,
-    drillProgress,
-    prepProgress,
+    selfRatedSources,
     board,
   ] = await Promise.all([
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
       serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
       serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(() => []),
       serverApiJson<ReviewQueueView>("/api/v1/review").catch(() => null),
-      serverApiJson<unknown>("/api/v1/interview-drill-progress").catch(() => null),
-      serverApiJson<unknown>("/api/v1/prep-bank-progress").catch(() => null),
+      loadSelfRatedSources(serverApiJson),
       primaryKey
         ? serverApiJson<LeaderboardBoard>(
             `/api/v1/leaderboards/${encodeURIComponent(primaryKey)}?window=week&level=all`,
@@ -124,7 +126,9 @@ export default async function DashboardPage() {
     ]);
   const profileList = Array.isArray(careerProfiles) ? careerProfiles : [];
   const workspaceList = Array.isArray(studyWorkspaces) ? studyWorkspaces : [];
-  const drillProgressRows: unknown[] = Array.isArray(drillProgress) ? drillProgress : [];
+  const drillProgressRows: unknown[] = Array.isArray(selfRatedSources.drills)
+    ? selfRatedSources.drills
+    : [];
   const hasDrillRating = drillProgressRows.some((row) => {
     if (!row || typeof row !== "object" || Array.isArray(row)) return false;
     const rating = (row as { rating?: unknown }).rating;
@@ -149,7 +153,7 @@ export default async function DashboardPage() {
     : null;
   const planItems = Array.isArray(learningPlan?.items) ? learningPlan.items : [];
   const weakSpot = learningProfile
-    ? weakestSpot(selfRatedPractice(learningProfile.key, drillProgress, prepProgress))
+    ? weakestSpot(selfRatedPractice(learningProfile.key, selfRatedSources))
     : null;
   const nextPlanItem = planItems[0];
   const latestWorkspace = [...workspaceList].sort(

@@ -430,6 +430,9 @@ describe("ProgressPage", () => {
         path === "/api/v1/coding-challenges" ||
         path === "/api/v1/interview-drill-progress" ||
         path === "/api/v1/prep-bank-progress" ||
+        path === "/api/v1/coding-attempts/results" ||
+        path === "/api/v1/glossary" ||
+        path === "/api/v1/glossary-progress" ||
         path === `/api/v1/interview-prep/${ai.key}` ||
         path.includes(`careerProfileKey=${ai.key}`) ||
         path === `/api/v1/career-profiles/${ai.key}/rubric?version=2`,
@@ -1609,7 +1612,12 @@ describe("ProgressPage self-rated practice", () => {
     ...extra,
   });
 
-  async function renderWithRatings(drills: unknown, prep: unknown, bank?: unknown) {
+  async function renderWithRatings(
+    drills: unknown,
+    prep: unknown,
+    bank?: unknown,
+    coding: unknown = [],
+  ) {
     setupApi([ai], {
       [ai.key]: {
         overview: overview({
@@ -1627,6 +1635,8 @@ describe("ProgressPage self-rated practice", () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === "/api/v1/interview-drill-progress") return drills as never;
       if (path === "/api/v1/prep-bank-progress") return prep as never;
+      if (path === "/api/v1/coding-attempts/results") return coding as never;
+      if (path === "/api/v1/glossary" || path === "/api/v1/glossary-progress") return [] as never;
       if (path === `/api/v1/interview-prep/${ai.key}` && bank) return bank as never;
       return base(path) as never;
     });
@@ -1656,6 +1666,21 @@ describe("ProgressPage self-rated practice", () => {
     expect(screen.getByRole("link", { name: "Practice next" }).className).not.toContain(
       "bg-primary ",
     );
+  });
+
+  it("counts code runs and hides the section when they cannot be read", async () => {
+    await renderWithRatings([], [], undefined, [rated("needs-practice", { challengeKey: "c" })]);
+
+    const region = screen.getByRole("region", { name: "Self-rated practice" });
+    expect(region.textContent).toContain("From your ratings and code runs.");
+    expect(
+      within(region).getByRole("link", { name: /Practice it/ }).getAttribute("href"),
+    ).toBe("/coding?challenge=c#challenge-c");
+
+    cleanup();
+    await renderWithRatings([], [], undefined, null);
+
+    expect(screen.queryByRole("region", { name: "Self-rated practice" })).toBeNull();
   });
 
   it("says when nothing is rated", async () => {

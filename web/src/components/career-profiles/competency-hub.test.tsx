@@ -19,7 +19,17 @@ vi.mock("@/lib/api/client", () => ({
             updatedAt: "2026-12-20T00:00:00Z",
           },
         ]
-      : [],
+      : path === "/api/v1/coding-attempts/results"
+        ? [
+            {
+              profileKey: "dotnet-backend-engineer",
+              challengeKey: "keyset-page-filter",
+              competencyKey: "dotnet.efcore-data-access",
+              rating: "got-it",
+              updatedAt: "2026-12-20T00:00:00Z",
+            },
+          ]
+        : [],
   ),
 }));
 
@@ -194,7 +204,7 @@ describe("CompetencyHub", () => {
     expect(within(masteryCard).queryByText("Review due")).toBeNull();
     expect(
       within(masteryCard).getByText(
-        "Mastery counts scored evidence only: interviews, practice drills started from an interview report, and Coding Lab. Your Interview Drill and Prep Bank ratings are self-rated and counted separately.",
+        "Mastery counts scored evidence only: interviews, practice drills started from an interview report, and Coding Lab. Self-rated practice, from your ratings and code runs, is counted separately.",
       ),
     ).toBeTruthy();
 
@@ -447,7 +457,7 @@ describe("CompetencyHub", () => {
 
     expect(
       await within(cardFor("Your mastery")).findByText(
-        "Self-rated practice: 1 practiced, 1 needs practice",
+        "Self-rated practice: 2 practiced, 1 needs practice",
       ),
     ).toBeTruthy();
   });

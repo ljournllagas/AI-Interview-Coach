@@ -3,9 +3,13 @@
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api/client";
-import { selfRatedCounts, selfRatedPractice } from "@/lib/progress/weak-spot";
+import {
+  loadSelfRatedSources,
+  selfRatedCounts,
+  selfRatedPractice,
+} from "@/lib/progress/weak-spot";
 
-/** Self-rated counts for one competency; renders nothing when either request fails. */
+/** Self-rated counts for one competency; renders nothing when any request fails. */
 export function HubSelfRated({
   profileKey,
   competencyKey,
@@ -17,12 +21,9 @@ export function HubSelfRated({
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      apiFetch<unknown>("/api/v1/interview-drill-progress"),
-      apiFetch<unknown>("/api/v1/prep-bank-progress"),
-    ])
-      .then(([drills, prep]) => {
-        const practice = selfRatedPractice(profileKey, drills, prep);
+    loadSelfRatedSources((path) => apiFetch<unknown>(path))
+      .then((sources) => {
+        const practice = selfRatedPractice(profileKey, sources);
         if (cancelled || !practice) return;
         const entry = practice.find((item) => item.competencyKey === competencyKey);
         setCounts(selfRatedCounts(entry?.practised ?? 0, entry?.needsPractice ?? 0));
