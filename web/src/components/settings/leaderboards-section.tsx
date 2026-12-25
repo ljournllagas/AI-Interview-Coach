@@ -173,7 +173,7 @@ function LeaderboardsForm({ initial }: { initial: LeaderboardMe }) {
   if (!me.noticeSeen) {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-sm leading-relaxed text-text-secondary">{leaderboardNotice}</p>
+        <p className="max-w-lg text-sm leading-relaxed text-text-secondary">{leaderboardNotice}</p>
         <LeaderboardChoice me={me} value={value} onChange={edit} onPendingChange={setPending} />
         {alert}
         <Button type="button" className="w-fit" disabled={busy || pending} onClick={() => void save(nameUpdate(value))}>

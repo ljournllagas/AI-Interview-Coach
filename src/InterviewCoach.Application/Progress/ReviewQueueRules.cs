@@ -119,7 +119,8 @@ public static class ReviewQueueRules
     {
         if (!gotIt)
         {
-            return new ReviewSchedule(now, 0);
+            // The run was just practised, so it comes back tomorrow, as a miss in Today's review does.
+            return new ReviewSchedule(LadderDueAt(now, 0), 0);
         }
 
         // A first recall starts at step one; after that only an item that is due climbs.

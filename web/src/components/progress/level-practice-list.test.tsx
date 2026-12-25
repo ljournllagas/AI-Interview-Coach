@@ -19,6 +19,7 @@ function row(name: string, overrides: Partial<LevelPracticeRow> = {}): LevelPrac
     weakOnlyIn: [],
     href: `/drills?drill=${name}`,
     questionId: null,
+    levelQuestionHref: null,
     ...overrides,
   };
 }
@@ -26,6 +27,21 @@ function row(name: string, overrides: Partial<LevelPracticeRow> = {}): LevelPrac
 const itemOf = (name: string) => screen.getByText(name, { selector: "span" }).closest("li")!;
 
 describe("LevelPracticeList", () => {
+  it("links this level's Prep Bank question beside a recommendation from another level", () => {
+    render(
+      <LevelPracticeList
+        level="architect"
+        primary
+        rows={[row("Cost", { levelQuestionHref: "/drills?question=arch" }), row("Plain")]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Architect question: Cost" }).getAttribute("href"),
+    ).toBe("/drills?question=arch");
+    expect(screen.getAllByRole("link", { name: /Architect question/ })).toHaveLength(1);
+  });
+
   it("names the level and says the list is not an assessment", () => {
     for (const [level, heading] of [
       ["junior", "Practice for Junior level"],

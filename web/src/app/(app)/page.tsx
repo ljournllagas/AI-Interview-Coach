@@ -354,7 +354,7 @@ export default async function DashboardPage() {
     <Card>
       <CardHeader>
         <CardTitle>Your first week</CardTitle>
-        <p className="text-sm text-text-secondary">
+        <p className="max-w-lg text-sm text-text-secondary">
           How this works: build evidence in small steps, then let interviews show you what to
           practice next.
         </p>
@@ -384,7 +384,7 @@ export default async function DashboardPage() {
                   )}
                 </span>
               </div>
-              <span className="pl-9 text-sm leading-relaxed text-text-secondary">
+              <span className="max-w-lg pl-9 text-sm leading-relaxed text-text-secondary">
                 {step.description}
               </span>
             </li>
@@ -613,7 +613,7 @@ export default async function DashboardPage() {
                       Your learning track
                     </span>
                   </div>
-                  <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">
+                  <p className="max-w-lg text-sm leading-relaxed text-text-secondary">
                     {firstStepCopy}
                   </p>
                 </div>

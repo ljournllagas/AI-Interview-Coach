@@ -57,7 +57,7 @@ export function LearningRecommendations({
         </p>
       )}
       {active.length === 0 ? (
-        <p className="text-sm text-text-secondary">
+        <p className="max-w-lg text-sm text-text-secondary">
           {hasCompletedReports
             ? "No activities generated from your reports yet. Reports with suggested activities will add them here."
             : "No active learning recommendations yet. Complete a report to generate activities from its gaps."}

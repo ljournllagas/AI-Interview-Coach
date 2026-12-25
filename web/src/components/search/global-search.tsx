@@ -308,6 +308,18 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
     myProfileKeys.length > 0 &&
     options.every(({ item }) => item.profileKey && !myProfileKeys.includes(item.profileKey));
   const noneForMyProfile = orderedGroups.every((group) => otherProfilesOnly(group.options));
+  const results = status === "ready" ? view : null;
+  const truncated = results !== null && results.totalCount > results.items.length;
+  const profileNotice = listboxVisible && noneForMyProfile;
+  const noMatch = results !== null && results.items.length === 0;
+  // Groups with none of the learner's own carry a visible note inside the listbox, which is not live.
+  const otherOnlyTypes =
+    listboxVisible && !noneForMyProfile
+      ? orderedGroups
+          .filter((group) => otherProfilesOnly(group.options))
+          .map((group) => searchTypeLabels[group.type])
+      : [];
+  const statusShown = status === "loading" || noMatch || truncated || profileNotice;
   const activeOptionId =
     listboxVisible && activeIndex >= 0 && activeIndex < orderedOptions.length
       ? `search-option-${activeIndex}`
@@ -505,11 +517,35 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                   Search Prep Bank questions, drills, coding challenges, study content and reports.
                 </p>
               )}
-              {status === "loading" && (
-                <p role="status" className="text-sm text-text-secondary">
-                  Searching…
-                </p>
-              )}
+              {/* Always mounted, so that screen readers announce what arrives in it. */}
+              <div
+                role="status"
+                className={
+                  statusShown ? "mb-3 flex flex-col gap-3" : "sr-only"
+                }
+              >
+                {status === "loading" && <p className="text-sm text-text-secondary">Searching…</p>}
+                {noMatch && (
+                  <p className="text-sm text-text-secondary">No matching content. Try a different search or filter.</p>
+                )}
+                {results && !noMatch && (
+                  <p className={truncated ? "text-sm text-text-secondary" : "sr-only"}>
+                    {truncated
+                      ? `Showing ${results.items.length} of ${results.totalCount} results. Refine your search to see more.`
+                      : `${results.totalCount} ${results.totalCount === 1 ? "result" : "results"}.`}
+                  </p>
+                )}
+                {profileNotice && (
+                  <p id="search-other-profiles" className="text-sm text-text-secondary">
+                    Nothing for your Career Profile; showing other profiles.
+                  </p>
+                )}
+                {otherOnlyTypes.length > 0 && (
+                  <p className="sr-only">
+                    {`Nothing for your Career Profile in ${otherOnlyTypes.join(", ")}; showing other profiles.`}
+                  </p>
+                )}
+              </div>
               {status === "error" && (
                 <div role="alert" className="flex flex-col items-start gap-2">
                   <p className="text-sm text-text-secondary">
@@ -520,23 +556,8 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                   </Button>
                 </div>
               )}
-              {status === "ready" && view && view.items.length === 0 && (
-                <p className="text-sm text-text-secondary">
-                  No matching content. Try a different search or filter.
-                </p>
-              )}
               {status === "ready" && view && view.items.length > 0 && (
                 <div className="flex flex-col gap-3">
-                  {view.totalCount > view.items.length && (
-                    <p className="text-sm text-text-secondary">
-                      {`Showing ${view.items.length} of ${view.totalCount} results. Refine your search to see more.`}
-                    </p>
-                  )}
-                  {noneForMyProfile && (
-                    <p id="search-other-profiles" className="text-sm text-text-secondary">
-                      Nothing for your Career Profile; showing other profiles.
-                    </p>
-                  )}
                   <div
                     id="search-results"
                     role="listbox"

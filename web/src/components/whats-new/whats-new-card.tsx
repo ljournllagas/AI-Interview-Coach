@@ -37,7 +37,7 @@ export function WhatsNewCard() {
           </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col items-start gap-1">
-          <p className="max-w-2xl leading-relaxed text-text-secondary">{latestUpdate.body}</p>
+          <p className="max-w-lg leading-relaxed text-text-secondary">{latestUpdate.body}</p>
           <Link
             href="/whats-new"
             className="tap-link inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"

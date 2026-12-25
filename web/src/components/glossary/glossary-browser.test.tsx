@@ -700,7 +700,7 @@ describe("GlossaryBrowser progress and saved filter", () => {
     ).toBeTruthy();
   });
 
-  it("ignores unknown progress ids, disables while saving and shows scoped bookmark errors", async () => {
+  it("ignores unknown progress ids, keeps focus while saving and shows scoped bookmark errors", async () => {
     let rejectSave: (error: Error) => void = () => undefined;
     saveGlossaryProgressMock.mockImplementationOnce(
       () =>
@@ -725,8 +725,14 @@ describe("GlossaryBrowser progress and saved filter", () => {
     const saveButton = within(sourceArticle).getByRole("button", {
       name: "Save term Alpha Source",
     }) as HTMLButtonElement;
+    saveButton.focus();
     fireEvent.click(saveButton);
-    expect(saveButton.disabled).toBe(true);
+    // Still focusable while saving, and a second press is ignored.
+    expect(saveButton.getAttribute("aria-disabled")).toBe("true");
+    expect(saveButton.disabled).toBe(false);
+    expect(document.activeElement).toBe(saveButton);
+    fireEvent.click(saveButton);
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       rejectSave(new Error("boom"));
@@ -737,7 +743,30 @@ describe("GlossaryBrowser progress and saved filter", () => {
       "Couldn't update saved terms. Try again.",
     );
     expect(within(sourceArticle).getByText("Progress: Not practiced")).toBeTruthy();
-    expect(saveButton.disabled).toBe(false);
+    expect(saveButton.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(saveButton);
+  });
+
+  it("moves focus to Saved only when unsaving removes the row", async () => {
+    mockSaveSuccess();
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{ "source-entry": progressEntry("source-entry") }}
+      />,
+    );
+    const savedOnly = screen.getByRole("button", { name: "Saved only" });
+    fireEvent.click(savedOnly);
+    const saved = screen.getByRole("button", { name: "Saved Alpha Source" });
+    saved.focus();
+    fireEvent.click(saved);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { level: 3, name: "Alpha Source" })).toBeNull(),
+    );
+    expect(document.activeElement).toBe(savedOnly);
   });
 
   it("filters to saved terms and resets saved-only with Clear filters", () => {
@@ -1151,9 +1180,16 @@ describe("GlossaryBrowser practice mode", () => {
     const panel = screen.getByRole("region", { name: "Glossary practice" });
     expect(within(panel).getByRole("heading", { level: 3, name: "Alpha Source" })).toBeTruthy();
 
-    fireEvent.click(
-      within(panel).getByRole("button", { name: "Save term in practice for Alpha Source" }),
-    );
+    const saveTerm = within(panel).getByRole("button", {
+      name: "Save term in practice for Alpha Source",
+    }) as HTMLButtonElement;
+    saveTerm.focus();
+    fireEvent.click(saveTerm);
+    expect(saveTerm.getAttribute("aria-disabled")).toBe("true");
+    expect(saveTerm.disabled).toBe(false);
+    expect(document.activeElement).toBe(saveTerm);
+    fireEvent.click(saveTerm);
+    expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(saveGlossaryProgressMock).toHaveBeenCalledWith("source-entry", {
         rating: "needs-practice",
@@ -1366,7 +1402,7 @@ describe("GlossaryBrowser practice isolation and pending state", () => {
       name: "Save term in practice for Alpha Source",
     }) as HTMLButtonElement;
     expect(gotIt.disabled).toBe(true);
-    expect(practiceSave.disabled).toBe(true);
+    expect(practiceSave.getAttribute("aria-disabled")).toBe("true");
     expect(
       (within(panel).getByRole("button", { name: "Exit practice" }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -1430,7 +1466,7 @@ describe("GlossaryBrowser practice isolation and pending state", () => {
     }) as HTMLButtonElement;
     fireEvent.click(saveButton);
     expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);
-    expect(saveButton.disabled).toBe(true);
+    expect(saveButton.getAttribute("aria-disabled")).toBe("true");
     expect(document.getElementById("target-entry")).toBeNull();
     fireEvent.click(saveButton);
     expect(saveGlossaryProgressMock).toHaveBeenCalledTimes(1);

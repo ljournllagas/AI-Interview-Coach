@@ -176,6 +176,39 @@ describe("GlobalSearch", () => {
     expect(screen.queryByText(/Nothing for your Career Profile/)).toBeNull();
   });
 
+  it("announces_the_result_count_and_profile_notice_once_in_the_status_region", async () => {
+    renderSearch();
+    openWithTrigger();
+    const region = screen.getByRole("status");
+
+    await searchAndResolve(makeView([makeItem({ id: "d1", type: "drill", ...other })]));
+    expect(screen.getByRole("status")).toBe(region);
+    expect(region.textContent).toBe(
+      "1 result.Nothing for your Career Profile; showing other profiles.",
+    );
+    expect(screen.getAllByText(/Nothing for your Career Profile/)).toHaveLength(1);
+
+    // A single group of other profiles is noted in the listbox, so the region names it too.
+    apiFetchMock.mockResolvedValueOnce(
+      makeView([
+        makeItem({ id: "q1", type: "prep_question", ...mine }),
+        makeItem({ id: "d1", type: "drill", ...other }),
+      ]),
+    );
+    typeQuery("queue");
+    await advance(250);
+    await flushPromises();
+    expect(region.textContent).toBe(
+      "2 results.Nothing for your Career Profile in Interview Drills; showing other profiles.",
+    );
+
+    apiFetchMock.mockResolvedValueOnce(makeView([]));
+    typeQuery("nothing");
+    await advance(250);
+    await flushPromises();
+    expect(region.textContent).toBe("No matching content. Try a different search or filter.");
+  });
+
   it("renders_the_header_trigger_and_opens_the_palette_with_the_input_focused", () => {
     renderSearch();
 
@@ -366,7 +399,7 @@ describe("GlobalSearch", () => {
     typeQuery("   ");
 
     expect(screen.queryByRole("listbox")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(
       screen.getByText(
@@ -733,7 +766,7 @@ describe("GlobalSearch", () => {
     await advance(250);
     expect(apiFetchMock.mock.calls.length).toBe(callsBeforeBlank);
     expect(input.value).toBe("");
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("ignores_stale_responses_and_abort_errors_and_close_during_fetch", async () => {

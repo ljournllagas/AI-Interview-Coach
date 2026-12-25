@@ -418,7 +418,7 @@ export function NewInterviewForm({
           >
             {heading}
           </h2>
-          <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">{description}</p>
+          <p className="max-w-lg text-sm leading-relaxed text-text-secondary">{description}</p>
         </div>
         {limitedOnly ? (
           // The description already says limited mode once, so only the key actions follow.

@@ -4,6 +4,7 @@ import { Bookmark, BookmarkCheck, ChevronRight, ExternalLink, Lightbulb } from "
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
+import { RevealRow, SkipToAnswer } from "@/components/drills/answer-first";
 import {
   checklistSuggestion,
   KeyPointsChecklist,
@@ -240,6 +241,8 @@ export function PrepBankPanel({
   const ratingSectionRef = useRef<HTMLElement>(null);
   const nextFocusRef = useRef<HTMLElement>(null);
   const ratedFromRef = useRef<Element | null>(null);
+  const needsPracticeRef = useRef<HTMLButtonElement>(null);
+  const clearedFromRef = useRef<Element | null>(null);
 
   const items = bank?.items ?? [];
   const ready = progressState === "ready";
@@ -455,6 +458,18 @@ export function PrepBankPanel({
     }
   }, [attempt]);
 
+  // "Clear rating" goes away once cleared. A status filter can also move the question away, which
+  // takes the rating buttons with it; the question heading is the fallback.
+  useEffect(() => {
+    const from = clearedFromRef.current;
+    if (!from) return;
+    clearedFromRef.current = null;
+    const active = document.activeElement;
+    if (active === from || active === document.body) {
+      (needsPracticeRef.current ?? questionHeadingRef.current)?.focus();
+    }
+  }, [progress]);
+
   useEffect(() => {
     if (!pendingQuestionFocusRef.current) return;
     const heading = questionHeadingRef.current;
@@ -588,12 +603,16 @@ export function PrepBankPanel({
   const handleClearRating = async () => {
     if (!selected || !ready || selectedPending) return;
     const entry = entryFor(selected.id);
+    const from = document.activeElement;
     await performSave(
       selected.id,
       "rating",
       { rating: null, answerDraft: entry.answerDraft, saved: entry.saved },
       "Rating cleared. Status: Not practiced.",
-      () => setAttempt(null),
+      () => {
+        clearedFromRef.current = from;
+        setAttempt(null);
+      },
     );
   };
 
@@ -845,8 +864,9 @@ export function PrepBankPanel({
   return (
     <section
       id="prep-bank"
+      tabIndex={-1}
       aria-label="Interview Prep Bank"
-      className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-2 sm:pt-3"
+      className="flex scroll-mt-32 flex-col gap-2 border-t border-border pt-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:pt-3"
     >
       {/* On phones the heading and count would push the answer box off the first screen. */}
       <div className="flex flex-col gap-1 max-sm:sr-only">
@@ -1037,6 +1057,7 @@ export function PrepBankPanel({
                   </div>
                 </CardHeader>
                 <CardContent className="flex min-w-0 flex-col gap-3">
+                  <SkipToAnswer targetId={`prep-bank-draft-${selected.id}`} />
                   <div className="rounded-tile border border-border bg-background/50 p-3.5">
                     <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase max-sm:sr-only">
                       Interview question
@@ -1075,7 +1096,7 @@ export function PrepBankPanel({
                       maxLength={PrepBankDraftMaxLength}
                       disabled={!ready || selectedPending}
                       rows={4}
-                      className="field-textarea"
+                      className="field-textarea scroll-mt-32"
                     />
                     <p className="text-sm leading-relaxed text-text-muted">
                       Saved to your account so you can compare it with the model answer.
@@ -1084,8 +1105,9 @@ export function PrepBankPanel({
                       <Button
                         type="button"
                         variant="outline"
-                        className="min-h-11"
+                        className="min-h-11 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                         disabled={!ready || selectedPending || draftUnchanged}
+                        focusableWhenDisabled
                         onClick={handleSaveDraft}
                       >
                         {selectedPending ? "Saving…" : "Save draft"}
@@ -1093,9 +1115,10 @@ export function PrepBankPanel({
                       <Button
                         type="button"
                         variant="outline"
-                        className="min-h-11"
+                        className="min-h-11 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                         aria-pressed={selectedEntry.saved}
                         disabled={!ready || selectedPending}
+                        focusableWhenDisabled
                         onClick={handleToggleSaved}
                       >
                         {/* A bookmark, named apart from Save draft so it never reads as a second save. */}
@@ -1120,24 +1143,27 @@ export function PrepBankPanel({
                   </div>
 
                   {!revealed ? (
-                    <div className="flex flex-col items-start gap-2">
+                    <>
                       <p className="text-sm leading-relaxed text-text-secondary">
                         Draft your answer out loud or in notes before revealing the model answer and
                         rubric signal.
                       </p>
-                      <Button
-                        ref={revealButtonRef}
-                        type="button"
-                        onClick={() => {
-                          pendingRevealFocusRef.current = "revealed-heading";
-                          setAttempt(null);
-                          setRevealedId(selected.id);
-                        }}
-                      >
-                        <Lightbulb aria-hidden />
-                        Reveal model answer
-                      </Button>
-                    </div>
+                      <RevealRow>
+                        <Button
+                          ref={revealButtonRef}
+                          data-reveal
+                          type="button"
+                          onClick={() => {
+                            pendingRevealFocusRef.current = "revealed-heading";
+                            setAttempt(null);
+                            setRevealedId(selected.id);
+                          }}
+                        >
+                          <Lightbulb aria-hidden />
+                          Reveal model answer
+                        </Button>
+                      </RevealRow>
+                    </>
                   ) : (
                     <div className="flex flex-col gap-4">
                       <section
@@ -1207,9 +1233,11 @@ export function PrepBankPanel({
                         )}
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
+                            ref={needsPracticeRef}
                             type="button"
                             variant="outline"
-                            className="min-h-11"
+                            className="min-h-11 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                            focusableWhenDisabled
                             aria-pressed={currentAttempt?.rating === "needs-practice"}
                             aria-describedby={
                               suggestedPrepRating === "needs-practice" ? suggestedPrepRatingId : undefined
@@ -1229,7 +1257,8 @@ export function PrepBankPanel({
                           <Button
                             type="button"
                             variant="outline"
-                            className="min-h-11"
+                            className="min-h-11 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                            focusableWhenDisabled
                             aria-pressed={currentAttempt?.rating === "got-it"}
                             aria-describedby={
                               suggestedPrepRating === "got-it" ? suggestedPrepRatingId : undefined
@@ -1250,8 +1279,9 @@ export function PrepBankPanel({
                             <Button
                               type="button"
                               variant="ghost"
-                              className="min-h-11"
+                              className="min-h-11 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                               disabled={!ready || selectedPending}
+                              focusableWhenDisabled
                               onClick={handleClearRating}
                             >
                               Clear rating
@@ -1344,6 +1374,8 @@ export function PrepBankPanel({
                     pending={coachPending}
                     requestError={coachRequestError}
                     requestDisabled={coachRequestDisabled}
+                    // After reveal "Explain this" already says how to add a key.
+                    hideKeyNotice={revealed}
                     helperId={`prep-bank-answer-coach-helper-${selected.id}`}
                     helperText={coachHelperText}
                     onRequest={() => void handleRequestCoachFeedback()}

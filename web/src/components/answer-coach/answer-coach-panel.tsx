@@ -18,6 +18,7 @@ export function AnswerCoachPanel({
   helperId,
   helperText,
   onRequest,
+  hideKeyNotice = false,
 }: {
   evaluation: AnswerCoachEvaluation | null;
   loadState: AnswerCoachLoadState;
@@ -28,6 +29,8 @@ export function AnswerCoachPanel({
   helperId: string;
   helperText: string;
   onRequest: () => void;
+  /** True when the screen already shows the "add a key" notice elsewhere. */
+  hideKeyNotice?: boolean;
 }) {
   const { aiAccess } = useAiAccess();
   const requestBlocked = pending || requestDisabled || loadState !== "ready" || !aiAccess.aiAvailable;
@@ -38,6 +41,8 @@ export function AnswerCoachPanel({
       : "Get AI feedback";
 
   if (!aiAccess.aiAvailable) {
+    // With no notice, no saved feedback and no load error there is nothing to show.
+    if (hideKeyNotice && loadState !== "error" && !evaluation) return null;
     return (
       <section
         aria-label="AI answer coach"
@@ -46,7 +51,7 @@ export function AnswerCoachPanel({
         <h4 className="font-heading text-base font-semibold tracking-[-0.02em] text-text-primary">
           AI answer coach
         </h4>
-        <AiUnavailableNotice feature="answer-coach" compact />
+        {!hideKeyNotice && <AiUnavailableNotice feature="answer-coach" compact />}
         {loadState === "error" && (
           <div className="flex flex-wrap items-center gap-3">
             <p role="alert" className="text-sm text-danger">

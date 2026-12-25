@@ -19,7 +19,7 @@ Coding Lab rating and return date
 - **R3** After a save, one line under the choice reads `Saved.` plus the return date, or that the item is in Today's review now. A failed save shows an error and keeps the choice available. The existing next-challenge controls are unchanged.
 - **R4** `coding_attempts` gains nullable `rating` and `rated_at`, both null or both set, rating limited to the two values. The migration is additive; its Down drops the two columns.
 - **R5** Saving a rating also writes the item's review completion (source `coding_attempt`), which holds the schedule:
-  - `needs-practice`: step 0, due now.
+  - `needs-practice`: step 0, due on the next Manila day (changed after the round 4 audit: due now left the item in the session just worked through).
   - `got-it` with no completion: step 1, due on the D-136 ladder date for step 1.
   - `got-it` when the completion is due (its next date is now or past): one step up, at most the last step, due on that step's date.
   - `got-it` when the completion is not yet due: same step, date counted from today. Rating twice in a day therefore does not climb.

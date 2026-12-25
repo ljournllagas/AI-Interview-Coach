@@ -22,7 +22,7 @@ export default function WhatsNewPage() {
                 <CardTitle>{update.title}</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col items-start gap-1">
-                <p className="leading-relaxed text-text-secondary">{update.body}</p>
+                <p className="max-w-lg leading-relaxed text-text-secondary">{update.body}</p>
                 {update.link && (
                   <Link
                     href={update.link.href}

@@ -98,7 +98,7 @@ export function NewJobDescriptionForm({
           aria-describedby="job-description-name-help"
         />
       </label>
-      <p id="job-description-name-help" className="text-sm text-text-muted">
+      <p id="job-description-name-help" className="max-w-lg text-sm text-text-muted">
         Optional. Names the record in your job descriptions and the New Interview picker; analysis
         can fill it in later.
       </p>

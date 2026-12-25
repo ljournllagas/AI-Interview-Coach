@@ -124,7 +124,7 @@ export default async function SettingsPage() {
                 : "Gemini API key needed"
               : "AI consent needed"}
           </StatusPill>
-          <span className="w-full min-w-0 leading-relaxed sm:w-auto sm:flex-1">
+          <span className="w-full min-w-0 max-w-lg leading-relaxed sm:w-auto sm:flex-1">
             {blockers.needsKey
               ? "AI interviews and generation are off. Study workspaces, Career Profiles, available Coding Lab challenges and key-free Interview Drills stay available."
               : "Review and accept the current AI privacy notice to use AI features."}

@@ -44,7 +44,10 @@ public sealed class CodingRatingReviewTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(attemptId, rated.GetProperty("id").GetGuid());
         Assert.Equal("needs-practice", rated.GetProperty("rating").GetString());
         Assert.Equal(Base, rated.GetProperty("ratedAt").GetDateTimeOffset());
-        Assert.Equal(Base, rated.GetProperty("nextReviewAt").GetDateTimeOffset());
+        var tomorrow = ReviewQueueRules.LadderDueAt(Base, 0);
+        Assert.Equal(tomorrow, rated.GetProperty("nextReviewAt").GetDateTimeOffset());
+        Assert.Equal(0, (await ReviewAsync(client)).GetProperty("totalCount").GetInt32());
+        clock.Now = tomorrow;
         var item = Assert.Single((await ReviewAsync(client)).GetProperty("items").EnumerateArray());
         Assert.Equal(ItemKey, item.GetProperty("itemKey").GetString());
         Assert.Equal(RatedNeedsPractice, item.GetProperty("description").GetString());
@@ -57,14 +60,14 @@ public sealed class CodingRatingReviewTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(Base, history.GetProperty("ratedAt").GetDateTimeOffset());
 
         // Due (needs practice), so "Got it" climbs one step: 0 -> 1.
-        clock.Now = Base.AddMinutes(1);
+        clock.Now = tomorrow.AddMinutes(1);
         var gotIt = await RateOkAsync(client, token, attemptId, "got-it");
         Assert.Equal(ReviewQueueRules.LadderDueAt(clock.Now, 1), gotIt.GetProperty("nextReviewAt").GetDateTimeOffset());
         Assert.Equal(clock.Now, gotIt.GetProperty("ratedAt").GetDateTimeOffset());
         Assert.Equal(0, (await ReviewAsync(client)).GetProperty("totalCount").GetInt32());
 
         // Not yet due: same step, counted from today.
-        clock.Now = Base.AddDays(1);
+        clock.Now = tomorrow.AddDays(1);
         var again = await RateOkAsync(client, token, attemptId, "got-it");
         Assert.Equal(ReviewQueueRules.LadderDueAt(clock.Now, 1), again.GetProperty("nextReviewAt").GetDateTimeOffset());
         var completion = await CompletionAsync(userId);
@@ -226,7 +229,7 @@ public sealed class CodingRatingReviewTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal("coding_attempt", only.GetProperty("type").GetString());
 
         // A review action on the same item is still a review.
-        clock.Now = Base.AddMinutes(1);
+        clock.Now = ReviewQueueRules.LadderDueAt(Base, 0);
         var skipped = await ReviewActionAsync(client, token, new { source = "coding_attempt", itemKey = ItemKey, outcome = "skip" });
         Assert.Equal(HttpStatusCode.OK, skipped.StatusCode);
         var after = await GetAsync(client, "/api/v1/progress/activity");

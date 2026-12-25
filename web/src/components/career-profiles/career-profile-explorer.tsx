@@ -493,7 +493,7 @@ export function CareerProfileExplorer({
             </dl>
           </div>
 
-          <p className="max-w-3xl text-sm leading-relaxed text-text-secondary">
+          <p className="max-w-lg text-sm leading-relaxed text-text-secondary">
             {detail.description}
           </p>
 
@@ -748,7 +748,7 @@ export function CareerProfileExplorer({
                             </StatusPill>
                           </summary>
                           <CardContent className="flex flex-col gap-3 pb-(--card-spacing)">
-                            <p className="text-sm leading-relaxed text-text-secondary">
+                            <p className="max-w-lg text-sm leading-relaxed text-text-secondary">
                               {competency.description}
                             </p>
                             <div className="flex flex-wrap items-center gap-2">
@@ -776,7 +776,7 @@ export function CareerProfileExplorer({
                               <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                                 At {levelLabel}
                               </p>
-                              <p className="max-w-prose text-sm leading-relaxed text-text-primary">
+                              <p className="max-w-lg text-sm leading-relaxed text-text-primary">
                                 {expectation || "No expectation published for this level."}
                               </p>
                             </div>

@@ -1051,6 +1051,7 @@ export function CodingLab({
                         <Button
                           id={`run-tests-${challenge.key}`}
                           type="button"
+                          variant={passed ? "outline" : "default"}
                           disabled={
                             runningKey !== null || feedbackKey !== null || empty || overLimit
                           }

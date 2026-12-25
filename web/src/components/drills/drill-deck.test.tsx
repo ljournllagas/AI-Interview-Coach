@@ -3000,6 +3000,72 @@ describe("DrillDeck", () => {
       expect(screen.queryByText(/^There is no /)).toBeNull();
     });
 
+    it("links the target-level Prep Bank question beside the notice, only when one exists", async () => {
+      const gap = aiDrills.find(
+        (drill) =>
+          !aiDrills.some(
+            (other) =>
+              other.competencyKey === drill.competencyKey &&
+              levelsForDrill(other.id).includes("architect"),
+          ),
+      )!;
+      const base = prepBankFor("ai-engineer");
+      const bank: PrepBank = {
+        ...base,
+        items: [
+          ...base.items,
+          {
+            ...base.items[0],
+            id: "arch-question",
+            competencyKey: gap.competencyKey,
+            level: "architect",
+            question: "Architect sample question?",
+          },
+        ],
+      };
+      const deck = (initialPrepBank: PrepBank) =>
+        render(
+          <DrillDeck
+            profiles={profiles}
+            initialProfileKey="ai-engineer"
+            initialPrepBank={initialPrepBank}
+            initialDrillId={gap.id}
+            defaultLevel="architect"
+          />,
+        );
+
+      deck(base);
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      expect(screen.queryByRole("link", { name: "Architect question" })).toBeNull();
+      cleanup();
+
+      deck(bank);
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("link", { name: "Architect question" }));
+      });
+
+      expect(window.location.search).toContain("question=arch-question");
+      expect(
+        await screen.findByRole("heading", { level: 3, name: "Architect sample question?" }),
+      ).toBeTruthy();
+      expect(document.activeElement).toBe(
+        screen.getByRole("region", { name: "Interview Prep Bank" }),
+      );
+    });
+
+    it("skips from above the prompt to the answer box", async () => {
+      renderLevelDeck({});
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      const drills = screen.getByRole("heading", { level: 2, name: aiDrills[0].title });
+      fireEvent.click(
+        within(drills.closest<HTMLElement>('[data-slot="card"]')!).getByRole("link", {
+          name: "Skip to answer",
+        }),
+      );
+      expect(document.activeElement).toBe(screen.getByLabelText("Write your answer (optional)"));
+    });
+
     it("shows the current drill's levels beside its rubric focus", async () => {
       renderLevelDeck({ defaultLevel: null, initialDrillId: seniorOnlyAiDrill.id });
       await screen.findByText(/^\d+ of \d+ drilled$/);

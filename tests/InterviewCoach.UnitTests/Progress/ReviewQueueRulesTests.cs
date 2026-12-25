@@ -605,11 +605,11 @@ public sealed class ReviewQueueRulesTests
         new DateTimeOffset(2026, 11, 29, 16, 0, 0, TimeSpan.Zero).AddDays(day);
 
     [Fact]
-    public void Coding_rating_needs_practice_returns_to_the_first_step_due_now()
+    public void Coding_rating_needs_practice_returns_to_the_first_step_due_tomorrow()
     {
         var schedule = ReviewQueueRules.ScheduleCodingRating(false, Base, Base.AddDays(9), 3);
 
-        Assert.Equal(new ReviewSchedule(Base, 0), schedule);
+        Assert.Equal(new ReviewSchedule(ManilaDay(19), 0), schedule);
     }
 
     [Fact]

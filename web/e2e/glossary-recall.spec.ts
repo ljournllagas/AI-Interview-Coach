@@ -81,7 +81,7 @@ test("glossary practice saves, filters, reveals, rates and deep links from Today
     .filter({ hasText: "Retrieval and search" });
   await expect(glossaryItem).toBeVisible();
   await glossaryItem
-    .getByRole("link", { name: "Practice term Retrieval and search" })
+    .getByRole("link", { name: "Open in glossary Retrieval and search" })
     .click();
   await expect(page).toHaveURL(/\/glossary\?practice=ai-retrieval-search$/);
   const linkedPanel = page.getByRole("region", { name: "Glossary practice" });

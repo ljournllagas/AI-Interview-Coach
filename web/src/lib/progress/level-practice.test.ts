@@ -65,6 +65,24 @@ function sources(
 }
 
 describe("levelPractice", () => {
+  it("offers the level's Prep Bank question only when the recommended item is from another level", () => {
+    const questions = [question("q-mid", "a"), question("q-junior", "a", "junior")];
+    const href = "/drills?profile=p&competency=a&question=q-mid#prep-bank";
+    const offered = (drillRows: unknown[], prepRows: unknown[] = []) =>
+      rows([competency("a")], drillRows, prepRows, questions)[0].levelQuestionHref;
+
+    expect(offered([drill("a", "needs-practice", 1, "a-junior")])).toBe(href);
+    expect(offered([], [asked("a", "needs-practice", 1, "q-junior")])).toBe(href);
+    // Recommended items at this level need no second link.
+    expect(offered([drill("a", "needs-practice", 1, "a-mid-1")])).toBeNull();
+    expect(offered([], [asked("a", "needs-practice", 1, "q-mid")])).toBeNull();
+    expect(offered([])).toBeNull();
+    // No question at this level, so no link.
+    expect(
+      rows([competency("a")], [drill("a", "needs-practice", 1, "a-junior")])[0].levelQuestionHref,
+    ).toBeNull();
+  });
+
   it("marks a competency Needs practice for a weak item at any level", () => {
     const [a] = rows([competency("a")], [drill("a", "needs-practice", 1, "a-junior")]);
 

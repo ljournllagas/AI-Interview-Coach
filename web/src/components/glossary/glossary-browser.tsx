@@ -141,6 +141,7 @@ export function GlossaryBrowser({
   const practiceTermHeadingRef = useRef<HTMLHeadingElement>(null);
   const practicePanelHeadingRef = useRef<HTMLHeadingElement>(null);
   const practiceTermsButtonRef = useRef<HTMLButtonElement>(null);
+  const savedOnlyRef = useRef<HTMLButtonElement>(null);
   const mountedRef = useRef(true);
   const requestIdRef = useRef(0);
   const progressRequestRef = useRef(0);
@@ -290,6 +291,8 @@ export function GlossaryBrowser({
         saved: nextSaved,
       });
       if (!mountedRef.current || epoch !== articleActionRef.current) return;
+      // Under Saved only the unsaved row leaves the list and takes its focus with it.
+      if (savedOnly && !nextSaved) savedOnlyRef.current?.focus();
       setProgress((previous) => ({ ...(previous ?? {}), [entry.id]: updated }));
     } catch {
       if (!mountedRef.current || epoch !== articleActionRef.current) return;
@@ -593,6 +596,7 @@ export function GlossaryBrowser({
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
+              ref={savedOnlyRef}
               type="button"
               variant="outline"
               className="min-h-11"
@@ -683,7 +687,7 @@ export function GlossaryBrowser({
                   {practiceTerm.term}
                 </h3>
                 {practiceTerm.aliases.length > 0 && (
-                  <p className="text-xs text-text-muted">
+                  <p className="max-w-lg text-xs text-text-muted">
                     Also called: {practiceTerm.aliases.join(", ")}
                   </p>
                 )}
@@ -711,7 +715,7 @@ export function GlossaryBrowser({
                   <p
                     ref={practiceDefinitionRef}
                     tabIndex={-1}
-                    className="text-sm leading-relaxed text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                    className="max-w-lg text-sm leading-relaxed text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                   >
                     {practiceTerm.definition}
                   </p>
@@ -720,7 +724,7 @@ export function GlossaryBrowser({
                       <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
                         Example
                       </p>
-                      <p className="text-sm leading-relaxed text-text-secondary">
+                      <p className="max-w-lg text-sm leading-relaxed text-text-secondary">
                         {practiceTerm.example}
                       </p>
                     </div>
@@ -815,10 +819,11 @@ export function GlossaryBrowser({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="min-h-11"
+                  className="min-h-11 aria-disabled:cursor-not-allowed"
                   aria-pressed={practiceEntryProgress?.saved === true}
                   aria-label={`${practiceEntryProgress?.saved ? "Saved" : "Save term"} in practice for ${practiceTerm.term}`}
-                  disabled={progressState !== "ready" || practiceBusy}
+                  disabled={progressState !== "ready"}
+                  aria-disabled={practiceBusy || undefined}
                   onClick={() => {
                     void togglePracticeSaved();
                   }}
@@ -938,7 +943,7 @@ export function GlossaryBrowser({
                         >
                           {entry.term}
                         </h3>
-                        <p className="text-sm leading-relaxed text-text-secondary">{entry.definition}</p>
+                        <p className="max-w-lg text-sm leading-relaxed text-text-secondary">{entry.definition}</p>
                         {progressState === "ready" && (
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="text-xs text-text-muted">
@@ -950,10 +955,10 @@ export function GlossaryBrowser({
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="min-h-11"
+                              className="min-h-11 aria-disabled:cursor-not-allowed"
                               aria-pressed={entryProgress?.saved === true}
                               aria-label={`${entryProgress?.saved ? "Saved" : "Save term"} ${entry.term}`}
-                              disabled={articleBusy}
+                              aria-disabled={articleBusy || undefined}
                               onClick={() => {
                                 void toggleArticleSaved(entry);
                               }}
@@ -968,7 +973,7 @@ export function GlossaryBrowser({
                           </p>
                         )}
                         {entry.aliases.length > 0 && (
-                          <p className="text-xs text-text-muted">
+                          <p className="max-w-lg text-xs text-text-muted">
                             Also called: {entry.aliases.join(", ")}
                           </p>
                         )}
@@ -977,7 +982,7 @@ export function GlossaryBrowser({
                             <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
                               Example
                             </p>
-                            <p className="text-sm leading-relaxed text-text-secondary">{entry.example}</p>
+                            <p className="max-w-lg text-sm leading-relaxed text-text-secondary">{entry.example}</p>
                           </div>
                         )}
                         {(relatedTerms.length > 0 ||
@@ -1039,7 +1044,7 @@ export function GlossaryBrowser({
                                   <h4 className="text-sm font-semibold text-text-primary">
                                     Related prep questions
                                   </h4>
-                                  <ul className="flex flex-col gap-1.5">
+                                  <ul className="flex max-w-lg flex-col gap-1.5">
                                     {entry.relatedQuestions.map((related) => (
                                       <li
                                         key={related.id}

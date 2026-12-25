@@ -28,6 +28,8 @@ export type LevelPracticeRow = {
   href: string | null;
   /** The Prep Bank question to open for this competency, or null when there is none. */
   questionId: string | null;
+  /** This level's Prep Bank question, set only when `href` opens an item of another level. */
+  levelQuestionHref?: string | null;
 };
 
 function ratingsById(profileKey: string, rows: unknown[], idField: string): Map<unknown, unknown> {
@@ -83,6 +85,14 @@ export function levelPractice(
     const next = items.find((item) => !item.rating) ?? items[0];
     const question = questionItems.find((item) => !item.rating) ?? questionItems[0];
 
+    // A weak drill or question is recommended whatever its level.
+    const offLevel =
+      weakAtAnyLevel &&
+      (entry.weakDrillId
+        ? !levelsForDrill(entry.weakDrillId).includes(level)
+        : entry.weakQuestionId !== null &&
+          !questionItems.some((item) => item.id === entry.weakQuestionId));
+
     const status: LevelPracticeStatus =
       weakAtAnyLevel ? "needs-practice" : rated > 0 ? "solid" : "not-practiced";
     const group =
@@ -106,6 +116,7 @@ export function levelPractice(
           : [],
       href: weakAtAnyLevel ? weakSpotHref(profileKey, entry) : (next?.href ?? null),
       questionId: entry?.weakQuestionId ?? question?.id ?? null,
+      levelQuestionHref: offLevel ? (question?.href ?? null) : null,
     };
     return { group, order, row };
   });

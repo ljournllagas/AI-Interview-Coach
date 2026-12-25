@@ -2268,6 +2268,9 @@ describe("CodingLab rating and return date", () => {
     fireEvent.click(choice("Got it"));
     const back = await screen.findByRole("link", { name: "Back to today's review" });
     expect(back.getAttribute("href")).toBe("/review");
+    // One solid primary: the way back, not another run.
+    const solidRun = screen.getByRole("button", { name: "Run tests for Distinct values in order" });
+    expect(solidRun.className.split(/\s+/)).not.toContain("bg-primary");
     expect(document.activeElement).toBe(back);
   });
 

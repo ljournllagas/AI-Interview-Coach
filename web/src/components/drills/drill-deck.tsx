@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
+import { RevealRow, SkipToAnswer } from "@/components/drills/answer-first";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { FinishBlock } from "@/components/drills/finish-block";
 import { GlossaryText } from "@/components/drills/glossary-text";
@@ -29,6 +30,7 @@ import { ApiError } from "@/lib/api/errors";
 import { requestAnswerCoachFeedback } from "@/lib/answer-coach/client";
 import { answerCoachEvaluationKey } from "@/lib/answer-coach/types";
 import { useAnswerCoachEvaluations } from "@/lib/answer-coach/use-evaluations";
+import { prepBankQuestionHref } from "@/lib/career-profiles/links";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { isLearningLevel, learningLevels, type LearningLevel } from "@/lib/career-profiles/types";
 import {
@@ -216,6 +218,7 @@ export function DrillDeck({
   const [listOpen, setListOpen] = useState(false);
   const activeProfileKeyRef = useRef(startingProfileKey);
   const pendingPrepBankScrollRef = useRef(false);
+  const focusPrepBankRef = useRef(false);
   const [pendingPrepFocus, setPendingPrepFocus] = useState<{
     profileKey: string;
     competencyKey: string | null;
@@ -459,7 +462,11 @@ export function DrillDeck({
   useEffect(() => {
     if (view !== "prep-bank" || !pendingPrepBankScrollRef.current) return;
     pendingPrepBankScrollRef.current = false;
-    document.getElementById("prep-bank")?.scrollIntoView?.({ block: "start" });
+    const section = document.getElementById("prep-bank");
+    section?.scrollIntoView?.({ block: "start" });
+    if (!focusPrepBankRef.current) return;
+    focusPrepBankRef.current = false;
+    section?.focus({ preventScroll: true });
   }, [view]);
 
   useEffect(() => {
@@ -557,6 +564,14 @@ export function DrillDeck({
     )
       ? otherLevelsText(currentDrill.id, targetLevel)
       : null;
+  // The Prep Bank may cover the target level where the drills do not.
+  const levelQuestion =
+    levelGap && currentDrill && prepState.profileKey === activeProfileKey
+      ? prepState.bank?.items.find(
+          (item) =>
+            item.competencyKey === currentDrill.competencyKey && item.level === targetLevel,
+        )
+      : undefined;
   const revealed = currentKey !== "" && revealedFor === currentKey;
   const storedRating = currentDrill ? (profileProgress[currentDrill.id]?.rating ?? null) : null;
   // Radios, coaching and the finish block speak for this attempt only, so the same rating saves again.
@@ -669,10 +684,8 @@ export function DrillDeck({
   const viewHref = (target: DrillView) =>
     `/drills?view=${target}&profile=${encodeURIComponent(activeProfileKey)}`;
 
-  const handleViewClick = (
-    event: React.MouseEvent<HTMLAnchorElement>,
-    target: DrillView,
-  ) => {
+  // Stays on this page, so typed drafts survive. False when the browser keeps the click.
+  const openInPage = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (
       event.button !== 0 ||
       event.metaKey ||
@@ -680,13 +693,13 @@ export function DrillDeck({
       event.shiftKey ||
       event.altKey
     ) {
-      return;
+      return false;
     }
     event.preventDefault();
-    const href = viewHref(target);
     if (`${window.location.pathname}${window.location.search}` !== href) {
       window.history.pushState(null, "", href);
     }
+    return true;
   };
 
   const switchProfile = (key: string) => {
@@ -1244,7 +1257,7 @@ export function DrillDeck({
               href={viewHref(option.value)}
               aria-current={active ? "page" : undefined}
               data-keeps-drafts
-              onClick={(event) => handleViewClick(event, option.value)}
+              onClick={(event) => openInPage(event, viewHref(option.value))}
               className={cn(
                 "inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 active
@@ -1448,8 +1461,26 @@ export function DrillDeck({
                     {`There is no ${levelLabel(targetLevel)} drill for this competency. This one is written for ${levelGap}.`}
                   </p>
                 )}
+                {levelQuestion && isLearningLevel(targetLevel) && (
+                  <Link
+                    href={prepBankQuestionHref(
+                      activeProfileKey,
+                      levelQuestion.competencyKey,
+                      levelQuestion.id,
+                    )}
+                    data-keeps-drafts
+                    onClick={(event) => {
+                      const href = event.currentTarget.getAttribute("href")!;
+                      if (openInPage(event, href)) focusPrepBankRef.current = true;
+                    }}
+                    className="inline-flex min-h-11 w-fit items-center rounded-field text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                  >
+                    {`${levelLabel(targetLevel)} question`}
+                  </Link>
+                )}
               </CardHeader>
               <CardContent className="flex min-w-0 flex-col gap-3">
+                <SkipToAnswer targetId={`drill-answer-${activeProfileKey}-${currentDrill.id}`} />
                 <div className="rounded-tile border border-border bg-background/50 p-3.5">
                   <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                     Interview prompt
@@ -1480,7 +1511,7 @@ export function DrillDeck({
                     }}
                     maxLength={DrillDraftMaxLength}
                     rows={4}
-                    className="field-textarea"
+                    className="field-textarea scroll-mt-32"
                   />
                   {/* One compact row keeps Reveal key points in the first screen on desktop. */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -1523,15 +1554,17 @@ export function DrillDeck({
                 </section>
 
                 {!revealed ? (
-                  <div className="flex flex-col items-start gap-2">
+                  <>
                     <p className="text-sm leading-relaxed text-text-secondary">
                       Plan your answer out loud or in notes before you reveal the key points.
                     </p>
-                    <Button ref={revealButtonRef} type="button" onClick={reveal}>
-                      <Lightbulb aria-hidden />
-                      Reveal key points
-                    </Button>
-                  </div>
+                    <RevealRow>
+                      <Button ref={revealButtonRef} data-reveal type="button" onClick={reveal}>
+                        <Lightbulb aria-hidden />
+                        Reveal key points
+                      </Button>
+                    </RevealRow>
+                  </>
                 ) : (
                   <div className="flex flex-col gap-4">
                     <section aria-label="Key points" className="flex flex-col gap-2">

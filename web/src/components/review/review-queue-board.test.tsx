@@ -443,7 +443,7 @@ describe("ReviewQueueBoard actions", () => {
     expect(
       screen.getByRole("link", { name: "Open drill A confidently wrong RAG answer" }).getAttribute("href"),
     ).toBe("/drills?profile=ai-engineer&drill=ai-rag-retrieval-quality");
-    expect(screen.getByRole("link", { name: "Practice term Async and await" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Open in glossary Async and await" }).getAttribute("href")).toBe(
       "/glossary?practice=async-await",
     );
     expect(
@@ -452,7 +452,7 @@ describe("ReviewQueueBoard actions", () => {
     expect(screen.getByRole("button", { name: "Mark reviewed Async and concurrency" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Skip for today Async and concurrency" })).toBeNull();
     expect(screen.getByRole("button", { name: "Skip for today Distinct values in order" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Practice question Async and await" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Practice term Async and await" })).toBeTruthy();
   });
 
   it("uses Practice questions and one settings link when AI practice is unavailable", () => {
@@ -676,7 +676,7 @@ describe("ReviewQueueBoard actions", () => {
     });
     renderBoard(queue({ totalCount: 1, items: [glossaryItem()] }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Practice question Async and await" }));
+    fireEvent.click(screen.getByRole("button", { name: "Practice term Async and await" }));
     fireEvent.click(screen.getByRole("button", { name: "Reveal definition Async and await" }));
     fireEvent.click(screen.getByRole("button", { name: "Got it Async and await" }));
 

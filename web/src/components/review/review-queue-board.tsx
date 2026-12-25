@@ -183,9 +183,9 @@ function itemLinks(
         variant={variant()}
         size="sm"
         className={actionClassName}
-        aria-label={`Practice term ${suffix}`}
+        aria-label={`Open in glossary ${suffix}`}
       >
-        Practice term
+        Open in glossary
       </LinkButton>,
     );
   }
@@ -302,6 +302,7 @@ function ReviewItemCard({
     });
 
   const actions: ReactNode[] = [];
+  const practiceLabel = item.source === "glossary" ? "Practice term" : "Practice question";
   if (hasRecall && !skipped) {
     actions.push(
       <Button
@@ -310,7 +311,7 @@ function ReviewItemCard({
         variant={open ? "ghost" : firstVariant}
         size="sm"
         className={actionClassName}
-        aria-label={`${open ? "Hide practice" : "Practice question"} ${suffix}`}
+        aria-label={`${open ? "Hide practice" : practiceLabel} ${suffix}`}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => {
@@ -323,7 +324,7 @@ function ReviewItemCard({
           }
         }}
       >
-        {open ? "Hide practice" : "Practice question"}
+        {open ? "Hide practice" : practiceLabel}
       </Button>,
     );
   }

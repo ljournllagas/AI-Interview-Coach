@@ -26,7 +26,7 @@ export function PageHeader({
           </h1>
         </div>
         {description && (
-          <p className="order-2 max-w-2xl text-base leading-relaxed text-text-secondary sm:col-start-1 sm:row-start-2 sm:order-none">
+          <p className="order-2 max-w-xl text-base leading-relaxed text-text-secondary sm:col-start-1 sm:row-start-2 sm:order-none">
             {description}
           </p>
         )}

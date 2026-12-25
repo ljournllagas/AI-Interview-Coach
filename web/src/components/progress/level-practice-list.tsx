@@ -101,6 +101,12 @@ export function LevelPracticeList({
               <span className="sr-only">: {row.displayName}</span>
             </LinkButton>
           )}
+          {row.levelQuestionHref && (
+            <LinkButton href={row.levelQuestionHref} variant="link" size="sm">
+              {`${levelName(level)} question`}
+              <span className="sr-only">: {row.displayName}</span>
+            </LinkButton>
+          )}
           {rowAction?.(row)}
         </div>
       </li>
