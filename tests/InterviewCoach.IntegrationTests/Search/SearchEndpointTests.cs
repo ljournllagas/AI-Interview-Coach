@@ -1037,6 +1037,72 @@ public sealed class SearchEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Selected_profile_study_matches_survive_the_candidate_window()
+    {
+        using var host = factory.WithConfig();
+        var email = UniqueEmail("search-rank-window");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var primary = (await CurrentProfileAsync("security-engineer")).ProfileId;
+        var secondary = (await CurrentProfileAsync("ai-engineer")).ProfileId;
+        var other = (await CurrentProfileAsync("dotnet-backend-engineer")).ProfileId;
+        var at = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+        var primaryRecord = Guid.NewGuid();
+        var secondaryRecord = Guid.NewGuid();
+        var unlinkedRecord = Guid.NewGuid();
+        await WithUserDbAsync(userId, async db =>
+        {
+            db.UserCareerProfiles.RemoveRange(await db.UserCareerProfiles.ToListAsync(Ct));
+            await db.SaveChangesAsync(Ct);
+            db.UserCareerProfiles.Add(new() { UserId = userId, CareerProfileId = primary, IsPrimary = true, SelectedAt = at });
+            db.UserCareerProfiles.Add(new() { UserId = userId, CareerProfileId = secondary, SelectedAt = at });
+            Guid Workspace(Guid profileId)
+            {
+                var id = Guid.NewGuid();
+                db.StudyWorkspaces.Add(NewWorkspace(userId, id, "Window workspace", "Mission", string.Empty, profileId, null, at));
+                return id;
+            }
+
+            // The learner's matches are body-only and oldest: last in line without profile ranking.
+            db.StudyLearningRecords.Add(NewRecord(userId, Workspace(primary), primaryRecord, "Mine", "zqwindow", at));
+            var unlinked = Guid.NewGuid();
+            db.StudyWorkspaces.Add(NewWorkspace(userId, unlinked, "Unlinked workspace", "Mission", string.Empty, null, null, at));
+            db.StudyLearningRecords.Add(NewRecord(userId, unlinked, unlinkedRecord, "Unlinked", "zqwindow", at.AddMinutes(-1)));
+            db.StudyLearningRecords.Add(NewRecord(userId, Workspace(secondary), secondaryRecord, "Also mine", "zqwindow", at.AddMinutes(1)));
+            var otherWorkspace = Workspace(other);
+            for (var index = 1; index <= SearchRules.MaxWindow + 1; index++)
+            {
+                db.StudyLearningRecords.Add(NewRecord(
+                    userId, otherWorkspace, Guid.NewGuid(), $"Other {index} zqwindow", "plain", at.AddDays(1).AddMinutes(index)));
+            }
+
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        const string query = "?q=zqwindow&type=study_learning_record&limit=4";
+        var ranked = await SearchAsync(client, query);
+        Assert.Equal(HttpStatusCode.OK, ranked.Response.StatusCode);
+        Assert.Equal(SearchRules.MaxWindow + 4, ranked.Body.GetProperty("totalCount").GetInt32());
+        Assert.Equal(
+            [primaryRecord.ToString("D"), unlinkedRecord.ToString("D"), secondaryRecord.ToString("D")],
+            ranked.Body.GetProperty("items").EnumerateArray().Take(3).Select(item => item.GetProperty("id").GetString()!));
+        Assert.Equal(
+            "dotnet-backend-engineer",
+            ranked.Body.GetProperty("items")[3].GetProperty("profileKey").GetString());
+
+        await WithUserDbAsync(userId, async db =>
+        {
+            db.UserCareerProfiles.RemoveRange(await db.UserCareerProfiles.ToListAsync(Ct));
+            return await db.SaveChangesAsync(Ct);
+        });
+        var unranked = await SearchAsync(client, query);
+        Assert.Equal(
+            [$"Other {SearchRules.MaxWindow + 1} zqwindow", $"Other {SearchRules.MaxWindow} zqwindow", $"Other {SearchRules.MaxWindow - 1} zqwindow", $"Other {SearchRules.MaxWindow - 2} zqwindow"],
+            unranked.Body.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("title").GetString()!));
+    }
+
+    [Fact]
     public async Task Interview_report_search_uses_latest_completed_report_and_excludes_hidden_fields()
     {
         using var host = factory.WithConfig();

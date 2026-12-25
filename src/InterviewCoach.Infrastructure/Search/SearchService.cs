@@ -40,17 +40,14 @@ public sealed class SearchService(AppDbContext db)
             query.Q,
             GlossaryCatalog.All.Select(entry => (IReadOnlyList<string>)[entry.Term, .. entry.Aliases]));
         AddStaticCandidates(candidates, counts, query, terms, metadata);
-        await AddUserCandidatesAsync(candidates, counts, query, metadata, cancellationToken);
-        var rank = await ProfileRankAsync(metadata, cancellationToken);
+        var selected = await SelectedProfileIdsAsync(metadata, cancellationToken);
+        await AddUserCandidatesAsync(candidates, counts, query, metadata, selected, cancellationToken);
         return new DocumentOutcome<SearchView>.Ok(
-            SearchRules.BuildView(candidates, counts, query.Limit, query.Offset, rank));
+            SearchRules.BuildView(candidates, counts, query.Limit, query.Offset, ProfileRank(metadata, selected)));
     }
 
-    /// <summary>
-    /// Primary Career Profile first, then other selected profiles, then the rest. Items with no profile are the
-    /// learner's own study content, so they are never demoted.
-    /// </summary>
-    private async Task<Func<SearchItemView, int>> ProfileRankAsync(
+    /// <summary>The learner's selected published Career Profiles, primary first.</summary>
+    private async Task<IReadOnlyList<Guid>> SelectedProfileIdsAsync(
         ProfileMetadata metadata,
         CancellationToken cancellationToken)
     {
@@ -61,15 +58,18 @@ public sealed class SearchService(AppDbContext db)
             .ThenBy(row => row.CareerProfileId)
             .Select(row => row.CareerProfileId)
             .ToListAsync(cancellationToken);
-        var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var profileId in selected)
-        {
-            if (metadata.ById.TryGetValue(profileId, out var profile))
-            {
-                ranks[profile.ProfileKey] = ranks.Count;
-            }
-        }
+        return selected.Where(metadata.ById.ContainsKey).ToList();
+    }
 
+    /// <summary>
+    /// Primary Career Profile first, then other selected profiles, then the rest. Items with no profile are the
+    /// learner's own study content, so they are never demoted.
+    /// </summary>
+    private static Func<SearchItemView, int> ProfileRank(ProfileMetadata metadata, IReadOnlyList<Guid> selected)
+    {
+        var ranks = selected
+            .Select((profileId, index) => (metadata.ById[profileId].ProfileKey, index))
+            .ToDictionary(pair => pair.ProfileKey, pair => pair.index, StringComparer.Ordinal);
         return item => item.ProfileKey is null ? 0 : ranks.GetValueOrDefault(item.ProfileKey, ranks.Count);
     }
 
@@ -125,6 +125,7 @@ public sealed class SearchService(AppDbContext db)
         Dictionary<string, int> counts,
         SearchQuery query,
         ProfileMetadata metadata,
+        IReadOnlyList<Guid> selected,
         CancellationToken cancellationToken)
     {
         Guid? profileId = null;
@@ -133,50 +134,23 @@ public sealed class SearchService(AppDbContext db)
             profileId = metadata.ByKey[query.Profile].ProfileId;
         }
 
-        if (SearchRules.IncludesType("study_workspace", query.Type, query.Level))
+        async Task AddStudyAsync(string type, Func<SearchQuery, Guid?, IQueryable<StudyRow>> rows)
         {
-            await AddUserTypeAsync(
-                candidates,
-                counts,
-                "study_workspace",
-                () => SearchWorkspacesAsync(query, metadata, profileId, cancellationToken));
+            if (SearchRules.IncludesType(type, query.Type, query.Level))
+            {
+                await AddUserTypeAsync(
+                    candidates,
+                    counts,
+                    type,
+                    () => StudyWindowAsync(type, rows(query, profileId), query, metadata, selected, cancellationToken));
+            }
         }
 
-        if (SearchRules.IncludesType("study_lesson", query.Type, query.Level))
-        {
-            await AddUserTypeAsync(
-                candidates,
-                counts,
-                "study_lesson",
-                () => SearchLessonsAsync(query, metadata, profileId, cancellationToken));
-        }
-
-        if (SearchRules.IncludesType("study_resource", query.Type, query.Level))
-        {
-            await AddUserTypeAsync(
-                candidates,
-                counts,
-                "study_resource",
-                () => SearchResourcesAsync(query, metadata, profileId, cancellationToken));
-        }
-
-        if (SearchRules.IncludesType("study_learning_record", query.Type, query.Level))
-        {
-            await AddUserTypeAsync(
-                candidates,
-                counts,
-                "study_learning_record",
-                () => SearchRecordsAsync(query, metadata, profileId, cancellationToken));
-        }
-
-        if (SearchRules.IncludesType("study_reference_doc", query.Type, query.Level))
-        {
-            await AddUserTypeAsync(
-                candidates,
-                counts,
-                "study_reference_doc",
-                () => SearchReferencesAsync(query, metadata, profileId, cancellationToken));
-        }
+        await AddStudyAsync("study_workspace", WorkspaceRows);
+        await AddStudyAsync("study_lesson", LessonRows);
+        await AddStudyAsync("study_resource", ResourceRows);
+        await AddStudyAsync("study_learning_record", RecordRows);
+        await AddStudyAsync("study_reference_doc", ReferenceRows);
 
         if (SearchRules.IncludesType("interview_report", query.Type, query.Level))
         {
@@ -360,11 +334,7 @@ public sealed class SearchService(AppDbContext db)
         }
     }
 
-    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchWorkspacesAsync(
-        SearchQuery query,
-        ProfileMetadata metadata,
-        Guid? profileId,
-        CancellationToken cancellationToken)
+    private IQueryable<StudyRow> WorkspaceRows(SearchQuery query, Guid? profileId)
     {
         var pattern = SearchRules.BuildPattern(query.Q);
         var filtered = db.StudyWorkspaces
@@ -378,35 +348,20 @@ public sealed class SearchService(AppDbContext db)
             filtered = filtered.Where(row => row.CareerProfileId == targetProfileId);
         }
 
-        var count = await filtered.CountAsync(cancellationToken);
-        if (count == 0)
+        return filtered.Select(row => new StudyRow
         {
-            return ([], 0);
-        }
-
-        var rows = await filtered
-            .OrderBy(row => EF.Functions.ILike(row.Topic, pattern, "\\") ? 0 : 1)
-            .ThenByDescending(row => row.UpdatedAt)
-            .ThenBy(row => row.Id)
-            .Take(SearchRules.MaxWindow)
-            .Select(row => new StudyRow(
-                row.Id,
-                row.Id,
-                row.Topic,
-                row.MissionMarkdown,
-                row.NotesMarkdown,
-                row.UpdatedAt,
-                row.CareerProfileId,
-                row.CompetencyKey))
-            .ToListAsync(cancellationToken);
-        return (rows.Select(row => BuildStudyItem("study_workspace", row, metadata, query.Q)).ToList(), count);
+            Id = row.Id,
+            WorkspaceId = row.Id,
+            Title = row.Topic,
+            Secondary1 = row.MissionMarkdown,
+            Secondary2 = row.NotesMarkdown,
+            UpdatedAt = row.UpdatedAt,
+            CareerProfileId = row.CareerProfileId,
+            CompetencyKey = row.CompetencyKey,
+        });
     }
 
-    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchLessonsAsync(
-        SearchQuery query,
-        ProfileMetadata metadata,
-        Guid? profileId,
-        CancellationToken cancellationToken)
+    private IQueryable<StudyRow> LessonRows(SearchQuery query, Guid? profileId)
     {
         var pattern = SearchRules.BuildPattern(query.Q);
         var joined = db.StudyLessons
@@ -425,35 +380,20 @@ public sealed class SearchService(AppDbContext db)
             filtered = filtered.Where(pair => pair.Workspace.CareerProfileId == targetProfileId);
         }
 
-        var count = await filtered.CountAsync(cancellationToken);
-        if (count == 0)
+        return filtered.Select(pair => new StudyRow
         {
-            return ([], 0);
-        }
-
-        var rows = await filtered
-            .OrderBy(pair => EF.Functions.ILike(pair.Lesson.Title, pattern, "\\") ? 0 : 1)
-            .ThenByDescending(pair => pair.Lesson.UpdatedAt)
-            .ThenBy(pair => pair.Lesson.Id)
-            .Take(SearchRules.MaxWindow)
-            .Select(pair => new StudyRow(
-                pair.Lesson.Id,
-                pair.Lesson.StudyWorkspaceId,
-                pair.Lesson.Title,
-                pair.Lesson.OneWin,
-                pair.Lesson.BodyMarkdown,
-                pair.Lesson.UpdatedAt,
-                pair.Workspace.CareerProfileId,
-                pair.Workspace.CompetencyKey))
-            .ToListAsync(cancellationToken);
-        return (rows.Select(row => BuildStudyItem("study_lesson", row, metadata, query.Q)).ToList(), count);
+            Id = pair.Lesson.Id,
+            WorkspaceId = pair.Lesson.StudyWorkspaceId,
+            Title = pair.Lesson.Title,
+            Secondary1 = pair.Lesson.OneWin,
+            Secondary2 = pair.Lesson.BodyMarkdown,
+            UpdatedAt = pair.Lesson.UpdatedAt,
+            CareerProfileId = pair.Workspace.CareerProfileId,
+            CompetencyKey = pair.Workspace.CompetencyKey,
+        });
     }
 
-    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchResourcesAsync(
-        SearchQuery query,
-        ProfileMetadata metadata,
-        Guid? profileId,
-        CancellationToken cancellationToken)
+    private IQueryable<StudyRow> ResourceRows(SearchQuery query, Guid? profileId)
     {
         var pattern = SearchRules.BuildPattern(query.Q);
         var joined = db.StudyResources
@@ -471,35 +411,20 @@ public sealed class SearchService(AppDbContext db)
             filtered = filtered.Where(pair => pair.Workspace.CareerProfileId == targetProfileId);
         }
 
-        var count = await filtered.CountAsync(cancellationToken);
-        if (count == 0)
+        return filtered.Select(pair => new StudyRow
         {
-            return ([], 0);
-        }
-
-        var rows = await filtered
-            .OrderBy(pair => EF.Functions.ILike(pair.Resource.Title, pattern, "\\") ? 0 : 1)
-            .ThenByDescending(pair => pair.Resource.UpdatedAt)
-            .ThenBy(pair => pair.Resource.Id)
-            .Take(SearchRules.MaxWindow)
-            .Select(pair => new StudyRow(
-                pair.Resource.Id,
-                pair.Resource.StudyWorkspaceId,
-                pair.Resource.Title,
-                pair.Resource.Notes,
-                null,
-                pair.Resource.UpdatedAt,
-                pair.Workspace.CareerProfileId,
-                pair.Workspace.CompetencyKey))
-            .ToListAsync(cancellationToken);
-        return (rows.Select(row => BuildStudyItem("study_resource", row, metadata, query.Q)).ToList(), count);
+            Id = pair.Resource.Id,
+            WorkspaceId = pair.Resource.StudyWorkspaceId,
+            Title = pair.Resource.Title,
+            Secondary1 = pair.Resource.Notes,
+            Secondary2 = null,
+            UpdatedAt = pair.Resource.UpdatedAt,
+            CareerProfileId = pair.Workspace.CareerProfileId,
+            CompetencyKey = pair.Workspace.CompetencyKey,
+        });
     }
 
-    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchRecordsAsync(
-        SearchQuery query,
-        ProfileMetadata metadata,
-        Guid? profileId,
-        CancellationToken cancellationToken)
+    private IQueryable<StudyRow> RecordRows(SearchQuery query, Guid? profileId)
     {
         var pattern = SearchRules.BuildPattern(query.Q);
         var joined = db.StudyLearningRecords
@@ -517,35 +442,20 @@ public sealed class SearchService(AppDbContext db)
             filtered = filtered.Where(pair => pair.Workspace.CareerProfileId == targetProfileId);
         }
 
-        var count = await filtered.CountAsync(cancellationToken);
-        if (count == 0)
+        return filtered.Select(pair => new StudyRow
         {
-            return ([], 0);
-        }
-
-        var rows = await filtered
-            .OrderBy(pair => EF.Functions.ILike(pair.Record.Title, pattern, "\\") ? 0 : 1)
-            .ThenByDescending(pair => pair.Record.UpdatedAt)
-            .ThenBy(pair => pair.Record.Id)
-            .Take(SearchRules.MaxWindow)
-            .Select(pair => new StudyRow(
-                pair.Record.Id,
-                pair.Record.StudyWorkspaceId,
-                pair.Record.Title,
-                pair.Record.BodyMarkdown,
-                null,
-                pair.Record.UpdatedAt,
-                pair.Workspace.CareerProfileId,
-                pair.Workspace.CompetencyKey))
-            .ToListAsync(cancellationToken);
-        return (rows.Select(row => BuildStudyItem("study_learning_record", row, metadata, query.Q)).ToList(), count);
+            Id = pair.Record.Id,
+            WorkspaceId = pair.Record.StudyWorkspaceId,
+            Title = pair.Record.Title,
+            Secondary1 = pair.Record.BodyMarkdown,
+            Secondary2 = null,
+            UpdatedAt = pair.Record.UpdatedAt,
+            CareerProfileId = pair.Workspace.CareerProfileId,
+            CompetencyKey = pair.Workspace.CompetencyKey,
+        });
     }
 
-    private async Task<(IReadOnlyList<SearchItemView> Items, int Count)> SearchReferencesAsync(
-        SearchQuery query,
-        ProfileMetadata metadata,
-        Guid? profileId,
-        CancellationToken cancellationToken)
+    private IQueryable<StudyRow> ReferenceRows(SearchQuery query, Guid? profileId)
     {
         var pattern = SearchRules.BuildPattern(query.Q);
         var joined = db.StudyReferenceDocs
@@ -563,28 +473,51 @@ public sealed class SearchService(AppDbContext db)
             filtered = filtered.Where(pair => pair.Workspace.CareerProfileId == targetProfileId);
         }
 
+        return filtered.Select(pair => new StudyRow
+        {
+            Id = pair.Doc.Id,
+            WorkspaceId = pair.Doc.StudyWorkspaceId,
+            Title = pair.Doc.Title,
+            Secondary1 = pair.Doc.BodyMarkdown,
+            Secondary2 = null,
+            UpdatedAt = pair.Doc.UpdatedAt,
+            CareerProfileId = pair.Workspace.CareerProfileId,
+            CompetencyKey = pair.Workspace.CompetencyKey,
+        });
+    }
+
+    private static async Task<(IReadOnlyList<SearchItemView> Items, int Count)> StudyWindowAsync(
+        string type,
+        IQueryable<StudyRow> filtered,
+        SearchQuery query,
+        ProfileMetadata metadata,
+        IReadOnlyList<Guid> selected,
+        CancellationToken cancellationToken)
+    {
         var count = await filtered.CountAsync(cancellationToken);
         if (count == 0)
         {
             return ([], 0);
         }
 
-        var rows = await filtered
-            .OrderBy(pair => EF.Functions.ILike(pair.Doc.Title, pattern, "\\") ? 0 : 1)
-            .ThenByDescending(pair => pair.Doc.UpdatedAt)
-            .ThenBy(pair => pair.Doc.Id)
+        // Same order as ProfileRank, applied before the limit so the learner's matches are not cut off.
+        Guid?[] demoted = selected.Count == 0
+            ? []
+            : metadata.ById.Keys.Where(id => id != selected[0]).Select(id => (Guid?)id).ToArray();
+        var ordered = filtered.OrderBy(row => demoted.Contains(row.CareerProfileId));
+        foreach (var id in selected.Skip(1))
+        {
+            ordered = ordered.ThenBy(row => row.CareerProfileId != id);
+        }
+
+        var pattern = SearchRules.BuildPattern(query.Q);
+        var rows = await ordered
+            .ThenBy(row => EF.Functions.ILike(row.Title, pattern, "\\") ? 0 : 1)
+            .ThenByDescending(row => row.UpdatedAt)
+            .ThenBy(row => row.Id)
             .Take(SearchRules.MaxWindow)
-            .Select(pair => new StudyRow(
-                pair.Doc.Id,
-                pair.Doc.StudyWorkspaceId,
-                pair.Doc.Title,
-                pair.Doc.BodyMarkdown,
-                null,
-                pair.Doc.UpdatedAt,
-                pair.Workspace.CareerProfileId,
-                pair.Workspace.CompetencyKey))
             .ToListAsync(cancellationToken);
-        return (rows.Select(row => BuildStudyItem("study_reference_doc", row, metadata, query.Q)).ToList(), count);
+        return (rows.Select(row => BuildStudyItem(type, row, metadata, query.Q)).ToList(), count);
     }
 
     private static SearchItemView BuildStudyItem(
@@ -898,15 +831,18 @@ public sealed class SearchService(AppDbContext db)
     private static DocumentOutcome<SearchView> Invalid(Dictionary<string, string[]> errors) =>
         new DocumentOutcome<SearchView>.Invalid(errors);
 
-    private sealed record StudyRow(
-        Guid Id,
-        Guid WorkspaceId,
-        string Title,
-        string? Secondary1,
-        string? Secondary2,
-        DateTimeOffset UpdatedAt,
-        Guid? CareerProfileId,
-        string? CompetencyKey);
+    // Init properties, not a positional record: EF can order by these after projecting.
+    private sealed record StudyRow
+    {
+        public required Guid Id { get; init; }
+        public required Guid WorkspaceId { get; init; }
+        public required string Title { get; init; }
+        public required string? Secondary1 { get; init; }
+        public required string? Secondary2 { get; init; }
+        public required DateTimeOffset UpdatedAt { get; init; }
+        public required Guid? CareerProfileId { get; init; }
+        public required string? CompetencyKey { get; init; }
+    }
 
     private sealed record ReportRow(
         Guid InterviewId,
