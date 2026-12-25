@@ -12,6 +12,8 @@ import type {
   ReviewQueueView,
 } from "@/lib/review/types";
 
+import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
+
 import { ReviewQueueBoard } from "./review-queue-board";
 
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
@@ -394,6 +396,28 @@ describe("ReviewQueueBoard actions", () => {
     expect(panel.hidden).toBe(false);
     expect(within(panel).getByLabelText("Your answer (optional)")).toBeTruthy();
     expect(within(panel).queryByRole("heading", { name: "Key points" })).toBeNull();
+  });
+
+  it("keeps a typed answer, and its leave warning, when the panel is hidden and reopened", () => {
+    apiFetchMock.mockResolvedValue([]);
+    renderBoard(queue({ items: [drillItem()] }));
+    const toggle = screen.getByRole("button", {
+      name: "Practice question A confidently wrong RAG answer",
+    });
+    const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    const field = () => within(panel).getByLabelText("Your answer (optional)") as HTMLTextAreaElement;
+
+    fireEvent.click(toggle);
+    fireEvent.change(field(), { target: { value: "From memory" } });
+    fireEvent.click(toggle);
+
+    expect(panel.hidden).toBe(true);
+    expect(hasUnsavedChanges()).toBe(true);
+
+    fireEvent.click(toggle);
+
+    expect(panel.hidden).toBe(false);
+    expect(field().value).toBe("From memory");
   });
 
   it("links each source to its full tool with the requested level", () => {

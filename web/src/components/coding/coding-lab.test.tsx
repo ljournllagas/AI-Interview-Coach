@@ -14,6 +14,7 @@ import type {
 } from "@/lib/coding/types";
 
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
+import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { CodingLab, toAttemptView } from "./coding-lab";
 
 vi.mock("@monaco-editor/react", () => ({
@@ -2093,5 +2094,77 @@ describe("CodingLab next challenge", () => {
 
     expect(screen.queryByRole("button", { name: "Next challenge" })).toBeNull();
     expect(screen.getByText(/last challenge matching these filters/)).toBeTruthy();
+  });
+});
+
+describe("CodingLab unsaved code", () => {
+  const editorId = "editor-coding/distinct-in-order.cs";
+  const starter = challenges[0].starterCode;
+  const type = (value: string) =>
+    fireEvent.change(screen.getByTestId(editorId), { target: { value } });
+  const runTests = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+
+  it("warns for edited code on any challenge until it matches the starter again", async () => {
+    const { unmount } = render(<CodingLab challenges={challenges} />);
+    await screen.findByTestId(editorId);
+    expect(hasUnsavedChanges()).toBe(false);
+
+    type("my csharp");
+    expect(hasUnsavedChanges()).toBe(true);
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
+    // The visible challenge is untouched, the hidden one is not.
+    chooseProfile("ai-engineer");
+    expect(hasUnsavedChanges()).toBe(true);
+    const python = await screen.findByTestId("editor-coding/top-k-tokens.py");
+    fireEvent.change(python, { target: { value: "my python" } });
+    fireEvent.change(python, { target: { value: challenges[1].starterCode } });
+    expect(hasUnsavedChanges()).toBe(true);
+
+    chooseProfile("dotnet-backend-engineer");
+    await screen.findByTestId(editorId);
+    type(`${starter}\n`);
+    expect(hasUnsavedChanges()).toBe(false);
+    type("   ");
+    expect(hasUnsavedChanges()).toBe(false);
+
+    type("my csharp");
+    unmount();
+    expect(hasUnsavedChanges()).toBe(false);
+  });
+
+  it("stops warning once a run saves the code, and for code loaded from history", async () => {
+    let fail = true;
+    installApiMock(() => {
+      if (fail) throw new Error("down");
+      return attempt({ id: "attempt-2", status: "failed" });
+    });
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{ "distinct-in-order": [historyItem()] }}
+      />,
+    );
+    await screen.findByTestId(editorId);
+    expect(hasUnsavedChanges()).toBe(false);
+
+    type("new code\n");
+    runTests();
+    await screen.findByRole("alert");
+    expect(hasUnsavedChanges()).toBe(true);
+
+    fail = false;
+    runTests();
+    await waitFor(() => expect(hasUnsavedChanges()).toBe(false));
+
+    type("newer code");
+    expect(hasUnsavedChanges()).toBe(true);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Load attempt 2 for Distinct values in order" }),
+    );
+    expect(hasUnsavedChanges()).toBe(false);
   });
 });

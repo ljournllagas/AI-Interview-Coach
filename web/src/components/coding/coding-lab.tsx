@@ -28,6 +28,7 @@ import type {
   CodingSolutionView,
 } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 
 const maxCodeLength = 20_000;
@@ -348,6 +349,14 @@ export function CodingLab({
         return latest ? [[challenge.key, toAttemptView(latest)] as const] : [];
       }),
     ),
+  );
+  // Running the tests is what saves code, so a draft matching the starter or a saved run is safe.
+  useUnsavedChanges(
+    challenges.some((challenge) => {
+      const draft = (drafts[challenge.key] ?? "").trim();
+      const kept = [challenge.starterCode, ...rowsFor(challenge.key).map((row) => row.code)];
+      return draft !== "" && kept.every((code) => code.trim() !== draft);
+    }),
   );
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [consentErrors, setConsentErrors] = useState<Record<string, boolean>>({});

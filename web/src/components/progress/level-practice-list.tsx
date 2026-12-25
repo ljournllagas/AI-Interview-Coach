@@ -9,6 +9,13 @@ import type { LevelPracticeRow } from "@/lib/progress/level-practice";
 
 const shown = 5;
 
+const levelNames: Record<LearningLevel, string> = {
+  junior: "Junior-level",
+  mid: "Mid-level",
+  senior: "Senior-level",
+  architect: "Architect-level",
+};
+
 const headings: Record<LearningLevel, string> = {
   junior: "Practice for Junior level",
   mid: "Practice for Mid-level",
@@ -18,7 +25,7 @@ const headings: Record<LearningLevel, string> = {
 
 const statuses = {
   "needs-practice": { label: "Needs practice", tone: "warning" },
-  "not-practiced": { label: "Not practiced", tone: "neutral" },
+  "not-practiced": { label: "Not practiced at this level", tone: "neutral" },
   solid: { label: "Solid so far", tone: "success" },
 } as const;
 
@@ -43,7 +50,16 @@ export function LevelPracticeList({
   const hidden = rows.length - shown;
 
   const item = (row: LevelPracticeRow) => {
-    const nothing = row.total === 0 && row.needsPractice === 0;
+    const nothing = row.total === 0 && row.status !== "needs-practice";
+    // Every count is at this level; a weak rating from elsewhere is named, not counted.
+    const details = [
+      row.total === 0
+        ? "No key-free practice at this level"
+        : `${row.rated} of ${row.total} ${levelNames[level]} ${row.total === 1 ? "item" : "items"} practiced`,
+      row.needsPractice > 0
+        ? `${row.needsPractice} ${row.needsPractice === 1 ? "needs" : "need"} practice`
+        : row.status === "needs-practice" && "Rated “Needs practice” at another level",
+    ];
 
     return (
       <li
@@ -57,15 +73,7 @@ export function LevelPracticeList({
               <StatusPill tone={statuses[row.status].tone}>{statuses[row.status].label}</StatusPill>
             )}
           </div>
-          <p className="text-sm text-text-secondary">
-            {nothing
-              ? "No key-free practice at this level"
-              : `${row.rated} of ${row.total} ${row.total === 1 ? "item" : "items"} practiced${
-                  row.needsPractice > 0
-                    ? ` · ${row.needsPractice} ${row.needsPractice === 1 ? "needs" : "need"} practice`
-                    : ""
-                }`}
-          </p>
+          <p className="text-sm text-text-secondary">{details.filter(Boolean).join(" · ")}</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
           {row.href !== null && (

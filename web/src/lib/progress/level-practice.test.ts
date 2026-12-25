@@ -56,7 +56,18 @@ describe("levelPractice", () => {
   it("marks a competency Needs practice for a weak item at any level", () => {
     const [a] = rows([competency("a")], [drill("a", "needs-practice", 1, "a-junior")]);
 
-    expect(a).toMatchObject({ status: "needs-practice", needsPractice: 1, rated: 0, total: 2 });
+    expect(a).toMatchObject({ status: "needs-practice", needsPractice: 0, rated: 0, total: 2 });
+  });
+
+  it("counts weak items only among the items at the level", () => {
+    const [a] = rows(
+      [competency("a")],
+      [drill("a", "needs-practice", 1, "a-mid-1"), drill("a", "needs-practice", 1, "a-junior")],
+      [asked("a", "needs-practice", 1, "q-junior")],
+      [question("q-junior", "a", "junior")],
+    );
+
+    expect(a).toMatchObject({ status: "needs-practice", needsPractice: 1, rated: 1, total: 2 });
   });
 
   it("is Not practiced until an item at the level is rated", () => {

@@ -55,17 +55,38 @@ describe("LevelPracticeList", () => {
           row("Two", { status: "needs-practice", rated: 2, needsPractice: 2 }),
           row("Three", { status: "solid", rated: 1, total: 1 }),
           row("None", { total: 0, href: null }),
+          row("Away", { status: "needs-practice", total: 1 }),
         ]}
       />,
     );
 
+    expect(itemOf("Away").textContent).toContain(
+      "0 of 1 Mid-level item practiced · Rated “Needs practice” at another level",
+    );
     expect(itemOf("One").textContent).toContain("Needs practice");
-    expect(itemOf("One").textContent).toContain("2 of 3 items practiced · 1 needs practice");
+    expect(itemOf("One").textContent).toContain("2 of 3 Mid-level items practiced · 1 needs practice");
     expect(itemOf("Two").textContent).toContain("2 need practice");
     expect(itemOf("Three").textContent).toContain("Solid so far");
-    expect(itemOf("Three").textContent).toContain("1 of 1 item practiced");
+    expect(itemOf("Three").textContent).toContain("1 of 1 Mid-level item practiced");
     expect(itemOf("None").textContent).toContain("No key-free practice at this level");
     expect(within(itemOf("None")).queryByRole("link")).toBeNull();
+  });
+
+  it("says which level a row is not practiced at, and what is weak when it has no item there", () => {
+    render(
+      <LevelPracticeList
+        level="architect"
+        primary
+        rows={[row("New", { total: 1 }), row("Gone", { status: "needs-practice", total: 0 })]}
+      />,
+    );
+
+    expect(itemOf("New").textContent).toContain("Not practiced at this level");
+    expect(itemOf("New").textContent).toContain("0 of 1 Architect-level item practiced");
+    expect(itemOf("Gone").textContent).toContain("Needs practice");
+    expect(itemOf("Gone").textContent).toContain(
+      "No key-free practice at this level · Rated “Needs practice” at another level",
+    );
   });
 
   it("gives the first row with a target the only Practice next button", () => {

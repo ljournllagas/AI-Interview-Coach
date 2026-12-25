@@ -1677,7 +1677,7 @@ describe("ProgressPage self-rated practice", () => {
     const region = screen.getByRole("region", { name: "Self-rated practice" });
     // The level is the learning plan's: here the latest report's.
     expect(within(region).getByRole("heading", { name: "Practice for Mid-level" })).toBeTruthy();
-    expect(region.textContent).toContain("1 of 1 item practiced · 1 needs practice");
+    expect(region.textContent).toContain("1 of 1 Mid-level item practiced · 1 needs practice");
     expect(region.textContent).not.toContain("Not practiced yet (");
     expect(within(region).queryByRole("link", { name: /Practice it/ })).toBeNull();
     const next = within(region).getByRole("link", { name: /^Practice next/ });

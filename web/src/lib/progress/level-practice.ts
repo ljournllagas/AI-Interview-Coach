@@ -13,10 +13,10 @@ export type LevelPracticeRow = {
   competencyKey: string;
   displayName: string;
   status: LevelPracticeStatus;
-  /** Rated items and all items at the level. */
+  /** Rated items, all items and "Needs practice" items at the level. */
   rated: number;
   total: number;
-  /** Items rated "Needs practice" at any level. */
+  /** Zero on a "needs-practice" row when the weak rating is from another level. */
   needsPractice: number;
   /** The item to practice next, or null when there is none. */
   href: string | null;
@@ -24,11 +24,11 @@ export type LevelPracticeRow = {
   questionId: string | null;
 };
 
-function ratedIds(profileKey: string, rows: unknown[], idField: string): Set<unknown> {
-  return new Set(
+function ratingsById(profileKey: string, rows: unknown[], idField: string): Map<unknown, unknown> {
+  return new Map(
     (rows as (Record<string, unknown> | null)[])
       .filter((row) => row?.profileKey === profileKey && typeof row.rating === "string")
-      .map((row) => row![idField]),
+      .map((row) => [row![idField], row!.rating]),
   );
 }
 
@@ -48,8 +48,8 @@ export function levelPractice(
   const questions = (bank as { items?: unknown } | null | undefined)?.items;
   if (!competencies || !practice || !Array.isArray(questions)) return null;
 
-  const ratedDrills = ratedIds(profileKey, drillRows as unknown[], "drillId");
-  const ratedQuestions = ratedIds(profileKey, prepRows as unknown[], "questionId");
+  const drillRatings = ratingsById(profileKey, drillRows as unknown[], "drillId");
+  const questionRatings = ratingsById(profileKey, prepRows as unknown[], "questionId");
   const drills = drillsForProfile(profileKey).filter((drill) =>
     levelsForDrill(drill.id).includes(level),
   );
@@ -57,28 +57,29 @@ export function levelPractice(
   const ranked = competencies.map((competency) => {
     const weakAt = practice.findIndex((entry) => entry.competencyKey === competency.key);
     const entry = practice[weakAt];
-    const needsPractice = entry?.needsPractice ?? 0;
+    const weakAtAnyLevel = (entry?.needsPractice ?? 0) > 0;
 
     const drillItems = drills
       .filter((drill) => drill.competencyKey === competency.key)
       .map((drill) => ({
-        rated: ratedDrills.has(drill.id),
+        rating: drillRatings.get(drill.id),
         href: interviewDrillHref(profileKey, drill.id),
       }));
     const questionItems = (questions as { id: string; competencyKey: string; level: string }[])
       .filter((item) => item?.competencyKey === competency.key && item.level === level)
       .map((item) => ({
         id: item.id,
-        rated: ratedQuestions.has(item.id),
+        rating: questionRatings.get(item.id),
         href: prepBankQuestionHref(profileKey, competency.key, item.id),
       }));
     const items = [...drillItems, ...questionItems];
-    const rated = items.filter((item) => item.rated).length;
-    const next = items.find((item) => !item.rated) ?? items[0];
-    const question = questionItems.find((item) => !item.rated) ?? questionItems[0];
+    const rated = items.filter((item) => item.rating).length;
+    const needsPractice = items.filter((item) => item.rating === "needs-practice").length;
+    const next = items.find((item) => !item.rating) ?? items[0];
+    const question = questionItems.find((item) => !item.rating) ?? questionItems[0];
 
     const status: LevelPracticeStatus =
-      needsPractice > 0 ? "needs-practice" : rated > 0 ? "solid" : "not-practiced";
+      weakAtAnyLevel ? "needs-practice" : rated > 0 ? "solid" : "not-practiced";
     const group =
       status === "needs-practice" ? 0 : items.length === 0 ? 3 : status === "not-practiced" ? 1 : 2;
     // Within a group, lowest first; ties keep the profile order because the sort is stable.
@@ -91,7 +92,7 @@ export function levelPractice(
       rated,
       total: items.length,
       needsPractice,
-      href: needsPractice > 0 ? weakSpotHref(profileKey, entry) : (next?.href ?? null),
+      href: weakAtAnyLevel ? weakSpotHref(profileKey, entry) : (next?.href ?? null),
       questionId: entry?.weakQuestionId ?? question?.id ?? null,
     };
     return { group, order, row };

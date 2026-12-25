@@ -13,6 +13,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { flushSync } from "react-dom";
 
 import {
   Popover,
@@ -222,7 +223,31 @@ export function GlossaryTerm({
       close(false);
     };
 
-    const handleEscape = (event: KeyboardEvent) => {
+    // Tab into the preview's link, then on from the term. Closing before the browser moves focus
+    // removes Base UI's focus guards, which otherwise drop focus on the page body.
+    const handleTab = (event: KeyboardEvent) => {
+      const trigger = triggerRef.current;
+      const link = linkRef.current;
+      const active = document.activeElement;
+      if (popupRef.current?.contains(active)) {
+        if (event.shiftKey || active !== link) {
+          event.preventDefault();
+          (event.shiftKey ? trigger : link)?.focus();
+          return;
+        }
+        // Leave from the term, so the browser moves to whatever follows it.
+        suppressPreviewRef.current = true;
+        trigger?.focus();
+      } else if (active === trigger && !event.shiftKey && link) {
+        event.preventDefault();
+        link.focus();
+        return;
+      }
+      flushSync(() => close(false));
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Tab") handleTab(event);
       if (event.key !== "Escape") return;
       event.preventDefault();
       if (triggerRef.current === document.activeElement) {
@@ -243,14 +268,14 @@ export function GlossaryTerm({
     const handleHashChange = () => closeWithFocusReturn();
 
     document.addEventListener("pointerdown", handleOutsidePointerDown, true);
-    document.addEventListener("keydown", handleEscape);
+    document.addEventListener("keydown", handleKeyDown);
     window.addEventListener("scroll", handleScroll, { capture: true, passive: true });
     window.addEventListener("resize", handleResize);
     window.addEventListener("hashchange", handleHashChange);
 
     return () => {
       document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
-      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("scroll", handleScroll, { capture: true });
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("hashchange", handleHashChange);

@@ -279,6 +279,8 @@ function ReviewItemCard({
   onAnnounce: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // Once opened, the recall card stays mounted while hidden, so a typed answer isn't lost.
+  const [opened, setOpened] = useState(false);
   // A finished card shrinks to one line once its panel is closed; "Show" brings it back.
   const [reopened, setReopened] = useState(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -316,6 +318,7 @@ function ReviewItemCard({
             collapse();
             reopenRef.current?.focus();
           } else {
+            setOpened(true);
             setOpen((value) => !value);
           }
         }}
@@ -436,7 +439,7 @@ function ReviewItemCard({
       )}
       {hasRecall && !skipped && (
         <div id={panelId} hidden={!open}>
-          {open && (
+          {(open || (opened && !done)) && (
             <ReviewRecallCard
               item={item}
               ariaSuffix={suffix}

@@ -52,6 +52,7 @@ import {
   type ReviewQuizQuestion,
 } from "@/lib/review/types";
 import type { StudyQuizAnswerResultView } from "@/lib/study/types";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 /** What the board shows after an in-place recall is recorded. */
 export type ReviewRecallResult = {
@@ -531,8 +532,8 @@ type RecallProps = {
 };
 
 /**
- * The in-place recall panel for one review item. The board owns the `Practice question` toggle and
- * mounts this panel only while it is open, so each visit starts with the answer hidden.
+ * The in-place recall panel for one review item. The board owns the `Practice question` toggle,
+ * mounts this panel on first open and keeps it while hidden until the item is done.
  */
 export function ReviewRecallCard({
   item,
@@ -616,6 +617,8 @@ function ExplainBackRecall({
   const messageId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
+  // The answer is never stored; it only matters until the recall is rated.
+  useUnsavedChanges(answer.trim() !== "" && recorder.recorded === null);
 
   const rate = (value: TwoLevelRating) => {
     setSelected(value);
@@ -709,6 +712,7 @@ function GlossaryRecall({
   const messageId = useId();
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
+  useUnsavedChanges(answer.trim() !== "" && recorder.recorded === null);
   // The same "Tick what you recalled" points as the glossary practice.
   const recallPoints = glossaryRecallPoints(content);
 
@@ -979,6 +983,7 @@ function PrepBankRecall({
   const recorder = useRecallRecorder(item, onReviewed, onAnnounce);
   const checklist = useChecklist();
   const signalParts = rubricSignalParts(content.rubricSignal);
+  useUnsavedChanges(draft.trim() !== "" && draft.trim() !== (entry?.answerDraft ?? "").trim());
 
   const fetchProgress = (epoch: number) =>
     loadPrepBankProgress().then(
@@ -1254,6 +1259,7 @@ function DrillRecall({
   const checklist = useChecklist();
   // The drill rating already saved in this visit, so a retry after a failed plan update doesn't save it twice.
   const savedPlanRatingRef = useRef<DrillRating | null>(null);
+  useUnsavedChanges(answer.trim() !== "" && recorder.recorded === null);
 
   const fetchProgress = (epoch: number) =>
     loadDrillProgress().then(
