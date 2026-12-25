@@ -1339,7 +1339,7 @@ export function PrepBankPanel({
                           href={selected.source.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                          className="inline-flex min-h-11 max-w-[60ch] items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         >
                           {selected.source.title}
                           <ExternalLink aria-hidden className="size-4 shrink-0" />

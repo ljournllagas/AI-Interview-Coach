@@ -274,7 +274,7 @@ function useFocusOnReveal(revealed: boolean, headingRef: RefObject<HTMLHeadingEl
 }
 
 function RecallPrompt({ children }: { children: ReactNode }) {
-  return <div className="text-sm leading-relaxed text-text-primary">{children}</div>;
+  return <div className="max-w-[60ch] text-sm leading-relaxed text-text-primary">{children}</div>;
 }
 
 function RecallAnswerField({

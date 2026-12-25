@@ -887,7 +887,7 @@ export function CodingLab({
                 >
                   Skip to editor
                 </a>
-                <p className="text-sm leading-relaxed text-text-secondary">
+                <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
                   {activeChallenge.description}
                 </p>
                 <ChallengeExamples challenge={activeChallenge} />

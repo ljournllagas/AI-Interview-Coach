@@ -128,6 +128,7 @@ describe("MarkdownView", () => {
     const python = container.querySelector('pre[data-code-block="python"] code');
     expect(csharp?.textContent).toContain('Console.WriteLine("<script>window.__xss = 1</script>");');
     expect(csharp?.className).toContain("language-csharp");
+    expect(csharp?.parentElement?.getAttribute("tabindex")).toBe("0");
     expect(python?.textContent).toContain('print("<img src=x onerror=window.__xss=1>")');
     expect(python?.className).toContain("language-python");
     expect(container.querySelector("script")).toBeNull();

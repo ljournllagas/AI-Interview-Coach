@@ -66,7 +66,12 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
     );
   }
   return (
-    <pre data-code-block={language || "text"}>
+    // Focusable so the keyboard can scroll a long line sideways.
+    <pre
+      data-code-block={language || "text"}
+      tabIndex={0}
+      className="outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+    >
       <code className={language ? `language-${language}` : undefined}>{code}</code>
     </pre>
   );

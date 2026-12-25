@@ -561,3 +561,101 @@ Level 10 elsewhere needs product decisions (practice formats per role, readiness
 - Changed screens plus the spot-checks; other scores carry from the R3 full audit and R4.
 - No Gemini key, screen reader, real touch device or reduced-motion check. R5-1 was checked with headless Chromium, on a sample of pages.
 - Timestamps back-dated; task runs changed local test data and added a persona.
+
+## Final audit (`17f6d53b`, all screens)
+
+**Overall: 8.6 / 10 (initial 7.2; R1 7.8, R2 7.8, R3 7.9, R4 8.3, R5 8.5). Learning effectiveness: 9.0 / 10 (initial 5.5).** Persona tasks: 15 of 15 pass. No P1. Five P2 (one found only now, although it is older than this work). Nine-criterion sum: 77.0.
+
+Method: fresh database, seeded through the public API, timestamps moved back. Every route that works without a Gemini key at 1440, 820 and 390 (junior .NET account), Architect account on the learning screens, dark-mode sweep at 1440 and 390, axe on route arrival and on revealed, rated and opened states, Tab and Shift+Tab focus tests, all 41 .NET and Architect drills measured on arrival.
+
+### Scores
+
+| Criterion | R0 | R1 | R2 | R3 | R4 | R5 | Final | Evidence and what blocks the next level |
+|---|---|---|---|---|---|---|---|---|
+| Learning effectiveness | 5.5 | 7.5 | 7.5 | 7.5 | 9.0 | 9.0 | **9.0** | Weakest area named with evidence and startable; loops show return dates; a miss says what to do next time. Not 10: no visible level-progressive order, no readiness statement listing gaps. |
+| Career-specific UX | 7.0 | 7.5 | 8.0 | 8.0 | 8.5 | 9.0 | **9.0** | Profile and level set the defaults and are shown; a missing level is said and an alternative offered. Not 10: same practice formats for every profile; no readiness against role and level. |
+| Readability | 7.5 | 7.5 | 7.5 | 7.5 | 7.5 | 7.5 | **7.5** | Drill prompts, Prep answers and drill outlines are now within the measure. Not 8: the coding statement is one paragraph of about 99 characters a line at 820 (FA-4); the drill prompt inside Today's review runs about 160 at 1440 (FA-3). |
+| Visual hierarchy | 7.0 | 8.0 | 8.0 | 8.0 | 7.5 | 8.0 | **8.0** | One solid action per viewport on learning screens. Not 9: "Run tests" is far below the first screen at 820 and 390; on phones titles, tabs and pickers take about 550 to 620 px before a drill prompt; the sticky row covers part of the answer box on 8 of 41 drills at 1440. |
+| Consistency with design system | 7.5 | 8.0 | 8.0 | 8.0 | 8.0 | 9.0 | **9.0** | Answer-first layout is now documented. One departure seen (rule line through the rating heading); filled filter chips on Leaderboard are a judgement call, not a written rule. Not 10. |
+| Alignment | 8.0 | 8.0 | 8.0 | 8.0 | 9.0 | 9.0 | **9.0** | Two minor: the rule line, and drill meta separators that start or end a wrapped line at 390. |
+| Responsiveness | 8.0 | 8.5 | 8.5 | 8.5 | 8.5 | 8.5 | **9.0** | No horizontal overflow on any screen. At 390 all 41 drills show at least 4 prompt lines with Reveal and "Skip to answer" in view; review, glossary and Prep loops start and continue inside the screen. Not 10: phone layouts are reflowed rather than designed (coding filters fill the first screen). |
+| Accessibility | 8.0 | 7.5 | 7.5 | 8.0 | 8.5 | 7.5 | **7.5** | R5-1 fixed. Not 8: axe reports a serious `scrollable-region-focusable` on code blocks in revealed drill outlines, Prep answers and study notes (FA-1). |
+| Usability | 6.5 | 7.5 | 7.5 | 8.0 | 8.5 | 9.0 | **9.0** | All tasks pass, location always shown, Prep drafts survive a profile switch. Weakest point: the review queue is stale after Back (FA-2). Not 10. |
+
+Accessibility was also below 8 in earlier rounds because of FA-1: the code predates this work, and my R0 to R5 sweeps did not reach a revealed answer with a wide code block. R3 (8.0) and R4 (8.5) were too high for this criterion.
+
+With FA-1 fixed (one attribute) Accessibility would be 9.0 and the overall 8.7. With FA-3 and FA-4 also fixed, Readability could reach 8.0 and the overall 8.8. A 9.0 overall needs 81 points.
+
+### Level 9 and 10 tests
+
+| Criterion | Level 9 | Level 10 (not met) |
+|---|---|---|
+| Learning effectiveness | All four hold | No visible progression order; no readiness statement. |
+| Career | All hold | Same formats per profile; no role and level readiness. |
+| Readability | Not reached (fails 8) | Not met. |
+| Hierarchy | Fails "primary task and action in the first viewport" (Coding Lab at 820 and 390) | Not met. |
+| Consistency | Holds | One departure. |
+| Alignment | Holds | Two found. |
+| Responsiveness | All hold ("Skip to answer" or "Skip to editor" counts as the first action) | Not designed per width. |
+| Accessibility | Fails 8 (axe serious); focus after reveal, rate and next, announcements and headings hold | 30 tabs from the skip link to "Reveal key points"; reduced motion not checked. |
+| Usability | All hold | Hesitation points remain. |
+
+### Persona tasks
+
+| Task | R0 | Final | Steps | What happened |
+|---|---|---|---|---|
+| A1 | FAIL | PASS | 1 | Dashboard names the weak competency; "Practice it" opens its drill. |
+| A2 | FAIL | PASS | 1 after rating | Return date shown, focus on "Next weak question". |
+| A3 | FAIL | PASS | 2 | Popover, Escape; same page, draft intact, focus back on the term. |
+| B1 | PASS | PASS | 1 to open | Items rated in place, end offers the next items. Seeded state only: a coding item queued by B2 offers "Open challenge" or "Skip". |
+| B2 | PASS | PASS | 2 | Tests ran. |
+| B3 | PASS | PASS | 2 | First result is another profile's question, with a notice. |
+| C1 | PASS | PASS | 1 | Profile and Architect level shown. |
+| C2 | FAIL | PASS | 3 | Explorer, competency, "Architect question" or "Practice next". |
+| C3 | FAIL | PASS | 1 | Progress lists practised and not practised at Architect level. |
+| D1 | PASS | PASS | 1 | |
+| D2 | FAIL | PASS | in place | "Saved. It's in Today's review now." |
+| D3 | PASS | PASS | 4 | Explorer, competency, hub, resource. |
+| E1 | PASS | PASS | 11 taps | |
+| E2 | PASS | PASS | 1 to drill, 1 to next | |
+| E3 | PASS | PASS | 2 taps | |
+
+### Round 5 findings, checked in the browser
+
+| Finding | Result |
+|---|---|
+| R5-1 focus under the header | **Fixed.** Shift+Tab on 7 routes and Tab on 3, each at 390, 820 and 1440: no control wholly hidden. Settings and Prep Bank deep links land below the header. |
+| R5-2 prompt barely shows at 390 | **Fixed.** At least 4 prompt lines on all 41 drills (was under 3 on 18); only 4 drills show under 5. |
+| R5-3 sticky row over the answer box | **Partly.** 1440: 8 of 41 drills (was 16), worst leaves 28 px of the box; the default .NET Prep question has 61 px covered. 11 of 22 Architect Prep questions run under the row on arrival (at least 5 lines show). 820: none. The row now has a top edge. |
+| R5-4 long lines | **Partly.** Drill prompts, Prep questions, revealed Prep answers and drill outlines are fixed. Left: FA-3, coding statement (FA-4), source link titles (about 100). |
+
+"Skip to answer" scrolls to and focuses the answer field at all three widths, and Reveal then focuses "Key points".
+
+**60ch cap on Markdown: no regression found.** A saved note with a nested list, a long code line inside a list item, a four-column table and a quote renders without page overflow at 390, 820 and 1440; code and table scroll in their own boxes. Text is now narrower than diagrams and code in the same card, which is cosmetic.
+
+### Findings: P2
+
+| # | Seen | Why it hurts | Smallest fix | Files (under `web/src/`) |
+|---|---|---|---|---|
+| FA-1 | Revealed drill outlines with a scrolling code block (10 of 19 .NET drills at 1440, 17 of 19 at 390, 1 to 3 of 22 Architect), Prep answers at 390, study notes. axe: serious `scrollable-region-focusable`. | Chromium lets Tab reach the block; browsers without that behaviour leave a keyboard user unable to scroll the code. | `tabIndex={0}` and a visible focus ring on the `pre`. | `components/markdown/markdown-view.tsx` (`CodeBlock`) |
+| FA-2 | Today's review: rate an item, open "Open question" or "Open drill", press Back. The page shows the old count and offers the rated item as not done; reload corrects it. | The learner can rate the same item twice and cannot trust the queue. | Refetch the queue when the page is restored (not tried). | `components/review/review-queue-board.tsx` |
+| FA-3 | The drill prompt in a review card runs about 160 characters a line at 1440. | The task to recall from is the widest text in the app. | `max-w-[60ch]` on `RecallPrompt`. | `components/review/review-recall-card.tsx` |
+| FA-4 | Coding statement: one unbroken paragraph, about 18 lines and 99 characters a line at 820. | The hardest text to act on has no structure. | `max-w-[60ch]` now; paragraphs or a rule list in the challenge content later. | `components/coding/coding-lab.tsx`, challenge content |
+| FA-5 (backlog 7) | Job description and resume saved without a key show "Analysis failed... That is usually temporary" beside "AI features need your own Gemini API key", with a disabled Retry. | It says to wait, when the fix is to add a key. | Without a key, show "Not analysed yet" and the key link only. | job description and resume detail views |
+
+### Findings: P3
+
+Kept in [the backlog](2026-12-25-ui-ux-backlog.md), items 1 to 27. New in this audit: 21 to 27.
+
+### Limitations
+
+- No real Gemini key: Interview and practice session screens, AI coach, explainer, lessons, quizzes, prep brief and successful document analysis are unverified.
+- Headless Chromium only. No screen reader, real touch device, Safari or Firefox, or reduced-motion check.
+- Keyboard completion of every loop was not repeated end to end; it rests on the focus and Tab tests here and on earlier rounds.
+- Tab counts re-taken for drills only. Some P3 items were not re-checked (marked in the backlog).
+- Timestamps were back-dated, and task runs added test accounts, ratings, a note and a resume to the local database.
+
+### After the final audit
+
+Changed after the scores above and not re-scored: FA-1 (Markdown code blocks take keyboard focus), FA-3 and FA-4 (60ch cap on the review-card prompt and coding statement) and Prep Bank source link titles.
+Left open: FA-2 (backlog 28) and FA-5 (backlog 7), both older than this branch, and the rest of R5-3 (backlog 21).
