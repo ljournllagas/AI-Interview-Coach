@@ -168,7 +168,7 @@ public sealed class GlossaryEndpointTests(ApiFactory factory)
             foreach (var question in entry.GetProperty("relatedQuestions").EnumerateArray())
             {
                 AssertKeys(question, QuestionKeys);
-                Assert.Contains(question.GetProperty("level").GetString(), new[] { "junior", "mid", "senior" });
+                Assert.Contains(question.GetProperty("level").GetString(), new[] { "junior", "mid", "senior", "architect" });
                 Assert.Contains(question.GetProperty("profileKey").GetString()!, new[]
                 {
                     "ai-engineer",
