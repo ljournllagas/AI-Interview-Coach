@@ -12,18 +12,18 @@ Fix only if cheap and low-risk. Source: [2026-12-25-ui-ux-learning-audit.md](202
 | 6 | Selected filter chips are solid on Leaderboard and My Answers, subtle on Drills | Open |
 | 7 | Job description created without a key shows "Analysis failed... usually temporary" (UI path unverified) | Open |
 | 8 | Switching Career Profile drops unsaved Prep Bank drafts without a warning (older than this work) | Open |
-| 9 | A glossary card shows both "Practice question" and "Practice term" | Open (names are in the product spec) |
+| 9 | A glossary card shows both "Practice question" and "Practice term" | Fixed in round 5 |
 | 10 | On desktop, drills paint the narrow layout (folded pickers and drill list) for a moment before switching to the wide one | Open |
-| 11 | A second "Next step" card competes with the drill finish block, which only offers drills | Open |
-| 12 | Today's review: an open item has no solid primary; "showing 5" never updates; glossary cards say both "question" and "term" | Open |
-| 13 | Prep Bank shows two AI blocks and two key links after reveal | Open |
-| 14 | "Reset progress" sits above the task on phones | Open |
+| 11 | A second "Next step" card competes with the drill finish block, which only offers drills | Fixed |
+| 12 | Today's review: an open item has no solid primary; "showing 5" never updates; glossary cards say both "question" and "term" | Open (the question/term wording is fixed) |
+| 13 | Prep Bank shows two AI blocks and two key links after reveal | Fixed in round 5 |
+| 14 | "Reset progress" sits above the task on phones | Fixed |
 | 15 | Dashboard due previews all open `/review` | Open |
 | 16 | A rule line runs through the rating heading | Open |
 | 17 | Ordinary words that are also glossary terms can link in the wrong sense (Expectation, Prior, Trace, Closure) | Open |
 | 18 | Lowercase acronyms ("llm", "ci/cd") no longer link, a side effect of fixing wrong links | Open |
 | 19 | Primary key and foreign key are not glossary terms, so the junior relational drill leaves them unlinked | Open |
-| 20 | Coding Lab has no self-rating or return date; adding one needs a schema change | Open, needs a product decision |
+| 20 | Coding Lab has no self-rating or return date; adding one needs a schema change | Built (D-152) |
 
 ## Not a defect: content gap
 

@@ -464,3 +464,100 @@ Fixed: R3-1, R3-2, R3-3, R3-6, R3-8, onboarding focus, glossary note order, expl
 - Next dev server with test sign-in; performance, reduced motion, Study keyboard walk and dark mode by eye (beyond a few phone views) not judged.
 - Line lengths measured at 1440 only. The drill fold count covers .NET drills only.
 - Timestamps back-dated. Task runs changed ratings, bookmarks, coding attempts and added test personas in the local database.
+
+## Round 5 (re-score after `5b3afdde`, changed screens)
+
+**Overall: 8.5 / 10 (R0 7.2, R1 7.8, R2 7.8, R3 7.9, R4 8.3). Learning effectiveness: 9.0 / 10 (R0 5.5, R1 7.5, R2 7.5, R3 7.5, R4 9.0).** Persona tasks: 15 of 15 pass. No P1. All five R4 findings are addressed. Accessibility drops because of a fault this auditor missed in R0 to R4 (R5-1), present before this commit. Fresh database, seeded as before. 390, 820 and 1440 on changed screens; Study, Resume, Interview History, review, glossary and new interview spot-checked (axe clean, no overflow).
+
+### Scores
+
+| Criterion | R0 | R1 | R2 | R3 | R4 | R5 | Evidence and what blocks the next level |
+|---|---|---|---|---|---|---|---|
+| Learning effectiveness | 5.5 | 7.5 | 7.5 | 7.5 | 9.0 | **9.0** | "Needs practice" on coding now returns tomorrow and leaves the due queue. Not 10: no visible level-progressive order, no readiness statement listing gaps. |
+| Career-specific UX | 7.0 | 7.5 | 8.0 | 8.0 | 8.5 | **9.0** | A missing level now offers the Prep Bank question at that level (drill, Progress, explorer), and rating it moves the count to 1 of 1. Not 10: same practice formats for every profile; no readiness judged against role and level. |
+| Readability | 7.5 | 7.5 | 7.5 | 7.5 | 7.5 | **7.5** | Glossary (0 of 114 blocks over 85, was 91), Settings and explorer intro fixed. Not 8: at 1440 a long drill prompt runs about 96 characters a line over 9 lines, revealed Prep model answers 93 to 102, revealed drill outlines 100 to 106 (R5-4). Revealed content was not measured in R4. |
+| Visual hierarchy | 7.0 | 8.0 | 8.0 | 8.0 | 7.5 | **8.0** | One solid primary per viewport again. Not 9: on arrival the Reveal row covers the answer box at 1440 (R5-3); at 390 title, tabs, pickers, notes and links push the prompt to about 710 of 844 px on a long drill (R5-2). |
+| Consistency with design system | 7.5 | 8.0 | 8.0 | 8.0 | 8.0 | **9.0** | Three of the four listed departures are fixed. Two minor remain: rule line through the rating heading; the drill layout (sticky row, Skip link, level link) is not in `DESIGN_SYSTEM.md`, and its 1440x900 line about the whole answer field showing is not true on long drills. No new full sweep. |
+| Alignment | 8.0 | 8.0 | 8.0 | 8.0 | 9.0 | **9.0** | Not 10: rule line through the rating heading; "Show all levels" inset (carried, not re-checked). |
+| Responsiveness | 8.0 | 8.5 | 8.5 | 8.5 | 8.5 | **8.5** | No overflow; Reveal and "Skip to answer" are in the first screen. Not 9: at 390 fewer than 3 prompt lines show on 18 of 41 drills (8 of 19 .NET, 10 of 22 Architect) (R5-2). |
+| Accessibility | 8.0 | 7.5 | 7.5 | 8.0 | 8.5 | **7.5** | R4-5 fixed: focus stays on Save, Bookmark, Clear rating and Save term; search announces its outcome. axe: no violations on 60 views; one H1, no heading skips. Not 8: at 390, Shift+Tab leaves focused controls wholly under the sticky header, so no focus is visible (R5-1). |
+| Usability | 6.5 | 7.5 | 7.5 | 8.0 | 8.5 | **9.0** | All tasks pass; glossary card now offers "Practice term" (in place) and "Open in glossary". Not 10: hesitation points remain. |
+
+Sum 76.5. With R5-1 fixed (one CSS rule) Accessibility would be 9.0 and the overall 8.7.
+
+### Level 9 and 10 tests
+
+| Criterion | Level 9 | Level 10 (not met) |
+|---|---|---|
+| Learning effectiveness | All four hold | As above. |
+| Career | All hold | Same formats per profile; no role and level readiness. |
+| Readability | Not reached (fails 8 on line length) | Not met. |
+| Hierarchy | Fails "task and action in the first viewport, chrome never outranks the task" | Not met. |
+| Consistency | Holds, with no margin | Two departures. |
+| Alignment | Holds | Two found. |
+| Responsiveness | Fails "prompt in the first screen" | Not met. |
+| Accessibility | Fails 8 (visible focus); axe, focus moves, announcements and headings hold | Also: 18 tabs to "Reveal key points" after the skip link and 32 to Prep reveal (R4 count, not repeated). |
+| Usability | All hold | Hesitation points remain. |
+
+Rule used for the 390 test, stated because a long prompt cannot fit with the answer box: Reveal or "Skip to answer" counts as the first action, provided the prompt is readably on screen.
+
+### Persona tasks
+
+| Task | R4 | R5 | Steps | What happened |
+|---|---|---|---|---|
+| A1 | PASS | PASS | 1 | "Practice it" opens the weak drill. |
+| A2 | PASS | PASS | 1 after rating | Focus on "Next weak question". |
+| A3 | PASS | PASS | 2 | Draft intact, focus back on the term. |
+| B1 | PASS | PASS | 1 to open, 21 taps for 5 | A queued coding item still cannot be rated in place. |
+| B2 | PASS | PASS | 2 | |
+| B3 | PASS | PASS | 2 | |
+| C1 | PASS | PASS | 1 | Architect profile and levels shown. |
+| C2 | PASS | PASS | 2 to 3 | "Architect question" link. |
+| C3 | PASS | PASS | 1 | Drill ratings counted. |
+| D1 | PASS | PASS | 1 | |
+| D2 | PASS | PASS | in place | Return shown. |
+| D3 | PASS | PASS | 4 | |
+| E1 | PASS | PASS | 11 taps | First drill at 390: prompt at 610, sticky Reveal at 792, answer box at 825. |
+| E2 | PASS | PASS | 1 to drill, 1 to next | |
+| E3 | PASS | PASS | 2 taps | |
+
+### Round 4 findings
+
+R4-1 fixed. R4-2 fixed (residual below). R4-3 fixed; the draft survives the jump and Back. R4-4: Reveal is on screen and "Skip to answer" works at all three widths, with the costs in R5-2 and R5-3. R4-5 fixed. One key link after Prep reveal. Backlog 9, 11 and 13 are fixed but still marked Open.
+
+### The sticky Reveal row
+
+Keep it. It puts Reveal on screen everywhere, turns static when something in the card has keyboard focus (so it never hides a focused control), and the glossary popover renders above it. 820: no drill overlap (7 px on one Prep question). 1440: covers part of the empty answer box on arrival on 8 of 19 .NET and 8 of 22 Architect drills, up to 60 px (the load balancer drill shows a 4 px sliver), and on the default .NET Prep question. 390: it has no top edge, so prompt text is cut mid-line by a white band; together with two new 44 px link rows the long-drill prompt fell from about 9 visible lines to 3, and the answer box is below the fold on 41 of 41 drills (R4: 14 of 19 .NET).
+
+### Findings: P2
+
+| # | Seen | Why it hurts | Smallest fix | Files (under `web/src/`) |
+|---|---|---|---|---|
+| R5-1 | At 390, Shift+Tab puts "Save term", "Related learning", "Skip to answer" and explorer controls wholly under the 64 px header. App-wide, older than this commit except the Skip link. | A keyboard user cannot see where they are (WCAG 2.4.11). | `html { scroll-padding-top: 5rem }`. Injected in the browser: no hidden control left on drills, glossary and explorer. Then check the textarea's `scroll-mt-32`, which adds to it. | `app/globals.css` |
+| R5-2 | At 390 the level link and "Skip to answer" each take their own row above the prompt. | The prompt, the thing to read, barely shows. | Put the level link inside the level note and "Skip to answer" on the "Interview prompt" label line (about 110 px back). | `components/drills/drill-deck.tsx`, `prep-bank-panel.tsx`, `answer-first.tsx` |
+| R5-3 | At 1440 the stuck row covers the empty answer box. | The box looks clipped, under a solid button that reveals the answer. | R5-2's level-link move recovers about 55 px; add `border-t` so the row reads as a bar. | same |
+| R5-4 | Prompts and revealed answers at 93 to 106 characters a line at 1440. | The learning content is the widest text in the app. | Cap the measure on Markdown paragraphs and the drill prompt; the leaderboard empty sentence (126) too. | the Markdown view, `components/drills/drill-deck.tsx`, `prep-bank-panel.tsx` |
+
+### Findings: P3
+
+- Review "n of 5 handled" reads 0 of 5 after leaving for a coding challenge and returning.
+- `DESIGN_SYSTEM.md` does not describe the sticky row, Skip link or level link; its 1440x900 "answer field shows without scrolling" line is now wrong on long drills.
+- Rule line through the rating heading; "Show all levels" inset at 820.
+- Carried: hub "Mastery 100/100" beside "needs practice"; explorer level list starts far down; sparse term links.
+
+### Is 9.0 reachable without product decisions or new content?
+
+Yes on paper, with little margin. 9.0 needs 81 points; this round has 76.5.
+
+- R5-1: Accessibility 9.0 (+1.5).
+- R5-2 and R5-3, plus less chrome above the prompt on phones: Hierarchy 9.0 (+1) and Responsiveness 9.0 (+0.5). The chrome change is layout work that may want a design call.
+- R5-4: Readability 8.0 (+0.5).
+- One of: Alignment 10 (rule line and inset fixed, a full sweep finds nothing) or Consistency 10 (also document the drill layout), +1. Readability 9.0 (+1 more) is the other route, and needs coding statements and long prompts broken into chunks, which is content editing.
+
+Level 10 elsewhere needs product decisions (practice formats per role, readiness judgement, level-progressive sequencing).
+
+### Limitations
+
+- Changed screens plus the spot-checks; other scores carry from the R3 full audit and R4.
+- No Gemini key, screen reader, real touch device or reduced-motion check. R5-1 was checked with headless Chromium, on a sample of pages.
+- Timestamps back-dated; task runs changed local test data and added a persona.
