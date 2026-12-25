@@ -175,10 +175,14 @@ CREATE TABLE coding_attempts (
     feedback_prompt_version character varying(40),
     feedback_model_id character varying(120),
     feedback_at timestamp with time zone,
+    rating character varying(30),
+    rated_at timestamp with time zone,
     created_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_coding_attempts PRIMARY KEY (id),
     CONSTRAINT ck_coding_attempts_counts CHECK (passed_tests >= 0 AND total_tests >= 0 AND passed_tests <= total_tests),
     CONSTRAINT ck_coding_attempts_language CHECK (language IN ('csharp','python')),
+    CONSTRAINT ck_coding_attempts_rating CHECK (rating IS NULL OR rating IN ('needs-practice','got-it')),
+    CONSTRAINT ck_coding_attempts_rating_timestamp CHECK ((rating IS NULL) = (rated_at IS NULL)),
     CONSTRAINT ck_coding_attempts_status CHECK (status IN ('passed','failed','compile_error','runtime_error','timeout')),
     CONSTRAINT fk_coding_attempts_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );

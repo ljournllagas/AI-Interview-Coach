@@ -110,6 +110,44 @@ public static class ReviewQueueRules
     public static int AttemptBaseStep(DateTimeOffset latestAttemptAt, DateTimeOffset? completedAt, int completionStep) =>
         completedAt is { } completed && completed >= latestAttemptAt ? ClampStep(completionStep) : 0;
 
+    /// <summary>The schedule a self-rating of a passed Coding Lab run writes to its item (D-152).</summary>
+    public static ReviewSchedule ScheduleCodingRating(
+        bool gotIt,
+        DateTimeOffset now,
+        DateTimeOffset? completionNextReviewAt,
+        int completionStep)
+    {
+        if (!gotIt)
+        {
+            return new ReviewSchedule(now, 0);
+        }
+
+        // A first recall starts at step one; after that only an item that is due climbs.
+        var step = completionNextReviewAt is not { } next
+            ? 1
+            : next <= now ? NextStep(completionStep, recalled: true) : ClampStep(completionStep);
+        return new ReviewSchedule(LadderDueAt(now, step), step);
+    }
+
+    /// <summary>
+    /// When the Coding Lab item of this latest attempt is due, or null when it is not in Today's review: a passed
+    /// run that is not rated. A passed rated run follows its completion; any other run keeps the D-124 rule.
+    /// </summary>
+    public static DateTimeOffset? CodingDueAt(
+        bool passed,
+        string? rating,
+        DateTimeOffset attemptAt,
+        DateTimeOffset? completedAt,
+        DateTimeOffset? completionNextReviewAt)
+    {
+        if (passed)
+        {
+            return rating is null ? null : completionNextReviewAt;
+        }
+
+        return completedAt >= attemptAt && completionNextReviewAt is { } next ? next : attemptAt;
+    }
+
     public static string? CanonicalizeOutcome(string? outcome)
     {
         var trimmed = outcome?.Trim();

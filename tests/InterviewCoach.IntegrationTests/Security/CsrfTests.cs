@@ -84,6 +84,7 @@ public sealed class CsrfTests(ApiFactory factory)
             "POST", "/api/v1/coding-attempts",
             new { challengeKey = "cosine-similarity", code = "def solve():\n    pass\n" }
         },
+        { "PUT", "/api/v1/coding-attempts/00000000-0000-0000-0000-000000000001/rating", new { rating = "got-it" } },
         {
             "POST", "/api/v1/interviews",
             new

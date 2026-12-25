@@ -734,6 +734,15 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("passed_tests");
 
+                    b.Property<DateTimeOffset?>("RatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rated_at");
+
+                    b.Property<string>("Rating")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("rating");
+
                     b.Property<string>("Result")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -772,6 +781,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_coding_attempts_counts", "passed_tests >= 0 AND total_tests >= 0 AND passed_tests <= total_tests");
 
                             t.HasCheckConstraint("ck_coding_attempts_language", "language IN ('csharp','python')");
+
+                            t.HasCheckConstraint("ck_coding_attempts_rating", "rating IS NULL OR rating IN ('needs-practice','got-it')");
+
+                            t.HasCheckConstraint("ck_coding_attempts_rating_timestamp", "(rating IS NULL) = (rated_at IS NULL)");
 
                             t.HasCheckConstraint("ck_coding_attempts_status", "status IN ('passed','failed','compile_error','runtime_error','timeout')");
                         });
