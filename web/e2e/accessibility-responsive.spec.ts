@@ -428,6 +428,9 @@ test("Coding Lab and drills keep their key-free layout at 1280 and 1440", async 
   await expect(page.getByRole("button", { name: "Reveal key points" })).toBeInViewport({ ratio: 1 });
   const levelSelect = page.locator("#drills-level");
   const drillList = page.getByRole("complementary", { name: "Drill list" });
+  // The server renders the narrow layout first; wait for the wide one before measuring.
+  await expect(levelSelect).toBeVisible();
+  await expect(drillList).toBeVisible();
   expect((await box(levelSelect)).y).toBeLessThan((await box(drillList)).y);
   expect((await box(levelSelect)).x).toBeLessThan((await box(prompt)).x);
   expect(errors).toEqual([]);

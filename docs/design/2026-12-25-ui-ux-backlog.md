@@ -13,6 +13,7 @@ Fix only if cheap and low-risk. Source: [2026-12-25-ui-ux-learning-audit.md](202
 | 7 | Job description created without a key shows "Analysis failed... usually temporary" (UI path unverified) | Open |
 | 8 | Switching Career Profile drops unsaved Prep Bank drafts without a warning (older than this work) | Open |
 | 9 | A glossary card shows both "Practice question" and "Practice term" | Open (names are in the product spec) |
+| 10 | On desktop, drills paint the narrow layout (folded pickers and drill list) for a moment before switching to the wide one | Open |
 
 ## Not a defect: content gap
 
