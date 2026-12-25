@@ -268,3 +268,109 @@ Spot check, unchanged screens (Settings, Interview History, Job Descriptions, My
 - Not checked: screen reader output, reduced motion, dark mode by eye (axe only), Study keyboard walk, Leaderboard, what a profile with no coding challenges shows in Coding Lab, Coding Lab code across a profile switch.
 - Seeding as in round 1. Task runs changed some ratings and added the persona `mo`.
 - The rule line, second "Next step" card and "question"/"term" wording (Consistency, Alignment) were carried over from round 1 and the backlog, not looked at again.
+
+## Round 3 (after "close the practice loop", full audit)
+
+**Overall: 7.9 / 10 (R0 7.2, R1 7.8, R2 7.8). Learning effectiveness: 7.5 / 10 (R0 5.5, R1 7.5, R2 7.5).** Persona tasks: 15 of 15 pass (R2 15). One P1, introduced with the Coding Lab rating. Full audit at 1440, 820 and 390 after a fresh reset and seed. The user lifted the three-round cap.
+
+### Scores
+
+| Criterion | R0 | R1 | R2 | R3 | Evidence and what blocks the next level |
+|---|---|---|---|---|---|
+| Learning effectiveness | 5.5 | 7.5 | 7.5 | **7.5** | Passed runs can be rated, get a return date and enter Today's review; coding and glossary ratings change the weakest signal; misses get a "Next time" note. Not 8: a coding item opened from review shows the old solution, so there is no attempt before reveal (R3-1). |
+| Career-specific UX | 7.0 | 7.5 | 8.0 | **8.0** | Search ranks the selected profile first inside each group. A profile with no coding says so and offers Drills. Not 9: a query with no match for the profile shows other profiles with no notice (R3-4); an Architect is sent to a Mid-level/Senior drill with no notice (R3-5). |
+| Readability | 7.5 | 7.5 | 7.5 | **7.5** | Not 8: Prep Bank intro is one line of about 150 characters at 1440, glossary rows about 96 to 100, several coding statements are one dense paragraph. |
+| Visual hierarchy | 7.0 | 8.0 | 8.0 | **8.0** | The prompt is in the first screen and is the largest thing there. Not 9: first action below the fold (R3-7). |
+| Consistency with design system | 7.5 | 8.0 | 8.0 | **8.0** | Not 9: more than two small departures (second "Next step" card, note order in glossary, "question"/"term" wording; backlog 9, 11, 13, 16). |
+| Alignment | 8.0 | 8.0 | 8.0 | **8.0** | Not 9: explorer pill overflow at 390 measured again (154px in 151px); rule line and ragged hero buttons carried, not looked at again. |
+| Responsiveness | 8.0 | 8.5 | 8.5 | **8.5** | No horizontal overflow on 24 routes at three widths. The "Next time" note and the next button are visible at 390 on every surface. Not 9: first action below the fold (R3-7). |
+| Accessibility | 8.0 | 7.5 | 7.5 | **8.0** | Term Tab fixed. axe: no violations on any swept view, light and dark spot checks. Loops complete by keyboard with visible rings. Not 9: focus is on `body` during and after Run tests, and on onboarding steps. Announcements not verified. |
+| Usability | 6.5 | 7.5 | 7.5 | **8.0** | All tasks pass; review, Prep, drill and Coding Lab warn before typed work is lost. Not 9: no way back to review from a coding item; "Next step: Replay drill" competes with "Next drill". R2 projected 8.5 and 9 is not met on these two. |
+
+### Persona tasks
+
+| Task | R2 | R3 | Steps | What happened |
+|---|---|---|---|---|
+| A1 | PASS | PASS | 1 | Dashboard "Practice it", Junior drills. |
+| A2 | PASS | PASS | 1 after rating | Focus lands on "Next weak question". |
+| A3 | PASS | PASS | 2 | Popover, Escape; same page, draft intact, focus back on the term. |
+| B1 | PASS | PASS | 1 to open, 21 taps for 5 | End says what comes next. Passes on the seeded state only: a queued coding item offers "Open challenge" or "Skip", so it cannot be rated in place. |
+| B2 | PASS | PASS | 2 | Tests ran; next challenge focuses the new title. |
+| B3 | PASS | PASS | 2 | First result is still another profile's question (R3-4). |
+| C1 | PASS | PASS | 1 | Profile and Architect level shown. |
+| C2 | PASS | PASS | 2 | "Practice next" opens a Mid-level/Senior drill (R3-5). |
+| C3 | PASS | PASS | 1 to 2 | Level counts now refer to one level. |
+| D1 | PASS | PASS | 1 | |
+| D2 | PASS | PASS | in place | "Saved. It's in Today's review now." |
+| D3 | PASS | PASS | 4 | Explorer, competency, hub, resource. |
+| E1 | PASS | PASS | 11 taps | |
+| E2 | PASS | PASS | 1 to drill, 1 to next | |
+| E3 | PASS | PASS | 2 taps | |
+
+### Coding Lab rating, end to end
+
+No choice before a run, after a failed run or on an older attempt. After a passing run "Needs practice" gives "Saved. It's in Today's review now.", the note, and focus on "Next challenge"; "Got it" gives a return date. A failed save shows "Couldn't save your rating. Try again." The review card, "Skip for today" and the session count work. The return date is not shown after a reload.
+
+### Change from round 2
+
+R2-1, R2-2, R2-3 and R2-4 are fixed. R2-6 is built, with the defect in R3-1. R2-5 is partly fixed (R3-4).
+
+### Findings: P1
+
+| # | Seen | Why it hurts | Smallest fix | Files (under `web/src/`) |
+|---|---|---|---|---|
+| R3-1 | `/review` → "Open challenge" → `/coding?challenge=…`: the editor is pre-filled with the previous passing solution, the old "All tests passed" and rating are shown, and "Got it" was accepted with no edit and no run ("Saved. Back in Today's review on Dec 28, 2026."). Seen for two personas. | The spaced coding review has no recall, the schedule moves without practice, and it contradicts "write it again from a blank editor". | Mark the review link; on that entry start from the starter code and hide the old result and rating until a new run. "Load attempt" stays for looking back. | `components/review/review-queue-board.tsx`, `components/coding/coding-lab.tsx` (draft defaults to the latest attempt's code) |
+
+### Findings: P2
+
+| # | Seen | Smallest fix | Files (under `web/src/` unless shown) |
+|---|---|---|---|
+| R3-2 | A challenge opened from review offers "Next challenge" but no way back to review. | "Back to today's review" after rating. | `components/coding/coding-lab.tsx` |
+| R3-3 | Dashboard "Practice it" for a glossary weakness opens the filtered list with definitions showing; practice needs "Practice terms". | Open Practice mode directly. | `components/progress/weak-spot.tsx`, `components/glossary/glossary-browser.tsx` |
+| R3-4 | Search. Sam types "caching": all three groups (Prep Bank questions, Interview Drills, Competencies) show only other profiles, first an AI Engineer question, with no notice. There are no Full-Stack matches for that word, although "cache" finds Full-Stack's competency and three questions. For "API" the Drills and Coding Lab groups show other profiles for the same reason. Ranking works wherever the profile has a match. | Match word stems, or say "Nothing for your profile; showing others". | `components/search/global-search.tsx`, `src/InterviewCoach.Api/Endpoints/SearchEndpoints.cs` |
+| R3-5 | Architect, "Practice next": the drill is marked Mid-level, Senior and nothing says there is no Architect one. | One line saying so. | `components/progress/level-practice-list.tsx`, `components/drills/drill-deck.tsx` |
+| R3-6 | After a passing run the rating choice is below the fold (top at 1056 of 900 at 1440, 883 of 844 at 390) and focus is on `body`. | Focus the result block when the run finishes. | `components/coding/coding-lab.tsx` |
+| R3-7 | First action below the fold: at 390 drill textarea 891, Prep textarea 974 (screen 844); at 1440 Prep textarea 915 (screen 900). "Reset progress" sits above the drill task. | Tighten intro and filter rows; move "Reset progress" below. | `components/drills/drill-deck.tsx`, `components/drills/prep-bank-panel.tsx` |
+| R3-8 | After a missed drill: the "Next time" note, then a "Next step" card repeating "re-read the key points" with "Replay drill". | Drop the card when the note shows. | `components/drills/drill-deck.tsx` |
+| R3-9 | Term links are sparse (R2-7, carried, not recounted). | Glossary content. | glossary content |
+
+### Findings: P3
+
+- Competency hub: "Developing, Mastery 100/100" from one easy passed run sits beside "1 needs practice". (Mastery was left unchanged by the spec.)
+- A failed coding run appears as "Self-rated: 1 coding challenge Needs practice"; the learner did not rate it.
+- Glossary practice puts the "Next time" note below "Next term"; other surfaces put it above the next button.
+- Prep Bank intro line length (R2, open).
+- Explorer at 390: "Add Gemini API key" spills over its button; the level list starts about 1,500px down (1,100 at 820, 985 at 1440).
+- Onboarding steps drop focus to `body`.
+
+### Why not 9.0
+
+9.0 needs 81 points across the nine; this round has 71.5. So every criterion has to reach 9, or some have to pass it.
+
+**Fixable here, low risk**
+
+- Learning effectiveness: R3-1 (to 8), then R3-3 and a re-check of every level-9 test.
+- Career: R3-4 and R3-5.
+- Hierarchy and Responsiveness: R3-7.
+- Accessibility: R3-6 and onboarding focus, then verify announcements.
+- Usability: R3-2 and R3-8.
+- Readability: intro and row widths, remove the repeated guidance.
+- Consistency and Alignment: R3-8, note order, explorer pill, hero buttons, rule line.
+
+**Needs a product decision or content**
+
+- Term links on prompts; Architect-level drills; structure in coding statements.
+- Whether mastery should read 100/100 from one easy challenge.
+- One word for "question" and "term"; whether coding items should be rated inside Today's review.
+- Certification content (recorded limitation, no deduction).
+
+**Cannot be verified here**
+
+- AI answer coach, interview and practice screens, generated lessons and quizzes (no Gemini key).
+- Screen reader output, real touch devices, whether real learners understand the copy, spacing over real days (timestamps were back-dated).
+
+### Limitations
+
+- No Gemini key; Next dev server with test sign-in; performance not judged.
+- Not checked: reduced motion, dark mode by eye (axe only), Study keyboard walk, "Open in glossary" Escape behaviour, the two key links in Prep Bank after reveal.
+- Seeding as in round 1. Task runs changed some ratings, added coding attempts and the persona `mo`.
