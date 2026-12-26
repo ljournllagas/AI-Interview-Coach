@@ -221,6 +221,17 @@ export type ReportEvaluation = {
   star?: Star | null;
   scoreCheck?: ScoreCheck | null;
   firstCheckOutdated?: boolean;
+  /** The stage of a design round question. */
+  stage?: string | null;
+};
+
+export type DesignCheckItem = {
+  id: string;
+  text: string;
+  stage: string;
+  competencyKey: string;
+  status: "met" | "partial" | "missing";
+  evidence: string;
 };
 
 export type ScoreCheckSide = {
@@ -250,6 +261,8 @@ export type InterviewReportDocument = {
   improvedAnswers: { turnId: string; example: string }[];
   recommendedPractice: string;
   coverage: { coveredCompetencies: string[]; missedCompetencies: string[] };
+  /** Only a design round has one. */
+  designCheck?: { ran: boolean; items: DesignCheckItem[] } | null;
 };
 
 export type InterviewReportView = {
@@ -265,6 +278,7 @@ export type InterviewReportView = {
   createdAt: string;
   updatedAt: string;
   signalPoints?: { earned: number; counted: boolean; newTier?: string | null } | null;
+  format?: InterviewFormat;
 };
 
 /** Only complete returns this shape; the other lifecycle routes keep InterviewEnvelope. */

@@ -18,6 +18,7 @@ import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
 
 import { AnswerDiffView } from "./answer-diff";
+import { designStageName } from "./design-stage-bar";
 import { HintExchange } from "./learning-hints";
 import { ReportSectionExplainer, type ReportExplainerChoice } from "./report-item-explainer";
 import { ReportNav, revealSection } from "./report-nav";
@@ -61,6 +62,12 @@ const levelLabels: Record<string, string> = {
   mid: "Mid-level",
   senior: "Senior",
   architect: "Architect",
+};
+
+const designStatuses = {
+  met: { label: "Met", tone: "border-success/40 text-success" },
+  partial: { label: "Partly met", tone: "border-warning/40 text-warning" },
+  missing: { label: "Missing", tone: "border-danger/40 text-danger" },
 };
 
 function scoreLabel(score: number | null, assessed: boolean): string {
@@ -829,6 +836,12 @@ export function ReportView({
                         tabIndex={-1}
                         className="scroll-mt-12 border-t border-border py-4 outline-none first:border-t-0 first:pt-0 last:pb-0 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:scroll-mt-4"
                       >
+                        {evaluation.stage &&
+                          evaluation.stage !== report.evaluations[index - 1]?.stage && (
+                            <h3 className="mb-2 font-heading text-sm font-semibold text-text-primary">
+                              {designStageName(evaluation.stage)}
+                            </h3>
+                          )}
                         <details open={index === initialOpenQuestionIndex} className="group">
                           <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
                             <span className="flex min-w-0 flex-col gap-1">
@@ -1066,6 +1079,49 @@ export function ReportView({
                     );
                   })}
                 </ul>
+              </CardContent>
+            </Card>
+          )}
+
+          {reportDocument.designCheck && (
+            <Card id="report-design-checklist" className="scroll-mt-12 xl:scroll-mt-4">
+              <CardHeader>
+                <CardTitle>Design checklist</CardTitle>
+                {reportDocument.designCheck.ran && (
+                  <p className="text-sm text-text-muted">
+                    An AI marks these items. It can be wrong. They do not change your scores.
+                  </p>
+                )}
+              </CardHeader>
+              <CardContent>
+                {reportDocument.designCheck.ran ? (
+                  <ul className="flex flex-col divide-y divide-border">
+                    {reportDocument.designCheck.items.map((item) => (
+                      <li key={item.id} className="flex flex-col gap-1 py-3 break-words first:pt-0 last:pb-0">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-xs font-medium ${designStatuses[item.status].tone}`}
+                          >
+                            {designStatuses[item.status].label}
+                          </span>
+                          <span className="text-sm font-medium text-text-primary">{item.text}</span>
+                        </span>
+                        <span className="text-sm text-text-secondary">{item.evidence}</span>
+                        {item.status === "missing" && canStudyHub(item.competencyKey) && (
+                          <Link
+                            href={competencyHubHref(interview.careerProfileKey, item.competencyKey)}
+                            aria-label={`Study this gap: ${competencyName(item.competencyKey)}`}
+                            className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden"
+                          >
+                            Study this gap
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-text-secondary">The design check did not run.</p>
+                )}
               </CardContent>
             </Card>
           )}
