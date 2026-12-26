@@ -18,6 +18,7 @@ import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
 
 import { AnswerDiffView } from "./answer-diff";
+import { DesignBoardView } from "./design-board-view";
 import { designStageName } from "./design-stage-bar";
 import { HintExchange } from "./learning-hints";
 import { ReportSectionExplainer, type ReportExplainerChoice } from "./report-item-explainer";
@@ -899,6 +900,7 @@ export function ReportView({
                                   </p>
                                 </blockquote>
                               )}
+                              {evaluation.board && <DesignBoardView board={evaluation.board} />}
                               {evaluation.star && <StarRow star={evaluation.star} />}
                             </div>
                             <div className="flex flex-col gap-4">

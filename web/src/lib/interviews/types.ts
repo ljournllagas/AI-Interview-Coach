@@ -1,3 +1,5 @@
+import type { DesignBoard } from "./design-board";
+
 // The /api/v1/interviews shapes, matching the API's camelCase JSON.
 
 export type InterviewStatus =
@@ -142,6 +144,8 @@ export type TurnView = {
   isHinted: boolean;
   /** The stage of a design round; null or missing in a standard Interview. */
   stage?: string | null;
+  /** The design board sent with this answer. */
+  board?: DesignBoard | null;
 };
 
 export type TranscriptView = {
@@ -223,6 +227,7 @@ export type ReportEvaluation = {
   firstCheckOutdated?: boolean;
   /** The stage of a design round question. */
   stage?: string | null;
+  board?: DesignBoard | null;
 };
 
 export type DesignCheckItem = {

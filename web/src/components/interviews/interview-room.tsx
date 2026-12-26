@@ -26,6 +26,7 @@ import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { ApiError, userMessage } from "@/lib/api/errors";
+import type { BoardDraft } from "@/lib/interviews/design-board";
 import { planShares } from "@/lib/interviews/plan-shares";
 import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
 import type {
@@ -38,6 +39,8 @@ import type {
 
 import { AnswerForm } from "./answer-form";
 import { CodeAnswerForm } from "./code-answer-form";
+import { DesignBoardEditor } from "./design-board";
+import { DesignBoardView } from "./design-board-view";
 import { DesignStageBar } from "./design-stage-bar";
 import { HintExchange, LearningHintPanel } from "./learning-hints";
 import { VoiceRoom } from "./voice/voice-room";
@@ -137,6 +140,36 @@ export function InterviewRoom({
   const id = interview.id;
   const currentTurnId = turns.length > 0 ? turns[turns.length - 1].id : "new";
   const draftKey = `interview-draft:${id}:${currentTurnId}`;
+  const boardKey = `interview-board:${id}:${currentTurnId}`;
+  const [boardEdit, setBoardEdit] = useState<{ key: string; draft: BoardDraft } | null>(null);
+  const [boardError, setBoardError] = useState<string | null>(null);
+  const boardErrorRef = useRef<HTMLParagraphElement>(null);
+  const stage = turns.at(-1)?.stage;
+  const showBoard = Boolean(stage) && stage !== "requirements";
+  // A Turn with no draft starts with the board of the previous one, so no read has to land first.
+  const boardDraft: BoardDraft =
+    boardEdit?.key === boardKey
+      ? boardEdit.draft
+      : { board: turns.at(-1)?.board ?? turns.at(-2)?.board ?? null };
+
+  const changeBoard = (next: BoardDraft) => {
+    setBoardEdit({ key: boardKey, draft: next });
+    window.localStorage.setItem(boardKey, JSON.stringify(next));
+  };
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(boardKey);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (stored) setBoardEdit({ key: boardKey, draft: JSON.parse(stored) as BoardDraft });
+    } catch {
+      // A damaged draft is dropped; the Turn starts with the previous board.
+    }
+  }, [boardKey]);
+
+  useEffect(() => {
+    if (boardError) boardErrorRef.current?.focus();
+  }, [boardError]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -269,6 +302,10 @@ export function InterviewRoom({
   const send = async (answerId: string, text?: string) => {
     if (aiBlocked) return;
     setError(null);
+    setBoardError(null);
+    const sent = showBoard ? boardDraft : null;
+    // A retry posts no text: the server already holds that answer and its board.
+    const board = text === undefined ? undefined : sent?.board ?? undefined;
 
     try {
       // Busy only while the request runs, so the button the consent dialog returns to stays enabled.
@@ -278,7 +315,7 @@ export function InterviewRoom({
           return await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/answers`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(text === undefined ? { answerId } : { answerId, text }),
+            body: JSON.stringify(text === undefined ? { answerId } : { answerId, text, board }),
           });
         } finally {
           setBusy(null);
@@ -296,12 +333,24 @@ export function InterviewRoom({
       invalidateBootstrap();
       setPendingAnswerId(null);
       setDraft("");
+      const nextTurnId = envelope.latestTurn?.id;
+      if (sent && nextTurnId && nextTurnId !== currentTurnId) {
+        setBoardEdit({ key: `interview-board:${id}:${nextTurnId}`, draft: sent });
+      }
       applyResponse(envelope);
       await refresh();
     } catch (caught) {
       // The answer was saved before the AI call, so the reload makes it visible.
       await refresh();
       if (isKeyStateError(caught)) void refreshAiAccess();
+      const boardMessage =
+        caught instanceof ApiError && caught.status === 400 ? caught.fieldErrors?.board?.[0] : undefined;
+      if (boardMessage) {
+        // Nothing was saved: keep the answer and the board editable for the next send.
+        setPendingAnswerId(null);
+        setBoardError(boardMessage);
+        return;
+      }
       setPendingAnswerId(caught instanceof ApiError && caught.status === 409 ? null : answerId);
       setError(
         caught instanceof ApiError && caught.code && !/^Request failed with status/.test(caught.message)
@@ -599,6 +648,7 @@ export function InterviewRoom({
                       Unanswered — the session ended before this question was answered.
                     </p>
                   )}
+                  {turn.board && <DesignBoardView board={turn.board} />}
                   {turn.hints.length > 0 && (
                     <div className="flex flex-col gap-2 border-l-2 border-border-strong pl-3">
                       {turn.answer !== null && (
@@ -634,6 +684,7 @@ export function InterviewRoom({
                   ) : (
                     <p className="text-sm font-medium text-text-muted">No answer was recorded.</p>
                   )}
+                  {turn.board && <DesignBoardView board={turn.board} />}
                   {turn.hints.length > 0 && (
                     <div className="flex flex-col gap-2 border-l-2 border-border-strong pl-3">
                       {turn.answer !== null && (
@@ -755,6 +806,22 @@ export function InterviewRoom({
                 nameWarning={newest.questionType === "behavioral"}
               />
             )}
+          </div>
+        )}
+
+        {answering && !voiceActive && showBoard && (
+          <div className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-4">
+            {boardError && (
+              <p ref={boardErrorRef} tabIndex={-1} role="alert" className="text-sm font-medium text-danger">
+                {boardError}
+              </p>
+            )}
+            <DesignBoardEditor
+              key={currentTurnId}
+              value={boardDraft}
+              onChange={changeBoard}
+              disabled={pendingAnswerId !== null || aiBlocked || busy !== null}
+            />
           </div>
         )}
 

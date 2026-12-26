@@ -32,12 +32,16 @@ const NAME_LABEL_BUDGET = 140;
 
 function cleanLabel(raw: string): string {
   return raw
-    .replace(/#quot;/g, '"')
-    .replace(/#amp;/g, "&")
-    .replace(/#lt;/g, "<")
-    .replace(/#gt;/g, ">")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/`/g, "")
+    // Entity codes come last and in one pass, so a decoded character is never read again.
+    .replace(/#(quot|amp|lt|gt|\d+);/g, (code, name: string) =>
+      /^\d/.test(name)
+        ? Number(name) <= 0x10ffff
+          ? String.fromCodePoint(Number(name))
+          : code
+        : { quot: '"', amp: "&", lt: "<", gt: ">" }[name as "quot" | "amp" | "lt" | "gt"],
+    )
     .replace(/\s+/g, " ")
     .trim();
 }

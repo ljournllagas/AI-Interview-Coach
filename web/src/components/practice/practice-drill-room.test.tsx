@@ -1093,6 +1093,19 @@ describe("PracticeDrillRoom behavioral drill", () => {
     expect(screen.getByText("Do not use names of real people or companies.")).toBeTruthy();
   });
 
+  it("shows_the_board_of_the_original_answer_read_only", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          design: { title: "Order service", goal: "Design an order service." },
+          originalBoard: { version: 1, nodes: [{ id: "n1", label: "Order store", kind: "database" }], links: [] },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("list", { name: "Components" }).textContent).toBe("Order store (Database)");
+  });
+
   it("shows_the_design_problem_above_the_question", () => {
     render(
       <PracticeDrillRoom initialDrill={drill({ design: { title: "Order service", goal: "Design an order service." } })} />,

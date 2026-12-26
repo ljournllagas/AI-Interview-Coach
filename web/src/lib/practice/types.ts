@@ -1,4 +1,5 @@
 // The /api/v1/practice-drills shapes, matching camelCase JSON.
+import type { DesignBoard } from "@/lib/interviews/design-board";
 import type { ReportDimension, Star } from "@/lib/interviews/types";
 
 export type PracticeDrillStatus = "ready" | "answered" | "evaluated";
@@ -54,4 +55,6 @@ export type PracticeDrillView = {
   updatedAt: string;
   /** Only a drill from a design round Turn. */
   design?: { title: string; goal: string } | null;
+  /** The design board of the original answer, read-only. */
+  originalBoard?: DesignBoard | null;
 };

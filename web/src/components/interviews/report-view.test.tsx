@@ -2354,6 +2354,24 @@ describe("ReportView design round", () => {
     expect(second.contains(headings[1])).toBe(true);
   });
 
+  it("shows_the_board_of_a_question_read_only_with_its_list", () => {
+    const { container } = renderReport(
+      report({
+        format: "design_round",
+        evaluations: [
+          evaluation({
+            stage: "high_level",
+            board: { version: 1, nodes: [{ id: "n1", label: "Order store", kind: "database" }], links: [] },
+          }),
+        ],
+      }),
+      { interview: { format: "design_round" } },
+    );
+
+    const questions = within(container.querySelector("#report-questions") as HTMLElement);
+    expect(questions.getByRole("list", { name: "Components", hidden: true }).textContent).toBe("Order store (Database)");
+  });
+
   it("lists_each_checklist_item_with_its_status_word_and_evidence", () => {
     const { container } = renderRound({ ran: true, items });
 

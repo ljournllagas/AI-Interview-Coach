@@ -9,6 +9,7 @@ import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { AnswerDiffView } from "@/components/interviews/answer-diff";
 import { AnswerForm } from "@/components/interviews/answer-form";
+import { DesignBoardView } from "@/components/interviews/design-board-view";
 import { StarRow } from "@/components/interviews/star-row";
 import { RubricBandExplainer } from "@/components/rubric/rubric-band-explainer";
 import { Button } from "@/components/ui/button";
@@ -367,6 +368,7 @@ export function PracticeDrillRoom({
                   </p>
                   <p className="font-medium text-text-primary">{drill.design.title}</p>
                   <p className="text-sm text-text-secondary">{drill.design.goal}</p>
+                  {drill.originalBoard && <DesignBoardView board={drill.originalBoard} />}
                 </div>
               )}
               <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">

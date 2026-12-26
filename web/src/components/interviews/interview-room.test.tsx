@@ -29,6 +29,13 @@ vi.mock("@/lib/api/client", () => ({
   getBootstrap: getBootstrapMock,
 }));
 
+vi.mock("mermaid", () => ({
+  default: {
+    initialize: vi.fn(),
+    render: vi.fn(async () => ({ svg: '<svg xmlns="http://www.w3.org/2000/svg"><g></g></svg>' })),
+  },
+}));
+
 vi.mock("@/components/interviews/voice/voice-room", () => ({
   VoiceRoom: () => <div>Voice room</div>,
 }));
@@ -1664,6 +1671,119 @@ describe("InterviewRoom design round", () => {
     );
 
     expect(screen.getByRole("listitem", { current: "step" }).textContent).toContain("High-level design");
+  });
+
+  beforeEach(() => window.localStorage.clear());
+
+  const answersPath = `${interviewPath}/answers`;
+  const boardNode = { id: "n1", label: "Web app", kind: "client" as const };
+  const highLevel = () =>
+    transcriptOf(
+      "active",
+      [
+        turn({
+          stage: "high_level",
+          answer: "A first cut.",
+          board: { version: 1, nodes: [boardNode], links: [] },
+        }),
+        turn({ id: "turn-2", sequence: 2, stage: "high_level" }),
+      ],
+      overrides,
+    );
+  const addComponent = (name: string) => {
+    fireEvent.change(screen.getByLabelText("Component name"), { target: { value: name } });
+    fireEvent.submit(screen.getByLabelText("Component name").closest("form")!);
+  };
+  const editor = () => within(screen.getByRole("region", { name: "Design board" }));
+  const componentNames = () =>
+    Array.from(editor().getByRole("list", { name: "Components" }).querySelectorAll("li"), (item) =>
+      item.querySelector("span")!.textContent,
+    );
+  const sentBodies = () => requestBodies(answersPath) as unknown as { text: string; board?: { nodes: { label: string }[] } }[];
+  const typeAnswer = (value: string) =>
+    fireEvent.change(screen.getByLabelText("Your answer"), { target: { value } });
+
+  it("shows_no_board_in_the_requirements_stage_or_a_standard_interview", () => {
+    renderRoom(transcriptOf("active", [turn({ stage: "requirements" })], overrides));
+    expect(screen.queryByRole("heading", { name: "Design board" })).toBeNull();
+    cleanup();
+
+    renderRoom(transcriptOf("active", [turn()]));
+    expect(screen.queryByRole("heading", { name: "Design board" })).toBeNull();
+  });
+
+  it("starts_a_turn_with_the_board_of_the_previous_turn_and_keeps_its_draft_without_text", () => {
+    renderRoom(highLevel());
+    expect(componentNames()).toEqual(["Web app (Client)"]);
+    addComponent("Orders API");
+    cleanup();
+
+    renderRoom(highLevel());
+
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("");
+    expect(componentNames()).toEqual(["Web app (Client)", "Orders API (Service)"]);
+  });
+
+  it("sends_the_board_with_the_answer_and_starts_the_next_turn_with_it", async () => {
+    const next = turn({ id: "turn-3", sequence: 3, stage: "high_level" });
+    mockApi({
+      [`POST ${answersPath}`]: () => envelope("active", next, overrides),
+      // The read after the answer can fail; the board must not be lost with it.
+      [`GET ${interviewPath}/transcript`]: () => {
+        throw new ApiError(500, "Request failed with status 500.");
+      },
+    });
+    renderRoom(highLevel());
+    addComponent("Orders API");
+    typeAnswer("Two parts.");
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    await waitFor(() => expect(screen.getByText(/Question 3/)).toBeTruthy());
+    expect(sentBodies()[0].board!.nodes.map((node) => node.label)).toEqual(["Web app", "Orders API"]);
+    expect(componentNames()).toEqual(["Web app (Client)", "Orders API (Service)"]);
+  });
+
+  it("keeps_the_answer_and_board_editable_after_a_400_on_the_board", async () => {
+    let calls = 0;
+    mockApi({
+      [`POST ${answersPath}`]: () => {
+        calls += 1;
+        if (calls === 1) {
+          throw new ApiError(400, "One or more validation errors occurred.", undefined, {
+            board: ["The board is too large. Shorten labels or notes."],
+          });
+        }
+        return envelope("active", turn({ id: "turn-3", sequence: 3, stage: "high_level" }), overrides);
+      },
+      [`GET ${interviewPath}/transcript`]: () => highLevel(),
+    });
+    renderRoom(highLevel());
+    typeAnswer("Two parts.");
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    const message = await screen.findByText("The board is too large. Shorten labels or notes.");
+    expect(message.getAttribute("role")).toBe("alert");
+    await waitFor(() => expect(document.activeElement).toBe(message));
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("Two parts.");
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).disabled).toBe(false);
+    expect((screen.getByLabelText("Component name") as HTMLInputElement).matches(":disabled")).toBe(false);
+    expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
+
+    addComponent("Orders API");
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    await waitFor(() => expect(calls).toBe(2));
+    expect(sentBodies()[1].text).toBe("Two parts.");
+    expect(sentBodies()[1].board!.nodes.map((node) => node.label)).toEqual(["Web app", "Orders API"]);
+    await waitFor(() => expect(screen.queryByText("The board is too large. Shorten labels or notes.")).toBeNull());
+  });
+
+  it("shows_the_board_of_an_answered_turn_in_the_previous_questions", () => {
+    renderRoom(highLevel());
+
+    const previous = within(screen.getByRole("list", { name: "Transcript" }));
+    expect(previous.getByRole("list", { name: "Components" }).textContent).toBe("Web app (Client)");
+    expect(previous.queryByRole("button")).toBeNull();
   });
 
   it("keeps_plan_coverage_for_an_interview_with_no_format", () => {
