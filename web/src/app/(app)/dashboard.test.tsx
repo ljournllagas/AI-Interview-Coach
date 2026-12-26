@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bootstrap } from "@/lib/api/client";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
+import { jobInterview } from "@/lib/job-interviews/test-data";
 import type { InterviewHistoryItem } from "@/lib/interviews/types";
 import { leaderboardBoard, leaderboardRow } from "@/lib/leaderboards/test-data";
 import type { ReviewQueueView } from "@/lib/review/types";
@@ -1666,6 +1667,58 @@ describe("Dashboard weakest topic", () => {
     weakApi([rated("needs-practice", { drillId: "dotnet-async-deadlock" })], new Error("offline"));
     render(await DashboardPage());
     expect(block()).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+  });
+});
+
+describe("DashboardPage next interview line", () => {
+  // 00:30 on 27 December in Manila, while UTC is still on the 26th.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-26T16:30:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function renderWithRows(rows: unknown) {
+    apiReturns("Ada");
+    const read = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path !== "/api/v1/job-interviews") return read(path);
+      if (rows instanceof Error) throw rows;
+      return rows as never;
+    });
+    render(await DashboardPage());
+  }
+
+  it.each([
+    ["2026-12-27", "Acme technical round for Senior Engineer today"],
+    ["2026-12-28", "Acme technical round for Senior Engineer tomorrow"],
+    ["2027-01-08", "Acme technical round for Senior Engineer in 12 days"],
+  ])("names_the_nearest_interview_on_%s", async (interviewDate, text) => {
+    await renderWithRows([jobInterview({ interviewDate })]);
+
+    expect(screen.getByRole("link", { name: text }).getAttribute("href")).toBe(
+      "/job-interviews/row-1",
+    );
+  });
+
+  it("leaves_out_the_job_when_there_is_none_and_skips_an_archived_job", async () => {
+    await renderWithRows([
+      jobInterview({ id: "old", jobArchived: true, interviewDate: "2026-12-28" }),
+      jobInterview({ jobDescriptionId: null, jobTitle: null, interviewDate: "2026-12-29" }),
+    ]);
+
+    const section = screen.getByRole("region", { name: "Next interview" });
+    expect(section.textContent).toBe("Acme technical round in 2 days");
+  });
+
+  it.each([
+    [[jobInterview({ interviewDate: "2026-12-26" })]],
+    [new Error("rows unavailable")],
+  ])("shows_no_line_without_an_upcoming_row", async (rows) => {
+    await renderWithRows(rows);
+
+    expect(screen.queryByRole("region", { name: "Next interview" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
   });
 });

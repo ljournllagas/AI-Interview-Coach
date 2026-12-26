@@ -4,12 +4,19 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/api/client";
-import { ApiError, userMessage } from "@/lib/api/errors";
+import { manilaToday } from "@/lib/job-interviews/rows";
+import { saveFailure, saveJobInterview } from "@/lib/job-interviews/save";
 import type { JobInterview } from "@/lib/job-interviews/types";
 
 /** "How did it go?" for a planned row whose date has passed. */
-export function StatusPrompt({ interview }: { interview: JobInterview }) {
+export function StatusPrompt({
+  interview,
+  onSaved,
+}: {
+  interview: JobInterview;
+  /** For a caller that loads its own rows; a server page only needs the refresh. */
+  onSaved?: () => void;
+}) {
   const router = useRouter();
   const dateId = useId();
   const [date, setDate] = useState("");
@@ -22,24 +29,19 @@ export function StatusPrompt({ interview }: { interview: JobInterview }) {
     setBusy(true);
     setError(null);
     try {
-      await apiFetch(`/api/v1/job-interviews/${interview.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          careerProfileKey,
-          targetLevel,
-          label,
-          roundType,
-          interviewDate,
-          hoursPerWeek,
-          status,
-        }),
+      await saveJobInterview(interview.id, {
+        careerProfileKey,
+        targetLevel,
+        label,
+        roundType,
+        interviewDate,
+        hoursPerWeek,
+        status,
       });
       router.refresh();
+      onSaved?.();
     } catch (caught) {
-      const fieldError =
-        caught instanceof ApiError ? Object.values(caught.fieldErrors ?? {})[0]?.[0] : undefined;
-      setError(fieldError ?? userMessage(caught, "The change was not saved. Try again."));
+      setError(saveFailure(caught));
     } finally {
       setBusy(false);
     }
@@ -70,6 +72,7 @@ export function StatusPrompt({ interview }: { interview: JobInterview }) {
             id={dateId}
             type="date"
             required
+            min={manilaToday()}
             value={date}
             onChange={(event) => setDate(event.target.value)}
             className="field-input"

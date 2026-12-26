@@ -173,6 +173,7 @@ describe("JobDescriptionPage", () => {
 
     expect(screen.getByRole("heading", { name: "Job description: Backend Engineer" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Prep brief" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Real interviews" })).toBeTruthy();
     expect(
       await screen.findByText("No prep brief yet. Generate one for this job description."),
     ).toBeTruthy();
@@ -240,7 +241,7 @@ describe("JobDescriptionPage", () => {
     expect(
       screen.getByText("No active Career Profile is available to generate a prep brief."),
     ).toBeTruthy();
-    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(apiFetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/prep-brief"));
   });
 
   it("drops_an_active_resume_when_its_detail_fetch_fails", async () => {

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { JobDescriptionDetail } from "@/components/documents/job-description-detail";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { RealInterviewsCard } from "@/components/job-interviews/real-interviews-card";
 import type { Bootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
@@ -94,6 +95,16 @@ export default async function JobDescriptionPage({
           ? requested
           : (bootstrap.primaryCareerProfileKey ?? null)
       }
-    />
+    >
+      <RealInterviewsCard
+        jobDescriptionId={job.id}
+        profiles={profiles.filter(
+          (profile) =>
+            !bootstrap.selectedCareerProfileKeys?.length ||
+            bootstrap.selectedCareerProfileKeys.includes(profile.key),
+        )}
+        defaultProfileKey={bootstrap.primaryCareerProfileKey ?? undefined}
+      />
+    </JobDescriptionDetail>
   );
 }
