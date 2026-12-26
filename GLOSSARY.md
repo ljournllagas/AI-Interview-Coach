@@ -312,6 +312,14 @@ _Avoid_: Tooltip library, AI tutor, chat definition
 A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
 _Avoid_: AI skill, custom skill
 
+**Grading check set**:
+Fixed answers of known quality for one Career Profile, used to measure the grading prompt and model before a change merges.
+_Avoid_: Benchmark, golden set, eval suite
+
+**Noise limit**:
+The mean change of a score between repeated grading calls on the same answer. A later result must be worse by more than this to count as less stable.
+_Avoid_: Margin of error, jitter
+
 ### Documents
 
 **Job Description**:

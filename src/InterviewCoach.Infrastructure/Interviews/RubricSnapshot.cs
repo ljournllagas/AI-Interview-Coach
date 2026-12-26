@@ -1,7 +1,7 @@
 using System.Text.Json;
+using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using RubricDimension = InterviewCoach.Infrastructure.CareerProfiles.RubricDimension;
 
 namespace InterviewCoach.Infrastructure.Interviews;
 
@@ -12,6 +12,12 @@ public sealed record RubricSnapshot(
     IReadOnlySet<string> CompetencyKeys)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    // The same rubric from a published version file, for checks that have no database.
+    public static RubricSnapshot FromContent(CareerProfileVersionFile content) => new(
+        content.Rubric.RubricVersion,
+        content.Rubric.Dimensions,
+        content.Competencies.Select(competency => competency.Key).ToHashSet(StringComparer.Ordinal));
 
     public static async Task<RubricSnapshot?> LoadAsync(
         AppDbContext db,
