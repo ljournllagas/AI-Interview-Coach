@@ -5,6 +5,7 @@ using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.Settings;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.Settings;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -178,7 +179,8 @@ public sealed class LearningHintService(
                         previousTurns,
                         previousHints,
                         level,
-                        codeQuestion)),
+                        codeQuestion,
+                        DesignContexts.For(interview, turn))),
                     HintPrompts.SchemaJson,
                     interview.Id),
                 ct);

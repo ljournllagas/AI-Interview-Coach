@@ -1,4 +1,5 @@
 using System.Text.Json;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Interviews;
 using Json.Schema;
 
@@ -13,7 +14,7 @@ public sealed class HintPromptsTests
     [Fact]
     public void Constants_expose_the_tier_prompt_version_and_limits()
     {
-        Assert.Equal("interview-hint-1", HintPrompts.PromptVersion);
+        Assert.Equal("interview-hint-2", HintPrompts.PromptVersion);
         Assert.Equal(3, HintPrompts.MaxHintsPerTurn);
         Assert.Equal(1600, HintPrompts.MaxHintCharacters);
         Assert.Equal(TurnValidation.MaxQuestionLength, HintPrompts.MaxQuestionCharacters);
@@ -267,6 +268,28 @@ public sealed class HintPromptsTests
 
     private static int Count(string value, string token) =>
         (value.Length - value.Replace(token, string.Empty, StringComparison.Ordinal).Length) / token.Length;
+
+    [Fact]
+    public void A_design_context_goes_outside_the_fence_and_no_context_leaves_the_text_as_it_was()
+    {
+        var content = HintPrompts.UserContent(Input() with
+        {
+            Design = new DesignContext(
+                "Order service", "Design an order service.", "A shop takes orders.", ["An order is never lost."], "deep_dive"),
+        });
+
+        var fence = content.IndexOf("----- BEGIN UNTRUSTED DATA -----", StringComparison.Ordinal);
+        foreach (var line in new[]
+        {
+            "Design problem: Order service", "Goal: Design an order service.", "Context: A shop takes orders.",
+            "- An order is never lost.", "Design stage: deep_dive", "Judge the answer for this stage of the design.",
+        })
+        {
+            Assert.InRange(content.IndexOf(line, StringComparison.Ordinal), 0, fence);
+        }
+
+        Assert.DoesNotContain("Design problem", HintPrompts.UserContent(Input()));
+    }
 
     private static HintPromptInput Input(
         string question = "Explain how a queue handles retries.",

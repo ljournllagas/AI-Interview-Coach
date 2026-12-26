@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.IntegrationTests.Infrastructure;
@@ -132,18 +133,94 @@ public sealed class DesignRoundTurnTests(ApiFactory factory) : InterviewTestBase
         Assert.Equal("high_level", next.GetProperty("latestTurn").GetProperty("stage").GetString());
     }
 
+    [Fact]
+    public async Task The_evaluation_its_retry_a_drill_and_a_second_check_get_the_design_context()
+    {
+        ai.Respond = Answering;
+        ai.RespondByOperation["score-check"] = Answering;
+        ai.FailByOperation[FakeAiProvider.Operations.Eval] = new InterviewCoach.Application.Ai.AiProviderException();
+        using var host = Host();
+        var (client, token, id) = await StartedAsync(host);
+        await AnswerAsync(client, token, id, Guid.NewGuid(), "The first answer.");
+        Guid turnId;
+        await using (var db = Factory.CreateDbContext())
+        {
+            turnId = await db.InterviewTurns.Where(turn => turn.InterviewId == id && turn.Sequence == 1)
+                .Select(turn => turn.Id).SingleAsync(Ct);
+        }
+
+        ai.FailByOperation.Clear();
+        await OkAsync(client, token, $"/api/v1/interviews/{id}/turns/{turnId}/evaluate", null);
+        Assert.Equal(2, EvaluationCalls().Count);
+
+        await OkAsync(client, token, $"/api/v1/interviews/{id}/complete", null);
+        await OkAsync(client, token, $"/api/v1/interviews/{id}/turns/{turnId}/score-checks", new { reason = "too_low" });
+        Assert.Equal(3, EvaluationCalls().Count);
+
+        var drill = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/interviews/{id}/turns/{turnId}/practice-drills", token, null);
+        Assert.Equal(HttpStatusCode.Created, drill.StatusCode);
+        var drillId = (await ApiClient.ReadJson(drill)).GetProperty("id").GetGuid();
+        await OkAsync(
+            client, token, $"/api/v1/practice-drills/{drillId}/answers",
+            new { answerId = Guid.NewGuid().ToString(), text = "A new answer." });
+
+        Assert.Equal(4, EvaluationCalls().Count);
+        Assert.All(EvaluationCalls(), call =>
+        {
+            Assert.Contains("Design stage: requirements", call.UserContent);
+            Assert.Contains("Judge the answer for this stage of the design.", call.UserContent);
+        });
+    }
+
+    [Fact]
+    public async Task A_learning_mode_hint_gets_the_design_context()
+    {
+        ai.RespondByOperation["hint"] = _ => new HintModel("Name the main parts.");
+        using var host = Host();
+        var (client, token, id) = await StartedAsync(host, "learning");
+        Guid turnId;
+        await using (var db = Factory.CreateDbContext())
+        {
+            turnId = await db.InterviewTurns.Where(turn => turn.InterviewId == id)
+                .Select(turn => turn.Id).SingleAsync(Ct);
+        }
+
+        await OkAsync(client, token, $"/api/v1/interviews/{id}/turns/{turnId}/hints", new { hintId = Guid.NewGuid() });
+
+        var call = Assert.Single(ai.Calls);
+        Assert.Contains("Design stage: requirements", call.UserContent);
+        Assert.Contains("Judge the answer for this stage of the design.", call.UserContent);
+    }
+
+    private static object Answering(InterviewCoach.Application.Ai.StructuredRequest request) =>
+        request.SystemInstruction == EvaluationPrompts.SystemInstruction
+            ? new EvaluationModel(
+                [new EvaluationDimensionModel("technical_accuracy", null, 8m, true, "Evidence.")],
+                [], [], "A better answer.", null, [])
+            : new TurnModel("Next question?", false, "");
+
+    private List<InterviewCoach.Application.Ai.StructuredRequest> EvaluationCalls() =>
+        ai.Calls.Where(call => call.SystemInstruction == EvaluationPrompts.SystemInstruction).ToList();
+
+    private static async Task OkAsync(HttpClient client, string token, string path, object? body)
+    {
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, body);
+        Assert.True(response.IsSuccessStatusCode, $"{path}: {(int)response.StatusCode}");
+    }
+
     private List<InterviewCoach.Application.Ai.StructuredRequest> TurnCalls() =>
         ai.Calls.Where(call => call.OperationId.Contains(":turn:", StringComparison.Ordinal)).ToList();
 
     private static async Task<(HttpClient Client, string Token, Guid Id)> StartedAsync(
-        WebApplicationFactory<Program> host)
+        WebApplicationFactory<Program> host, string mode = "interview")
     {
         var (client, token) = await ApiClient.SignedInAsync(host);
         var created = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/interviews", token, new
         {
             careerProfileKey = "dotnet-backend-engineer",
             targetLevel = "senior",
-            mode = "interview",
+            mode,
             channel = "text",
             format = "design_round",
         });

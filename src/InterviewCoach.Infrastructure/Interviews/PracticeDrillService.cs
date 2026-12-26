@@ -7,6 +7,7 @@ using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.JobInterviews;
 using InterviewCoach.Domain.Settings;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.PrepBriefs;
 using InterviewCoach.Infrastructure.Progress;
@@ -441,8 +442,14 @@ public sealed class PracticeDrillService(
         }
 
         // A drill repeats a follow-up only when its source Turn was one; a prep-brief question has no source Turn.
-        var isFollowUp = drill.SourceTurnId is { } sourceId
-            && await db.InterviewTurns.AsNoTracking().AnyAsync(turn => turn.Id == sourceId && turn.IsFollowUp, ct);
+        var source = drill.SourceTurnId is { } sourceId
+            ? await db.InterviewTurns.AsNoTracking().FirstOrDefaultAsync(turn => turn.Id == sourceId, ct)
+            : null;
+        var isFollowUp = source is { IsFollowUp: true };
+        var design = source is { DesignStage: not null }
+            ? DesignContexts.For(
+                await db.Interviews.AsNoTracking().FirstAsync(row => row.Id == source.InterviewId, ct), source)
+            : null;
         var askStar = BehavioralThemes.AsksStar(drill.QuestionType, isFollowUp, drill.CompetencyKey);
 
         try
@@ -465,7 +472,8 @@ public sealed class PracticeDrillService(
                         mappedSkills,
                         competencyDescription,
                         levelExpectation,
-                        AskStar: askStar)),
+                        AskStar: askStar,
+                        Design: design)),
                     EvaluationPrompts.SchemaJson,
                     InterviewId: null),
                 ct);

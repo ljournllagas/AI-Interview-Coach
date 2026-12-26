@@ -86,6 +86,7 @@ public sealed class ReadinessTests(ApiFactory factory) : InterviewTestBase(facto
         using var host = EnabledHost();
         var (client, _) = await ApiClient.SignedInAsync(host);
 
+        var requested = DateTimeOffset.UtcNow;
         var body = await GetAsync(client);
 
         Assert.Equal(Dotnet, body.GetProperty("careerProfileKey").GetString());
@@ -96,7 +97,7 @@ public sealed class ReadinessTests(ApiFactory factory) : InterviewTestBase(facto
         Assert.Equal(5, body.GetProperty("total").GetInt32());
         Assert.Equal(120, body.GetProperty("windowDays").GetInt32());
         Assert.False(body.GetProperty("rubricChanged").GetBoolean());
-        Assert.True(body.GetProperty("computedAt").GetDateTimeOffset() >= Now);
+        Assert.True(body.GetProperty("computedAt").GetDateTimeOffset() >= requested);
         Assert.All(
             body.GetProperty("requirements").EnumerateArray(),
             row => Assert.Equal("no_data", row.GetProperty("state").GetString()));
@@ -267,6 +268,35 @@ public sealed class ReadinessTests(ApiFactory factory) : InterviewTestBase(facto
         var body = await GetAsync(client);
 
         Assert.False(body.GetProperty("rubricChanged").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_design_round_is_no_counted_report_but_its_answers_stay_competency_evidence()
+    {
+        var current = await SeedInterviewAsync();
+        var old = await SeedInterviewAsync(rubricVersion: "1");
+        foreach (var interview in new[] { current, old })
+        {
+            await SeedReportAsync(interview, Report(9m));
+        }
+
+        await SeedEvaluationAsync(current, await SeedTurnAsync(current), Scores([8, 8]));
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE interviews SET format = 'design_round'", Ct);
+        }
+
+        using var host = EnabledHost();
+        var (client, _) = await ApiClient.SignedInAsync(host);
+
+        var body = await GetAsync(client);
+
+        Assert.False(body.GetProperty("rubricChanged").GetBoolean());
+        var rows = body.GetProperty("requirements").EnumerateArray().ToDictionary(
+            row => row.GetProperty("key").GetString()!);
+        AssertRow(rows["interviews"], "no_data", 0m, 3m);
+        Assert.Equal("no_data", rows["score"].GetProperty("state").GetString());
+        Assert.Equal(7m, rows["coverage"].GetProperty("current").GetDecimal());
     }
 
     [Fact]

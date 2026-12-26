@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using InterviewCoach.Application.Interviews;
+using InterviewCoach.Infrastructure.DesignProblems;
 
 namespace InterviewCoach.Infrastructure.Interviews;
 
@@ -18,12 +19,13 @@ public sealed record EvaluationPromptInput(
     string CompetencyDescription = "",
     string LevelExpectation = "",
     IReadOnlyList<EvaluationPromptHint>? Hints = null,
-    bool AskStar = false);
+    bool AskStar = false,
+    DesignContext? Design = null);
 
 // Builds the one evaluation prompt; the question and answer are untrusted data and never logged (R2, R12).
 public static class EvaluationPrompts
 {
-    public const string PromptVersion = "answer-eval-7";
+    public const string PromptVersion = "answer-eval-8";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -139,6 +141,11 @@ public static class EvaluationPrompts
                 + "what the group did, and mixed when it does both. Set measurableResult to true only when the result "
                 + "has a number or a concrete outcome. Leave star out when the question does not ask for a behavioral "
                 + "example.");
+        }
+
+        if (input.Design is { } design)
+        {
+            DesignContexts.Append(builder, design);
         }
 
         builder.AppendLine();

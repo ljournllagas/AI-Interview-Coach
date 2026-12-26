@@ -31,7 +31,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Equal(interviewId, row.InterviewId);
         Assert.Equal("mid", row.JudgedLevel);
         Assert.Equal(interview.RubricVersion, row.RubricVersion);
-        Assert.Equal("answer-eval-7", row.PromptVersion);
+        Assert.Equal("answer-eval-8", row.PromptVersion);
         Assert.Equal("test-economy", row.ModelId);
 
         using var directive = JsonDocument.Parse(row.Directive!);
@@ -121,7 +121,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
             Assert.DoesNotContain("Expected at mid:", call.UserContent);
             await using var checkDb = Factory.CreateDbContext();
             var row = await checkDb.AnswerEvaluations.AsNoTracking().SingleAsync(item => item.TurnId == turnId, Ct);
-            Assert.Equal("answer-eval-7", row.PromptVersion);
+            Assert.Equal("answer-eval-8", row.PromptVersion);
         }
         finally
         {

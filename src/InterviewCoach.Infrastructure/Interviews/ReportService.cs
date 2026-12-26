@@ -579,6 +579,7 @@ public sealed class ReportService(
             interview.CareerProfileKey,
             interview.TargetLevel,
             interview.RubricVersion,
+            interview.Format,
             rows.Select(row => new ComparableCandidate(
                 row.Candidate.Id,
                 row.Candidate.CareerProfileKey,
@@ -588,7 +589,8 @@ public sealed class ReportService(
                 row.Report.Version,
                 row.Report.Status,
                 row.Candidate.EndedAt,
-                ReadOverall(row.Report.Report))));
+                ReadOverall(row.Report.Report),
+                row.Candidate.Format)));
     }
 
     private static decimal? ReadOverall(string? report)

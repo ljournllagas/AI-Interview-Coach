@@ -406,7 +406,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         var row = await checkDb.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
         Assert.Contains("New evidence.", row.Evaluation);
         Assert.Equal("test-economy", row.ModelId);
-        Assert.Equal("answer-eval-7", row.PromptVersion);
+        Assert.Equal("answer-eval-8", row.PromptVersion);
         Assert.Equal(0, await checkDb.SkillAssessments.CountAsync(Ct));
         Assert.Equal(1, await checkDb.AnswerEvaluations.CountAsync(Ct));
         Assert.Equal(1, await checkDb.Interviews.CountAsync(Ct));
@@ -483,7 +483,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
             Assert.DoesNotContain("Expected at ", call.UserContent);
             await using var check = Factory.CreateDbContext();
             var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
-            Assert.Equal("answer-eval-7", row.PromptVersion);
+            Assert.Equal("answer-eval-8", row.PromptVersion);
         }
         finally
         {

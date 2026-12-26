@@ -15,7 +15,8 @@ public sealed record ComparableCandidate(
     int ReportVersion,
     string ReportStatus,
     DateTimeOffset? EndedAt,
-    decimal? Overall);
+    decimal? Overall,
+    string Format);
 
 public static class ComparableRules
 {
@@ -26,6 +27,7 @@ public static class ComparableRules
         string careerProfileKey,
         string targetLevel,
         string rubricVersion,
+        string format,
         IEnumerable<ComparableCandidate> candidates) =>
         candidates
             .GroupBy(candidate => candidate.InterviewId)
@@ -36,6 +38,7 @@ public static class ComparableRules
                 && candidate.TargetLevel != InterviewTargetLevels.AiAssessed
                 && candidate.RubricVersion == rubricVersion
                 && candidate.Mode == InterviewModes.Interview
+                && candidate.Format == format
                 && candidate.ReportStatus == ReportStatuses.Completed
                 && candidate.EndedAt is not null
                 && candidate.Overall is not null)

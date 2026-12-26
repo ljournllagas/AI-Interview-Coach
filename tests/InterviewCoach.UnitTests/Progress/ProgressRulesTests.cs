@@ -230,6 +230,23 @@ public sealed class ProgressRulesTests
         Assert.DoesNotContain(overview.RecurringGaps, gap => gap.Label.Contains("AI assessed", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void A_design_round_is_listed_but_leaves_trend_dimensions_and_gaps_alone()
+    {
+        var standard = Report(overall: 6m, endedAt: Now.AddDays(-1), weaknesses: ["Slow."]);
+        var design = Report(overall: 9m, weaknesses: ["No queue."], dimensions: [Dimension("depth", 9m, true)])
+            with { Format = InterviewFormats.DesignRound };
+
+        var overview = ProgressRules.BuildOverview([standard, design]);
+
+        Assert.Equal(standard.InterviewId, Assert.Single(overview.Comparable).InterviewId);
+        Assert.Null(overview.Delta);
+        Assert.Empty(overview.Dimensions);
+        Assert.Equal(["Slow."], overview.RecurringGaps.Select(gap => gap.Label));
+        Assert.Equal(["design_round", "standard"], overview.RecentReports.Select(report => report.Format));
+        Assert.Equal([false, true], overview.RecentReports.Select(report => report.Comparable));
+    }
+
     private static CompletedProgressReport Report(
         Guid? id = null,
         DateTimeOffset? endedAt = null,
