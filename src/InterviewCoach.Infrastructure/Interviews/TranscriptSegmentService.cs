@@ -251,16 +251,17 @@ public sealed class TranscriptSegmentService(
                 return;
             }
 
-            var competency = interview.VoiceNextCompetency;
-            if (string.IsNullOrWhiteSpace(competency))
-            {
-                competency = await PinnedCompetencyAsync(interview, plan, nextIndex, turns, ct);
-            }
-
             var question = Truncate(JoinSegments(outputs), MaxQuestionLength);
             if (VoicePrompts.IsCompletionMessage(question))
             {
                 return;
+            }
+
+            var behavioralKey = VoicePrompts.FixedQuestionKey(plan, question);
+            var competency = behavioralKey ?? interview.VoiceNextCompetency;
+            if (string.IsNullOrWhiteSpace(competency))
+            {
+                competency = await PinnedCompetencyAsync(interview, plan, nextIndex, turns, ct);
             }
 
             interview.VoiceNextCompetency = null;
@@ -272,7 +273,7 @@ public sealed class TranscriptSegmentService(
                 Question = question,
                 CompetencyKey = competency,
                 IsFollowUp = false,
-                QuestionType = "live_voice",
+                QuestionType = behavioralKey is null ? "live_voice" : BehavioralThemes.QuestionType,
                 CreatedAt = now,
             };
             db.InterviewTurns.Add(turn);
@@ -397,8 +398,20 @@ public sealed class TranscriptSegmentService(
         var remainingMinutes = Math.Max(
             0,
             (int)Math.Ceiling((interview.DurationLimitMinutes * 60 - interview.ActiveSeconds) / 60m));
-        var note = VoicePrompts.SteeringNote(
-            new VoicePromptInput(interview, plan, remainingMinutes, nextKey, lagged, null, FreshSession: false));
+        var note = VoicePrompts.SteeringNote(new VoicePromptInput(
+            interview,
+            plan,
+            remainingMinutes,
+            nextKey,
+            lagged,
+            null,
+            FreshSession: false,
+            turns.Select(turn => new VoicePriorTurn(turn.CompetencyKey, turn.Question, turn.Answer is not null)).ToList()));
+        if (note.Length == 0)
+        {
+            return null;
+        }
+
         voiceLog.Write(
             "api",
             "info",

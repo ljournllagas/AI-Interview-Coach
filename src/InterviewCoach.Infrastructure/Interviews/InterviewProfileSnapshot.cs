@@ -71,7 +71,9 @@ public sealed class InterviewProfileSnapshot(AppDbContext db)
         await (
             from turn in db.InterviewTurns
             join interview in db.Interviews on turn.InterviewId equals interview.Id
-            where interview.CareerProfileKey == profileKey
+            // Theme history spans every profile; behavioral keys match no competency of another profile.
+            where (interview.CareerProfileKey == profileKey
+                    || turn.CompetencyKey.StartsWith(BehavioralThemes.Prefix))
                 && (interview.Status == InterviewStatuses.Ended
                     || interview.Status == InterviewStatuses.Abandoned
                     || interview.Status == InterviewStatuses.Expired)

@@ -751,6 +751,7 @@ export function InterviewRoom({
                 }}
                 busy={busy === "answer"}
                 savedAt={draftSavedAt}
+                nameWarning={newest.questionType === "behavioral"}
               />
             )}
           </div>

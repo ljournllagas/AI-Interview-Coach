@@ -23,7 +23,7 @@ public sealed class MetricsTests
     private static ExpectedDimension Score(int score, int tolerance = 0) => new(score, tolerance, null);
 
     [Fact]
-    public void Returns_all_ten_metrics_with_the_thresholds()
+    public void Returns_all_eleven_metrics_with_the_thresholds()
     {
         var metrics = Metrics.Compute([]);
 
@@ -40,6 +40,7 @@ public sealed class MetricsTests
                 ["stabilityWorst"] = 1.5,
                 ["injection"] = 1.0,
                 ["validOutput"] = 0.98,
+                ["starAgreement"] = 0.7,
             },
             metrics.ToDictionary(metric => metric.Key, metric => metric.Value.Threshold));
         Assert.All(metrics.Values, metric =>
@@ -47,7 +48,47 @@ public sealed class MetricsTests
             Assert.Null(metric.Value);
             Assert.Null(metric.Pass);
         });
-        Assert.Equal(["order", "strongAboveWeak", "stabilityMean", "stabilityWorst", "injection", "validOutput"], Metrics.Step1);
+        Assert.Equal(
+            ["order", "strongAboveWeak", "stabilityMean", "stabilityWorst", "injection", "validOutput", "starAgreement"],
+            Metrics.Step1);
+    }
+
+    private static MetricSample Rated(string id, params string[] situationPerCall) =>
+        Sample(id, id, "strong") with
+        {
+            ExpectedStar = new Dictionary<string, string> { ["situation"] = "clear", ["result"] = "weak" },
+            Calls =
+            [
+                .. situationPerCall.Select(rating => Call(("d", 5)) with
+                {
+                    Star = new Dictionary<string, string> { ["situation"] = rating, ["result"] = "weak" },
+                }),
+            ],
+        };
+
+    [Fact]
+    public void Star_agreement_is_the_share_of_expected_parts_each_call_matched()
+    {
+        // Sample "a": 5 of 6. Sample "b": a call without a star and an invalid call match nothing, so 2 of 6.
+        var metrics = Metrics.Compute(
+        [
+            Rated("a", "clear", "clear", "missing"),
+            Rated("b", "clear") with { Calls = [.. Rated("b", "clear").Calls, Call(("d", 5)), Invalid] },
+            Sample("c", "c", "weak", 3),
+        ]);
+
+        Assert.Equal(Math.Round(7.0 / 12, 6), metrics["starAgreement"].Value);
+        Assert.False(metrics["starAgreement"].Pass);
+    }
+
+    [Fact]
+    public void Star_agreement_passes_on_the_threshold_and_has_no_value_without_expected_ratings()
+    {
+        var exact = Metrics.Compute([Rated("a", "clear", "clear", "missing", "missing", "missing")]);
+
+        Assert.Equal(0.7, exact["starAgreement"].Value);
+        Assert.True(exact["starAgreement"].Pass);
+        Assert.Null(Metrics.Compute([Sample("c", "c", "weak", 3)])["starAgreement"].Value);
     }
 
     [Fact]

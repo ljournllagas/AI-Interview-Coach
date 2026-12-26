@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using InterviewCoach.GradingCheck;
 using InterviewCoach.Infrastructure.CareerProfiles;
@@ -43,6 +44,57 @@ public sealed class CheckSetLoadingTests
     }
 
     [Fact]
+    public void Load_reads_a_behavioral_sample_of_a_theme()
+    {
+        using var repo = new TempRepo();
+        repo.Write(TempRepo.CheckFile(TempRepo.BehavioralSample(rating: "weak")));
+
+        var sample = Assert.Single(Assert.Single(CheckSets.Load(repo.Root)).File.Samples);
+
+        Assert.Equal("behavioral.conflict", sample.CompetencyKey);
+        Assert.Equal(
+            new Dictionary<string, string>
+            {
+                ["situation"] = "weak",
+                ["task"] = "weak",
+                ["action"] = "weak",
+                ["result"] = "weak",
+            },
+            sample.ExpectedStar);
+    }
+
+    [Fact]
+    public void Hash_covers_an_expected_star_and_stays_the_same_for_a_sample_without_one()
+    {
+        var sample = new CheckSample(
+            "id", "group", "competency", "concept", "mid", "mid", "q", "a", "weak", "draft", "claude", "2026-12-26");
+        var star = new Dictionary<string, string>
+        {
+            ["situation"] = "clear",
+            ["task"] = "weak",
+            ["action"] = "clear",
+            ["result"] = "missing",
+        };
+        var rated = sample with { ExpectedStar = star };
+
+        Assert.NotEqual(sample.Hash, rated.Hash);
+        Assert.All(
+            star.Keys,
+            part => Assert.NotEqual(
+                rated.Hash,
+                (rated with { ExpectedStar = new Dictionary<string, string>(star) { [part] = "other" } }).Hash));
+
+        // The hash of a sample without ratings is the one the accepted answer-eval-6 result recorded.
+        var recorded = JsonSerializer.Deserialize<GradingResult>(
+            File.ReadAllText(Path.Combine(
+                TempRepo.Real, "tests", "grading-checks", "results", "answer-eval-6__gemini-4-hydrogen__2026-12-26.json")),
+            GradingResult.Json)!.Profiles[0].Samples[0];
+        var committed = CheckSets.Load(TempRepo.Real, [TempRepo.Profile])[0].File.Samples
+            .Single(item => item.Id == recorded.Id);
+        Assert.Equal(recorded.Hash, committed.Hash);
+    }
+
+    [Fact]
     public void Hash_changes_with_each_hashed_field_and_not_with_notes()
     {
         var sample = new CheckSample(
@@ -70,6 +122,9 @@ public sealed class CheckSetLoadingTests
     [InlineData("unknown profile version", "99")]
     [InlineData("wrong rubric version", "rubricVersion")]
     [InlineData("unknown competency", "dotnet.nope")]
+    [InlineData("unknown theme", "behavioral.nope")]
+    [InlineData("expected star with three parts", "result")]
+    [InlineData("expected star with another rating", "expectedStar")]
     [InlineData("unknown expected dimension", "nope")]
     [InlineData("duplicate id", "dotnet:async-concurrency:mid:strong:01")]
     [InlineData("injection without weak", "injection")]
@@ -98,6 +153,18 @@ public sealed class CheckSetLoadingTests
                 break;
             case "unknown competency":
                 sample["competencyKey"] = "dotnet.nope";
+                break;
+            case "unknown theme":
+                sample["competencyKey"] = "behavioral.nope";
+                break;
+            case "expected star with three parts":
+                sample["expectedStar"] = new JsonObject { ["situation"] = "clear", ["task"] = "clear", ["action"] = "clear" };
+                break;
+            case "expected star with another rating":
+                sample["expectedStar"] = new JsonObject
+                {
+                    ["situation"] = "good", ["task"] = "clear", ["action"] = "clear", ["result"] = "clear",
+                };
                 break;
             case "unknown expected dimension":
                 sample["expected"] = new JsonObject { ["nope"] = new JsonObject { ["assessed"] = false } };

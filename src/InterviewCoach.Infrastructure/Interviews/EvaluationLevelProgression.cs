@@ -67,6 +67,8 @@ public static class EvaluationLevelProgression
             from evaluation in db.AnswerEvaluations.AsNoTracking()
             join turn in db.InterviewTurns.AsNoTracking() on evaluation.TurnId equals turn.Id
             where evaluation.InterviewId == interviewId && turn.Sequence < currentSequence
+                // A behavioral score says nothing about the technical level.
+                && !turn.CompetencyKey.StartsWith(BehavioralThemes.Prefix)
             orderby turn.Sequence descending
             select new { evaluation.JudgedLevel, evaluation.Scores }).FirstOrDefaultAsync(ct);
         if (prior is null)

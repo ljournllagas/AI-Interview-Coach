@@ -4,6 +4,7 @@ import type {
   InterviewReportView,
   ReportDimension,
   ReportEvaluation,
+  Star,
   TurnView,
 } from "@/lib/interviews/types";
 
@@ -24,9 +25,11 @@ type SampleAnswer = {
   strengths: string[];
   weaknesses: string[];
   improvedAnswer: string;
+  star?: Star;
 };
 
-// .NET Backend Engineer profile version 3, rubric version 2.
+// .NET Backend Engineer profile version 3, rubric version 2. The behavioral keys are not profile
+// competencies, so they stay out of coverage.
 const rubric = [
   { key: "technical_accuracy", displayName: "Technical Accuracy", weight: 0.35 },
   { key: "depth_of_knowledge", displayName: "Depth of Knowledge", weight: 0.25 },
@@ -40,17 +43,35 @@ const coverage: InterviewCoverage[] = (
     ["dotnet.async-concurrency", "Async and concurrency", 6],
     ["dotnet.consistency-idempotency", "Consistency, idempotency and caching", 6],
     ["dotnet.sql-query-performance", "SQL, indexing and query performance", 6],
-    ["dotnet.code-quality-review", "Code quality and code review", 5],
     ["dotnet.secure-coding", "Secure coding", 4],
   ] as const
 ).map(([competencyKey, displayName, minutes]) => ({
   competencyKey,
   displayName,
   minutes,
-  weight: minutes / 27,
+  weight: minutes / 22,
 }));
 
 const answers: SampleAnswer[] = [
+  {
+    competencyKey: "behavioral.introduction",
+    questionType: "behavioral",
+    question: "Tell me about yourself and why this role fits you.",
+    answer:
+      "I have built .NET services for six years, mostly order and billing APIs. In my last team I owned the service that takes orders and its database. This role is about backend work that has to stay correct when clients retry, and that is the work I want more of.",
+    scores: [7, 6, 8, 8, 6],
+    evidence: [
+      "Names relevant experience, with no technical detail yet.",
+      "Gives the area of work, not one hard problem from it.",
+      "Short, in a clear order.",
+      "States the fit plainly.",
+      "Ties past work to what the role needs.",
+    ],
+    strengths: ["Connects past work to the role in a few sentences."],
+    weaknesses: ["Gives no single result from the order service."],
+    improvedAnswer:
+      "I have built .NET services for six years. In my last team I owned the order service and its database, where my main work was to stop duplicate orders when clients retried. This role needs that kind of correctness, and it is the work I want to do more of.",
+  },
   {
     competencyKey: "dotnet.async-concurrency",
     questionType: "concept",
@@ -91,26 +112,6 @@ const answers: SampleAnswer[] = [
     weaknesses: ["Gives no way to confirm the diagnosis before changing the code."],
     improvedAnswer:
       "Blocking on .Result holds a pool thread while the continuation needs a pool thread to finish, so under load the pool starves. I would confirm it first: a rising thread pool queue length and thread count with low CPU, and blocked stacks in a dump. Then I would make the chain async up to the controller and run the load test again.",
-  },
-  {
-    competencyKey: "dotnet.code-quality-review",
-    questionType: "diagnoseDebug",
-    question:
-      "In a code review you see a singleton service that takes a scoped `DbContext` in its constructor. What goes wrong, and what do you ask for?",
-    answer:
-      "The singleton keeps one context for the whole life of the app. DbContext is not thread safe, so requests that run together can throw, and the change tracker keeps growing and can return stale data. In Development, scope validation normally rejects this. I would inject IServiceScopeFactory and create a scope for each unit of work, or use a DbContext factory.",
-    scores: [8, 7, 8, 7, 8],
-    evidence: [
-      "Describes the captured dependency, the thread safety problem and the growing change tracker.",
-      "Knows about scope validation, but not that it is off by default in other environments.",
-      "Problem first, then two fixes.",
-      "Answers directly.",
-      "Both fixes work in a real application.",
-    ],
-    strengths: ["Explains the captured dependency and gives two working fixes."],
-    weaknesses: ["Does not say which of the two fixes to prefer, or why."],
-    improvedAnswer:
-      "The singleton captures one DbContext for the life of the app. It is shared by concurrent requests although it is not thread safe, and its change tracker grows and serves old data. Scope validation catches this in Development, but it is off by default elsewhere. If the service only needs a context, I inject IDbContextFactory and dispose each context after one unit of work. If it needs other scoped services too, I create a scope with IServiceScopeFactory.",
   },
   {
     competencyKey: "dotnet.consistency-idempotency",
@@ -197,7 +198,7 @@ const answers: SampleAnswer[] = [
       "First I capture the actual execution plan and the rows read for a slow call. I look for a scan, a sort step and a large gap between estimated and actual rows. Then I add one composite index on CustomerId and then CreatedAt, so the database seeks to one customer and reads the rows already in order. I check that the plan uses it and compare the rows read. If looking up the other columns costs most, I include them in the index, and I weigh the extra cost on every write.",
   },
   {
-    competencyKey: "dotnet.code-quality-review",
+    competencyKey: "behavioral.conflict",
     questionType: "behavioral",
     question:
       "Tell me about a time you disagreed with a teammate about a code review comment. What did you do?",
@@ -213,8 +214,36 @@ const answers: SampleAnswer[] = [
     ],
     strengths: ["Moves a disagreement out of comments and records the outcome."],
     weaknesses: ["Leaves out what the teammate was worried about and what changed afterwards."],
+    star: {
+      situation: { rating: "clear", evidence: "A teammate wanted an interface around every repository call." },
+      task: { rating: "weak", evidence: "Does not say what had to be decided, or by when." },
+      action: { rating: "clear", evidence: "Asked for a short call and compared one example each." },
+      result: { rating: "clear", evidence: "The change merged the same day and the rule went into the review notes." },
+      ownership: "mixed",
+      measurableResult: true,
+      completeness: 3.5,
+    },
     improvedAnswer:
       "A teammate asked for an interface around every repository call, because they wanted to test services without a database. I agreed with the aim and doubted the means, since it added a type for each class. We compared two examples on a short call and agreed to add an interface only where a test needed one, and to use database tests for queries. We wrote that into the review notes, and the same question did not block a later change.",
+  },
+  {
+    competencyKey: "behavioral.your-questions",
+    questionType: "behavioral",
+    question: "What questions do you have for me about the role or the team?",
+    answer:
+      "How does the team find out that something is slow or broken in production? And what would you want the person in this role to have changed after six months?",
+    scores: [7, 6, 8, 7, 7],
+    evidence: [
+      "Asks about production signals, which fits the role.",
+      "Both questions are open, without a follow on either.",
+      "Two short, direct questions.",
+      "Asks without apology.",
+      "The second question helps decide whether to take the job.",
+    ],
+    strengths: ["Asks about real work: production problems and what success looks like."],
+    weaknesses: ["Does not ask how the team reviews and releases changes."],
+    improvedAnswer:
+      "How does the team find out that something is slow or broken in production, and who acts on it? What would you want this person to have changed after six months? How does a change get from a pull request to production?",
   },
 ];
 
@@ -288,10 +317,11 @@ const evaluations: ReportEvaluation[] = answers.map((item, index) => ({
   improvedAnswer: item.improvedAnswer,
   directive: { type: "none", competencyKey: null, note: null },
   isHinted: false,
+  star: item.star,
 }));
 
 const reportScores: [number, string][] = [
-  [7, "Async, dependency injection and idempotency answers are correct. The query answer is not."],
+  [7, "Async and idempotency answers are correct. The query answer is not."],
   [6, "Goes beyond the question on idempotency, but stops early on SQL."],
   [8, "Most answers are short, ordered and easy to follow."],
   [7, "Confident on .NET runtime topics and openly unsure on execution plans."],

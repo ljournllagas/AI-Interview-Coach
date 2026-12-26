@@ -30,4 +30,8 @@ public sealed record InterviewPlan(
     IReadOnlyDictionary<string, decimal> QuestionTypeMix,
     PlanDifficulty Difficulty,
     AdaptationRules AdaptationRules,
-    IReadOnlyList<PlanCompetency> Competencies);
+    IReadOnlyList<PlanCompetency> Competencies)
+{
+    // Not positional, so a plan stored before the behavioral round reads as empty.
+    public IReadOnlyList<string> BehavioralThemes { get; init; } = [];
+}

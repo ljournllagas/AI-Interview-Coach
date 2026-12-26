@@ -6,6 +6,7 @@ import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
+import type { Star } from "@/lib/interviews/types";
 import type {
   PracticeDrillEvaluation,
   PracticeDrillView,
@@ -986,5 +987,58 @@ it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", (
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ questionIndex: 1 }),
     });
+  });
+});
+
+describe("PracticeDrillRoom behavioral drill", () => {
+  const star: Star = {
+    situation: { rating: "clear", evidence: "Named the release week." },
+    task: { rating: "clear", evidence: "Named the goal." },
+    action: { rating: "weak", evidence: "Steps stayed general." },
+    result: { rating: "missing", evidence: "No outcome." },
+    ownership: "mixed",
+    measurableResult: false,
+    completeness: 2.5,
+  };
+
+  it("shows_a_star_row_under_the_new_and_the_original_evaluation", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={evaluatedDrill({
+          evaluation: evaluation({ star }),
+          original: {
+            answer: "Old answer.",
+            evaluation: { ...originalEvaluation(), star: { ...star, ownership: "own" } },
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getAllByRole("heading", { name: "STAR structure" })).toHaveLength(2);
+    expect(screen.getByText("Your own actions: Clear")).toBeTruthy();
+    expect(screen.getByText("Your own actions: Partly. Say what you did yourself.")).toBeTruthy();
+  });
+
+  it("shows_the_star_row_of_the_first_answer_before_the_new_one", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          questionType: "behavioral",
+          original: { answer: "Old answer.", evaluation: { ...originalEvaluation(), star } },
+        })}
+      />,
+    );
+
+    const review = screen.getByText("Your first answer and what to improve").closest("details")!;
+    review.open = true;
+    fireEvent(review, new Event("toggle"));
+
+    expect(screen.getByRole("heading", { name: "STAR structure" })).toBeTruthy();
+  });
+
+  it("warns_against_real_names_on_a_behavioral_drill", () => {
+    render(<PracticeDrillRoom initialDrill={drill({ questionType: "behavioral" })} />);
+
+    expect(screen.getByText("Do not use names of real people or companies.")).toBeTruthy();
   });
 });

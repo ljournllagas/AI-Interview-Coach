@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { behavioralName } from "@/lib/interviews/behavioral";
+
 import { sampleInterview, sampleReport, sampleTurns } from "./sample";
 
 type Profile = {
@@ -62,8 +64,28 @@ describe("sample report data", () => {
     expect(Math.max(...evaluationMeans)).toBeGreaterThanOrEqual(8);
   });
 
-  it("R12 answers a behavioral question", () => {
-    expect(sampleTurns.filter((turn) => turn.questionType === "behavioral")).toHaveLength(1);
+  it("R12 R37 opens, asks one theme question with a STAR row and closes", () => {
+    const behavioral = sampleTurns.filter((turn) => turn.questionType === "behavioral");
+    expect(behavioral.map((turn) => turn.competencyKey)).toEqual([
+      "behavioral.introduction",
+      "behavioral.conflict",
+      "behavioral.your-questions",
+    ]);
+    expect(sampleTurns[0]).toBe(behavioral[0]);
+    expect(sampleTurns.at(-1)).toBe(behavioral[2]);
+    expect(behavioral[0].question).toBe("Tell me about yourself and why this role fits you.");
+    expect(behavioral[2].question).toBe(
+      "What questions do you have for me about the role or the team?",
+    );
+
+    const withStar = sampleReport.evaluations.filter((evaluation) => evaluation.star);
+    expect(withStar.map((evaluation) => evaluation.competencyKey)).toEqual(["behavioral.conflict"]);
+    const star = withStar[0].star!;
+    const completeness = [star.situation, star.task, star.action, star.result].reduce(
+      (sum, part) => sum + (part.rating === "clear" ? 1 : part.rating === "weak" ? 0.5 : 0),
+      0,
+    );
+    expect(star.completeness).toBe(completeness);
   });
 
   it("R13 has the weighted mean of the assessed dimensions as the overall score", () => {
@@ -126,7 +148,7 @@ describe("sample report data", () => {
     for (const key of [...coveredCompetencies, ...missedCompetencies]) {
       expect(planned).toContain(key);
     }
-    for (const turn of sampleTurns) {
+    for (const turn of sampleTurns.filter((item) => !behavioralName(item.competencyKey))) {
       expect(coveredCompetencies).toContain(turn.competencyKey);
       expect(missedCompetencies).not.toContain(turn.competencyKey);
     }
@@ -141,11 +163,11 @@ describe("sample report data", () => {
     }
   });
 
-  // InterviewPlanner: 3 minutes of wrap-up, one competency for each 5 minutes, 2 follow-ups each.
+  // InterviewPlanner: a themed 30-minute interview keeps 22 minutes for at most 4 competencies.
   it("R8 plans no more than a real 30-minute interview can", () => {
     const minutes = sampleInterview.coverage.map((item) => item.minutes);
-    expect(sampleInterview.coverage.length).toBeLessThanOrEqual(5);
-    expect(minutes.reduce((sum, value) => sum + value, 0)).toBe(27);
+    expect(sampleInterview.coverage.length).toBeLessThanOrEqual(4);
+    expect(minutes.reduce((sum, value) => sum + value, 0)).toBe(22);
     for (const { competencyKey } of sampleInterview.coverage) {
       const followUps = sampleTurns.filter(
         (turn) => turn.competencyKey === competencyKey && turn.isFollowUp,

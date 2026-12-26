@@ -77,10 +77,10 @@ public sealed class GradingRunnerTests : IDisposable
 
         var result = outcome.Result!;
         Assert.Null(outcome.StopReason);
-        Assert.Equal("answer-eval-6", result.PromptVersion);
+        Assert.Equal("answer-eval-7", result.PromptVersion);
         Assert.Equal(Model, result.ModelId);
-        Assert.Equal(10, result.Metrics.Count);
-        Assert.Equal(10, Assert.Single(result.Profiles).Metrics.Count);
+        Assert.Equal(11, result.Metrics.Count);
+        Assert.Equal(11, Assert.Single(result.Profiles).Metrics.Count);
         Assert.Equal(1.0, result.Metrics["order"].Value);
         Assert.True(result.Provisional);
         Assert.Equal(3, result.CountedSamples);
@@ -134,6 +134,49 @@ public sealed class GradingRunnerTests : IDisposable
         Assert.Equal(positions.Order(), positions);
         Assert.Contains("Competency description: ", content, StringComparison.Ordinal);
         Assert.Contains("Expected at mid: ", content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_behavioral_sample_of_a_theme_is_graded_without_guidance_and_records_the_star_ratings()
+    {
+        repo.Write(TempRepo.CheckFile(TempRepo.BehavioralSample()));
+        var part = new StarPartModel("clear", "SECRET-EVIDENCE");
+        var provider = Provider((_, _) => Scored(8) with
+        {
+            Star = new StarModel(part, part, part, new StarPartModel("weak", "SECRET-EVIDENCE"), "own", true),
+        });
+
+        var result = (await Run(provider, repeats: 1)).Result!;
+
+        var content = provider.Requests[0].UserContent;
+        Assert.Contains("Also return a star object", content, StringComparison.Ordinal);
+        Assert.DoesNotContain("Competency description: ", content, StringComparison.Ordinal);
+        Assert.DoesNotContain("Expected at ", content, StringComparison.Ordinal);
+        Assert.Contains("No mapped skills", content, StringComparison.Ordinal);
+        Assert.Equal(
+            new Dictionary<string, string>
+            {
+                ["situation"] = "clear",
+                ["task"] = "clear",
+                ["action"] = "clear",
+                ["result"] = "weak",
+            },
+            result.Profiles[0].Samples[0].Calls[0].Star);
+        Assert.Equal(0.75, result.Metrics["starAgreement"].Value);
+        Assert.DoesNotContain("SECRET-", JsonSerializer.Serialize(result, GradingResult.Json), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_technical_sample_is_not_asked_for_a_star_and_records_none()
+    {
+        var provider = Provider();
+
+        var result = (await Run(provider, repeats: 1)).Result!;
+
+        Assert.DoesNotContain("Also return a star object", provider.Requests[0].UserContent, StringComparison.Ordinal);
+        Assert.Null(result.Profiles[0].Samples[0].Calls[0].Star);
+        Assert.Null(result.Metrics["starAgreement"].Value);
+        Assert.DoesNotContain("\"star\"", JsonSerializer.Serialize(result, GradingResult.Json), StringComparison.Ordinal);
     }
 
     [Theory]

@@ -24,6 +24,28 @@ public static class EvaluationDirectiveTypes
     public const string None = "none";
 }
 
+// STAR belongs to the answer's structure, never to its scores. Rating is "missing", "weak" or "clear".
+public sealed record StarPartView(string Rating, string Evidence);
+
+public sealed record StarView(
+    StarPartView Situation,
+    StarPartView Task,
+    StarPartView Action,
+    StarPartView Result,
+    string? Ownership,
+    bool? MeasurableResult,
+    decimal Completeness);
+
+public sealed record StarPartModel(string? Rating, string? Evidence);
+
+public sealed record StarModel(
+    StarPartModel? Situation,
+    StarPartModel? Task,
+    StarPartModel? Action,
+    StarPartModel? Result,
+    string? Ownership,
+    bool? MeasurableResult);
+
 public sealed record EvaluationView(
     Guid TurnId,
     string JudgedLevel,
@@ -32,7 +54,8 @@ public sealed record EvaluationView(
     string[] Strengths,
     string[] Weaknesses,
     string ImprovedAnswer,
-    EvaluationDirective Directive);
+    EvaluationDirective Directive,
+    StarView? Star = null);
 
 // Hidden while the Interview is open: Evaluation is omitted from JSON rather than serialized as null (R4/R8).
 public sealed record TurnEvaluationResponse(
@@ -48,7 +71,8 @@ public sealed record EvaluationModel(
     string[]? Weaknesses,
     string? ImprovedAnswer,
     EvaluationDirectiveModel? Directive,
-    IReadOnlyList<SkillAssessmentModel>? SkillAssessments = null);
+    IReadOnlyList<SkillAssessmentModel>? SkillAssessments = null,
+    StarModel? Star = null);
 
 public sealed record SkillAssessmentModel(
     string? SkillKey,

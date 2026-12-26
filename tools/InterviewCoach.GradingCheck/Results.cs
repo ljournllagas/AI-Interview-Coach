@@ -1,9 +1,13 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace InterviewCoach.GradingCheck;
 
 // Scores: dimension key -> score, or null when not assessed. Empty when Valid is false.
-public sealed record CallScore(bool Valid, IReadOnlyDictionary<string, int?> Scores);
+// Star: part -> rating, absent when the answer was not rated.
+public sealed record CallScore(
+    bool Valid, IReadOnlyDictionary<string, int?> Scores,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyDictionary<string, string>? Star = null);
 
 public sealed record MetricValue(double? Value, double Threshold, bool? Pass);
 

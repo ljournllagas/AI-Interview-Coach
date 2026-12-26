@@ -595,7 +595,7 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(answerId, row.AnswerId);
             Assert.Equal("test-reasoning", row.ModelId);
             Assert.Equal(EvaluationPrompts.PromptVersion, row.PromptVersion);
-            Assert.Equal("answer-eval-6", row.PromptVersion);
+            Assert.Equal("answer-eval-7", row.PromptVersion);
             Assert.Equal(Base, row.EvaluatedAt);
             Assert.Equal(Base, row.CreatedAt);
             Assert.Equal(Base, row.UpdatedAt);
@@ -701,7 +701,7 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
             Assert.Equal(answer, row.Answer);
             Assert.Equal(answerId, row.AnswerId);
             Assert.Equal("test-reasoning", row.ModelId);
-            Assert.Equal("answer-eval-6", row.PromptVersion);
+            Assert.Equal("answer-eval-7", row.PromptVersion);
             Assert.Equal(Base, row.EvaluatedAt);
             Assert.Equal(Base, row.CreatedAt);
             Assert.Equal(Base, row.UpdatedAt);
@@ -1693,7 +1693,7 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal("A drill question", rowsA[0].GetProperty("question").GetString());
         Assert.Equal(prepAnswerId, rowsA[1].GetProperty("answerId").GetGuid());
         Assert.Equal("A prep answer", rowsA[1].GetProperty("answer").GetString());
-        Assert.Equal("answer-eval-6", rowsA[1].GetProperty("promptVersion").GetString());
+        Assert.Equal("answer-eval-7", rowsA[1].GetProperty("promptVersion").GetString());
         Assert.Equal("test-reasoning", rowsA[1].GetProperty("modelId").GetString());
         Assert.Equal(JsonValueKind.String, rowsA[1].GetProperty("evaluation").ValueKind);
         Assert.DoesNotContain("B prep answer", exportAText, StringComparison.Ordinal);

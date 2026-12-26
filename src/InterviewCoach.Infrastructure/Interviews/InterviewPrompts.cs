@@ -18,11 +18,17 @@ public sealed record TurnPromptInput(
     bool Opening,
     PlanDifficulty Difficulty,
     string? StaticReviewLanguage,
-    EvaluationDirective? PreviousDirective = null);
+    EvaluationDirective? PreviousDirective = null,
+    bool ThemeFollowUpAllowed = false,
+    bool NoFollowUp = false);
 
 // Builds the one prompt per turn; every candidate-supplied value is wrapped as untrusted data (R7, R12).
 public static class InterviewPrompts
 {
+    internal const string BehavioralGuidance =
+        "Question type behavioral: ask for a specific, believable past example, have the candidate describe the situation, task, action and result, "
+        + "and probe their own decisions and measurable outcome.";
+
     public const int AnalysisCharacterLimit = 2000;
 
     public const int TranscriptTurnLimit = 20;
@@ -91,9 +97,7 @@ public static class InterviewPrompts
 
         if (plan.QuestionTypeMix.ContainsKey("behavioral"))
         {
-            builder.AppendLine(
-                "Question type behavioral: ask for a specific, believable past example, have the candidate describe the situation, task, action and result, "
-                + "and probe their own decisions and measurable outcome.");
+            builder.AppendLine(BehavioralGuidance);
         }
 
         if (input.StaticReviewLanguage is null
@@ -110,11 +114,24 @@ public static class InterviewPrompts
                 : $"Directive: {directive.Type} for {directive.CompetencyKey}.");
         }
 
-        var requested = plan.Competencies.First(competency => competency.Key == input.RequestedCompetency);
-        builder.AppendLine("Requested competency:");
-        builder.AppendLine($"- key: {requested.Key}");
-        builder.AppendLine($"- objective: {requested.Objective}");
-        builder.AppendLine($"- scenario seeds: {string.Join("; ", requested.ScenarioSeeds)}");
+        var theme = BehavioralThemes.Find(input.RequestedCompetency);
+        if (theme is null)
+        {
+            var requested = plan.Competencies.First(competency => competency.Key == input.RequestedCompetency);
+            builder.AppendLine("Requested competency:");
+            builder.AppendLine($"- key: {requested.Key}");
+            builder.AppendLine($"- objective: {requested.Objective}");
+            builder.AppendLine($"- scenario seeds: {string.Join("; ", requested.ScenarioSeeds)}");
+        }
+        else
+        {
+            builder.AppendLine("Requested behavioral theme:");
+            builder.AppendLine($"- key: {theme.Key}");
+            builder.AppendLine($"- asks about: {theme.AsksAbout}");
+            builder.AppendLine(
+                "Ask one behavioral question about this theme, with question type behavioral. "
+                + "Say that the candidate can use a work, project or study example.");
+        }
 
         builder.AppendLine();
         builder.AppendLine(BeginData);
@@ -154,16 +171,32 @@ public static class InterviewPrompts
 
         builder.AppendLine(EndData);
         builder.AppendLine();
-        builder.AppendLine(input.Opening
-            ? "This is the opening question. Ask a primary question for the requested competency."
-            : "If a follow-up is useful, set isFollowUp true and stay on the just-answered competency; "
-                + "otherwise ask the requested competency.");
-        if (!input.Opening && input.RemainingActiveMinutes <= plan.WrapUpMinutes)
+        builder.AppendLine(FollowUpLine(input));
+        if (!input.Opening && theme is null && input.RemainingActiveMinutes <= plan.WrapUpMinutes)
         {
             builder.AppendLine("Remaining time is at most the wrap-up window: ask a closing question.");
         }
 
         return builder.ToString();
+    }
+
+    private static string FollowUpLine(TurnPromptInput input)
+    {
+        if (input.Opening)
+        {
+            return "This is the opening question. Ask a primary question for the requested competency.";
+        }
+
+        if (input.NoFollowUp)
+        {
+            return "Do not ask a follow-up. Set isFollowUp false and ask what is requested above.";
+        }
+
+        return input.ThemeFollowUpAllowed
+            ? "At most one follow-up on the behavioral theme just answered: to ask it, set isFollowUp true and use "
+                + "question type behavioral; otherwise ask the requested competency."
+            : "If a follow-up is useful, set isFollowUp true and stay on the just-answered competency; "
+                + "otherwise ask the requested competency.";
     }
 
     private static string Truncate(string value, int limit) =>

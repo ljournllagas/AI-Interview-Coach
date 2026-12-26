@@ -311,6 +311,46 @@ public sealed class InterviewPromptsTests
         Assert.DoesNotContain(CodingExerciseTemplates.PythonCodeWritingGuidance, content);
     }
 
+    private const string NoFollowUpLine = "Do not ask a follow-up";
+    private const string FollowUpOffer = "At most one follow-up on the behavioral theme";
+    private const string GenericFollowUpLine = "If a follow-up is useful";
+
+    [Fact]
+    public void A_requested_theme_asks_one_behavioral_question_and_no_closing_line()
+    {
+        var content = InterviewPrompts.UserContent(Input() with
+        {
+            RequestedCompetency = "behavioral.conflict",
+            RemainingActiveMinutes = 3,
+            NoFollowUp = true,
+        });
+
+        Assert.Contains("A disagreement with a colleague or a manager", content);
+        Assert.Contains("question type behavioral", content);
+        Assert.Contains("work, project or study example", content);
+        Assert.Contains(NoFollowUpLine, content);
+        Assert.DoesNotContain(GenericFollowUpLine, content);
+        Assert.DoesNotContain("ask a closing question", content);
+    }
+
+    [Fact]
+    public void The_follow_up_flags_replace_the_generic_follow_up_line()
+    {
+        var offered = InterviewPrompts.UserContent(Input() with { ThemeFollowUpAllowed = true });
+        var refused = InterviewPrompts.UserContent(Input() with { NoFollowUp = true });
+        var plain = InterviewPrompts.UserContent(Input());
+
+        Assert.Contains(FollowUpOffer, offered);
+        Assert.Contains("question type behavioral", offered);
+        Assert.DoesNotContain(GenericFollowUpLine, offered);
+        Assert.Contains(NoFollowUpLine, refused);
+        Assert.DoesNotContain(GenericFollowUpLine, refused);
+        Assert.Contains(GenericFollowUpLine, plain);
+        Assert.DoesNotContain(FollowUpOffer, plain);
+        Assert.DoesNotContain(NoFollowUpLine, plain);
+        Assert.DoesNotContain("work, project or study example", plain);
+    }
+
     private static int Count(string value, string token) =>
         (value.Length - value.Replace(token, string.Empty, StringComparison.Ordinal).Length) / token.Length;
 

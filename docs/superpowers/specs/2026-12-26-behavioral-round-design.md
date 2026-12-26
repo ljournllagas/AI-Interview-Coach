@@ -101,7 +101,7 @@ Technical Career Profiles give no behavioral questions, but real Mid, Senior and
 - **R38:** `dotnet-backend-engineer.json` must hold 6 more samples: 2 theme questions, each with a `strong`, an `adequate` and a `weak` answer, each with `expectedStar` (a rating for each of the four parts) and `labelStatus` `draft`.
 - **R39:** The check schema and runner must accept a behavioral theme as `competencyKey`, with no mapped skills, competency description or level expectation.
 - **R40:** The result must give the step 1 metric **STAR agreement**: the share of expected part ratings that the calls matched, over the samples with `expectedStar`. A call without `star` matches none. Its threshold is 0.7. The sample hash must include `expectedStar` when a sample has it.
-- **R41:** The build must commit an accepted result for `answer-eval-7` from a real run, and the G1 gate test must pass. `acceptedBy` follows G1 R26. When STAR agreement is below 0.7, the build can improve the prompt or correct a wrong expected rating, and run again, three runs at most within the G1 cost limit. If it stays below 0.7, G2 must not merge, and the build reports it.
+- ~~**R41:** The build must commit an accepted result for `answer-eval-7` from a real run, and the G1 gate test must pass. `acceptedBy` follows G1 R26. When STAR agreement is below 0.7, the build can improve the prompt or correct a wrong expected rating, and run again, three runs at most within the G1 cost limit. If it stays below 0.7, G2 must not merge, and the build reports it.~~ (waived, see Decisions)
 
 ### Docs
 
@@ -111,6 +111,7 @@ Technical Career Profiles give no behavioral questions, but real Mid, Senior and
 ## Decisions
 
 - (user) The handoff's design applies.
+- (user, 2026-12-26) R41 is waived: there are no Gemini credits. G2 ships with `answer-eval-7` not measured, for technical or behavioral answers. The gate test skips with that reason until an `answer-eval-7` result is committed. Run the check as `tests/grading-checks/README.md` says when credits are back.
 - (default) Q2.1: the theme counts of R3.
 - (default) Q2.2: the eight themes of R1. Q2.4: ratings only, no other STAR number on screen.
 - (default) Q2.3: voice is in scope, because real behavioral rounds are spoken.

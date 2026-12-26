@@ -758,6 +758,32 @@ public sealed class ReviewQueueTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_behavioral_practice_drill_item_shows_its_display_name()
+    {
+        using var host = HostWithClock(new MutableTimeProvider(Base));
+        var email = UniqueEmail("review-behavioral");
+        var (client, _) = await ApiClient.SignedInAsync(host, email: email);
+        var userId = await UserIdAsync(email);
+        var (interviewId, turnId, profileId, versionId) = await SeedEndedInterviewAsync(userId, Dotnet);
+        await SeedPracticeDrillAsync(
+            userId,
+            interviewId,
+            turnId,
+            profileId,
+            versionId,
+            "Tell me about a conflict.",
+            "behavioral.conflict",
+            "evaluated",
+            WeakDrillEvaluationJson((4, true)),
+            Base.AddHours(-2));
+
+        var item = Assert.Single((await GetReviewAsync(client)).GetProperty("items").EnumerateArray());
+
+        Assert.Equal("practice_drill", item.GetProperty("source").GetString());
+        Assert.Equal("Behavioral: conflict", item.GetProperty("competencyDisplayName").GetString());
+    }
+
+    [Fact]
     public async Task Drill_falls_back_to_stored_keys_when_profile_is_not_current_and_is_user_scoped()
     {
         var clock = new MutableTimeProvider(Base);

@@ -62,6 +62,13 @@ describe("sample report page", () => {
     expect(within(rail).queryByRole("link", { name: "Transcript" })).toBeNull();
   });
 
+  it("R37 shows one STAR row and no raw behavioral key", async () => {
+    const { container } = await renderPage();
+
+    expect(screen.getAllByRole("heading", { name: "STAR structure" })).toHaveLength(1);
+    expect(container.textContent).not.toContain("behavioral.");
+  });
+
   it("R5 labels the report as a sample, on screen and in print", async () => {
     await renderPage();
 

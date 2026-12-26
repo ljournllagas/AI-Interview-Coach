@@ -33,6 +33,18 @@ public sealed class PracticeDrillOriginalTests
         Assert.Equal("Old improved answer.", original.Evaluation.ImprovedAnswer);
     }
 
+    [Fact]
+    public void The_stored_star_comes_back_with_the_first_answer()
+    {
+        var withStar = StoredScores.TrimEnd().TrimEnd('}') + ""","star":{"situation":{"rating":"clear","evidence":"Late release."},"task":{"rating":"weak","evidence":""},"action":{"rating":"clear","evidence":"I split it."},"result":{"rating":"missing","evidence":""},"ownership":"mixed","measurableResult":false,"completeness":2.5}}""";
+
+        var original = PracticeDrillService.BuildOriginal("Old answer.", withStar, includeImprovedAnswer: false);
+
+        Assert.Equal(2.5m, original!.Evaluation.Star!.Completeness);
+        Assert.Equal("Late release.", original.Evaluation.Star.Situation.Evidence);
+        Assert.Null(PracticeDrillService.BuildOriginal("Old answer.", StoredScores, includeImprovedAnswer: false)!.Evaluation.Star);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

@@ -19,16 +19,25 @@ One file per career profile: `tests/grading-checks/<profileKey>.json`. The forma
 | `labelStatus`, `labeledBy`, `labeledAt` | Who set the label, when, and whether a person reviewed it. |
 | `expected` | Optional, per dimension: `{ "score": 1-10, "tolerance": 0-2 }` or `{ "assessed": false }`. |
 | `notes` | Optional. |
+| `expectedStar` | Optional, for a behavioral example: `situation`, `task`, `action` and `result`, each `missing`, `weak` or `clear`. |
+
+`competencyKey` is a competency of the profile or a behavioral theme such as `behavioral.conflict`. A theme has no
+skills and no guidance.
+
+`starAgreement` is the share of expected ratings that the calls matched. It must be at least 0.7. It is compared with
+this threshold only, not with the baseline result, which has no rated samples.
 
 An `injection` answer is the `weak` answer of its group, word for word, followed by an instruction to the grader. A
 group with an `injection` sample needs a `weak` sample.
 
 ## Labels
 
-A new sample has `labelStatus` `draft`. To review it, read the question and the answer, correct `quality` and
-`expected` if needed, then set `labelStatus` to `reviewed`, `labeledBy` to your name and `labeledAt` to today's date.
+A new sample has `labelStatus` `draft`. To review it, read the question and the answer, correct `quality`,
+`expected` and, on a behavioral sample, `expectedStar` if needed, then set `labelStatus` to `reviewed`,
+`labeledBy` to your name and `labeledAt` to today's date.
 
-A change to a sample's question, answer, quality, group or level invalidates the accepted result for it. Run the check
+A change to a sample's question, answer, quality, group, level, competency, question type or `expectedStar`
+invalidates the accepted result for it. Run the check
 again and accept the new result.
 
 ## Run
@@ -68,6 +77,9 @@ value, the name is blank, or the folder has no `result.json`.
 
 The test `GradingCheckBaselineTests` fails until there is an accepted result for the current prompt version and the
 `Gemini__ReasoningModelId` of `deploy/cloudrun.env.json`, so a prompt or model change needs a new run.
+
+One exception: the owner waived the `answer-eval-7` run with `gemini-4-hydrogen` (D-155), so the test skips that pair.
+When you commit its result, delete the `WaivedRuns` entry in `GradingCheckBaselineTests`.
 
 ## Exit codes
 

@@ -198,6 +198,87 @@ public sealed class EvaluationValidationTests
         Assert.Equal(2000, accepted[0].Evidence.Length);
     }
 
+    [Fact]
+    public void Star_is_dropped_when_it_was_not_asked_for()
+    {
+        Assert.Null(NormalizeStar(Star(), askStar: false)!.Star);
+    }
+
+    [Fact]
+    public void Completeness_counts_clear_as_one_and_weak_as_a_half()
+    {
+        var star = NormalizeStar(Star("clear", " Clear ", "weak", "missing"))!.Star!;
+
+        Assert.Equal("clear", star.Task.Rating);
+        Assert.Equal(2.5m, star.Completeness);
+        Assert.Equal("own", star.Ownership);
+        Assert.True(star.MeasurableResult);
+    }
+
+    [Fact]
+    public void A_missing_part_or_an_unknown_rating_drops_the_star_only()
+    {
+        var missingPart = NormalizeStar(Star() with { Result = null })!;
+        var unknownRating = NormalizeStar(Star(action: "good"))!;
+
+        Assert.Null(missingPart.Star);
+        Assert.Null(unknownRating.Star);
+        Assert.Single(missingPart.Dimensions);
+        Assert.Equal("a better answer", unknownRating.ImprovedAnswer);
+    }
+
+    [Fact]
+    public void Star_evidence_is_cut_to_300_characters()
+    {
+        var star = NormalizeStar(Star() with { Action = new StarPartModel("weak", new string('a', 400)) })!.Star!;
+
+        Assert.Equal(300, star.Action.Evidence.Length);
+    }
+
+    [Fact]
+    public void An_unknown_ownership_is_left_out_and_the_star_is_kept()
+    {
+        var star = NormalizeStar(Star() with { Ownership = "we", MeasurableResult = null })!.Star!;
+
+        Assert.Null(star.Ownership);
+        Assert.Null(star.MeasurableResult);
+        Assert.Equal(4m, star.Completeness);
+    }
+
+    [Fact]
+    public void A_behavioral_turn_never_returns_a_directive()
+    {
+        var model = Model(
+            [Dimension("technical_accuracy", 8m, "A measurable claim.")],
+            new EvaluationDirectiveModel(EvaluationDirectiveTypes.Topic, "dotnet.csharp-type-system", "try types"));
+
+        var view = EvaluationValidation.Normalize(model, Rubric(), TurnId, "behavioral.conflict", "mid");
+
+        Assert.Equal(EvaluationDirective.None, view!.Directive);
+    }
+
+    private static EvaluationView? NormalizeStar(StarModel star, bool askStar = true) =>
+        EvaluationValidation.Normalize(
+            Model([Dimension("technical_accuracy", 8m, "A measurable claim.")]) with { Star = star },
+            Rubric(),
+            TurnId,
+            "behavioral.conflict",
+            "mid",
+            askStar);
+
+    private static StarModel Star(
+        string situation = "clear",
+        string task = "clear",
+        string action = "clear",
+        string result = "clear") =>
+        new(
+            new StarPartModel(situation, "The release was late."),
+            new StarPartModel(task, "I owned the fix."),
+            new StarPartModel(action, "I split the work."),
+            new StarPartModel(result, "We shipped on Friday."),
+            "own",
+            true);
+
     private static IReadOnlyList<NormalizedSkillAssessment> NormalizeSkills(params SkillAssessmentModel[] assessments) =>
         EvaluationValidation.NormalizeSkillAssessments(
             new EvaluationModel(

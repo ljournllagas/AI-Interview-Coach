@@ -21,6 +21,7 @@ import { AnswerDiffView } from "./answer-diff";
 import { HintExchange } from "./learning-hints";
 import { ReportSectionExplainer, type ReportExplainerChoice } from "./report-item-explainer";
 import { ReportNav, revealSection } from "./report-nav";
+import { StarRow } from "./star-row";
 import { Fragment, useEffect, useState } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
@@ -35,6 +36,7 @@ import { competencyHubHref } from "@/lib/career-profiles/links";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
+import { behavioralName, closingKey, introductionKey } from "@/lib/interviews/behavioral";
 import { explainRubricBand } from "@/lib/interviews/rubric-band";
 import { scoreBand } from "@/lib/interviews/score-band";
 import {
@@ -327,6 +329,7 @@ export function ReportView({
     allDimensionGuidance || dimension.key === weakestGuidedDimension?.key;
 
   const competencyName = (key: string) =>
+    behavioralName(key) ??
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ??
     readableCompetencyKey(key);
   const studyHubKeys = studyHubCompetencyKeys ? new Set(studyHubCompetencyKeys) : null;
@@ -336,6 +339,8 @@ export function ReportView({
   const evaluations = report?.evaluations ?? [];
   for (let index = 0; index < evaluations.length; index += 1) {
     const evaluation = evaluations[index];
+    // Small talk at the start and end is not an answer worth working on.
+    if ([introductionKey, closingKey].includes(evaluation.competencyKey)) continue;
     const scores = evaluation.dimensions
       .filter((dimension) => dimension.assessed && dimension.score !== null)
       .map((dimension) => dimension.score as number);
@@ -872,6 +877,7 @@ export function ReportView({
                                   </p>
                                 </blockquote>
                               )}
+                              {evaluation.star && <StarRow star={evaluation.star} />}
                             </div>
                             <div className="flex flex-col gap-4">
                               {evaluation.strengths.length > 0 && (

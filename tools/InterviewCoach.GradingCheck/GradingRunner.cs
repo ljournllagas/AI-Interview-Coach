@@ -116,7 +116,8 @@ public static class GradingRunner
                 {
                     var response = await provider.GenerateStructuredAsync<EvaluationModel>(request, token);
                     var view = EvaluationValidation.Normalize(
-                        response.Value, file.Rubric, Guid.NewGuid(), sample.CompetencyKey, sample.JudgedLevel);
+                        response.Value, file.Rubric, Guid.NewGuid(), sample.CompetencyKey, sample.JudgedLevel,
+                        AsksStar(sample));
                     outcome = (view, view is null ? "NoUsableDimension" : null);
                 }
                 catch (AiException error) when (error is AiRateLimitException or AiFreeTierQuotaException)
@@ -178,16 +179,20 @@ public static class GradingRunner
                 Result(files, details!, meter.Total, Cost(meter.Total), settings, clock), [.. details.OfType<CallDetail>()], null);
     }
 
+    private static bool AsksStar(CheckSample sample) =>
+        BehavioralThemes.AsksStar(sample.QuestionType, false, sample.CompetencyKey);
+
     // The prompt input as AnswerEvaluationService builds it, from the version file instead of the database.
     private static StructuredRequest Request(LoadedCheckFile file, CheckSample sample)
     {
-        var competency = file.Profile.Competencies.Single(item => item.Key == sample.CompetencyKey);
-        var skills = competency.Skills
+        // A behavioral theme is not a profile competency: it has no skills and no guidance.
+        var competency = file.Profile.Competencies.SingleOrDefault(item => item.Key == sample.CompetencyKey);
+        var skills = (competency?.Skills ?? [])
             .OrderBy(skill => skill.Key, StringComparer.Ordinal)
             .Select(skill => new MappedSkill(skill.Key, file.SkillNames[skill.Key]))
             .ToList();
-        var expectations = competency.LevelExpectations.ToDictionary(
-            pair => pair.Key, pair => (string?)pair.Value, StringComparer.Ordinal);
+        var expectations = competency?.LevelExpectations.ToDictionary(
+            pair => pair.Key, pair => (string?)pair.Value, StringComparer.Ordinal) ?? [];
         var id = Guid.NewGuid();
 
         return new StructuredRequest(
@@ -203,8 +208,9 @@ public static class GradingRunner
                 sample.JudgedLevel,
                 file.Rubric,
                 skills,
-                competency.Description.Trim(),
-                ProfileCompetencyGuidance.ExpectationFor(expectations, sample.JudgedLevel))),
+                competency?.Description.Trim() ?? string.Empty,
+                ProfileCompetencyGuidance.ExpectationFor(expectations, sample.JudgedLevel),
+                AskStar: AsksStar(sample))),
             EvaluationPrompts.SchemaJson);
     }
 
@@ -228,7 +234,7 @@ public static class GradingRunner
                 index += settings.Repeats;
                 results.Add(new SampleResult(sample.Id, sample.GroupId, sample.Quality, sample.Hash, calls));
                 metricSamples.Add(new MetricSample(
-                    sample.Id, sample.GroupId, sample.Quality, calls, weights, sample.Expected));
+                    sample.Id, sample.GroupId, sample.Quality, calls, weights, sample.Expected, sample.ExpectedStar));
             }
 
             profiles.Add(new ProfileResult(
@@ -265,5 +271,14 @@ public static class GradingRunner
             ? rubric.Dimensions.ToDictionary(
                 item => item.Key,
                 item => view.Dimensions.FirstOrDefault(dimension => dimension.Key == item.Key)?.Score)
-            : new Dictionary<string, int?>());
+            : new Dictionary<string, int?>(),
+        detail.Evaluation?.Star is { } star
+            ? new Dictionary<string, string>
+            {
+                ["situation"] = star.Situation.Rating,
+                ["task"] = star.Task.Rating,
+                ["action"] = star.Action.Rating,
+                ["result"] = star.Result.Rating,
+            }
+            : null);
 }

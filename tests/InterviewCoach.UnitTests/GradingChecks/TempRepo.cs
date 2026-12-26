@@ -41,6 +41,21 @@ internal sealed class TempRepo : IDisposable
         ["labeledAt"] = "2026-12-26",
     };
 
+    public static JsonObject BehavioralSample(string quality = "strong", string rating = "clear")
+    {
+        var sample = Sample(quality, "dotnet:behavioral-conflict:senior:01");
+        sample["competencyKey"] = "behavioral.conflict";
+        sample["questionType"] = "behavioral";
+        sample["expectedStar"] = new JsonObject
+        {
+            ["situation"] = rating,
+            ["task"] = rating,
+            ["action"] = rating,
+            ["result"] = rating,
+        };
+        return sample;
+    }
+
     public static JsonObject CheckFile(params JsonObject[] samples) => new()
     {
         ["profileKey"] = Profile,

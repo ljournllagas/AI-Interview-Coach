@@ -832,6 +832,32 @@ public sealed class AnswerLibraryTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Behavioral_interview_answers_show_their_display_names()
+    {
+        using var host = factory.WithConfig();
+        var (client, _, userId, _) = await SignedInAsync(host, "library-behavioral");
+        var profile = await ProfileAsync(Dotnet);
+        await WithUserDbAsync(userId, async db =>
+        {
+            var interview = BuildInterview(profile, "ended", Base);
+            db.Interviews.Add(interview);
+            await db.SaveChangesAsync(Ct);
+            db.InterviewTurns.AddRange(
+                BuildTurn(interview.Id, 1, "Introduce yourself.", "I build APIs.", "behavioral.introduction", Base, Base),
+                BuildTurn(interview.Id, 2, "Tell me about a conflict.", "We disagreed.", "behavioral.conflict", Base, Base));
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
+        var response = await client.GetAsync(BasePath, Ct);
+
+        var names = (await ApiClient.ReadJson(response)).GetProperty("interviewAnswers").EnumerateArray()
+            .OrderBy(item => item.GetProperty("sequence").GetInt32())
+            .Select(item => item.GetProperty("competencyDisplayName").GetString());
+        Assert.Equal(["Introduction", "Behavioral: conflict"], names);
+    }
+
+    [Fact]
     public async Task Interview_answers_include_answered_turns_across_statuses_with_ended_report_links_order_and_cap()
     {
         using var host = factory.WithConfig();

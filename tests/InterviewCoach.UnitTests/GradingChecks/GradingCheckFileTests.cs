@@ -35,4 +35,17 @@ public sealed class GradingCheckFileTests
             });
         }
     }
+
+    [Fact]
+    public void The_dotnet_set_holds_two_behavioral_groups_with_expected_star_ratings()
+    {
+        var file = Assert.Single(
+            CheckSets.Load(CheckSets.FindRepoRoot(AppContext.BaseDirectory), ["dotnet-backend-engineer"]));
+        var groups = file.File.Samples.Where(s => s.ExpectedStar is not null).GroupBy(s => s.GroupId).ToList();
+
+        Assert.Equal(
+            ["behavioral.conflict", "behavioral.failure"], groups.Select(g => g.First().CompetencyKey).Order());
+        Assert.All(groups, g => Assert.Equal(["adequate", "strong", "weak"], g.Select(s => s.Quality).Order()));
+        Assert.All(groups.SelectMany(g => g), s => Assert.Equal("behavioral", s.QuestionType));
+    }
 }

@@ -17,12 +17,13 @@ public sealed record EvaluationPromptInput(
     IReadOnlyList<MappedSkill> MappedSkills,
     string CompetencyDescription = "",
     string LevelExpectation = "",
-    IReadOnlyList<EvaluationPromptHint>? Hints = null);
+    IReadOnlyList<EvaluationPromptHint>? Hints = null,
+    bool AskStar = false);
 
 // Builds the one evaluation prompt; the question and answer are untrusted data and never logged (R2, R12).
 public static class EvaluationPrompts
 {
-    public const string PromptVersion = "answer-eval-6";
+    public const string PromptVersion = "answer-eval-7";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -109,12 +110,35 @@ public static class EvaluationPrompts
                 + "maintainability and language conventions. Never claim that code compiles, runs or passes tests, and never invent execution results.");
         }
 
-        if (string.Equals(input.QuestionType?.Trim(), "behavioral", StringComparison.Ordinal))
+        if (input.CompetencyKey == BehavioralThemes.IntroductionKey)
+        {
+            builder.AppendLine(
+                "This is the candidate's opening self-introduction. Judge whether the answer is relevant to the role "
+                + "and keeps a sensible length. Do not ask for a past example.");
+        }
+        else if (input.CompetencyKey == BehavioralThemes.ClosingKey)
+        {
+            builder.AppendLine(
+                "This is the closing part, where the candidate asks their own questions. Judge whether the questions "
+                + "are specific and useful. Do not ask for a past example.");
+        }
+        else if (string.Equals(input.QuestionType?.Trim(), "behavioral", StringComparison.Ordinal))
         {
             builder.AppendLine(
                 "This is a behavioral interview question. Judge whether the answer gives a specific, believable example "
                 + "with the candidate's own actions and a clear result. In the improved answer, follow Situation, Task, "
                 + "Action, Result (STAR) structure.");
+        }
+
+        if (input.AskStar)
+        {
+            builder.AppendLine(
+                "Also return a star object with the parts situation, task, action and result. Rate each part "
+                + "missing, weak or clear from the answer only, and put a short quote or paraphrase of the answer in "
+                + "evidence. Set ownership to own when the answer says what the candidate did, team when it only says "
+                + "what the group did, and mixed when it does both. Set measurableResult to true only when the result "
+                + "has a number or a concrete outcome. Leave star out when the question does not ask for a behavioral "
+                + "example.");
         }
 
         builder.AppendLine();

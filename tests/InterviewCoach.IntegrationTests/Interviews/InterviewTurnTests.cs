@@ -984,6 +984,186 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
         }
     }
 
+    [Fact]
+    public async Task A_themed_interview_starts_with_the_fixed_opening_without_an_ai_call()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Never used?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateThemedAsync(client, token);
+
+        var response = await PostAsync(client, token, id, "start");
+
+        var turn = (await ApiClient.ReadJson(response)).GetProperty("latestTurn");
+        Assert.Equal(BehavioralThemes.OpeningQuestion, turn.GetProperty("question").GetString());
+        Assert.Equal(BehavioralThemes.IntroductionKey, turn.GetProperty("competencyKey").GetString());
+        Assert.Equal("behavioral", turn.GetProperty("questionType").GetString());
+        Assert.Equal(0, ai.CallCount);
+    }
+
+    [Fact]
+    public async Task The_theme_is_asked_in_the_last_six_minutes()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Conflict question?", type: "behavioral") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateThemedAsync(client, token);
+        await SetActiveAsync(id, activeSeconds: 1440);
+        await SeedTurnAsync(id, 1, BehavioralThemes.OpeningQuestion, BehavioralThemes.IntroductionKey);
+
+        var response = await AnswerAsync(client, token, id, Guid.NewGuid(), "About me.");
+
+        var turn = (await ApiClient.ReadJson(response)).GetProperty("latestTurn");
+        Assert.Equal("behavioral.conflict", turn.GetProperty("competencyKey").GetString());
+        Assert.Equal("behavioral", turn.GetProperty("questionType").GetString());
+        Assert.False(turn.GetProperty("isFollowUp").GetBoolean());
+        var prompt = TurnPrompt(ai, 2);
+        Assert.Contains("A disagreement with a colleague or a manager", prompt);
+        Assert.DoesNotContain("If a follow-up is useful", prompt);
+    }
+
+    [Fact]
+    public async Task The_closing_question_follows_the_theme_without_an_ai_call()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Never used?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateThemedAsync(client, token);
+        await SetActiveAsync(id, activeSeconds: 1620);
+        await SeedTurnAsync(id, 1, "Conflict question?", "behavioral.conflict");
+
+        var response = await AnswerAsync(client, token, id, Guid.NewGuid(), "A conflict.");
+
+        var turn = (await ApiClient.ReadJson(response)).GetProperty("latestTurn");
+        Assert.Equal(BehavioralThemes.ClosingQuestion, turn.GetProperty("question").GetString());
+        Assert.Equal(BehavioralThemes.ClosingKey, turn.GetProperty("competencyKey").GetString());
+        Assert.Equal("behavioral", turn.GetProperty("questionType").GetString());
+        Assert.DoesNotContain(ai.Calls, call => call.OperationId.Contains(":turn:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task With_no_theme_yet_the_theme_comes_before_the_closing_question()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Conflict question?", type: "behavioral") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateThemedAsync(client, token);
+        await SetActiveAsync(id, activeSeconds: 1620);
+        await SeedTurnAsync(id, 1, "First question?", await HighestWeightCompetencyAsync(id));
+
+        var theme = await ApiClient.ReadJson(await AnswerAsync(client, token, id, Guid.NewGuid(), "An answer."));
+        var closing = await ApiClient.ReadJson(await AnswerAsync(client, token, id, Guid.NewGuid(), "A conflict."));
+
+        Assert.Equal("behavioral.conflict", theme.GetProperty("latestTurn").GetProperty("competencyKey").GetString());
+        Assert.Equal(
+            BehavioralThemes.ClosingQuestion,
+            closing.GetProperty("latestTurn").GetProperty("question").GetString());
+    }
+
+    [Fact]
+    public async Task The_closing_answer_ends_the_interview_and_so_does_its_replay()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Never used?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateThemedAsync(client, token);
+        await SetActiveAsync(id);
+        await SeedTurnAsync(id, 1, BehavioralThemes.ClosingQuestion, BehavioralThemes.ClosingKey);
+        var answerId = Guid.NewGuid();
+
+        var ended = await ApiClient.ReadJson(await AnswerAsync(client, token, id, answerId, "My questions."));
+
+        Assert.True(ended.GetProperty("ended").GetBoolean());
+        Assert.Equal(1, await CountTurnsAsync(id));
+        await using (var db = Factory.CreateDbContext())
+        {
+            Assert.True(await db.InterviewReports.AnyAsync(row => row.InterviewId == id, Ct));
+        }
+
+        await SetActiveAsync(id);
+        var replay = await ApiClient.ReadJson(await AnswerAsync(client, token, id, answerId, text: null));
+
+        Assert.True(replay.GetProperty("ended").GetBoolean());
+        Assert.Equal(1, await CountTurnsAsync(id));
+        Assert.DoesNotContain(ai.Calls, call => call.OperationId.Contains(":turn:", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_voice_turn_after_the_closing_answer_still_ends_the_interview(bool replay)
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Never used?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateThemedAsync(client, token);
+        await SetActiveAsync(id);
+        var answerId = Guid.NewGuid();
+        await SeedTurnAsync(
+            id, 1, BehavioralThemes.ClosingQuestion, BehavioralThemes.ClosingKey,
+            answer: "My questions.", answerId: answerId);
+        await SeedTurnAsync(id, 2, "A voice reply.", await HighestWeightCompetencyAsync(id));
+
+        var response = await AnswerAsync(client, token, id, replay ? answerId : Guid.NewGuid(), "Goodbye.");
+
+        Assert.True((await ApiClient.ReadJson(response)).GetProperty("ended").GetBoolean());
+        Assert.Equal(2, await CountTurnsAsync(id));
+        Assert.DoesNotContain(ai.Calls, call => call.OperationId.Contains(":turn:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_theme_that_used_its_follow_up_gets_no_second_one()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateThemedAsync(client, token);
+        await SetActiveAsync(id);
+        await SeedTurnAsync(id, 1, "Conflict question?", "behavioral.conflict", answer: "A conflict.");
+        await SeedTurnAsync(id, 2, "And then?", "behavioral.conflict", isFollowUp: true);
+
+        await AnswerAsync(client, token, id, Guid.NewGuid(), "Then we agreed.");
+
+        var prompt = TurnPrompt(ai, 3);
+        Assert.Contains("Do not ask a follow-up", prompt);
+        Assert.DoesNotContain("If a follow-up is useful", prompt);
+    }
+
+    [Fact]
+    public async Task Behavioral_follow_ups_do_not_count_against_a_competency()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Follow-up question?", isFollowUp: true) };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateThemedAsync(client, token);
+        await SetActiveAsync(id);
+        var competency = await HighestWeightCompetencyAsync(id);
+        await SeedTurnAsync(id, 1, "And then?", "behavioral.conflict", isFollowUp: true, answer: "One.");
+        await SeedTurnAsync(id, 2, "And then?", "behavioral.conflict", isFollowUp: true, answer: "Two.");
+        await SeedTurnAsync(id, 3, "Technical question?", competency);
+
+        var response = await AnswerAsync(client, token, id, Guid.NewGuid(), "An answer.");
+
+        var turn = (await ApiClient.ReadJson(response)).GetProperty("latestTurn");
+        Assert.Equal(competency, turn.GetProperty("competencyKey").GetString());
+        Assert.True(turn.GetProperty("isFollowUp").GetBoolean());
+    }
+
+    private async Task<Guid> CreateThemedAsync(HttpClient client, string token) =>
+        IdOf(await ApiClient.ReadJson(await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/interviews",
+            token,
+            new
+            {
+                careerProfileKey = "dotnet-backend-engineer",
+                targetLevel = "senior",
+                mode = "interview",
+                channel = "text",
+                durationLimitMinutes = 30,
+            })));
+
     private async Task<Guid> CreateAiInterviewAsync(HttpClient client, string token)
     {
         var created = await ApiClient.SendAsync(
@@ -994,7 +1174,7 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
             new
             {
                 careerProfileKey = "ai-engineer",
-                targetLevel = "mid",
+                targetLevel = "junior",
                 mode = "interview",
                 channel = "text",
             });
@@ -1257,7 +1437,8 @@ public sealed class InterviewTurnTests(ApiFactory factory) : InterviewTestBase(f
     private static object Body() => new
     {
         careerProfileKey = "dotnet-backend-engineer",
-        targetLevel = "mid",
+        // Junior plans have no behavioral round, so the provider writes the opening question.
+        targetLevel = "junior",
         mode = "interview",
         channel = "text",
     };

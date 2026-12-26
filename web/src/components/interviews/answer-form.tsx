@@ -15,6 +15,7 @@ export function AnswerForm({
   busy,
   locked = false,
   savedAt = null,
+  nameWarning = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -22,6 +23,7 @@ export function AnswerForm({
   busy: boolean;
   locked?: boolean;
   savedAt?: string | null;
+  nameWarning?: boolean;
 }) {
   return (
     <form
@@ -34,8 +36,14 @@ export function AnswerForm({
       <label htmlFor="interview-answer" className="text-sm font-medium text-text-primary">
         Your answer
       </label>
+      {nameWarning && (
+        <p id="interview-answer-warning" className="text-sm text-text-secondary">
+          Do not use names of real people or companies.
+        </p>
+      )}
       <textarea
         id="interview-answer"
+        aria-describedby={nameWarning ? "interview-answer-warning" : undefined}
         rows={6}
         maxLength={maxAnswerLength}
         value={value}

@@ -141,6 +141,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             .Select(hint => new EvaluationPromptHint(hint.Level, hint.Text))
             .ToList();
 
+        var askStar = BehavioralThemes.AsksStar(turn.QuestionType, turn.IsFollowUp, turn.CompetencyKey);
         EvaluationModel model;
         string modelId;
         try
@@ -161,7 +162,8 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                         mappedSkills,
                         competencyDescription,
                         levelExpectation,
-                        hints)),
+                        hints,
+                        askStar)),
                     EvaluationPrompts.SchemaJson,
                     interview.Id),
                 ct);
@@ -174,7 +176,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             return new DocumentOutcome<TurnEvaluationResponse>.AiFailed(error);
         }
 
-        var view = EvaluationValidation.Normalize(model, rubric, turn.Id, turn.CompetencyKey, judgedLevel);
+        var view = EvaluationValidation.Normalize(model, rubric, turn.Id, turn.CompetencyKey, judgedLevel, askStar);
         if (view is null)
         {
             // Zero usable dimensions: no row, so the retry route can run it again (R2/R4).
@@ -312,7 +314,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
         evaluation.JudgedLevel = view.JudgedLevel;
         evaluation.RubricVersion = rubric.RubricVersion;
         evaluation.Scores = JsonSerializer.Serialize(
-            new EvaluationScores(view.Dimensions, view.Strengths, view.Weaknesses, view.ImprovedAnswer),
+            new EvaluationScores(view.Dimensions, view.Strengths, view.Weaknesses, view.ImprovedAnswer, view.Star),
             JsonOptions);
         evaluation.Directive = JsonSerializer.Serialize(view.Directive, DirectiveJsonOptions);
         evaluation.ModelId = modelId;
@@ -375,7 +377,8 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             scores.Strengths ?? [],
             scores.Weaknesses ?? [],
             scores.ImprovedAnswer ?? string.Empty,
-            directive);
+            directive,
+            scores.Star);
     }
 
     private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);
@@ -387,5 +390,6 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
         IReadOnlyList<EvaluationDimension>? Dimensions,
         string[]? Strengths,
         string[]? Weaknesses,
-        string? ImprovedAnswer);
+        string? ImprovedAnswer,
+        StarView? Star = null);
 }

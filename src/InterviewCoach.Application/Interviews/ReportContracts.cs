@@ -16,7 +16,8 @@ public sealed record ReportEvaluationView(
     string[] Weaknesses,
     string ImprovedAnswer,
     EvaluationDirective Directive,
-    bool IsHinted);
+    bool IsHinted,
+    StarView? Star = null);
 
 public sealed record ReportView(
     Guid Id,

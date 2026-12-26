@@ -92,3 +92,19 @@ describe("AnswerForm", () => {
     expect(screen.getByRole("button", { name: "Sending…" }).hasAttribute("disabled")).toBe(true);
   });
 });
+
+describe("AnswerForm name warning", () => {
+  const warning = "Do not use names of real people or companies.";
+
+  it("shows_it_only_when_asked", () => {
+    const { rerender } = render(
+      <AnswerForm value="" onChange={vi.fn()} onSubmit={vi.fn()} busy={false} />,
+    );
+    expect(screen.queryByText(warning)).toBeNull();
+
+    rerender(
+      <AnswerForm value="" onChange={vi.fn()} onSubmit={vi.fn()} busy={false} nameWarning />,
+    );
+    expect(screen.getByText(warning)).toBeTruthy();
+  });
+});

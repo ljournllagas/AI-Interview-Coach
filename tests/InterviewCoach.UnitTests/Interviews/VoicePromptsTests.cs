@@ -162,7 +162,7 @@ public sealed class VoicePromptsTests
         Assert.Contains("simpler", instruction);
         Assert.Contains("slow down", instruction);
         Assert.Contains("skip", instruction);
-        Assert.Equal("voice-live-2", VoicePrompts.PromptVersion);
+        Assert.Equal("voice-live-3", VoicePrompts.PromptVersion);
     }
 
     [Fact]
@@ -174,6 +174,208 @@ public sealed class VoicePromptsTests
         Assert.Contains("short hint", learning);
         Assert.DoesNotContain("short hint", interview);
         Assert.Contains("repeat", interview);
+    }
+
+    [Fact]
+    public void Themed_instruction_asks_opening_themes_topics_and_closing_in_that_order()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Themed());
+
+        AssertInOrder(
+            instruction,
+            BehavioralThemes.OpeningQuestion,
+            Question("behavioral.failure"),
+            Question("behavioral.conflict"),
+            "technical topics",
+            BehavioralThemes.ClosingQuestion,
+            "Topics to cover");
+        Assert.Contains("word for word", instruction);
+        Assert.Contains("work, project or study example", instruction);
+        Assert.Contains("Ask no follow-up on a fixed question", instruction);
+        Assert.Contains("Do not answer the candidate's questions", instruction);
+        Assert.DoesNotContain("Start with", instruction);
+    }
+
+    [Fact]
+    public void A_long_themed_instruction_keeps_the_behavioral_round_within_the_limit()
+    {
+        var competencies = Enumerable.Range(0, 30)
+            .Select(index => new PlanCompetency(
+                $"c{index}", $"C {index}", 0.1m, 1, 1, "mid", new string('o', 500), []))
+            .ToList();
+
+        var instruction = VoicePrompts.SystemInstruction(
+            Themed(plan: ThemedPlan() with { Competencies = competencies }, summary: new string('s', 9000)));
+
+        Assert.True(instruction.Length <= 8000);
+        Assert.Contains(BehavioralThemes.OpeningQuestion, instruction);
+        Assert.Contains(BehavioralThemes.ClosingQuestion, instruction);
+    }
+
+    [Fact]
+    public void A_resumed_themed_session_skips_the_opening_and_asked_themes()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Themed(
+            Asked(BehavioralThemes.IntroductionKey), Asked("behavioral.failure")));
+
+        Assert.DoesNotContain(BehavioralThemes.OpeningQuestion, instruction);
+        Assert.DoesNotContain(Question("behavioral.failure"), instruction);
+        Assert.Contains(Question("behavioral.conflict"), instruction);
+        Assert.Contains(BehavioralThemes.ClosingQuestion, instruction);
+    }
+
+    [Theory]
+    [InlineData(25)]
+    [InlineData(2)]
+    public void An_unanswered_theme_is_asked_again_first(int remainingMinutes)
+    {
+        var instruction = VoicePrompts.SystemInstruction(Themed(
+            remainingMinutes,
+            Asked(BehavioralThemes.IntroductionKey),
+            new VoicePriorTurn("behavioral.conflict", "Spoken wording.", Answered: false)));
+
+        Assert.Contains("ask this question again first", instruction);
+        Assert.Equal(1, Count(instruction, Question("behavioral.conflict")));
+        Assert.DoesNotContain("Spoken wording.", instruction);
+        AssertInOrder(instruction, "ask this question again first", BehavioralThemes.ClosingQuestion);
+    }
+
+    [Fact]
+    public void An_unanswered_technical_question_is_asked_again_as_untrusted_data()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Themed(
+            new VoicePriorTurn("c0", "How does a queue retry?", Answered: false)));
+
+        Assert.Contains("ask this question again first", instruction);
+        AssertInOrder(instruction, VoicePrompts.BeginMarker, "How does a queue retry?", VoicePrompts.EndMarker);
+    }
+
+    [Fact]
+    public void An_unanswered_closing_question_appears_once()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Themed(
+            new VoicePriorTurn(BehavioralThemes.ClosingKey, "Any questions?", Answered: false)));
+
+        Assert.Equal(1, Count(instruction, BehavioralThemes.ClosingQuestion));
+    }
+
+    [Fact]
+    public void A_themed_session_in_the_wrap_up_asks_no_theme_and_the_closing_question_once()
+    {
+        var instruction = VoicePrompts.SystemInstruction(Themed(2, Asked(BehavioralThemes.IntroductionKey)));
+
+        Assert.Contains("Ask no theme", instruction);
+        Assert.Equal(1, Count(instruction, BehavioralThemes.ClosingQuestion));
+        Assert.Contains(VoicePrompts.CompletionSentence, instruction);
+        Assert.DoesNotContain(Question("behavioral.failure"), instruction);
+        Assert.DoesNotContain(Question("behavioral.conflict"), instruction);
+    }
+
+    [Theory]
+    [InlineData(25)]
+    [InlineData(2)]
+    public void An_answered_closing_question_is_not_asked_again(int remainingMinutes)
+    {
+        var instruction = VoicePrompts.SystemInstruction(Themed(
+            remainingMinutes, Asked(BehavioralThemes.ClosingKey)));
+
+        Assert.DoesNotContain(BehavioralThemes.ClosingQuestion, instruction);
+        Assert.DoesNotContain("Ask no theme", instruction);
+    }
+
+    [Fact]
+    public void A_behavioral_share_in_the_mix_adds_the_behavioral_instruction()
+    {
+        var plan = Plan() with
+        {
+            QuestionTypeMix = new Dictionary<string, decimal>(StringComparer.Ordinal) { ["behavioral"] = 1m },
+        };
+
+        var instruction = VoicePrompts.SystemInstruction(Input() with { Plan = plan });
+        var without = VoicePrompts.SystemInstruction(Input());
+
+        Assert.Contains("specific, believable past example", instruction);
+        Assert.DoesNotContain("behavioral", without, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("fixed question", without);
+    }
+
+    [Fact]
+    public void A_fixed_question_is_found_ignoring_case_and_punctuation_and_the_last_one_wins()
+    {
+        var plan = ThemedPlan();
+        var failure = Question("behavioral.failure");
+        var conflict = Question("behavioral.conflict");
+
+        Assert.Equal("behavioral.failure", VoicePrompts.FixedQuestionKey(
+            plan, "Great. TELL ME about a mistake or a failed delivery of yours and what you changed after it!"));
+        Assert.Equal("behavioral.conflict", VoicePrompts.FixedQuestionKey(plan, $"{failure} {conflict}"));
+        Assert.Equal("behavioral.failure", VoicePrompts.FixedQuestionKey(plan, $"{conflict} {failure}"));
+        Assert.Equal(
+            BehavioralThemes.ClosingKey,
+            VoicePrompts.FixedQuestionKey(plan, $"Thanks. {BehavioralThemes.ClosingQuestion}"));
+        Assert.Equal(
+            BehavioralThemes.IntroductionKey,
+            VoicePrompts.FixedQuestionKey(plan, BehavioralThemes.OpeningQuestion));
+        Assert.Null(VoicePrompts.FixedQuestionKey(plan, "Tell me about caching."));
+        Assert.Null(VoicePrompts.FixedQuestionKey(plan, Question("behavioral.ownership")));
+        Assert.Null(VoicePrompts.FixedQuestionKey(Plan(), conflict));
+    }
+
+    [Fact]
+    public void No_steering_note_is_sent_while_a_theme_is_unasked()
+    {
+        var note = VoicePrompts.SteeringNote(Themed(Asked("behavioral.failure")));
+
+        Assert.Equal(string.Empty, note);
+    }
+
+    [Fact]
+    public void The_steering_note_returns_when_every_theme_was_asked()
+    {
+        var note = VoicePrompts.SteeringNote(Themed(Asked("behavioral.failure"), Asked("behavioral.conflict")));
+
+        Assert.Contains("Next topic: C One.", note);
+    }
+
+    [Fact]
+    public void The_themed_wrap_up_note_asks_for_the_closing_question_until_it_was_asked()
+    {
+        var before = VoicePrompts.SteeringNote(Themed(2, Asked(BehavioralThemes.IntroductionKey)));
+        var after = VoicePrompts.SteeringNote(Themed(2, Asked(BehavioralThemes.ClosingKey)));
+
+        Assert.True(before.Length <= 600);
+        Assert.Contains("Ask no theme", before);
+        Assert.Equal(1, Count(before, BehavioralThemes.ClosingQuestion));
+        Assert.Contains(VoicePrompts.CompletionSentence, before);
+        Assert.Equal(VoicePrompts.SteeringNote(Input(remainingMinutes: 2)), after);
+    }
+
+    private static string Question(string themeKey) => BehavioralThemes.Find(themeKey)!.VoiceQuestion;
+
+    private static VoicePriorTurn Asked(string key) => new(key, "Asked before.", Answered: true);
+
+    private static InterviewPlan ThemedPlan() =>
+        Plan() with { BehavioralThemes = ["behavioral.failure", "behavioral.conflict"] };
+
+    private static VoicePromptInput Themed(params VoicePriorTurn[] turns) => Themed(25, turns);
+
+    private static VoicePromptInput Themed(int remainingMinutes, params VoicePriorTurn[] turns) =>
+        Input(remainingMinutes: remainingMinutes) with { Plan = ThemedPlan(), PriorTurns = turns };
+
+    private static VoicePromptInput Themed(InterviewPlan plan, string summary) =>
+        Input(summary: summary) with { Plan = plan };
+
+    private static int Count(string text, string part) => text.Split(part).Length - 1;
+
+    private static void AssertInOrder(string text, params string[] parts)
+    {
+        var from = 0;
+        foreach (var part in parts)
+        {
+            var index = text.IndexOf(part, from, StringComparison.Ordinal);
+            Assert.True(index >= 0, $"'{part}' is missing or out of order.");
+            from = index + part.Length;
+        }
     }
 
     private static VoicePromptInput Input(

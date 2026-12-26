@@ -7,6 +7,7 @@ public static class BaselineGate
 {
     public const string BaselinePromptVersion = "answer-eval-6";
     public const string BaselineModelId = "gemini-4-hydrogen";
+    private const string StarAgreement = "starAgreement";
 
     // Empty means the gate passes. Each string is one failure.
     public static IReadOnlyList<string> Check(
@@ -44,6 +45,17 @@ public static class BaselineGate
                 {
                     failures.Add($"{sample.Id}: the sample changed after the result was accepted.");
                 }
+            }
+        }
+
+        // The baseline has no rated samples, so this metric is held to its threshold and not compared.
+        foreach (var profile in current.Profiles)
+        {
+            if (profile.Metrics.GetValueOrDefault(StarAgreement) is { Value: { } value } metric && value < metric.Threshold)
+            {
+                failures.Add(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{profile.ProfileKey}: {StarAgreement} is {value}, below the threshold {metric.Threshold}."));
             }
         }
 
@@ -94,12 +106,16 @@ public static class BaselineGate
             failures.Add("Valid output is below 95%.");
         }
 
-        foreach (var (name, metrics) in result.Profiles
-                     .Select(profile => (profile.ProfileKey, profile.Metrics))
-                     .Prepend(("All profiles", result.Metrics)))
+        var rated = files
+            .Where(file => file.File.Samples.Any(sample => sample.ExpectedStar is not null))
+            .Select(file => file.File.ProfileKey)
+            .ToList();
+        foreach (var (name, metrics, rates) in result.Profiles
+                     .Select(profile => (profile.ProfileKey, profile.Metrics, rated.Contains(profile.ProfileKey)))
+                     .Prepend(("All profiles", result.Metrics, rated.Count > 0)))
         {
             failures.AddRange(Metrics.Step1
-                .Where(key => metrics.GetValueOrDefault(key)?.Value is null)
+                .Where(key => (rates || key != StarAgreement) && metrics.GetValueOrDefault(key)?.Value is null)
                 .Select(key => $"{name}: the step 1 metric {key} has no value."));
         }
 
@@ -128,7 +144,7 @@ public static class BaselineGate
 
         var now = Compute(current);
         var before = Compute(baseline);
-        foreach (var key in Metrics.Step1)
+        foreach (var key in Metrics.Step1.Where(key => key != StarAgreement))
         {
             var (value, threshold, _) = now[key];
             if (value is not { } after || before[key].Value is not { } old)

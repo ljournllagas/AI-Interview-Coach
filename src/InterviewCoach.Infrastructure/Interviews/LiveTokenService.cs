@@ -116,7 +116,8 @@ public sealed class LiveTokenService(
             interview.VoiceNextCompetency,
             directive,
             interview.VoiceSummary,
-            FreshSession: true);
+            FreshSession: true,
+            turns.Select(turn => new VoicePriorTurn(turn.CompetencyKey, turn.Question, turn.Answer is not null)).ToList());
         var instruction = VoicePrompts.SystemInstruction(input);
         var modelId = string.IsNullOrWhiteSpace(interview.LiveModelId) ? gemini.LiveModelId : interview.LiveModelId;
 

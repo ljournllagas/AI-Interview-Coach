@@ -349,6 +349,11 @@ public sealed class PracticeDrillService(
             }
         }
 
+        // A drill repeats a follow-up only when its source Turn was one; a prep-brief question has no source Turn.
+        var isFollowUp = drill.SourceTurnId is { } sourceId
+            && await db.InterviewTurns.AsNoTracking().AnyAsync(turn => turn.Id == sourceId && turn.IsFollowUp, ct);
+        var askStar = BehavioralThemes.AsksStar(drill.QuestionType, isFollowUp, drill.CompetencyKey);
+
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -368,7 +373,8 @@ public sealed class PracticeDrillService(
                         rubric,
                         mappedSkills,
                         competencyDescription,
-                        levelExpectation)),
+                        levelExpectation,
+                        AskStar: askStar)),
                     EvaluationPrompts.SchemaJson,
                     InterviewId: null),
                 ct);
@@ -377,7 +383,8 @@ public sealed class PracticeDrillService(
                 rubric,
                 drill.Id,
                 drill.CompetencyKey,
-                drill.JudgedLevel);
+                drill.JudgedLevel,
+                askStar);
             if (normalized is null)
             {
                 await transaction.RollbackAsync(ct);
@@ -390,7 +397,8 @@ public sealed class PracticeDrillService(
                     normalized.Dimensions,
                     normalized.Strengths,
                     normalized.Weaknesses,
-                    normalized.ImprovedAnswer),
+                    normalized.ImprovedAnswer,
+                    normalized.Star),
                 JsonOptions);
             drill.ModelId = result.ModelId;
             drill.PromptVersion = EvaluationPrompts.PromptVersion;
@@ -449,7 +457,8 @@ public sealed class PracticeDrillService(
                     on profileCompetency.CompetencyId equals competency.Id
                 where profileCompetency.CareerProfileVersionId == drill.CareerProfileVersionId
                     && competency.CompetencyKey == drill.CompetencyKey
-                select competency.DisplayName).FirstOrDefaultAsync(ct) ?? drill.CompetencyKey;
+                select competency.DisplayName).FirstOrDefaultAsync(ct)
+                ?? BehavioralThemes.DisplayName(drill.CompetencyKey) ?? drill.CompetencyKey;
         }
 
         var careerProfileKey = sourceInterview?.CareerProfileKey
@@ -543,7 +552,8 @@ public sealed class PracticeDrillService(
                 stored.Dimensions ?? [],
                 stored.Strengths ?? [],
                 stored.Weaknesses ?? [],
-                includeImprovedAnswer ? stored.ImprovedAnswer ?? string.Empty : string.Empty));
+                includeImprovedAnswer ? stored.ImprovedAnswer ?? string.Empty : string.Empty,
+                stored.Star));
     }
 
     private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);
@@ -558,5 +568,6 @@ public sealed class PracticeDrillService(
         IReadOnlyList<EvaluationDimension>? Dimensions,
         string[]? Strengths,
         string[]? Weaknesses,
-        string? ImprovedAnswer);
+        string? ImprovedAnswer,
+        StarView? Star = null);
 }
