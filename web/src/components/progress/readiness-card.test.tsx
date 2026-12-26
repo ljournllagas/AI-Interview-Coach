@@ -128,6 +128,8 @@ describe("ReadinessCard", () => {
 
   it("says_what_it_is_built_from_and_promises_nothing", () => {
     const { container } = show({
+      // Not the server's 120, so the text has to come from the view.
+      windowDays: 90,
       requirements: [
         requirement({ action: action("interview") }),
         requirement({ key: "score", current: 7, target: 7.5 }),
@@ -136,7 +138,7 @@ describe("ReadinessCard", () => {
 
     expect(
       screen.getByText(
-        "Built from your assessed Interviews and drills at this level. It is not a hiring prediction.",
+        "Built from your assessed Interviews and drills at this level in the last 90 days. It is not a hiring prediction.",
       ),
     ).toBeTruthy();
     expect(container.textContent).not.toMatch(/%|Ready to apply|You will pass/);

@@ -82,8 +82,8 @@ export function ReadinessCard({ view, level }: { view: ReadinessView; level: Lea
         <CardTitle>Interview readiness</CardTitle>
         <p className="font-medium text-text-primary">{summary}</p>
         <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
-          Built from your assessed Interviews and drills at this level. It is not a hiring
-          prediction.
+          Built from your assessed Interviews and drills at this level in the last{" "}
+          {view.windowDays} days. It is not a hiring prediction.
         </p>
         {view.rubricChanged && (
           <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
