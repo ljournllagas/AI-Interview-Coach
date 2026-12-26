@@ -47,6 +47,8 @@ const MIC_DENIED_MESSAGE =
   "Microphone access is blocked. Allow it in your browser, or continue in text.";
 const MIC_CAPTURE_FAILED_MESSAGE =
   "Microphone audio couldn't start. Allow it in your browser, or continue in text.";
+// A file in public/, because the script-src policy refuses audio worklets from blob: URLs.
+const PCM_CAPTURE_WORKLET_URL = "/pcm-capture-worklet.js";
 
 interface PlaybackState {
   sources: AudioBufferSourceNode[];
@@ -266,23 +268,7 @@ export function VoiceRoom({
     if (!Ctor) throw new Error("Audio capture is unavailable in this browser.");
     const ctx = new Ctor();
     ctxRef.current = ctx;
-    const moduleUrl = URL.createObjectURL(
-      new Blob(
-        [
-          "class PcmCaptureProcessor extends AudioWorkletProcessor {" +
-            "process(inputs) { const input = inputs[0];" +
-            "if (input && input.length > 0 && input[0].length > 0) this.port.postMessage(input[0].slice(0));" +
-            "return true; } }" +
-            'registerProcessor("pcm-capture", PcmCaptureProcessor);',
-        ],
-        { type: "application/javascript" },
-      ),
-    );
-    try {
-      await ctx.audioWorklet.addModule(moduleUrl);
-    } finally {
-      URL.revokeObjectURL(moduleUrl);
-    }
+    await ctx.audioWorklet.addModule(PCM_CAPTURE_WORKLET_URL);
     const node = new AudioWorkletNode(ctx, "pcm-capture");
     const sink = ctx.createGain();
     sink.gain.value = 0;
