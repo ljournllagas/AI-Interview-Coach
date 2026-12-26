@@ -42,6 +42,21 @@ describe("report a problem", () => {
     });
   });
 
+  it("moves focus to the reason, back to the button and then to the confirmation", async () => {
+    apiFetchMock.mockResolvedValue(undefined);
+    render(<ReportProblem contentType="glossary_term" contentId="term-1" />);
+    const button = () => screen.getByRole("button", { name: "Report a problem" });
+
+    fireEvent.click(button());
+    expect(document.activeElement).toBe(reason());
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(button());
+    fireEvent.click(button());
+    fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+    const sent = await screen.findByRole("status");
+    expect(document.activeElement).toBe(sent);
+  });
+
   it("R23 says who reads the note and keeps the input after a failure", async () => {
     apiFetchMock.mockRejectedValue(new ApiError(429, "Try again tomorrow.", "CONTENT_REPORT_LIMIT"));
     fill();

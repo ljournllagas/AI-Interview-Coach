@@ -13,6 +13,9 @@ const reasons = [
   ["broken_link", "A link is broken"],
 ] as const;
 
+// Stable identity, so it runs once when the node appears.
+const focusOnMount = (node: HTMLElement | null) => node?.focus();
+
 /** Tells the app owner about one item of published content. Give it `key={contentId}`. */
 export function ReportProblem({
   contentType,
@@ -22,6 +25,7 @@ export function ReportProblem({
   contentId: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const [reason, setReason] = useState<string>(reasons[0][0]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,7 +34,12 @@ export function ReportProblem({
 
   if (sent) {
     return (
-      <p role="status" className="text-sm text-text-secondary print:hidden">
+      <p
+        role="status"
+        ref={focusOnMount}
+        tabIndex={-1}
+        className="text-sm text-text-secondary print:hidden"
+      >
         Report sent.
       </p>
     );
@@ -39,7 +48,7 @@ export function ReportProblem({
   if (!open) {
     return (
       <div className="print:hidden">
-        <Button type="button" variant="ghost" onClick={() => setOpen(true)}>
+        <Button type="button" variant="ghost" autoFocus={cancelled} onClick={() => setOpen(true)}>
           Report a problem
         </Button>
       </div>
@@ -70,6 +79,7 @@ export function ReportProblem({
       <label className="flex flex-col gap-1 text-sm font-medium text-text-primary">
         Reason
         <select
+          autoFocus
           value={reason}
           onChange={(event) => setReason(event.target.value)}
           className="min-h-11 rounded-field border border-border bg-background px-3 text-sm font-normal"
@@ -106,7 +116,14 @@ export function ReportProblem({
         <Button type="submit" variant="outline" disabled={busy}>
           {busy ? "Sending…" : "Send report"}
         </Button>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            setCancelled(true);
+            setOpen(false);
+          }}
+        >
           Cancel
         </Button>
       </div>
