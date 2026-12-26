@@ -21,8 +21,30 @@ public static class Acceptance
             return 2;
         }
 
-        var result = JsonSerializer.Deserialize<GradingResult>(File.ReadAllText(source), GradingResult.Json)!;
-        var failures = BaselineGate.Completeness(result, CheckSets.Load(repoRoot));
+        var text = File.ReadAllText(source);
+        using var document = JsonDocument.Parse(text);
+        // A design check result has rounds; a grading result has profiles.
+        if (document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("rounds", out _))
+        {
+            var design = JsonSerializer.Deserialize<DesignCheckResult>(text, GradingResult.Json)!;
+            return Store(
+                DesignCheckGate.Completeness(design, DesignCheckSet.Load(repoRoot)),
+                design with { Accepted = true, AcceptedBy = acceptedBy, AcceptedAt = clock.GetUtcNow() },
+                "tests/grading-checks/results/design-check", design.PromptVersion, design.ModelId, design.RunAt,
+                repoRoot, console);
+        }
+
+        var result = JsonSerializer.Deserialize<GradingResult>(text, GradingResult.Json)!;
+        return Store(
+            BaselineGate.Completeness(result, CheckSets.Load(repoRoot)),
+            result with { Accepted = true, AcceptedBy = acceptedBy, AcceptedAt = clock.GetUtcNow() },
+            "tests/grading-checks/results", result.PromptVersion, result.ModelId, result.RunAt, repoRoot, console);
+    }
+
+    private static int Store<T>(
+        IReadOnlyList<string> failures, T accepted, string relativeFolder, string promptVersion, string modelId,
+        DateTimeOffset runAt, string repoRoot, TextWriter console)
+    {
         if (failures.Count > 0)
         {
             foreach (var failure in failures)
@@ -33,14 +55,12 @@ public static class Acceptance
             return 2;
         }
 
-        var folder = Path.Combine(repoRoot, "tests", "grading-checks", "results");
+        var folder = Path.Combine(repoRoot, relativeFolder);
         Directory.CreateDirectory(folder);
         var name = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{result.PromptVersion}__{result.ModelId}__{result.RunAt.UtcDateTime:yyyy-MM-dd}.json");
-        var accepted = result with { Accepted = true, AcceptedBy = acceptedBy, AcceptedAt = clock.GetUtcNow() };
+            CultureInfo.InvariantCulture, $"{promptVersion}__{modelId}__{runAt.UtcDateTime:yyyy-MM-dd}.json");
         File.WriteAllText(Path.Combine(folder, name), JsonSerializer.Serialize(accepted, GradingResult.Json));
-        console.WriteLine($"Accepted: tests/grading-checks/results/{name}");
+        console.WriteLine($"Accepted: {relativeFolder}/{name}");
         return 0;
     }
 }

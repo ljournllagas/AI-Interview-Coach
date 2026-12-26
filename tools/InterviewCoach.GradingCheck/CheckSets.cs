@@ -64,10 +64,13 @@ public static class CheckSets
         var loaded = new List<LoadedCheckFile>();
         var sampleIds = new HashSet<string>(StringComparer.Ordinal);
         var profileKeys = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var path in Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal))
+        // The design rounds have their own format and rules (DesignCheckSet).
+        foreach (var path in Directory.EnumerateFiles(directory, "*.json")
+                     .Where(path => Path.GetFileName(path) != DesignCheckSet.FileName)
+                     .Order(StringComparer.Ordinal))
         {
             var name = Path.GetFileName(path);
-            var file = Parse(path, name, schema);
+            var file = Parse<CheckFile>(path, name, schema);
             var profile = content.Files.FirstOrDefault(item =>
                     item.Content.ProfileKey == file.ProfileKey && item.Content.Version == file.ProfileVersion)?.Content
                 ?? throw new CheckFileException($"{name}: no published profile '{file.ProfileKey}' version {file.ProfileVersion}.");
@@ -91,7 +94,7 @@ public static class CheckSets
             : throw new CheckFileException($"No check file for profile '{unknown}'.");
     }
 
-    private static CheckFile Parse(string path, string name, JsonSchema schema)
+    internal static T Parse<T>(string path, string name, JsonSchema schema)
     {
         try
         {
@@ -106,7 +109,7 @@ public static class CheckSets
                 throw new CheckFileException($"{name}: {string.Join(" ", errors)}");
             }
 
-            return document.RootElement.Deserialize<CheckFile>(JsonSerializerOptions.Web)!;
+            return document.RootElement.Deserialize<T>(JsonSerializerOptions.Web)!;
         }
         catch (JsonException error)
         {
