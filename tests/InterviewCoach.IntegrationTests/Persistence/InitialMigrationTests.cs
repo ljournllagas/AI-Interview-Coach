@@ -18,6 +18,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
         Assert.Equal(
             [
                 "ai_usage_ledger",
+                "answer_coach_attempts",
                 "answer_coach_evaluations",
                 "answer_evaluations",
                 "app_settings",
@@ -41,6 +42,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "interviews",
                 "job_description_versions",
                 "job_descriptions",
+                "job_interviews",
                 "leaderboard_blocks",
                 "leaderboard_follows",
                 "leaderboard_kudos",

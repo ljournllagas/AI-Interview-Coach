@@ -756,6 +756,25 @@ CREATE TABLE interview_drill_drafts (
 );
 
 
+CREATE TABLE job_interviews (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    job_description_id uuid,
+    career_profile_key character varying(120) NOT NULL,
+    target_level character varying(20) NOT NULL,
+    label character varying(80) NOT NULL,
+    round_type character varying(20) NOT NULL,
+    interview_date date NOT NULL,
+    hours_per_week integer NOT NULL,
+    status character varying(20) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_job_interviews PRIMARY KEY (id),
+    CONSTRAINT fk_job_interviews_job_descriptions_job_description_id FOREIGN KEY (job_description_id) REFERENCES job_descriptions (id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_interviews_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE interview_drill_progress (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -804,6 +823,29 @@ CREATE TABLE glossary_term_progress (
     CONSTRAINT ck_glossary_term_progress_rating CHECK (rating IS NULL OR rating IN ('needs-practice','got-it')),
     CONSTRAINT ck_glossary_term_progress_rating_timestamp CHECK ((rating IS NULL) = (rated_at IS NULL)),
     CONSTRAINT fk_glossary_term_progress_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE answer_coach_attempts (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    source character varying(30) NOT NULL,
+    profile_key character varying(80) NOT NULL,
+    source_item_id character varying(200) NOT NULL,
+    profile_version integer NOT NULL,
+    target_level character varying(20) NOT NULL,
+    judged_level character varying(20) NOT NULL,
+    answer character varying(2000) NOT NULL,
+    evaluation jsonb NOT NULL,
+    weighted_score numeric(4,2),
+    model_id character varying(120) NOT NULL,
+    prompt_version character varying(40) NOT NULL,
+    evaluated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_answer_coach_attempts PRIMARY KEY (id),
+    CONSTRAINT ck_answer_coach_attempts_judged_level CHECK (judged_level IN ('junior','mid','senior','architect')),
+    CONSTRAINT ck_answer_coach_attempts_source CHECK (source IN ('prep_bank','interview_drill')),
+    CONSTRAINT ck_answer_coach_attempts_target_level CHECK (target_level IN ('junior','mid','senior','architect','ai_assessed')),
+    CONSTRAINT fk_answer_coach_attempts_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 
@@ -899,6 +941,12 @@ CREATE INDEX ix_ai_usage_period ON ai_usage_ledger (created_at);
 CREATE UNIQUE INDEX ux_ai_usage_ledger_user_operation ON ai_usage_ledger (user_id, operation_id);
 
 
+CREATE INDEX ix_answer_coach_attempts_user_id ON answer_coach_attempts (user_id);
+
+
+CREATE INDEX ix_answer_coach_attempts_user_item_evaluated_at ON answer_coach_attempts (user_id, source, profile_key, source_item_id, evaluated_at DESC);
+
+
 CREATE INDEX ix_answer_coach_evaluations_user_id ON answer_coach_evaluations (user_id);
 
 
@@ -966,6 +1014,15 @@ CREATE UNIQUE INDEX ux_interview_drill_drafts_user_profile_drill ON interview_dr
 
 
 CREATE INDEX ix_interview_drill_progress_user_id ON interview_drill_progress (user_id);
+
+
+CREATE INDEX ix_job_interviews_job_description_id ON job_interviews (job_description_id);
+
+
+CREATE INDEX ix_job_interviews_user_date ON job_interviews (user_id, interview_date);
+
+
+CREATE INDEX ix_job_interviews_user_id ON job_interviews (user_id);
 
 
 CREATE UNIQUE INDEX ux_interview_drill_progress_user_profile_drill ON interview_drill_progress (user_id, profile_key, drill_id);

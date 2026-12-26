@@ -276,6 +276,10 @@ _Avoid_: Answer bank, content library, answer history store
 Explicit-request AI feedback on a saved Prep Bank draft or an optional Interview Drill answer, reusing the `answer-eval-7` evaluation pipeline and normalization to store the trimmed question/answer snapshot plus normalized feedback (dimensions, strengths, weaknesses, improved answer) in user-owned `answer_coach_evaluations` keyed by user, source (`prep_bank`/`interview_drill`), profile and source item, with `model_id` and `prompt_version` and one latest row per key (same `answerId` replays, a new `answerId` replaces). It runs only when the learner clicks `Get AI feedback`/`Get new feedback` under current AI consent, the user's key and the monthly budget guard, never logs content, ignores AI failures non-destructively, and is isolated from Interview reports, comparable trends, mastery, Proficiency, Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review scheduling.
 _Avoid_: Practice Drill, general AI tutor, chat tutor
 
+**Answer coach history**:
+The newest 20 successful AI Answer Coach checks of one user, source, profile and item (`answer_coach_attempts`, D-159): each try keeps the trimmed answer, the normalized feedback, the weighted score (null when no dimension is assessed, and on tries copied from before the history) and the model and prompt version. It is saved and exported, and no screen shows it yet. It is not mastery or Proficiency evidence.
+_Avoid_: Answer history store, answer versions
+
 **Grounded Explainer**:
 An explicit-request, one-response plain-language explanation of one server-resolved Guided Study lesson (whole or one validated section), reference document, revealed Prep Bank question model answer/rubric signal or one item of the learner's own completed interview report, using one of three fixed modes (`simpler`, `example`, `why`), grounded only in the supplied content with at least one validated citation to the supplied source, plain text only (no Markdown/HTML/links), and no chat input, history, follow-ups, outside sources, model memory or chain-of-thought. Nothing is saved beyond the existing `ai_usage_ledger` row; it never changes mastery, Proficiency, Learning Plan, Prep Brief, review, answer-coach, Prep Bank progress or study records. It is distinct from the Inline Term Explainer and from a general chat tutor.
 _Avoid_: Chat tutor, chat history, saved explanation, AI tutor
@@ -315,6 +319,26 @@ _Avoid_: streak, learning score, mastery summary, activity goal
 **Learning Activity Week**:
 The Asia/Manila fixed UTC+8 calendar week, Monday 00:00 inclusive to the next Monday 00:00 exclusive, used for the weekly Learning activity counts.
 _Avoid_: local browser week, rolling 7 days
+
+**Job Interview**:
+A real interview that the learner saved: label, round type, date, weekly hours and status (`planned`, `done` or `cancelled`), for one Career Profile and Target Level, with an optional Job Description. It is not an **Interview**, which is a practice interview in this app.
+_Avoid_: Interview, appointment, event
+
+**Upcoming row**:
+A `planned` Job Interview with a date of today (Asia/Manila) or later.
+_Avoid_: Active interview, next interview
+
+**Interview Date Plan**:
+The suggestion, computed on read and never stored, of what to study and practise before a Job Interview. Its **plan weeks** or **days** are what the learner must still do; its **past weeks** are what the learner did before the current week. It is not a hiring prediction.
+_Avoid_: Interview Plan, Learning Plan, schedule, readiness
+
+**Weekly count**:
+The number of competencies the Interview Date Plan gives each week: 2 for 1 to 3 hours each week, 3 for 4 to 8, and 4 for 9 or more.
+_Avoid_: Quota, target
+
+**Study days**:
+In the short plan, all days from today to the interview date except the last 2 (the last day before the interview, and the interview day). When only 1 day is before the interview, that day is the study day.
+_Avoid_: Working days
 
 **Inline Term Explainer**:
 The glossary-backed dotted-underline term button in Markdown content that opens a short plain-text definition, optional example and canonical glossary link on hover, focus or tap with keyboard, screen-reader and touch support; it never wraps code, links, raw HTML, headings or tables, leaves unknown terms and missing/failed glossary data unchanged, renders plain React text only without nested interactive elements, and never changes mastery, Proficiency or evidence or requires an AI key.

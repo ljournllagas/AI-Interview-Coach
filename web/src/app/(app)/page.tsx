@@ -36,6 +36,9 @@ import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profile
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import type { CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary } from "@/lib/documents/types";
+import { daysUntilText, planHref } from "@/lib/job-interviews/links";
+import { daysBetween, manilaToday, nextInterview } from "@/lib/job-interviews/rows";
+import type { JobInterview } from "@/lib/job-interviews/types";
 import type { LeaderboardBoard } from "@/lib/leaderboards/types";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
@@ -113,6 +116,7 @@ export default async function DashboardPage() {
     reviewQueue,
     selfRatedSources,
     board,
+    jobInterviews,
   ] = await Promise.all([
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
       serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
@@ -124,7 +128,11 @@ export default async function DashboardPage() {
             `/api/v1/leaderboards/${encodeURIComponent(primaryKey)}?window=week&level=all`,
           ).catch(() => null)
         : null,
+      serverApiJson<JobInterview[]>("/api/v1/job-interviews").catch(() => null),
     ]);
+  const today = manilaToday();
+  // No rows and a failed load look the same here: no line.
+  const upcoming = Array.isArray(jobInterviews) ? nextInterview(jobInterviews, today) : undefined;
   const profileList = Array.isArray(careerProfiles) ? careerProfiles : [];
   const workspaceList = Array.isArray(studyWorkspaces) ? studyWorkspaces : [];
   const drillProgressRows: unknown[] = Array.isArray(selfRatedSources.drills)
@@ -558,6 +566,24 @@ export default async function DashboardPage() {
           className="pointer-events-none absolute -top-10 -right-12 w-48 opacity-35 sm:opacity-45 lg:hidden"
         />
       </section>
+
+      {upcoming && (
+        <section aria-label="Next interview">
+          <Link
+            href={planHref(upcoming.id)}
+            className="tap-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            <CalendarDays aria-hidden className="size-4 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">
+              {upcoming.label}
+              {upcoming.jobDescriptionId
+                ? ` for ${upcoming.jobTitle?.trim() || "Untitled job description"}`
+                : ""}{" "}
+              {daysUntilText(daysBetween(today, upcoming.interviewDate))}
+            </span>
+          </Link>
+        </section>
+      )}
 
       {learningProfile && weakSpot && (
         <section aria-label="Weakest topic">

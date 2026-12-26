@@ -170,6 +170,104 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.AnswerCoach.AnswerCoachAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("answer");
+
+                    b.Property<DateTimeOffset>("EvaluatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("evaluated_at");
+
+                    b.Property<string>("Evaluation")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("evaluation");
+
+                    b.Property<string>("JudgedLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("judged_level");
+
+                    b.Property<string>("ModelId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("ProfileKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("profile_key");
+
+                    b.Property<int>("ProfileVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("profile_version");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("SourceItemId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("source_item_id");
+
+                    b.Property<string>("TargetLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("target_level");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<decimal?>("WeightedScore")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("weighted_score");
+
+                    b.HasKey("Id")
+                        .HasName("pk_answer_coach_attempts");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_answer_coach_attempts_user_id");
+
+                    b.HasIndex("UserId", "Source", "ProfileKey", "SourceItemId", "EvaluatedAt")
+                        .IsDescending(false, false, false, false, true)
+                        .HasDatabaseName("ix_answer_coach_attempts_user_item_evaluated_at");
+
+                    b.ToTable("answer_coach_attempts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_answer_coach_attempts_judged_level", "judged_level IN ('junior','mid','senior','architect')");
+
+                            t.HasCheckConstraint("ck_answer_coach_attempts_source", "source IN ('prep_bank','interview_drill')");
+
+                            t.HasCheckConstraint("ck_answer_coach_attempts_target_level", "target_level IN ('junior','mid','senior','architect','ai_assessed')");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.AnswerCoach.AnswerCoachEvaluation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2200,6 +2298,83 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.JobInterviews.JobInterview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("CareerProfileKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("career_profile_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("HoursPerWeek")
+                        .HasColumnType("integer")
+                        .HasColumnName("hours_per_week");
+
+                    b.Property<DateOnly>("InterviewDate")
+                        .HasColumnType("date")
+                        .HasColumnName("interview_date");
+
+                    b.Property<Guid?>("JobDescriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_description_id");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("label");
+
+                    b.Property<string>("RoundType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("round_type");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TargetLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("target_level");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_job_interviews");
+
+                    b.HasIndex("JobDescriptionId")
+                        .HasDatabaseName("ix_job_interviews_job_description_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_job_interviews_user_id");
+
+                    b.HasIndex("UserId", "InterviewDate")
+                        .HasDatabaseName("ix_job_interviews_user_date");
+
+                    b.ToTable("job_interviews", (string)null);
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.CodingSolutionOpen", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -3908,6 +4083,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_ai_usage_ledger_users_user_id");
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.AnswerCoach.AnswerCoachAttempt", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_answer_coach_attempts_users_user_id");
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.AnswerCoach.AnswerCoachEvaluation", b =>
                 {
                     b.HasOne("InterviewCoach.Domain.Users.User", null)
@@ -4251,6 +4436,22 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interview_transcript_segments_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.JobInterviews.JobInterview", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Documents.JobDescription", null)
+                        .WithMany()
+                        .HasForeignKey("JobDescriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_job_interviews_job_descriptions_job_description_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_interviews_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.CodingSolutionOpen", b =>

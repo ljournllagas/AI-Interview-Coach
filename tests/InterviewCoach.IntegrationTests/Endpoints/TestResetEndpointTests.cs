@@ -40,6 +40,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM prep_bank_progress;
             DELETE FROM glossary_term_progress;
             DELETE FROM answer_coach_evaluations;
+            DELETE FROM answer_coach_attempts;
             DELETE FROM review_completions;
             DELETE FROM prep_briefs;
             DELETE FROM skill_assessments;
@@ -304,6 +305,20 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 UpdatedAt = seededAt,
             });
             db.AnswerCoachEvaluations.Add(SeedAnswerCoachEvaluation(seededAt));
+            db.AnswerCoachAttempts.Add(new AnswerCoachAttempt
+            {
+                Source = "prep_bank",
+                ProfileKey = "dotnet-backend-engineer",
+                SourceItemId = "dotnet-backend-engineer:dotnet.csharp-type-system:junior:1",
+                ProfileVersion = 3,
+                TargetLevel = "junior",
+                JudgedLevel = "junior",
+                Answer = "Saved answer.",
+                Evaluation = "{}",
+                ModelId = "test-reasoning",
+                PromptVersion = "answer-eval-6",
+                EvaluatedAt = seededAt,
+            });
 
             var recommendationId = Guid.NewGuid();
             db.LearningRecommendations.Add(new LearningRecommendation
@@ -482,6 +497,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.PrepBankProgress.AnyAsync(Ct));
             Assert.False(await db.GlossaryTermProgresses.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachEvaluations.AnyAsync(Ct));
+            Assert.False(await db.AnswerCoachAttempts.AnyAsync(Ct));
             Assert.False(await db.ReviewCompletions.AnyAsync(Ct));
             var remainingWeakEvidenceCompletions = await db.Database
                 .SqlQuery<string>(

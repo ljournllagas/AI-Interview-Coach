@@ -173,6 +173,7 @@ describe("JobDescriptionPage", () => {
 
     expect(screen.getByRole("heading", { name: "Job description: Backend Engineer" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Prep brief" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Real interviews" })).toBeTruthy();
     expect(
       await screen.findByText("No prep brief yet. Generate one for this job description."),
     ).toBeTruthy();
@@ -189,6 +190,30 @@ describe("JobDescriptionPage", () => {
     expect(paths).toContain("/api/v1/resumes/resume-1");
     expect(apiFetchMock).toHaveBeenCalledWith(
       "/api/v1/job-descriptions/job-1/prep-brief?careerProfileKey=dotnet-backend-engineer&resumeVersionId=resume-version-1&optional=true",
+    );
+  });
+
+  it("preselects_the_career_profile_of_an_interview_date_plan_link", async () => {
+    setupApi();
+    const read = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) =>
+      path === "/api/v1/career-profiles"
+        ? ([...profiles, { ...profiles[0], key: "data-engineer", displayName: "Data Engineer" }] as never)
+        : read(path),
+    );
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Prep brief not found.", "PREP_BRIEF_NOT_FOUND"),
+    );
+
+    render(
+      await JobDescriptionPage({
+        params: Promise.resolve({ id: "job-1" }),
+        searchParams: Promise.resolve({ profile: "data-engineer" }),
+      }),
+    );
+
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "data-engineer",
     );
   });
 
@@ -216,7 +241,7 @@ describe("JobDescriptionPage", () => {
     expect(
       screen.getByText("No active Career Profile is available to generate a prep brief."),
     ).toBeTruthy();
-    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(apiFetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/prep-brief"));
   });
 
   it("drops_an_active_resume_when_its_detail_fetch_fails", async () => {

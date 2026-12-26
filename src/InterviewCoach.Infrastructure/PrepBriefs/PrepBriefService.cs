@@ -516,6 +516,13 @@ public sealed class PrepBriefService(
                 row.LevelExpectations,
                 row.SortOrder))
             .ToListAsync(ct);
+        return MatchStudyLinks(content, options);
+    }
+
+    internal static IReadOnlyList<PrepBriefStudyLinkView> MatchStudyLinks(
+        PrepBriefContent content,
+        IReadOnlyList<PrepBriefCompetencyOption> options)
+    {
         if (options.Count == 0)
         {
             return [];
