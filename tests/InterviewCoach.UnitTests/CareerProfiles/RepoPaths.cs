@@ -10,6 +10,8 @@ internal static class RepoPaths
 
     public static string InterviewDrillsSource => FindFile("web/src/lib/drills/interview-drills.ts");
 
+    public static string StudyPromptSource => FindFile("web/src/lib/interviews/study-prompt.ts");
+
     private static string Find(string relativePath)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)

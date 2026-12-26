@@ -84,7 +84,7 @@ public static class ReadinessRules
 
 `Reports` holds counted reports only, and `Evaluations` counted evaluations only; the service applies the filters. `ReadinessRules` ignores a competency key that `Competencies` does not have for `coverage` and `weak_skills` (R8), and uses only evaluations with `ClearParts` for `behavioral`. Every open requirement has exactly the action of R10; a met one has null.
 
-- [ ] **Step 1:** Write failing tests, one fact or theory row per line.
+- [x] **Step 1:** Write failing tests, one fact or theory row per line.
 
 ```csharp
 // TargetScore: junior 5, mid 6, senior 7.5, architect 8.5
@@ -109,9 +109,9 @@ public static class ReadinessRules
 //   then order); weak_skills no_data -> largest weight; behavioral -> "behavioral_interview"
 ```
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*ReadinessRulesTests" -v:q` — fails to compile.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run again. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*ReadinessRulesTests" -v:q` — fails to compile.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run again. PASS.
 
 ### Task 2: Readiness route
 
