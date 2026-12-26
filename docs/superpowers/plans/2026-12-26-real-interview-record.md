@@ -228,7 +228,7 @@ Route: `POST /api/v1/job-interviews/{id:guid}/questions/{questionId:guid}/practi
 - Consumes: Task 1; G6 `InterviewPlanInput.RealQuestionKeys` (G6 passes `[]`).
 - Produces: nothing new.
 
-- [ ] **Step 1: Write the failing tests** with the seed helpers of the class.
+- [x] **Step 1: Write the failing tests** with the seed helpers of the class.
 
 ```csharp
 // two earlier rows of the same job, went_badly keys: the queue starts with the newer round's keys in
@@ -240,9 +240,9 @@ Route: `POST /api/v1/job-interviews/{id:guid}/questions/{questionId:guid}/practi
 // a row with no job: the queue equals the queue without any record
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*JobInterviewPlanTests" -v:q`. Expected: FAIL, the queue starts with another key.
-- [ ] **Step 3: Implement** `RealQuestionKeysAsync(JobInterviewView interview, ...)`: rows of the same `JobDescriptionId` with `InterviewDate <` this date and status not `cancelled`, joined to `went_badly` questions with a key, ordered by date descending, creation descending, sequence. Filter with the mastery score and the newest `LearningEvidence.OccurredAt` that the service already loads, using the date of the newest round that holds the key.
-- [ ] **Step 4: See them pass.** Same command. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*JobInterviewPlanTests" -v:q`. Expected: FAIL, the queue starts with another key.
+- [x] **Step 3: Implement** `RealQuestionKeysAsync(JobInterviewView interview, ...)`: rows of the same `JobDescriptionId` with `InterviewDate <` this date and status not `cancelled`, joined to `went_badly` questions with a key, ordered by date descending, creation descending, sequence. Filter with the mastery score and the newest `LearningEvidence.OccurredAt` that the service already loads, using the date of the newest round that holds the key.
+- [x] **Step 4: See them pass.** Same command. Expected: PASS.
 
 ### Task 5: Record page
 
