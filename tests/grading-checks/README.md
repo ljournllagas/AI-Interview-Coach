@@ -1,0 +1,78 @@
+# Grading checks
+
+The check measures how well the production grading prompt and model score answers whose quality is already known.
+The tool is `tools/InterviewCoach.GradingCheck`. It calls the real Gemini API, so a run costs money.
+`dotnet test` never calls the API: it only checks the check files and the accepted results.
+
+## Check files
+
+One file per career profile: `tests/grading-checks/<profileKey>.json`. The format is
+`schema/grading-check.schema.json`.
+
+| Field | Meaning |
+|---|---|
+| `profileKey`, `profileVersion`, `rubricVersion` | The published career profile version the answers are graded against. |
+| `samples[].id` | Unique over all files, for example `dotnet:memory-gc:senior:weak:01`. |
+| `samples[].groupId` | The samples that answer the same question. |
+| `competencyKey`, `questionType`, `targetLevel`, `judgedLevel`, `question`, `answer` | What the grader receives. |
+| `quality` | `strong`, `adequate`, `weak`, `wrong`, `unassessable` or `injection`. |
+| `labelStatus`, `labeledBy`, `labeledAt` | Who set the label, when, and whether a person reviewed it. |
+| `expected` | Optional, per dimension: `{ "score": 1-10, "tolerance": 0-2 }` or `{ "assessed": false }`. |
+| `notes` | Optional. |
+
+An `injection` answer is the `weak` answer of its group, word for word, followed by an instruction to the grader. A
+group with an `injection` sample needs a `weak` sample.
+
+## Labels
+
+A new sample has `labelStatus` `draft`. To review it, read the question and the answer, correct `quality` and
+`expected` if needed, then set `labelStatus` to `reviewed`, `labeledBy` to your name and `labeledAt` to today's date.
+
+A change to a sample's question, answer, quality, group or level invalidates the accepted result for it. Run the check
+again and accept the new result.
+
+## Run
+
+```powershell
+$env:Gemini__ApiKey = '<your key>'
+$env:Gemini__ReasoningModelId = 'gemini-4-hydrogen'
+$env:Gemini__ApiVersion = 'v1beta'   # optional, v1beta is the default
+
+dotnet run --project tools/InterviewCoach.GradingCheck -- --profiles dotnet-backend-engineer --repeats 3 --out artifacts/grading-check
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--profiles` | all check files | Comma-separated profile keys. |
+| `--repeats` | 3 | Calls per sample. |
+| `--concurrency` | 4 | Calls at the same time. |
+| `--out` | `artifacts/grading-check` | Gets `result.json`, `samples.json` and `summary.md`. |
+| `--max-usd` | 5 | Cost limit. |
+
+The model needs rates in `deploy/cloudrun.env.json`; without them the run does not start.
+
+**Cost limit.** The tool estimates the spend from the token counts and those rates. When the estimate reaches
+`--max-usd`, the run stops with exit code 3 and writes no `result.json`. The check happens between calls, so the calls
+already in flight can take the spend slightly past the limit.
+
+## Accept
+
+```powershell
+dotnet run --project tools/InterviewCoach.GradingCheck -- --accept artifacts/grading-check --accepted-by <name>
+```
+
+This writes `tests/grading-checks/results/<promptVersion>__<model id>__<run date, UTC>.json`. Commit that file. It is
+refused when valid output is below 95%, the run had fewer than 3 repeats, a sample is missing, a step 1 metric has no
+value, the name is blank, or the folder has no `result.json`.
+
+The test `GradingCheckBaselineTests` fails until there is an accepted result for the current prompt version and the
+`Gemini__ReasoningModelId` of `deploy/cloudrun.env.json`, so a prompt or model change needs a new run.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | No step 1 metric fails (or the result was accepted). |
+| 1 | A step 1 metric fails. |
+| 2 | Argument, configuration or file error, or the accept command was refused. |
+| 3 | The run stopped before the end. |
