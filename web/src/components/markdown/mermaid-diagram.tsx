@@ -35,7 +35,7 @@ function sanitizeSvg(svg: string): string | null {
 
 let mermaidLoader: Promise<(typeof import("mermaid"))["default"]> | null = null;
 
-async function loadMermaid() {
+export async function loadMermaid() {
   if (!mermaidLoader) {
     mermaidLoader = import("mermaid").then((module) => {
       const mermaid = module.default;

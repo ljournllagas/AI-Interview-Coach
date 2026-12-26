@@ -29,10 +29,12 @@ vi.mock("@/lib/api/client", () => ({
   getBootstrap: getBootstrapMock,
 }));
 
+const mermaidParseMock = vi.hoisted(() => vi.fn(async (): Promise<boolean> => true));
 vi.mock("mermaid", () => ({
   default: {
     initialize: vi.fn(),
     render: vi.fn(async () => ({ svg: '<svg xmlns="http://www.w3.org/2000/svg"><g></g></svg>' })),
+    parse: mermaidParseMock,
   },
 }));
 
@@ -1776,6 +1778,72 @@ describe("InterviewRoom design round", () => {
     expect(sentBodies()[1].text).toBe("Two parts.");
     expect(sentBodies()[1].board!.nodes.map((node) => node.label)).toEqual(["Web app", "Orders API"]);
     await waitFor(() => expect(screen.queryByText("The board is too large. Shorten labels or notes.")).toBeNull());
+  });
+
+  const typeMermaid = (value: string) => {
+    fireEvent.click(screen.getByRole("tab", { name: "Mermaid" }));
+    fireEvent.change(screen.getByLabelText("Mermaid text"), { target: { value } });
+  };
+  type SentBoard = { board: { mermaidText?: string; nodes: { label: string; kind: string }[] } };
+  const answerAccepted = () =>
+    mockApi({
+      [`POST ${answersPath}`]: () => envelope("active", turn({ id: "turn-3", sequence: 3, stage: "high_level" }), overrides),
+      [`GET ${interviewPath}/transcript`]: () => highLevel(),
+    });
+
+  it.each([
+    ["flowchart LR\n  n1[Web app] --> q[Queue]", ["Web app", "Queue"], true],
+    ["flowchart LR\n  subgraph x", ["Web app"], false],
+  ])("reads_pending_mermaid_text_on_submit_%j", async (text, labels, sendsText) => {
+    answerAccepted();
+    renderRoom(highLevel());
+    typeAnswer("Two parts.");
+    typeMermaid(text);
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    const { board } = sentBodies()[0] as unknown as SentBoard;
+    expect(board.nodes.map((node) => node.label)).toEqual(labels);
+    expect(board.mermaidText).toBe(sendsText ? text : undefined);
+  });
+
+  it("locks_the_text_box_and_editor_while_it_reads_the_text_on_submit", async () => {
+    let finish!: () => void;
+    mermaidParseMock.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve(true))));
+    answerAccepted();
+    renderRoom(highLevel());
+    typeAnswer("Two parts.");
+    typeMermaid("flowchart LR\n  a");
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    await waitFor(() => expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).disabled).toBe(true));
+    expect((screen.getByLabelText("Mermaid text") as HTMLTextAreaElement).disabled).toBe(true);
+    expect(sentBodies()).toHaveLength(0);
+    await act(async () => finish());
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+  });
+
+  it("keeps_a_set_kind_and_typed_text_after_a_reload", async () => {
+    renderRoom(highLevel());
+    fireEvent.change(screen.getByLabelText("Component name"), { target: { value: "Hot keys" } });
+    fireEvent.change(screen.getByLabelText("Component type"), { target: { value: "cache" } });
+    fireEvent.submit(screen.getByLabelText("Component name").closest("form")!);
+    cleanup();
+
+    renderRoom(highLevel());
+    fireEvent.click(screen.getByRole("tab", { name: "Mermaid" }));
+    const text = (screen.getByLabelText("Mermaid text") as HTMLTextAreaElement).value;
+    fireEvent.change(screen.getByLabelText("Mermaid text"), { target: { value: `${text}\n  n2[(Hot keys)]\n  bad -->` } });
+    cleanup();
+
+    renderRoom(highLevel());
+    fireEvent.click(screen.getByRole("tab", { name: "Mermaid" }));
+    const stored = screen.getByLabelText("Mermaid text") as HTMLTextAreaElement;
+    expect(stored.value).toContain("bad -->");
+    fireEvent.change(stored, { target: { value: stored.value.replace("\n  bad -->", "") } });
+    fireEvent.click(screen.getByRole("tab", { name: "List" }));
+
+    await waitFor(() => expect(componentNames()).toEqual(["Web app (Client)", "Hot keys (Cache)"]));
   });
 
   it("shows_the_board_of_an_answered_turn_in_the_previous_questions", () => {

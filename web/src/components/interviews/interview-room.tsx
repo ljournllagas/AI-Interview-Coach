@@ -26,7 +26,8 @@ import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { ApiError, userMessage } from "@/lib/api/errors";
-import type { BoardDraft } from "@/lib/interviews/design-board";
+import type { DesignBoard } from "@/lib/interviews/design-board";
+import { applyMermaidText, draftFromBoard, emptyDraft, type BoardDraft } from "@/lib/interviews/mermaid-board";
 import { planShares } from "@/lib/interviews/plan-shares";
 import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
 import type {
@@ -147,10 +148,10 @@ export function InterviewRoom({
   const stage = turns.at(-1)?.stage;
   const showBoard = Boolean(stage) && stage !== "requirements";
   // A Turn with no draft starts with the board of the previous one, so no read has to land first.
-  const boardDraft: BoardDraft =
+  const boardDraft =
     boardEdit?.key === boardKey
       ? boardEdit.draft
-      : { board: turns.at(-1)?.board ?? turns.at(-2)?.board ?? null };
+      : draftFromBoard(turns.at(-1)?.board ?? turns.at(-2)?.board ?? null);
 
   const changeBoard = (next: BoardDraft) => {
     setBoardEdit({ key: boardKey, draft: next });
@@ -161,7 +162,7 @@ export function InterviewRoom({
     try {
       const stored = window.localStorage.getItem(boardKey);
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (stored) setBoardEdit({ key: boardKey, draft: JSON.parse(stored) as BoardDraft });
+      if (stored) setBoardEdit({ key: boardKey, draft: { ...emptyDraft, ...(JSON.parse(stored) as BoardDraft) } });
     } catch {
       // A damaged draft is dropped; the Turn starts with the previous board.
     }
@@ -303,11 +304,20 @@ export function InterviewRoom({
     if (aiBlocked) return;
     setError(null);
     setBoardError(null);
-    const sent = showBoard ? boardDraft : null;
-    // A retry posts no text: the server already holds that answer and its board.
-    const board = text === undefined ? undefined : sent?.board ?? undefined;
+    let sent = showBoard ? boardDraft : null;
 
     try {
+      // A retry posts no text: the server already holds that answer and its board.
+      let board: DesignBoard | undefined;
+      if (sent && text !== undefined) {
+        setBusy("answer"); // Locks the answer and the board while pending Mermaid text is read.
+        const read = await applyMermaidText(sent);
+        sent = read.draft;
+        changeBoard(sent);
+        const current = !sent.textIsOld && !read.error && sent.mermaidText !== null;
+        board = sent.board ? { ...sent.board, ...(current && { mermaidText: sent.mermaidText }) } : undefined;
+      }
+
       // Busy only while the request runs, so the button the consent dialog returns to stays enabled.
       const envelope = await run(async () => {
         setBusy("answer");

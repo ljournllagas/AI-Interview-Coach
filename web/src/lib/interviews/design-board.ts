@@ -25,9 +25,6 @@ export type DesignBoard = {
   mermaidText?: string | null;
 };
 
-/** The editor's local state for one Turn; the server takes `board`. */
-export type BoardDraft = { board: DesignBoard | null };
-
 export const boardLimits = { nodes: 30, links: 60, label: 60, note: 200, mermaidText: 4000 };
 
 // Entity codes keep a label plain text: no Mermaid syntax, HTML or `unsafeSource` match survives.
@@ -45,10 +42,17 @@ const entities: Record<string, string> = {
 
 const quoted = (label: string) => `"${label.replace(/["<>=:%#`|]/g, (char) => entities[char])}"`;
 
+/** The kind a node gets from the shape `boardToMermaid` writes for it. */
+export const shapeKind = (kind: NodeKind): NodeKind => (kind === "database" ? "database" : "other");
+
 export function boardToMermaid(board: DesignBoard): string {
   return [
     "flowchart LR",
-    ...board.nodes.map((node) => `  ${node.id}[${quoted(node.label)}]`),
+    ...board.nodes.map((node) =>
+      node.kind === "database"
+        ? `  ${node.id}[(${quoted(node.label)})]`
+        : `  ${node.id}[${quoted(node.label)}]`,
+    ),
     ...board.links.map((link) => {
       const arrow = link.mode === "async" ? "-.->" : "-->";
       return `  ${link.from} ${arrow}${link.label ? `|${quoted(link.label)}|` : ""} ${link.to}`;

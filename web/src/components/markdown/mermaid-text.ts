@@ -30,7 +30,7 @@ export type DiagramText =
 /** The longest list of labels that goes into the accessible name before "and n more". */
 const NAME_LABEL_BUDGET = 140;
 
-function cleanLabel(raw: string): string {
+export function cleanLabel(raw: string): string {
   return raw
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/`/g, "")
