@@ -1750,3 +1750,31 @@ describe("DashboardPage next interview line", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
   });
 });
+
+it("says_design_round_beside_the_profile_of_one", async () => {
+  serverApiJsonMock.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
+    if (path === "/api/v1/interviews") {
+      return [{ ...interview("ended"), reportStatus: "completed", format: "design_round" }];
+    }
+    if (path.endsWith("/report")) {
+      return {
+        id: "report-1",
+        interviewId: interview("ended").id,
+        version: 1,
+        status: "completed",
+        report: { overall: 7.5, dimensions: [], weaknesses: [] },
+        createdAt: "2026-12-12T00:30:00Z",
+      };
+    }
+    if (path === "/api/v1/review") return emptyReviewQueue;
+    return bootstrap;
+  });
+
+  render(await DashboardPage());
+
+  expect(
+    screen.getByText("Strong performance · 7.5 of 10 · Dotnet Backend Engineer · Design round · Dec 12, 2026"),
+  ).toBeTruthy();
+  expect(screen.getByText(/Dotnet Backend Engineer · Design round · Mid/)).toBeTruthy();
+});

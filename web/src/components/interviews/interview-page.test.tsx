@@ -536,3 +536,11 @@ describe("InterviewPage", () => {
     expect(screen.getByTestId("room").getAttribute("data-code-language")).toBe("");
   });
 });
+
+it("says_design_round_beside_the_profile_of_one", async () => {
+  mockInterview({ ...readyInterview, format: "design_round" });
+
+  render(await InterviewPage({ params: Promise.resolve({ id: "interview-1" }), searchParams: Promise.resolve({}) }));
+
+  expect(screen.getAllByText(/Design round/).length).toBeGreaterThan(0);
+});

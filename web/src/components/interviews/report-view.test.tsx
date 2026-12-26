@@ -2309,3 +2309,109 @@ describe("score check in the report", () => {
     expect(screen.queryByRole("button", action)).toBeNull();
   });
 });
+
+it("says_design_round_in_the_report_header_of_one", () => {
+  renderReport(placementReport(), { interview: { format: "design_round" }, profileName: ".NET Backend Engineer" });
+
+  expect(screen.getByText(".NET Backend Engineer · Design round")).toBeTruthy();
+});
+
+describe("ReportView design round", () => {
+  const items = [
+    { id: "a", text: "Names the order states.", status: "met", evidence: "You listed four states." },
+    { id: "b", text: "Plans for a failed payment.", status: "partial", evidence: "You named a retry." },
+    { id: "c", text: "Says how to find a lost order.", status: "missing", evidence: "You ended before this stage." },
+  ].map((item) => ({
+    ...item,
+    status: item.status as "met" | "partial" | "missing",
+    stage: "requirements",
+    competencyKey: "dotnet.async-concurrency",
+  }));
+
+  function renderRound(designCheck?: InterviewReportDocument["designCheck"]) {
+    return renderReport(
+      report({
+        format: "design_round",
+        report: document({ designCheck }),
+        evaluations: [
+          evaluation({ stage: "requirements" }),
+          evaluation({ turnId: "turn-2", sequence: 2, question: "What are the main parts?", stage: "high_level" }),
+          evaluation({ turnId: "turn-3", sequence: 3, question: "Which store holds the orders?", stage: "high_level" }),
+        ],
+      }),
+      { interview: { format: "design_round" }, studyHubCompetencyKeys: ["dotnet.async-concurrency"] },
+    );
+  }
+
+  it("groups_the_questions_under_stage_headings", () => {
+    const { container } = renderRound({ ran: true, items });
+
+    const questions = within(container.querySelector("#report-questions") as HTMLElement);
+    const headings = questions.getAllByRole("heading", { name: /^(Requirements|High-level design)$/ });
+    expect(headings.map((heading) => heading.textContent)).toEqual(["Requirements", "High-level design"]);
+    const [first, second] = [...container.querySelectorAll("#report-questions li[id^='review-']")];
+    expect(first.contains(headings[0])).toBe(true);
+    expect(second.contains(headings[1])).toBe(true);
+  });
+
+  it("shows_the_board_of_a_question_read_only_with_its_list", () => {
+    const { container } = renderReport(
+      report({
+        format: "design_round",
+        evaluations: [
+          evaluation({
+            stage: "high_level",
+            board: { version: 1, nodes: [{ id: "n1", label: "Order store", kind: "database" }], links: [] },
+          }),
+        ],
+      }),
+      { interview: { format: "design_round" } },
+    );
+
+    const questions = within(container.querySelector("#report-questions") as HTMLElement);
+    expect(questions.getByRole("list", { name: "Components", hidden: true }).textContent).toBe("Order store (Database)");
+  });
+
+  it("lists_each_checklist_item_with_its_status_word_and_evidence", () => {
+    const { container } = renderRound({ ran: true, items });
+
+    const checklist = within(container.querySelector("#report-design-checklist") as HTMLElement);
+    expect(checklist.getByText("Design checklist")).toBeTruthy();
+    const rows = checklist.getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows[0]).toContain("Met");
+    expect(rows[0]).toContain("Names the order states.");
+    expect(rows[0]).toContain("You listed four states.");
+    expect(rows[1]).toContain("Partly met");
+    expect(rows[2]).toContain("Missing");
+    expect(rows[2]).toContain("You ended before this stage.");
+
+    const links = checklist.getAllByRole("link", { name: /Study this gap/ });
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/dotnet.async-concurrency",
+    );
+  });
+
+  it("says_that_the_design_check_did_not_run", () => {
+    renderRound({ ran: false, items: [] });
+
+    expect(screen.getByText("The design check did not run.")).toBeTruthy();
+  });
+
+  it("shows_no_checklist_or_stage_heading_for_a_report_without_them", () => {
+    renderReport(report());
+
+    expect(screen.queryByText("Design checklist")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Requirements" })).toBeNull();
+  });
+});
+
+// The opening question of a design round is a title, goal and context on their own lines.
+const runOn = "Order service\n\nDesign an order service.";
+
+it("keeps_the_line_breaks_of_a_question", () => {
+  renderReport(report({ evaluations: [evaluation({ question: runOn })] }));
+
+  const shown = screen.getByText((_, element) => element?.tagName === "SPAN" && element.textContent === runOn);
+  expect(shown.classList.contains("whitespace-pre-line")).toBe(true);
+});

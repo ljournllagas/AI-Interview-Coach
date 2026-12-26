@@ -115,6 +115,7 @@ export function InterviewReview({
       channel: interview.channel,
     });
     if (interview.targetRoleTitle) query.set("role", interview.targetRoleTitle);
+    if (interview.format === "design_round") query.set("format", interview.format);
     if (jobDescriptionId) query.set("jd", jobDescriptionId);
     if (resumeId) query.set("resume", resumeId);
 

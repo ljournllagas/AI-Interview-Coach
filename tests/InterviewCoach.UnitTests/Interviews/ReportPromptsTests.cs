@@ -17,7 +17,7 @@ public sealed class ReportPromptsTests
 
         Assert.Contains(PlainLanguageRules.FeedbackRules, content);
         Assert.Contains("Return 1 to 5 concrete recommendations", content);
-        Assert.Equal("report-4", ReportPrompts.PromptVersion);
+        Assert.Equal("report-5", ReportPrompts.PromptVersion);
     }
 
     [Fact]
@@ -143,6 +143,17 @@ public sealed class ReportPromptsTests
         Assert.Equal(1, content.Split("----- BEGIN UNTRUSTED DATA -----").Length - 1);
         Assert.Equal(1, content.Split("----- END UNTRUSTED DATA -----").Length - 1);
         Assert.Contains("[data marker removed]", content);
+    }
+
+    [Fact]
+    public void The_board_goes_after_the_transcript_inside_the_fence()
+    {
+        var content = ReportPrompts.UserContent(Input() with { BoardText = "BOARD-TEXT" });
+
+        var transcript = content.IndexOf("Transcript:", StringComparison.Ordinal);
+        var board = content.IndexOf("BOARD-TEXT", StringComparison.Ordinal);
+        Assert.InRange(board, transcript, content.IndexOf("----- END UNTRUSTED DATA -----", StringComparison.Ordinal));
+        Assert.DoesNotContain("BOARD-TEXT", ReportPrompts.UserContent(Input()));
     }
 
     private static ReportPromptInput Input(

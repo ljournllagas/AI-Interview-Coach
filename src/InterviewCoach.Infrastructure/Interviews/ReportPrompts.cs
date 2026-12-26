@@ -20,12 +20,13 @@ public sealed record ReportPromptInput(
     IReadOnlyList<ReportPromptTurn> Turns,
     IReadOnlyList<EvaluationView> Evaluations,
     IReadOnlyDictionary<string, IReadOnlyList<string>> CompetencySkillKeys,
-    IReadOnlyDictionary<string, string>? CompetencyDescriptions = null);
+    IReadOnlyDictionary<string, string>? CompetencyDescriptions = null,
+    string? BoardText = null);
 
 // Builds the one report prompt; every transcript and evaluation value is untrusted data (R5, R12).
 public static class ReportPrompts
 {
-    public const string PromptVersion = "report-4";
+    public const string PromptVersion = "report-5";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -114,6 +115,11 @@ public static class ReportPrompts
             {
                 builder.AppendLine($"Answer: {Safe(turn.Answer)}");
             }
+        }
+
+        if (input.BoardText is not null)
+        {
+            builder.AppendLine(Safe(input.BoardText));
         }
 
         builder.AppendLine("Stored evaluations:");

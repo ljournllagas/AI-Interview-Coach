@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profileKey", "problems"],
+  "properties": {
+    "profileKey": { "type": "string", "minLength": 1 },
+    "problems": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "title", "levels", "goal", "context", "constraints", "leadCompetencyKey",
+          "supportCompetencyKeys", "checklist", "sources", "reviewStatus"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "levels": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "enum": ["mid", "senior", "architect"] }
+          },
+          "goal": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "context": { "type": "string", "minLength": 1, "maxLength": 600 },
+          "constraints": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          "leadCompetencyKey": { "type": "string", "minLength": 1 },
+          "supportCompetencyKeys": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "checklist": {
+            "type": "array",
+            "minItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "text", "stage", "levels", "competencyKey"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^c[0-9]{1,2}$" },
+                "text": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "stage": { "enum": ["requirements", "high_level", "deep_dive", "failure", "summary"] },
+                "levels": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "enum": ["mid", "senior", "architect"] }
+                },
+                "competencyKey": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["title", "publisher", "url"],
+              "properties": {
+                "title": { "type": "string", "minLength": 1 },
+                "publisher": { "type": "string", "minLength": 1 },
+                "url": { "type": "string", "pattern": "^https://" }
+              }
+            }
+          },
+          "reviewStatus": { "enum": ["draft", "reviewed"] }
+        }
+      }
+    }
+  }
+}

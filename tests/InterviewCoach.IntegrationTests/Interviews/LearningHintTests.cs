@@ -1029,7 +1029,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         await using var db = Factory.CreateDbContext();
         var evaluation = await db.AnswerEvaluations.AsNoTracking()
             .SingleAsync(row => row.TurnId == started.TurnId, Ct);
-        Assert.Equal("answer-eval-7", evaluation.PromptVersion);
+        Assert.Equal("answer-eval-8", evaluation.PromptVersion);
         Assert.Equal(1, await CountHintsAsync(started.InterviewId));
     }
 
@@ -1073,7 +1073,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         await using var db = Factory.CreateDbContext();
         var evaluation = await db.AnswerEvaluations.AsNoTracking()
             .SingleAsync(row => row.TurnId == started.TurnId, Ct);
-        Assert.Equal("answer-eval-7", evaluation.PromptVersion);
+        Assert.Equal("answer-eval-8", evaluation.PromptVersion);
     }
 
     [Fact]
@@ -1105,7 +1105,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Empty(report.GetProperty("comparable").EnumerateArray());
         await using var db = Factory.CreateDbContext();
         var reportRow = await db.InterviewReports.AsNoTracking().SingleAsync(Ct);
-        Assert.Equal("report-4", reportRow.PromptVersion);
+        Assert.Equal("report-5", reportRow.PromptVersion);
         Assert.Equal(1, await CountHintsAsync(started.InterviewId));
     }
 
@@ -1141,7 +1141,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Equal(hintId, hint.GetProperty("hintId").GetGuid());
         Assert.Equal(1, hint.GetProperty("level").GetInt32());
         Assert.Equal("An exported hint.", hint.GetProperty("text").GetString());
-        Assert.Equal("interview-hint-1", hint.GetProperty("promptVersion").GetString());
+        Assert.Equal("interview-hint-2", hint.GetProperty("promptVersion").GetString());
         Assert.Equal("test-reasoning", hint.GetProperty("modelId").GetString());
         Assert.Equal(JsonValueKind.String, hint.GetProperty("createdAt").ValueKind);
 

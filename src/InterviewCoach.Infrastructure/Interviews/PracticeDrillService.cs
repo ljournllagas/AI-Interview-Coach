@@ -7,6 +7,7 @@ using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.JobInterviews;
 using InterviewCoach.Domain.Settings;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.PrepBriefs;
 using InterviewCoach.Infrastructure.Progress;
@@ -441,8 +442,14 @@ public sealed class PracticeDrillService(
         }
 
         // A drill repeats a follow-up only when its source Turn was one; a prep-brief question has no source Turn.
-        var isFollowUp = drill.SourceTurnId is { } sourceId
-            && await db.InterviewTurns.AsNoTracking().AnyAsync(turn => turn.Id == sourceId && turn.IsFollowUp, ct);
+        var source = drill.SourceTurnId is { } sourceId
+            ? await db.InterviewTurns.AsNoTracking().FirstOrDefaultAsync(turn => turn.Id == sourceId, ct)
+            : null;
+        var isFollowUp = source is { IsFollowUp: true };
+        var design = source is { DesignStage: not null }
+            ? DesignContexts.For(
+                await db.Interviews.AsNoTracking().FirstAsync(row => row.Id == source.InterviewId, ct), source)
+            : null;
         var askStar = BehavioralThemes.AsksStar(drill.QuestionType, isFollowUp, drill.CompetencyKey);
 
         try
@@ -465,7 +472,10 @@ public sealed class PracticeDrillService(
                         mappedSkills,
                         competencyDescription,
                         levelExpectation,
-                        AskStar: askStar)),
+                        AskStar: askStar,
+                        Design: design,
+                        BoardText: DesignBoardText.Of(source?.AnswerBoard),
+                        BoardIsOriginal: true)),
                     EvaluationPrompts.SchemaJson,
                     InterviewId: null),
                 ct);
@@ -585,11 +595,18 @@ public sealed class PracticeDrillService(
         // ready drill can be answered with the weaknesses in view. The first evaluation's
         // stronger answer stays withheld until the drill is evaluated, so it can't be copied.
         PracticeDrillOriginalView? original = null;
+        DesignDrillView? design = null;
+        DesignBoard? originalBoard = null;
         if (sourceKind == "interview" && drill.SourceTurnId is { } sourceTurnId)
         {
             var sourceTurn = await db.InterviewTurns
                 .AsNoTracking()
                 .FirstOrDefaultAsync(row => row.Id == sourceTurnId, ct);
+            design = sourceInterview is not null && sourceTurn is not null
+                && DesignContexts.For(sourceInterview, sourceTurn) is { } context
+                    ? new DesignDrillView(context.Title, context.Goal)
+                    : null;
+            originalBoard = DesignBoardRules.Read(sourceTurn?.AnswerBoard);
             var sourceEvaluation = await db.AnswerEvaluations
                 .AsNoTracking()
                 .FirstOrDefaultAsync(row => row.TurnId == sourceTurnId, ct);
@@ -630,7 +647,9 @@ public sealed class PracticeDrillService(
             drill.SourceQuestionIndex,
             sourceJobDescriptionId,
             sourceJobInterviewId,
-            drill.SourceJobInterviewQuestionId);
+            drill.SourceJobInterviewQuestionId,
+            design,
+            originalBoard);
     }
 
     internal static PracticeDrillOriginalView? BuildOriginal(

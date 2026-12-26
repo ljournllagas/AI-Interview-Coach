@@ -225,6 +225,31 @@ public sealed class InterviewDatePlanRulesTests
         Assert.False(day.PrepBrief);
     }
 
+    [Fact]
+    public void A_design_round_with_a_problem_links_its_30_and_45_minute_practice_to_a_design_round()
+    {
+        var input = Input(5, Six()) with { RoundType = JobInterviewRoundTypes.Design, DesignRoundAvailable = true };
+
+        var shortPlan = InterviewDatePlanRules.Build(input);
+        var longPlan = InterviewDatePlanRules.Build(input with { InterviewDate = Today.AddDays(21) });
+
+        Assert.Equal([new PlanPractice(45, InterviewModes.Interview, "design_round")], shortPlan.Days[0].Practice);
+        Assert.Equal([new PlanPractice(15, InterviewModes.Learning)], shortPlan.Days[4].Practice);
+        Assert.Equal([new PlanPractice(30, InterviewModes.Learning, "design_round")], longPlan.Weeks[0].Practice);
+        Assert.Equal([new PlanPractice(45, InterviewModes.Interview, "design_round")], longPlan.Weeks[^1].Practice);
+    }
+
+    [Theory]
+    [InlineData(JobInterviewRoundTypes.Design, false)]
+    [InlineData(JobInterviewRoundTypes.Technical, true)]
+    public void Other_plans_keep_the_normal_practice(string roundType, bool available)
+    {
+        var plan = InterviewDatePlanRules.Build(
+            Input(21, Six()) with { RoundType = roundType, DesignRoundAvailable = available });
+
+        Assert.All(plan.Weeks.SelectMany(week => week.Practice), practice => Assert.Null(practice.Format));
+    }
+
     [Theory]
     [InlineData(JobInterviewRoundTypes.Behavioral)]
     [InlineData(JobInterviewRoundTypes.Final)]

@@ -6,6 +6,7 @@ using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.Progress;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -271,7 +272,9 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                 competencyDescription,
                 levelExpectation,
                 hints,
-                askStar),
+                askStar,
+                DesignContexts.For(interview, turn),
+                DesignBoardText.Of(turn.AnswerBoard)),
             skillIdsByKey);
     }
 

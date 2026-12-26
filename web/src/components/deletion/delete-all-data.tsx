@@ -16,6 +16,7 @@ import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { clearAllGuidedPathChecks } from "@/lib/career-profiles/guided-path-progress";
 import { clearAllDrillProgress } from "@/lib/drills/progress";
+import { clearBoardDrafts } from "@/lib/interviews/design-board";
 import { discardDrafts } from "@/lib/unsaved-drafts";
 
 import { isReauth, ReauthNotice } from "./delete-dialog";
@@ -47,6 +48,7 @@ export function DeleteAllData({ email }: { email: string }) {
       invalidateBootstrap();
       discardDrafts();
       clearAllDrillProgress();
+      clearBoardDrafts();
       clearAllGuidedPathChecks();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");

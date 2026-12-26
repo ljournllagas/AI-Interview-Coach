@@ -75,9 +75,43 @@ public static class GradingRunner
     {
         var samples = files.SelectMany(file => file.File.Samples.Select(sample => (File: file, Sample: sample))).ToList();
         var details = new CallDetail?[samples.Count * settings.Repeats];
+
+        var stopReason = await CallAllAsync<EvaluationModel>(
+            details.Length,
+            index => Request(samples[index / settings.Repeats].File, samples[index / settings.Repeats].Sample),
+            (index, model, error) =>
+            {
+                var (file, sample) = samples[index / settings.Repeats];
+                var view = model is null
+                    ? null
+                    : EvaluationValidation.Normalize(
+                        model, file.Rubric, Guid.NewGuid(), sample.CompetencyKey, sample.JudgedLevel, AsksStar(sample));
+                details[index] = new CallDetail(
+                    sample.Id, (index % settings.Repeats) + 1, view is not null,
+                    error ?? (view is null ? "NoUsableDimension" : null), view);
+            },
+            provider, meter, rates, settings, delay, ct);
+
+        var tokens = meter.Total;
+        return stopReason is not null
+            ? new RunOutcome(null, [.. details.OfType<CallDetail>()], stopReason)
+            : new RunOutcome(
+                Result(
+                    files, details!, tokens,
+                    rates.Estimate(settings.ModelId, tokens.Input, tokens.Output, tokens.Thinking).Usd, settings, clock),
+                [.. details.OfType<CallDetail>()], null);
+    }
+
+    // Sends `count` calls with the run's concurrency, cost limit and rate limit waits. Each finished call goes to
+    // `done` with the model output, or with the name of its error. Returns why the run stopped, or null.
+    internal static async Task<string?> CallAllAsync<TModel>(
+        int count, Func<int, StructuredRequest> request, Action<int, TModel?, string?> done,
+        IGenerativeAIProvider provider, TokenMeter meter, RateCard rates, RunSettings settings,
+        Func<TimeSpan, CancellationToken, Task> delay, CancellationToken ct)
+        where TModel : class
+    {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         string? stopReason = null;
-
         decimal Cost(TokenUsage tokens)
         {
             return rates.Estimate(settings.ModelId, tokens.Input, tokens.Output, tokens.Thinking).Usd;
@@ -102,23 +136,18 @@ public static class GradingRunner
             }
         }
 
-        // Returns the normalized view, or the name of the error that made the output invalid.
-        async Task<(EvaluationView? View, string? Error)> CallAsync(
-            LoadedCheckFile file, CheckSample sample, CancellationToken token)
+        // Returns the model output, or the name of the error that made it unusable.
+        async Task<(TModel? Value, string? Error)> CallAsync(StructuredRequest prompt, CancellationToken token)
         {
-            var request = Request(file, sample);
             for (var retries = 0; ; retries++)
             {
                 token.ThrowIfCancellationRequested();
                 StopIfOverBudget();
-                (EvaluationView?, string?) outcome;
+                (TModel?, string?) outcome;
                 try
                 {
-                    var response = await provider.GenerateStructuredAsync<EvaluationModel>(request, token);
-                    var view = EvaluationValidation.Normalize(
-                        response.Value, file.Rubric, Guid.NewGuid(), sample.CompetencyKey, sample.JudgedLevel,
-                        AsksStar(sample));
-                    outcome = (view, view is null ? "NoUsableDimension" : null);
+                    var response = await provider.GenerateStructuredAsync<TModel>(prompt, token);
+                    outcome = (response.Value, null);
                 }
                 catch (AiException error) when (error is AiRateLimitException or AiFreeTierQuotaException)
                 {
@@ -158,14 +187,12 @@ public static class GradingRunner
         try
         {
             await Parallel.ForEachAsync(
-                Enumerable.Range(0, details.Length),
+                Enumerable.Range(0, count),
                 new ParallelOptions { MaxDegreeOfParallelism = settings.Concurrency, CancellationToken = stop.Token },
                 async (index, token) =>
                 {
-                    var (file, sample) = samples[index / settings.Repeats];
-                    var (view, error) = await CallAsync(file, sample, token);
-                    details[index] = new CallDetail(
-                        sample.Id, (index % settings.Repeats) + 1, view is not null, error, view);
+                    var (value, error) = await CallAsync(request(index), token);
+                    done(index, value, error);
                 });
         }
         catch (OperationCanceledException) when (stopReason is not null && !ct.IsCancellationRequested)
@@ -173,10 +200,7 @@ public static class GradingRunner
         }
 
         ct.ThrowIfCancellationRequested();
-        return stopReason is not null
-            ? new RunOutcome(null, [.. details.OfType<CallDetail>()], stopReason)
-            : new RunOutcome(
-                Result(files, details!, meter.Total, Cost(meter.Total), settings, clock), [.. details.OfType<CallDetail>()], null);
+        return stopReason;
     }
 
     private static bool AsksStar(CheckSample sample) =>

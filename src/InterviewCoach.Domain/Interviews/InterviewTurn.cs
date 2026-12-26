@@ -24,6 +24,12 @@ public sealed class InterviewTurn : IUserOwned
 
     public Guid? AnswerId { get; set; }
 
+    /// <summary>Design round stage of this question; null in a standard Interview.</summary>
+    public string? DesignStage { get; set; }
+
+    /// <summary>Design board sent with the answer, as JSON.</summary>
+    public string? AnswerBoard { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? AnsweredAt { get; set; }

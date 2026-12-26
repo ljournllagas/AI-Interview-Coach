@@ -310,6 +310,7 @@ export default async function DashboardPage() {
         latestOverall === null ? null : scoreBand(latestOverall).label,
         latestOverall === null ? null : `${latestOverall.toFixed(1)} of 10`,
         latestInterview?.careerProfileDisplayName ?? "Profile",
+        latestInterview?.format === "design_round" ? "Design round" : null,
         latestReportDate,
       ]
         .filter(Boolean)
@@ -792,6 +793,7 @@ export default async function DashboardPage() {
                 </StatusPill>
                 <span className="text-sm font-medium text-text-primary">
                   {openInterview.careerProfileDisplayName}
+                  {openInterview.format === "design_round" && " · Design round"}
                 </span>
               </div>
               <p className="text-sm text-text-secondary">
@@ -908,7 +910,8 @@ export default async function DashboardPage() {
                               {titles[interview.id] ?? interview.careerProfileDisplayName}
                             </span>
                             <span className="text-xs leading-relaxed text-text-secondary">
-                              {interview.careerProfileDisplayName} ·{" "}
+                              {interview.careerProfileDisplayName}
+                              {interview.format === "design_round" && " · Design round"} ·{" "}
                               {levelLabels[interview.targetLevel] ?? interview.targetLevel} ·{" "}
                               {interview.mode === "learning" ? "Learning" : "Interview"} ·{" "}
                               {interview.durationLimitMinutes} min

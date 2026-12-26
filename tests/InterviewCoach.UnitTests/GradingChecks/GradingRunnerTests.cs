@@ -77,7 +77,7 @@ public sealed class GradingRunnerTests : IDisposable
 
         var result = outcome.Result!;
         Assert.Null(outcome.StopReason);
-        Assert.Equal("answer-eval-7", result.PromptVersion);
+        Assert.Equal("answer-eval-8", result.PromptVersion);
         Assert.Equal(Model, result.ModelId);
         Assert.Equal(11, result.Metrics.Count);
         Assert.Equal(11, Assert.Single(result.Profiles).Metrics.Count);

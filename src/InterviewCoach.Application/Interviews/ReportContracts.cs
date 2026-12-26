@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using InterviewCoach.Application.Leaderboards;
 
 namespace InterviewCoach.Application.Interviews;
@@ -19,7 +20,9 @@ public sealed record ReportEvaluationView(
     bool IsHinted,
     StarView? Star = null,
     ScoreCheckView? ScoreCheck = null,
-    bool FirstCheckOutdated = false);
+    bool FirstCheckOutdated = false,
+    string? Stage = null,
+    DesignBoard? Board = null);
 
 public sealed record ReportView(
     Guid Id,
@@ -33,7 +36,8 @@ public sealed record ReportView(
     IReadOnlyList<ComparableInterview> Comparable,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    ReportSignalPointsView? SignalPoints);
+    ReportSignalPointsView? SignalPoints,
+    string Format);
 
 // Only complete returns this shape; the other lifecycle routes keep InterviewEnvelope without a report status (R5).
 public sealed record CompleteInterviewResponse(
@@ -103,7 +107,9 @@ public sealed record ReportDocument(
     IReadOnlyList<ReportImprovedAnswer> ImprovedAnswers,
     string RecommendedPractice,
     ReportCoverageView Coverage,
-    IReadOnlyList<ReportRecommendationView> Recommendations);
+    IReadOnlyList<ReportRecommendationView> Recommendations,
+    // Only a design round has one; a standard report has no such field (R23).
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DesignCheckView? DesignCheck = null);
 
 // One Turn as coverage evidence: only an answered Turn counts as covered.
 public sealed record ReportTurnEvidence(int Sequence, string CompetencyKey, bool Answered);

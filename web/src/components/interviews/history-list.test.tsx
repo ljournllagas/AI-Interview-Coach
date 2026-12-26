@@ -344,4 +344,12 @@ describe("InterviewsPage", () => {
       "redirect:/signin?returnUrl=%2Finterviews",
     );
   });
+
+  it("says_design_round_beside_the_profile_of_one", () => {
+    renderHistory([item({ format: "design_round" }), item({ id: "interview-2" })]);
+
+    const [design, standard] = within(screen.getByRole("list", { name: "Interview history" })).getAllByRole("link");
+    expect(design.textContent).toContain("Dotnet Backend Engineer · Design round");
+    expect(standard.textContent).not.toContain("Design round");
+  });
 });

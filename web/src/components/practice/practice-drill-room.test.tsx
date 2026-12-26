@@ -1092,4 +1092,38 @@ describe("PracticeDrillRoom behavioral drill", () => {
 
     expect(screen.getByText("Do not use names of real people or companies.")).toBeTruthy();
   });
+
+  it("shows_the_board_of_the_original_answer_read_only", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          design: { title: "Order service", goal: "Design an order service." },
+          originalBoard: { version: 1, nodes: [{ id: "n1", label: "Order store", kind: "database" }], links: [] },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("list", { name: "Components" }).textContent).toBe("Order store (Database)");
+  });
+
+  it("shows_the_design_problem_above_the_question", () => {
+    render(
+      <PracticeDrillRoom initialDrill={drill({ design: { title: "Order service", goal: "Design an order service." } })} />,
+    );
+
+    const title = screen.getByText("Order service");
+    const question = screen.getByText("How do you prevent deadlocks?");
+    expect(screen.getByText("Design an order service.")).toBeTruthy();
+    expect(title.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+// The opening question of a design round is a title, goal and context on their own lines.
+const runOn = "Order service\n\nDesign an order service.";
+
+it("keeps_the_line_breaks_of_a_question", () => {
+  render(<PracticeDrillRoom initialDrill={drill({ question: runOn })} />);
+
+  const shown = screen.getByText((_, element) => element?.tagName === "P" && element.textContent === runOn);
+  expect(shown.classList.contains("whitespace-pre-line")).toBe(true);
 });

@@ -15,7 +15,8 @@ public sealed record TurnDecision(
     string Question,
     string CompetencyKey,
     bool IsFollowUp,
-    string QuestionType);
+    string QuestionType,
+    string? DesignStage = null);
 
 // R7's bounded correction rules; the provider's schema only types the strings.
 public static class TurnValidation

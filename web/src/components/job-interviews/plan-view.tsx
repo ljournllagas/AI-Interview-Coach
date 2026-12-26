@@ -78,7 +78,8 @@ export function PlanView({
             // Buttons do not shrink by default; this label is wider than a card on a phone.
             className="h-auto min-h-11 max-w-full shrink py-2 whitespace-normal"
           >
-            Start a {item.durationMinutes}-minute interview in{" "}
+            Start a {item.durationMinutes}-minute{" "}
+            {item.format === "design_round" ? "design round" : "interview"} in{" "}
             {item.mode === "learning" ? "Learning Mode" : "Interview Mode"}
           </LinkButton>
         ))}

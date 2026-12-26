@@ -24,6 +24,7 @@ public sealed class ReportService(
     GeminiOptions gemini,
     LearningRecommendationWriter recommendationWriter,
     ScoreEventWriter scoreEvents,
+    DesignCheckService designChecks,
     TimeProvider clock)
 {
     private static readonly TimeSpan PendingRetryAfter = TimeSpan.FromMinutes(2);
@@ -89,6 +90,10 @@ public sealed class ReportService(
                 !string.IsNullOrWhiteSpace(turn.Answer)))
             .ToList();
 
+        // The checklist call runs beside the report call. It is awaited on every path, because it has its own scope.
+        var designCheck = interview.Format == InterviewFormats.DesignRound
+            ? designChecks.RunAsync(interview.Id, row.Version, ct)
+            : null;
         ReportModel model;
         string modelId;
         try
@@ -114,7 +119,8 @@ public sealed class ReportService(
                             .ToList(),
                         evaluations,
                         competencySkillKeys,
-                        competencyDescriptions)),
+                        competencyDescriptions,
+                        DesignBoardText.Of(turns.LastOrDefault(turn => turn.Answer is not null)?.AnswerBoard))),
                     ReportPrompts.SchemaJson,
                     interview.Id),
                 ct);
@@ -125,6 +131,13 @@ public sealed class ReportService(
         {
             // Every AI error becomes a failed row; the ended request still returns 200 (R5).
             return await FinishAsync(interview, row, ReportStatuses.Failed, null, null, false, now, ct);
+        }
+        finally
+        {
+            if (designCheck is not null)
+            {
+                await designCheck;
+            }
         }
 
         var document = ReportValidation.Normalize(
@@ -145,7 +158,8 @@ public sealed class ReportService(
             interview,
             row,
             ReportStatuses.Completed,
-            JsonSerializer.Serialize(document, JsonOptions),
+            JsonSerializer.Serialize(
+                designCheck is null ? document : document with { DesignCheck = await designCheck }, JsonOptions),
             document.AssessedLevel,
             ReportValidation.IsPartial(document),
             now,
@@ -544,7 +558,8 @@ public sealed class ReportService(
             await ComparableAsync(interview, report, ct),
             report.CreatedAt,
             report.UpdatedAt,
-            await SignalPointsAsync(report.InterviewId, ct));
+            await SignalPointsAsync(report.InterviewId, ct),
+            interview.Format);
     }
 
     // Comparables are read-time only: same profile, level, rubric and mode, and each interview's
@@ -579,6 +594,7 @@ public sealed class ReportService(
             interview.CareerProfileKey,
             interview.TargetLevel,
             interview.RubricVersion,
+            interview.Format,
             rows.Select(row => new ComparableCandidate(
                 row.Candidate.Id,
                 row.Candidate.CareerProfileKey,
@@ -588,7 +604,8 @@ public sealed class ReportService(
                 row.Report.Version,
                 row.Report.Status,
                 row.Candidate.EndedAt,
-                ReadOverall(row.Report.Report))));
+                ReadOverall(row.Report.Report),
+                row.Candidate.Format)));
     }
 
     private static decimal? ReadOverall(string? report)
@@ -627,6 +644,8 @@ public sealed class ReportService(
                 turn.Sequence,
                 turn.Question,
                 turn.CompetencyKey,
+                turn.DesignStage,
+                turn.AnswerBoard,
             }).ToListAsync(ct);
         var hintedTurnIds = await db.InterviewTurnHints
             .AsNoTracking()
@@ -647,7 +666,9 @@ public sealed class ReportService(
                 row.Question,
                 row.CompetencyKey,
                 hinted.Contains(row.Evaluation.TurnId),
-                checks.GetValueOrDefault(row.Evaluation.TurnId)))
+                checks.GetValueOrDefault(row.Evaluation.TurnId),
+                row.DesignStage,
+                row.AnswerBoard))
             .Where(view => view is not null)
             .Select(view => view!)
             .ToList();
@@ -684,7 +705,9 @@ public sealed class ReportService(
         string question,
         string competencyKey,
         bool isHinted,
-        ScoreCheck? check)
+        ScoreCheck? check,
+        string? stage,
+        string? board)
     {
         var view = EvaluationView(evaluation, competencyKey);
         var scoreCheck = check is null ? null : ScoreCheckService.View(check);
@@ -704,7 +727,9 @@ public sealed class ReportService(
                 isHinted,
                 view.Star,
                 scoreCheck,
-                scoreCheck?.FirstCheckOutdated ?? false);
+                scoreCheck?.FirstCheckOutdated ?? false,
+                stage,
+                DesignBoardRules.Read(board));
     }
 
     private static EvaluationView? EvaluationView(AnswerEvaluation evaluation, string competencyKey)

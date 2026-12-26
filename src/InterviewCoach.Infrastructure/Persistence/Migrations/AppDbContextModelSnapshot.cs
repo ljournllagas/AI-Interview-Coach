@@ -1761,6 +1761,14 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expired_at");
 
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("standard")
+                        .HasColumnName("format");
+
                     b.Property<Guid?>("JobDescriptionVersionId")
                         .HasColumnType("uuid")
                         .HasColumnName("job_description_version_id");
@@ -1897,6 +1905,8 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_interviews_duration_limit_minutes", "duration_limit_minutes IN (15,30,45,60,90,120)");
 
+                            t.HasCheckConstraint("ck_interviews_format", "format IN ('standard','design_round')");
+
                             t.HasCheckConstraint("ck_interviews_mode", "mode IN ('interview','learning')");
 
                             t.HasCheckConstraint("ck_interviews_paused_reason", "paused_reason IN ('budget')");
@@ -2000,6 +2010,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("answer");
 
+                    b.Property<string>("AnswerBoard")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("answer_board");
+
                     b.Property<Guid?>("AnswerId")
                         .HasColumnType("uuid")
                         .HasColumnName("answer_id");
@@ -2017,6 +2031,11 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("DesignStage")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("design_stage");
 
                     b.Property<Guid>("InterviewId")
                         .HasColumnType("uuid")

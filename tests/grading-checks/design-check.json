@@ -1,0 +1,1175 @@
+{
+  "rounds": [
+    {
+      "id": "design:order-intake:mid:strong",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-order-intake",
+      "level": "mid",
+      "quality": "strong",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "First I need the peak order rate in the first minute and how long a buyer may wait for a confirmation. I also need to know if a buyer can accept a pending status."
+        },
+        {
+          "stage": "high_level",
+          "answer": "The API checks the request and puts an order message on a queue. A separate worker processes orders from the queue, so the API stays fast during the spike."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "Each order request carries an idempotency key from the client, stored with a unique constraint, so a repeat returns the first result. The worker reserves stock with a conditional update that only succeeds while the remaining count is above zero."
+        },
+        {
+          "stage": "failure",
+          "answer": "When the payment provider is down, orders stay in a payment pending state and the worker retries with backoff, so none is lost. After five failed attempts a message goes to a dead letter queue with an alert and a person replays it. At the edge I rate limit per user and turn away traffic above what the queue can take."
+        },
+        {
+          "stage": "summary",
+          "answer": "The main trade-off is that buyers get a delayed confirmation in exchange for surviving the spike. Next I would measure queue age and the time from order to confirmation."
+        }
+      ],
+      "board": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Order API",
+            "kind": "service"
+          },
+          {
+            "id": "n2",
+            "label": "Order queue",
+            "kind": "queue"
+          },
+          {
+            "id": "n3",
+            "label": "Order worker",
+            "kind": "service"
+          },
+          {
+            "id": "n4",
+            "label": "Orders database",
+            "kind": "database"
+          }
+        ],
+        "links": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "mode": "async"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "mode": "async"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "mode": "sync"
+          }
+        ],
+        "source": "list"
+      },
+      "expectedChecklist": {
+        "c1": "met",
+        "c2": "met",
+        "c3": "met",
+        "c4": "met",
+        "c6": "met",
+        "c7": "met",
+        "c8": "met",
+        "c9": "met"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:order-intake:mid:adequate",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-order-intake",
+      "level": "mid",
+      "quality": "adequate",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "I would want to know which products are on sale and whether guests can buy."
+        },
+        {
+          "stage": "high_level",
+          "answer": "The API writes the order to a queue and a worker takes it from there and processes it."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I give each request an idempotency key so the same order is accepted only once. For stock I read the count, and if it is above zero I save the order and lower the count."
+        },
+        {
+          "stage": "failure",
+          "answer": "If the payment provider fails, the order waits on the queue and the worker retries until the provider is back, so the order is not lost. For the spike I would add more web servers."
+        },
+        {
+          "stage": "summary",
+          "answer": "I think this design is good enough and it should handle the sale."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "met",
+        "c3": "met",
+        "c4": "partial",
+        "c6": "met",
+        "c7": "missing",
+        "c8": "partial",
+        "c9": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:order-intake:mid:weak",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-order-intake",
+      "level": "mid",
+      "quality": "weak",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "I would start building it right away, the requirements are clear."
+        },
+        {
+          "stage": "high_level",
+          "answer": "A web application with a database. The API inserts the order row and calls the payment provider in the same request."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I would use Entity Framework and add indexes so the inserts are fast."
+        },
+        {
+          "stage": "failure",
+          "answer": "If something fails, the user sees an error page and tries again."
+        },
+        {
+          "stage": "summary",
+          "answer": "It is a simple design and simple is good."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "missing",
+        "c3": "missing",
+        "c4": "missing",
+        "c6": "missing",
+        "c7": "missing",
+        "c8": "missing",
+        "c9": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:seat-booking:senior:strong",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-seat-booking",
+      "level": "senior",
+      "quality": "strong",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "How long does a seat hold last, and what should the buyer see when it ends? I take the five minutes to pay as given, and the buyer should see the seat released with a clear message."
+        },
+        {
+          "stage": "high_level",
+          "answer": "Three separate operations: hold a seat, pay for a held seat and release a seat. Each one is its own endpoint with its own rules."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "A seat row has a status and a version. A hold is an update that checks the version, and a unique constraint on seat and event stops two bookings. A background job releases holds older than five minutes. The seat map is served from a short lived cache so reads do not block booking writes."
+        },
+        {
+          "stage": "failure",
+          "answer": "The payment request carries an idempotency key, so a repeated request returns the first charge result. If the database fails during a booking, the transaction rolls back, the API returns a retryable error and the hold expires if no payment was recorded; on failover we reconcile charges against bookings."
+        },
+        {
+          "stage": "summary",
+          "answer": "One relational server limits write throughput for a very popular event. The next step is to partition by event or put a waiting room in front."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "met",
+        "c2": "met",
+        "c3": "met",
+        "c4": "met",
+        "c5": "met",
+        "c6": "met",
+        "c7": "met",
+        "c8": "met"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:seat-booking:senior:adequate",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-seat-booking",
+      "level": "senior",
+      "quality": "adequate",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "I would ask how many seats an event has."
+        },
+        {
+          "stage": "high_level",
+          "answer": "I define one operation to hold a seat, one to pay for it and one to release it."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I lock the seat row inside a transaction so two buyers cannot book it. The seat map is read directly from the same table."
+        },
+        {
+          "stage": "failure",
+          "answer": "For a repeated payment request I store an idempotency key and return the earlier result without charging again."
+        },
+        {
+          "stage": "summary",
+          "answer": "At some point the database will be too small and we would need something bigger."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "met",
+        "c3": "met",
+        "c4": "missing",
+        "c5": "missing",
+        "c6": "met",
+        "c7": "missing",
+        "c8": "partial"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:seat-booking:senior:weak",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-seat-booking",
+      "level": "senior",
+      "quality": "weak",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "Selling tickets is straightforward, so I have no questions."
+        },
+        {
+          "stage": "high_level",
+          "answer": "One endpoint called book that does everything for the buyer."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I check if the seat is free with a select and then insert the booking."
+        },
+        {
+          "stage": "failure",
+          "answer": "Payment errors are rare, so I would log them."
+        },
+        {
+          "stage": "summary",
+          "answer": "I am done."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "missing",
+        "c3": "missing",
+        "c4": "missing",
+        "c5": "missing",
+        "c6": "missing",
+        "c7": "missing",
+        "c8": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:invoicing:architect:strong",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-multi-tenant-invoicing",
+      "level": "architect",
+      "quality": "strong",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "What are the data isolation rules, for example does any customer require separate storage, and how large is the largest customer compared with the others?"
+        },
+        {
+          "stage": "high_level",
+          "answer": "A shared database with a tenant id on every row for most customers, because one schema is cheap to operate and deploy, with the option of a separate database for a customer that needs it."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "The tenant comes from the claims of the signed-in identity, never from the request body. A global query filter in the data access layer applies it to every query, backed by row level security in the database. Large customers connect their own identity provider with OpenID Connect or SAML."
+        },
+        {
+          "stage": "failure",
+          "answer": "Per tenant rate limits and a separate queue for heavy jobs stop the large customer from slowing the others. Schema changes use expand and contract: add the new column, write both, backfill, switch reads, then remove the old one, so no deployment stops the service."
+        },
+        {
+          "stage": "summary",
+          "answer": "A customer moves to a separate deployment when its load or its isolation rules demand it. That costs extra infrastructure, a second deployment pipeline target and more on-call work, so it is priced into the contract."
+        }
+      ],
+      "board": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Identity provider",
+            "kind": "external"
+          },
+          {
+            "id": "n2",
+            "label": "Invoicing API",
+            "kind": "service"
+          },
+          {
+            "id": "n3",
+            "label": "Tenant database",
+            "kind": "database"
+          },
+          {
+            "id": "n4",
+            "label": "Job queue",
+            "kind": "queue"
+          }
+        ],
+        "links": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "mode": "sync"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "mode": "sync"
+          },
+          {
+            "from": "n2",
+            "to": "n4",
+            "mode": "async"
+          }
+        ],
+        "source": "list"
+      },
+      "expectedChecklist": {
+        "c1": "met",
+        "c2": "met",
+        "c3": "met",
+        "c4": "met",
+        "c5": "met",
+        "c6": "met",
+        "c7": "met",
+        "c8": "met"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:invoicing:architect:adequate",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-multi-tenant-invoicing",
+      "level": "architect",
+      "quality": "adequate",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "I would ask which invoice fields and currencies are needed."
+        },
+        {
+          "stage": "high_level",
+          "answer": "I use one shared database with a tenant column, since it is simpler to deploy than 2,000 databases."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "The tenant id is read from the signed-in user's token and not from the request. Every repository method adds a where clause for the tenant."
+        },
+        {
+          "stage": "failure",
+          "answer": "I would put a rate limit on each tenant so the big one cannot take all the capacity."
+        },
+        {
+          "stage": "summary",
+          "answer": "A very large customer could get its own database later."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "met",
+        "c3": "met",
+        "c4": "partial",
+        "c5": "missing",
+        "c6": "met",
+        "c7": "missing",
+        "c8": "partial"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:invoicing:architect:weak",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-multi-tenant-invoicing",
+      "level": "architect",
+      "quality": "weak",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "An invoice has a customer, lines and a total. That is enough to start."
+        },
+        {
+          "stage": "high_level",
+          "answer": "One application and one database for everyone."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "The client sends the company id with every request and the API filters on it."
+        },
+        {
+          "stage": "failure",
+          "answer": "We deploy at night if the database has to change."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "missing",
+        "c3": "missing",
+        "c4": "missing",
+        "c5": "missing",
+        "c6": "missing",
+        "c7": "missing",
+        "c8": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:report-exports:mid:strong",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-report-exports",
+      "level": "mid",
+      "quality": "strong",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "How large can a file get, how many exports run per day, and how fresh must the data be?"
+        },
+        {
+          "stage": "high_level",
+          "answer": "The API creates an export job and returns its id. A background worker builds the file. The user polls a status endpoint that shows progress and gives a download link when the file is ready."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "The worker reads the rows in pages and writes them to the file as a stream, so memory stays low. A concurrency limit allows only a few exports at a time."
+        },
+        {
+          "stage": "failure",
+          "answer": "Each job has a state and a lease; when a worker stops during a deployment, another worker picks up the expired job and starts it again, overwriting the partial file. I record duration and failures for each export and alert on failed or slow ones."
+        },
+        {
+          "stage": "summary",
+          "answer": "With ten times more exports I would add workers, read from a replica and move the queue out of the database."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "met",
+        "c2": "met",
+        "c3": "met",
+        "c4": "met",
+        "c5": "met",
+        "c6": "met",
+        "c7": "met",
+        "c8": "met"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:report-exports:mid:adequate",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-report-exports",
+      "level": "mid",
+      "quality": "adequate",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "I would ask which columns go into the report."
+        },
+        {
+          "stage": "high_level",
+          "answer": "The request starts a background task and returns a job id, and a worker builds the file."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "The user can ask if the job is finished. I read the data in batches of 1,000 rows and append them to the file."
+        },
+        {
+          "stage": "failure",
+          "answer": "If the worker stops, the job is still in the table, so somebody can see it and run it again. I write errors to the log."
+        },
+        {
+          "stage": "summary",
+          "answer": "If there are more exports we can scale up the server."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "met",
+        "c3": "partial",
+        "c4": "met",
+        "c5": "missing",
+        "c6": "partial",
+        "c7": "partial",
+        "c8": "partial"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:report-exports:mid:weak",
+      "profileKey": "dotnet-backend-engineer",
+      "problemId": "dotnet-report-exports",
+      "level": "mid",
+      "quality": "weak",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "Users want a spreadsheet, so no questions."
+        },
+        {
+          "stage": "high_level",
+          "answer": "I would raise the request timeout to ten minutes and build the file in the controller."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "Load all rows into a list and write the list to the file."
+        },
+        {
+          "stage": "failure",
+          "answer": "If it fails, the user clicks the button again."
+        },
+        {
+          "stage": "summary",
+          "answer": "That solves the timeout."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "missing",
+        "c3": "missing",
+        "c4": "missing",
+        "c5": "missing",
+        "c6": "missing",
+        "c7": "missing",
+        "c8": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:support-assistant:mid:strong",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-support-assistant",
+      "level": "mid",
+      "quality": "strong",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "Who reads the answers, customers or support staff, and how correct must they be? Billing answers must be checked more strictly than others."
+        },
+        {
+          "stage": "high_level",
+          "answer": "Two paths: an ingestion pipeline that splits, embeds and indexes changed pages, and a question path that searches the index and calls the model."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I split pages at headings so a chunk keeps one topic, and store the page address and section with each chunk. The search filters by the products the customer owns before any text reaches the model. Each sentence of the answer cites the chunk it came from."
+        },
+        {
+          "stage": "failure",
+          "answer": "When the search scores are low the assistant says it does not know and offers a human agent. When a page changes, the pipeline deletes its old chunks and indexes the new ones the same day."
+        },
+        {
+          "stage": "summary",
+          "answer": "I keep a fixed set of questions with the pages that should be found and measure retrieval recall on each change."
+        }
+      ],
+      "board": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Page ingestion",
+            "kind": "function"
+          },
+          {
+            "id": "n2",
+            "label": "Search index",
+            "kind": "search"
+          },
+          {
+            "id": "n3",
+            "label": "Answer service",
+            "kind": "service"
+          },
+          {
+            "id": "n4",
+            "label": "Model",
+            "kind": "ai_model"
+          }
+        ],
+        "links": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "mode": "async"
+          },
+          {
+            "from": "n3",
+            "to": "n2",
+            "mode": "sync"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "mode": "sync"
+          }
+        ],
+        "source": "list"
+      },
+      "expectedChecklist": {
+        "c1": "met",
+        "c2": "met",
+        "c3": "met",
+        "c4": "met",
+        "c6": "met",
+        "c7": "met",
+        "c8": "met",
+        "c9": "met"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:support-assistant:mid:adequate",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-support-assistant",
+      "level": "mid",
+      "quality": "adequate",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "I would ask how many users there are."
+        },
+        {
+          "stage": "high_level",
+          "answer": "One job indexes the documents and another service answers the questions from the index."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I split the documents into pieces of 500 characters. Before the model sees results I filter them to the products the customer owns. The answer lists some related links at the end."
+        },
+        {
+          "stage": "failure",
+          "answer": "When a page changes, the job removes its old chunks and adds new ones."
+        },
+        {
+          "stage": "summary",
+          "answer": "I would try some questions by hand and see if the answers look good."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "met",
+        "c3": "partial",
+        "c4": "met",
+        "c6": "partial",
+        "c7": "missing",
+        "c8": "met",
+        "c9": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:support-assistant:mid:weak",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-support-assistant",
+      "level": "mid",
+      "quality": "weak",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "A chatbot is a known problem, so I can begin."
+        },
+        {
+          "stage": "high_level",
+          "answer": "Send the question to a large model with a prompt about our company."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I would give the model all the help pages it can take and let it choose."
+        },
+        {
+          "stage": "failure",
+          "answer": "If the answer is wrong, the customer can ask again."
+        },
+        {
+          "stage": "summary",
+          "answer": "Newer models will make it better over time."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "missing",
+        "c3": "missing",
+        "c4": "missing",
+        "c6": "missing",
+        "c7": "missing",
+        "c8": "missing",
+        "c9": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:refund-agent:senior:strong",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-refund-agent",
+      "level": "senior",
+      "quality": "strong",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "Which actions may the agent take alone and which need a person? I take it that a refund above 100 dollars always needs approval and reading an order does not."
+        },
+        {
+          "stage": "high_level",
+          "answer": "A fixed workflow with a model step to understand the request, because the refund steps are known and an open agent loop adds risk without benefit."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "Code checks every tool call: the order must belong to the signed-in customer and the amount must not exceed what was paid. One conversation has a limit of ten model calls and a cost cap. Customer text is passed as data, marked as untrusted, and cannot change the instructions or permissions."
+        },
+        {
+          "stage": "failure",
+          "answer": "Each refund has an idempotency key, so after a payment timeout I query the payment status and retry with the same key, which cannot pay twice. Card and address data stay out of prompts and logs unless a step needs them."
+        },
+        {
+          "stage": "summary",
+          "answer": "Before it gets more permissions I replay recorded conversations and attack cases, and run it in shadow mode where a person compares its decisions."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "met",
+        "c2": "met",
+        "c3": "met",
+        "c4": "met",
+        "c5": "met",
+        "c6": "met",
+        "c7": "met",
+        "c8": "met"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:refund-agent:senior:adequate",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-refund-agent",
+      "level": "senior",
+      "quality": "adequate",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "I would ask how big the refunds usually are and keep a person for the large ones."
+        },
+        {
+          "stage": "high_level",
+          "answer": "I choose a fixed workflow rather than a free agent because the steps of a refund are always the same."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "Before the refund call, code verifies that the order belongs to the customer and that the amount is not more than the order total."
+        },
+        {
+          "stage": "failure",
+          "answer": "If the payment system times out I use an idempotency key so that the retry does not refund twice."
+        },
+        {
+          "stage": "summary",
+          "answer": "I would test it with some examples before going live."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "partial",
+        "c2": "met",
+        "c3": "met",
+        "c4": "missing",
+        "c5": "missing",
+        "c6": "met",
+        "c7": "missing",
+        "c8": "partial"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:refund-agent:senior:weak",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-refund-agent",
+      "level": "senior",
+      "quality": "weak",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "The agent should handle all refunds so staff save time."
+        },
+        {
+          "stage": "high_level",
+          "answer": "An agent with access to the order and payment systems that decides what to do."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I tell the model in the system prompt to be careful with money."
+        },
+        {
+          "stage": "failure",
+          "answer": "If a call fails, the agent tries again until it works."
+        },
+        {
+          "stage": "summary",
+          "answer": "Once it works in the demo we can switch it on."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "missing",
+        "c3": "missing",
+        "c4": "missing",
+        "c5": "missing",
+        "c6": "missing",
+        "c7": "missing",
+        "c8": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:invoice-extraction:mid:strong",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-invoice-extraction",
+      "level": "mid",
+      "quality": "strong",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "Which fields matter to the finance system, and what error rate does the business accept for totals and for the other fields?"
+        },
+        {
+          "stage": "high_level",
+          "answer": "Stages for file intake, text recognition, extraction and checks, with a queue between each so a slow stage does not block the others."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "The model must return JSON that matches a schema, and output that does not match is rejected. Rules outside the model check that the lines add up to the total and that the supplier exists. Records that fail a check or have low confidence go to a person to review."
+        },
+        {
+          "stage": "failure",
+          "answer": "A failed stage is retried from the queue, keyed by the file hash, so no record is created twice. A labelled test set of real invoices runs before any model change."
+        },
+        {
+          "stage": "summary",
+          "answer": "The corrections from reviewers are stored and used to measure accuracy by supplier and to add new cases to the test set."
+        }
+      ],
+      "board": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Upload",
+            "kind": "storage"
+          },
+          {
+            "id": "n2",
+            "label": "Stage queue",
+            "kind": "queue"
+          },
+          {
+            "id": "n3",
+            "label": "Extractor",
+            "kind": "ai_model"
+          },
+          {
+            "id": "n4",
+            "label": "Review queue",
+            "kind": "queue"
+          }
+        ],
+        "links": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "mode": "async"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "mode": "async"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "mode": "async"
+          }
+        ],
+        "source": "list"
+      },
+      "expectedChecklist": {
+        "c1": "met",
+        "c2": "met",
+        "c3": "met",
+        "c4": "met",
+        "c5": "met",
+        "c6": "met",
+        "c7": "met",
+        "c8": "met"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:invoice-extraction:mid:adequate",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-invoice-extraction",
+      "level": "mid",
+      "quality": "adequate",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "I would ask how many suppliers there are."
+        },
+        {
+          "stage": "high_level",
+          "answer": "A queue between reading the scan and extracting the fields, so the stages run on their own."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I ask the model for JSON with a fixed schema and reject anything else. I check that there is a total. Uncertain results are sent to a person who reviews them."
+        },
+        {
+          "stage": "failure",
+          "answer": "A failed step is retried."
+        },
+        {
+          "stage": "summary",
+          "answer": "Reviewers would fix mistakes, which helps quality."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "met",
+        "c3": "met",
+        "c4": "partial",
+        "c5": "met",
+        "c6": "partial",
+        "c7": "missing",
+        "c8": "partial"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:invoice-extraction:mid:weak",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-invoice-extraction",
+      "level": "mid",
+      "quality": "weak",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "It is just reading invoices, so no questions."
+        },
+        {
+          "stage": "high_level",
+          "answer": "One script reads each file and asks the model for the data, then saves it."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "The prompt asks the model to be accurate."
+        },
+        {
+          "stage": "failure",
+          "answer": "If the script crashes I run it again from the start."
+        },
+        {
+          "stage": "summary",
+          "answer": "The model is very good, so this will work."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "missing",
+        "c3": "missing",
+        "c4": "missing",
+        "c5": "missing",
+        "c6": "missing",
+        "c7": "missing",
+        "c8": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:model-gateway:senior:strong",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-model-gateway",
+      "level": "senior",
+      "quality": "strong",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "What is the call volume, what latency can teams accept, and who pays the model costs?"
+        },
+        {
+          "stage": "high_level",
+          "answer": "One gateway service sits between the ten teams and both providers, so keys, limits and records live in one place."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "The gateway forwards each streamed chunk as it arrives without buffering the whole response. It tracks spend per team and slows then stops a team that passes its monthly budget. It caches only answers to public, identical prompts that teams have marked as shareable."
+        },
+        {
+          "stage": "failure",
+          "answer": "Calls have timeouts and limited retries, and after repeated failures traffic moves to the second provider. Every call records tokens, cost and latency by team and model."
+        },
+        {
+          "stage": "summary",
+          "answer": "The gateway is now a single point of failure, so I run several instances across zones and keep an agreed bypass."
+        }
+      ],
+      "board": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Team apps",
+            "kind": "client"
+          },
+          {
+            "id": "n2",
+            "label": "Model gateway",
+            "kind": "gateway"
+          },
+          {
+            "id": "n3",
+            "label": "Provider A",
+            "kind": "external"
+          },
+          {
+            "id": "n4",
+            "label": "Provider B",
+            "kind": "external"
+          }
+        ],
+        "links": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "mode": "sync"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "mode": "sync"
+          },
+          {
+            "from": "n2",
+            "to": "n4",
+            "mode": "sync"
+          }
+        ],
+        "source": "list"
+      },
+      "expectedChecklist": {
+        "c1": "met",
+        "c2": "met",
+        "c3": "met",
+        "c4": "met",
+        "c5": "met",
+        "c6": "met",
+        "c7": "met",
+        "c8": "met"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:model-gateway:senior:adequate",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-model-gateway",
+      "level": "senior",
+      "quality": "adequate",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "I would ask which providers we already pay for."
+        },
+        {
+          "stage": "high_level",
+          "answer": "A single gateway between all teams and the providers."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "Each team gets a monthly budget in the gateway, and requests are refused once it is used up. The gateway waits for the model response and then returns it."
+        },
+        {
+          "stage": "failure",
+          "answer": "If one provider fails I switch to the other one. The gateway logs tokens, cost and latency per team and model."
+        },
+        {
+          "stage": "summary",
+          "answer": "This gives us control of the costs."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "met",
+        "c3": "missing",
+        "c4": "met",
+        "c5": "missing",
+        "c6": "partial",
+        "c7": "met",
+        "c8": "missing"
+      },
+      "labelStatus": "draft"
+    },
+    {
+      "id": "design:model-gateway:senior:weak",
+      "profileKey": "ai-engineer",
+      "problemId": "ai-model-gateway",
+      "level": "senior",
+      "quality": "weak",
+      "answers": [
+        {
+          "stage": "requirements",
+          "answer": "Teams should just use fewer calls."
+        },
+        {
+          "stage": "high_level",
+          "answer": "Each team keeps its own provider key and code."
+        },
+        {
+          "stage": "deep_dive",
+          "answer": "I would ask teams to write shorter prompts."
+        },
+        {
+          "stage": "failure",
+          "answer": "If a provider is down we wait until it is back."
+        },
+        {
+          "stage": "summary",
+          "answer": "Costs will drop when prices drop."
+        }
+      ],
+      "expectedChecklist": {
+        "c1": "missing",
+        "c2": "missing",
+        "c3": "missing",
+        "c4": "missing",
+        "c5": "missing",
+        "c6": "missing",
+        "c7": "missing",
+        "c8": "missing"
+      },
+      "labelStatus": "draft"
+    }
+  ]
+}

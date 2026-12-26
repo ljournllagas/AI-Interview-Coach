@@ -44,8 +44,16 @@ public static class Cli
         }
 
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        for (var index = 0; index < args.Length; index += 2)
+        var designCheck = false;
+        for (var index = 0; index < args.Length; index++)
         {
+            // The one option without a value.
+            if (args[index] == "--design-check")
+            {
+                designCheck = true;
+                continue;
+            }
+
             if (!Options.Contains(args[index]))
             {
                 return Refuse($"Unknown option '{args[index]}'.");
@@ -56,7 +64,7 @@ public static class Cli
                 return Refuse($"{args[index]} needs a value.");
             }
 
-            values[args[index]] = args[index + 1];
+            values[args[index]] = args[++index];
         }
 
         // No environment value, no AI call and nothing deleted.
@@ -101,6 +109,11 @@ public static class Cli
             return Refuse("--profiles names no profile.");
         }
 
+        if (designCheck && profiles is not null)
+        {
+            return Refuse("--design-check takes no --profiles.");
+        }
+
         var apiKey = env("Gemini__ApiKey");
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -124,6 +137,14 @@ public static class Cli
             return Refuse($"deploy/cloudrun.env.json has no rates for model '{modelId}'.");
         }
 
+        var settings = new RunSettings(modelId, repeats, concurrency, maxUsd);
+        if (designCheck)
+        {
+            var rounds = DesignCheckSet.Load(repoRoot);
+            var output = Path.GetFullPath(values.GetValueOrDefault("--out", "artifacts/design-check"), repoRoot);
+            return await DesignCheckAsync(rounds, output, options, rates, settings, providers, console, ct);
+        }
+
         var files = CheckSets.Load(repoRoot, profiles);
         if (files.Count == 0)
         {
@@ -141,15 +162,11 @@ public static class Cli
         var meter = new TokenMeter();
         var outcome = await GradingRunner.RunAsync(
             files, providers(options, meter), meter, rates,
-            new RunSettings(modelId, repeats, concurrency, maxUsd), Task.Delay, TimeProvider.System, ct);
+            settings, Task.Delay, TimeProvider.System, ct);
 
         if (outcome.Result is not { } result)
         {
-            var spent = meter.Total;
-            var usd = rates.Estimate(modelId, spent.Input, spent.Output, spent.Thinking).Usd;
-            console.WriteLine($"Run stopped: {outcome.StopReason}");
-            console.WriteLine(Spend(spent, usd));
-            return Stopped;
+            return ReportStop(outcome.StopReason, meter, rates, modelId, console);
         }
 
         File.WriteAllText(Path.Combine(folder, "result.json"), JsonSerializer.Serialize(result, GradingResult.Json));
@@ -167,6 +184,45 @@ public static class Cli
         var failed = result.Profiles.Select(profile => profile.Metrics).Append(result.Metrics)
             .Any(metrics => Metrics.Step1.Any(key => metrics[key].Pass == false));
         return failed ? MetricFailed : Passed;
+    }
+
+    private static async Task<int> DesignCheckAsync(
+        IReadOnlyList<LoadedDesignRound> rounds, string folder, GeminiOptions options, RateCard rates,
+        RunSettings settings, Func<GeminiOptions, TokenMeter, IGenerativeAIProvider> providers, TextWriter console,
+        CancellationToken ct)
+    {
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "result.json");
+        File.Delete(path);
+
+        var meter = new TokenMeter();
+        var outcome = await DesignCheckRunner.RunAsync(
+            rounds, providers(options, meter), meter, rates, settings, Task.Delay, TimeProvider.System, ct);
+        if (outcome.Result is not { } result)
+        {
+            return ReportStop(outcome.StopReason, meter, rates, settings.ModelId, console);
+        }
+
+        File.WriteAllText(path, JsonSerializer.Serialize(result, GradingResult.Json));
+        foreach (var round in result.Rounds)
+        {
+            console.WriteLine($"{round.Id} {(round.Calls.All(call => call.Valid) ? "ok" : "invalid")}");
+        }
+
+        console.WriteLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"Checklist agreement: {result.ChecklistAgreement:0.####}. Valid output: {result.ValidOutput:0.####}."));
+        console.WriteLine(Spend(result.Tokens, result.CostUsd));
+        return result.ChecklistAgreement < DesignCheckGate.MinAgreement ? MetricFailed : Passed;
+    }
+
+    private static int ReportStop(
+        string? reason, TokenMeter meter, RateCard rates, string modelId, TextWriter console)
+    {
+        var spent = meter.Total;
+        console.WriteLine($"Run stopped: {reason}");
+        console.WriteLine(Spend(spent, rates.Estimate(modelId, spent.Input, spent.Output, spent.Thinking).Usd));
+        return Stopped;
     }
 
     private static RateCard? Rates(string repoRoot, string modelId)

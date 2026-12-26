@@ -112,6 +112,7 @@ public sealed class AccountExportService(
                 row.RubricVersion,
                 row.Mode,
                 row.Channel,
+                row.Format,
                 row.TargetLevel,
                 row.StartingLevel,
                 row.TargetRoleTitle,
@@ -136,6 +137,8 @@ public sealed class AccountExportService(
                         turn.CompetencyKey,
                         turn.IsFollowUp,
                         turn.QuestionType,
+                        turn.DesignStage,
+                        turn.AnswerBoard,
                         turn.CreatedAt,
                         turn.AnsweredAt,
                         hints = db.InterviewTurnHints.AsNoTracking()

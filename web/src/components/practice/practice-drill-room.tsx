@@ -9,6 +9,7 @@ import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { AnswerDiffView } from "@/components/interviews/answer-diff";
 import { AnswerForm } from "@/components/interviews/answer-form";
+import { DesignBoardView } from "@/components/interviews/design-board-view";
 import { StarRow } from "@/components/interviews/star-row";
 import { RubricBandExplainer } from "@/components/rubric/rubric-band-explainer";
 import { Button } from "@/components/ui/button";
@@ -360,10 +361,20 @@ export function PracticeDrillRoom({
         <>
           <Card>
             <CardContent className="pt-5">
+              {drill.design && (
+                <div className="mb-4 flex flex-col gap-1 border-b border-border pb-4 break-words">
+                  <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                    Design problem
+                  </p>
+                  <p className="font-medium text-text-primary">{drill.design.title}</p>
+                  <p className="text-sm text-text-secondary">{drill.design.goal}</p>
+                  {drill.originalBoard && <DesignBoardView board={drill.originalBoard} />}
+                </div>
+              )}
               <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                 Interview question
               </p>
-              <p className="mt-1.5 text-base leading-relaxed text-pretty text-text-primary">
+              <p className="mt-1.5 text-base leading-relaxed text-pretty whitespace-pre-line text-text-primary">
                 {renderInlineCode(drill.question)}
               </p>
             </CardContent>

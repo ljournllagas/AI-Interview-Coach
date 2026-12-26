@@ -19,6 +19,7 @@ using InterviewCoach.Infrastructure.Audit;
 using InterviewCoach.Infrastructure.Coding;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Deletion;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
 using InterviewCoach.Infrastructure.Drills;
 using InterviewCoach.Infrastructure.Explainer;
@@ -105,6 +106,7 @@ builder.Services.AddSingleton(budgetOptions);
 builder.Services.AddScoped<InterviewBudget>();
 builder.Services.AddScoped<IAiBudgetGuard, AiBudgetGuard>();
 builder.Services.AddScoped<InterviewProfileSnapshot>();
+builder.Services.AddScoped<DesignRoundService>();
 builder.Services.AddScoped<InterviewSweep>();
 builder.Services.AddScoped<InterviewService>();
 builder.Services.AddScoped<LearningHintService>();
@@ -139,8 +141,19 @@ builder.Services.AddScoped<StudyService>();
 builder.Services.AddScoped<StudyGenerationService>();
 builder.Services.AddScoped<SearchService>();
 
-builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
-    client => client.Timeout = TimeSpan.FromSeconds(60));
+// The design round browser test answers model calls from a fixed provider; no other environment may (TestAi).
+if (builder.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue("TestAi:Enabled", false))
+{
+    builder.Services.AddHttpClient<GeminiProvider>(client => client.Timeout = TimeSpan.FromSeconds(60));
+    builder.Services.AddTransient<IGenerativeAIProvider>(
+        services => new TestAiProvider(services.GetRequiredService<GeminiProvider>()));
+}
+else
+{
+    builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
+        client => client.Timeout = TimeSpan.FromSeconds(60));
+}
+
 builder.Services.AddHttpClient<ILiveTokenIssuer, GeminiLiveTokenIssuer>(
     client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<LiveTokenService>();
@@ -188,6 +201,7 @@ JobDescriptionEndpoints.Map(app);
 ResumeEndpoints.Map(app);
 SkillEndpoints.Map(app);
 InterviewEndpoints.Map(app);
+DesignRoundEndpoints.Map(app);
 PracticeDrillEndpoints.Map(app);
 PrepBriefEndpoints.Map(app);
 StudyEndpoints.Map(app);

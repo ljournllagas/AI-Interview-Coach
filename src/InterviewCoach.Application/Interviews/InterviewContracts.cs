@@ -9,7 +9,8 @@ public sealed record CreateInterviewInput(
     string? Mode,
     string? Channel,
     int? DurationLimitMinutes,
-    string? TargetCompetencyKey = null);
+    string? TargetCompetencyKey = null,
+    string? Format = null);
 
 public sealed record InterviewCoverage(
     string CompetencyKey,
@@ -47,7 +48,16 @@ public sealed record InterviewDetail(
     Guid? ResumeId,
     string? ResumeName,
     int? ResumeVersionNumber,
-    DateTimeOffset? ResumeExpiresAt);
+    DateTimeOffset? ResumeExpiresAt,
+    string Format,
+    DesignRoundView? DesignRound);
+
+// EndsAtSecond is null for the summary stage.
+public sealed record DesignStageView(string Key, int? EndsAtSecond);
+
+public sealed record DesignRoundView(string Title, string Goal, string Context, IReadOnlyList<DesignStageView> Stages);
+
+public sealed record DesignAvailability(string CareerProfileKey, IReadOnlyList<string> Levels);
 
 public sealed record InterviewDocumentProvenance(
     Guid DocumentId,
@@ -74,7 +84,8 @@ public sealed record InterviewHistoryItem(
     Guid? ResumeVersionId,
     string? ResumeName,
     int? ResumeVersionNumber,
-    DateTimeOffset? ResumeExpiresAt);
+    DateTimeOffset? ResumeExpiresAt,
+    string Format);
 
 public sealed record TurnView(
     Guid Id,
@@ -88,7 +99,9 @@ public sealed record TurnView(
     DateTimeOffset CreatedAt,
     DateTimeOffset? AnsweredAt,
     IReadOnlyList<TurnHintView> Hints,
-    bool IsHinted);
+    bool IsHinted,
+    string? Stage = null,
+    DesignBoard? Board = null);
 
 public sealed record InterviewEnvelope(InterviewDetail Interview, TurnView? LatestTurn, bool Ended);
 

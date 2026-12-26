@@ -89,8 +89,10 @@ public sealed class InterviewProfileSnapshot(AppDbContext db)
         int durationLimitMinutes,
         string reasoningModelId,
         string channel,
-        string? targetCompetencyKey = null) =>
-        planner.Build(new PlanInput(
+        string? targetCompetencyKey = null,
+        DesignProblem? problem = null)
+    {
+        var input = new PlanInput(
             snapshot.Profile.ProfileKey,
             snapshot.Version.VersionNumber,
             snapshot.Version.RubricVersion,
@@ -102,7 +104,9 @@ public sealed class InterviewProfileSnapshot(AppDbContext db)
             reasoningModelId,
             snapshot.QuestionBlueprint,
             channel,
-            targetCompetencyKey));
+            targetCompetencyKey);
+        return problem is null ? planner.Build(input) : planner.BuildDesignRound(input, problem);
+    }
 
     public string Serialize(InterviewPlan plan) => planner.Serialize(plan);
 

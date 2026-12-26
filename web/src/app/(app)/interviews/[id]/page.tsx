@@ -206,10 +206,12 @@ export default async function InterviewPage({
         <p className="text-xs text-text-secondary">
           <span className="lg:hidden">
             {profileName} ·{" "}
+            {interview.format === "design_round" && "Design round · "}
             {interview.status === "ended" ? "" : `${interview.durationLimitMinutes} min · `}
             {interview.mode === "learning" ? "Learning Mode" : "Interview Mode"}
           </span>
           <span className="hidden lg:inline">
+            {interview.format === "design_round" && "Design round · "}
             {interview.durationLimitMinutes} min ·{" "}
             {interview.mode === "learning" ? "Learning Mode" : "Interview Mode"} ·{" "}
             {interview.startedAt ? "started" : "created"}{" "}

@@ -5,6 +5,7 @@ using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Ai;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -24,11 +25,25 @@ public sealed class InterviewTurnService(
 {
     private const int MaxAnswerLength = 20_000;
 
+    private const string DesignQuestionType = "scenarioDesign";
+
     private static readonly InterviewPlanner Planner = new();
 
     public async Task<OpeningTurnDraft> GenerateOpeningAsync(Interview interview, CancellationToken ct)
     {
         var plan = Planner.Parse(interview.Plan);
+        if (interview.Format == InterviewFormats.DesignRound)
+        {
+            // Fixed text, no AI call. The lead competency is first in a design plan.
+            var problem = DesignProblemCatalog.Find(plan.DesignProblemId)!;
+            return new OpeningTurnDraft(
+                $"{problem.Title}\n\n{problem.Goal}\n\n{problem.Context}\n\nWhat do you want to know before you start?",
+                plan.Competencies[0].Key,
+                false,
+                DesignQuestionType,
+                DesignStages.Requirements);
+        }
+
         if (plan.BehavioralThemes.Count > 0)
         {
             return new OpeningTurnDraft(
@@ -95,6 +110,25 @@ public sealed class InterviewTurnService(
             return Invalid<InterviewEnvelope>("text", "Write between 1 and 20,000 characters.");
         }
 
+        if (text.Contains('\0'))
+        {
+            return Invalid<InterviewEnvelope>("text", "Remove the null characters from your answer.");
+        }
+
+        if (input.Board is not null
+            && (interview.Format != InterviewFormats.DesignRound || interview.Channel != InterviewChannels.Text))
+        {
+            return Invalid<InterviewEnvelope>("board", "A board needs a design round in text.");
+        }
+
+        var board = DesignBoardRules.Normalize(input.Board);
+        if (board.Error is not null)
+        {
+            return Invalid<InterviewEnvelope>("board", board.Error);
+        }
+
+        var boardJson = DesignBoardRules.Write(board.Board);
+
         var newest = await db.InterviewTurns
             .Where(turn => turn.InterviewId == interviewId)
             .OrderByDescending(turn => turn.Sequence)
@@ -117,7 +151,7 @@ public sealed class InterviewTurnService(
             var affected = await db.Database.ExecuteSqlAsync(
                 $"""
                 UPDATE interview_turns
-                SET answer = {text}, answer_id = {answerId}, answered_at = {now}
+                SET answer = {text}, answer_id = {answerId}, answered_at = {now}, answer_board = {boardJson}::jsonb
                 WHERE id = {newest.Id} AND user_id = {db.RequireUserId()}
                     AND answer IS NULL
                     AND NOT EXISTS (
@@ -160,11 +194,12 @@ public sealed class InterviewTurnService(
         newest.Answer = text;
         newest.AnsweredAt = now;
         newest.AnswerId = answerId;
+        newest.AnswerBoard = boardJson;
 
         // The evaluation runs in a child scope in parallel with next-question generation (R3/R9).
         var evaluation = evaluations.EvaluateAsync(interview.Id, newest.Id, ct);
 
-        if (hardLimit || await IsClosedAsync(interview.Id, ct))
+        if (hardLimit || await IsClosedAsync(interview, ct))
         {
             // The evaluation row commits before the ended claim, so the report includes the final Turn (R3).
             // A failed evaluation must never stop the hard-limit end.
@@ -230,7 +265,7 @@ public sealed class InterviewTurnService(
     {
         if (interview.Status == InterviewStatuses.Active
             && interview.Channel == InterviewChannels.Text
-            && await IsClosedAsync(interview.Id, ct))
+            && await IsClosedAsync(interview, ct))
         {
             await EndAsync(interview, clock.GetUtcNow(), CancellationToken.None);
             return Ok(await EnvelopeAsync(interview, ct));
@@ -262,10 +297,21 @@ public sealed class InterviewTurnService(
             .OrderBy(turn => turn.Sequence)
             .ToListAsync(ct);
 
-        var evidence = turns.Select(turn => new PlanTurnEvidence(turn.CompetencyKey, turn.IsFollowUp)).ToList();
         var remainingMinutes = Math.Max(
             0,
             (int)Math.Ceiling((interview.DurationLimitMinutes * 60 - interview.ActiveSeconds) / 60m));
+        if (interview.Format == InterviewFormats.DesignRound)
+        {
+            return await GenerateDesignAsync(
+                interview,
+                plan,
+                turns.Where(turn => turn.Sequence <= answered.Sequence).ToList(),
+                answerText,
+                remainingMinutes,
+                ct);
+        }
+
+        var evidence = turns.Select(turn => new PlanTurnEvidence(turn.CompetencyKey, turn.IsFollowUp)).ToList();
         if (InterviewPlanner.ClosingDue(plan, evidence, remainingMinutes))
         {
             return new TurnDecision(
@@ -344,6 +390,7 @@ public sealed class InterviewTurnService(
                 CompetencyKey = decision.CompetencyKey,
                 IsFollowUp = decision.IsFollowUp,
                 QuestionType = decision.QuestionType,
+                DesignStage = decision.DesignStage,
                 CreatedAt = now,
             };
             db.InterviewTurns.Add(turn);
@@ -412,6 +459,64 @@ public sealed class InterviewTurnService(
         return decision.Disposition == TurnDisposition.Failed
             ? throw new AiOutputInvalidException()
             : decision;
+    }
+
+    // The server picks the stage, competency and follow-up flag; the model writes only the question.
+    // turns ends with the answered Turn.
+    private async Task<TurnDecision> GenerateDesignAsync(
+        Interview interview,
+        InterviewPlan plan,
+        IReadOnlyList<InterviewTurn> turns,
+        string answerText,
+        int remainingMinutes,
+        CancellationToken ct)
+    {
+        var answered = turns[^1];
+        var sequence = answered.Sequence + 1;
+        var turnStages = turns.Select(turn => turn.DesignStage!).ToList();
+        var stage = DesignRoundRules.NextStage(
+            interview.DurationLimitMinutes, plan.Stages!, turnStages, interview.ActiveSeconds);
+        var request = new StructuredRequest(
+            $"interview:{interview.Id}:turn:{sequence}:gen:{Suffix()}",
+            TaskAliases.TextReasoning,
+            InterviewPrompts.DesignSystemInstruction,
+            InterviewPrompts.DesignUserContent(new DesignTurnPromptInput(
+                DesignProblemCatalog.Find(plan.DesignProblemId)!,
+                stage,
+                turns.SkipLast(1).Select(turn => (turn.Question, turn.Answer)).ToList(),
+                answered.Question,
+                answerText,
+                remainingMinutes,
+                interview.TargetLevel,
+                DesignBoardText.Of(answered.AnswerBoard))),
+            InterviewPrompts.SchemaJson,
+            interview.Id);
+
+        var question = await AskAsync(request);
+        if (question is null)
+        {
+            question = await AskAsync(request with
+            {
+                OperationId = $"interview:{interview.Id}:turn:{sequence}:fix:{Suffix()}",
+                UserContent = request.UserContent
+                    + "\n\nYour previous question was rejected. Ask one question of at most 2,000 characters.",
+            }) ?? throw new AiOutputInvalidException();
+        }
+
+        return new TurnDecision(
+            TurnDisposition.Accept,
+            question,
+            DesignRoundRules.CompetencyFor(plan, stage, turnStages),
+            turnStages.Contains(stage),
+            DesignQuestionType,
+            stage);
+
+        // Null when the question is empty or too long.
+        async Task<string?> AskAsync(StructuredRequest ask)
+        {
+            var text = (await ai.GenerateStructuredAsync<TurnModel>(ask, ct)).Value.Question?.Trim();
+            return text is { Length: > 0 and <= TurnValidation.MaxQuestionLength } ? text : null;
+        }
     }
 
     private async Task<string> BuildPromptAsync(
@@ -523,12 +628,27 @@ public sealed class InterviewTurnService(
     }
 
     // Closed is read from every Turn, because a voice reply after the closing question becomes a new Turn.
-    private Task<bool> IsClosedAsync(Guid interviewId, CancellationToken ct) =>
-        db.InterviewTurns.AnyAsync(
-            turn => turn.InterviewId == interviewId
+    // A design round has no closing question: it closes after its last summary answer.
+    private async Task<bool> IsClosedAsync(Interview interview, CancellationToken ct)
+    {
+        if (interview.Format == InterviewFormats.DesignRound)
+        {
+            var turns = await db.InterviewTurns
+                .AsNoTracking()
+                .Where(turn => turn.InterviewId == interview.Id)
+                .OrderBy(turn => turn.Sequence)
+                .Select(turn => new { turn.DesignStage, Answered = turn.Answer != null })
+                .ToListAsync(ct);
+            return DesignRoundRules.RoundComplete(
+                turns.Select(turn => turn.DesignStage!).ToList(), turns[^1].Answered);
+        }
+
+        return await db.InterviewTurns.AnyAsync(
+            turn => turn.InterviewId == interview.Id
                 && turn.CompetencyKey == BehavioralThemes.ClosingKey
                 && turn.Answer != null,
             ct);
+    }
 
     // Holds the Interview row until the transaction ends, so a pause or complete that commits after the
     // model call cannot leave a new question on a closed interview (R3/R6).

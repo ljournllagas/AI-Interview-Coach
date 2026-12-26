@@ -43,6 +43,7 @@ public sealed class ProgressService(AppDbContext db, TimeProvider clock)
                 interview.TargetLevel,
                 interview.RubricVersion,
                 interview.Mode,
+                interview.Format,
             })
             .ToListAsync(cancellationToken);
 
@@ -81,7 +82,8 @@ public sealed class ProgressService(AppDbContext db, TimeProvider clock)
                     interview.Mode,
                     parsed.Overall,
                     parsed.Dimensions,
-                    parsed.Weaknesses));
+                    parsed.Weaknesses,
+                    interview.Format));
             }
         }
 

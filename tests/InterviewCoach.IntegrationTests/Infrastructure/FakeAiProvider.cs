@@ -54,7 +54,7 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
         var operation = Operation(request.OperationId);
         if (BeforeOperation is not null)
         {
-            await BeforeOperation(operation);
+            await BeforeOperation(operation).WaitAsync(cancellationToken);
         }
 
         if (FailByOperation.TryGetValue(operation, out var failure))
@@ -86,6 +86,12 @@ public sealed class FakeAiProvider : IGenerativeAIProvider
 
     private static string Operation(string operationId)
     {
+        // The design check has no colon in its id.
+        if (operationId.StartsWith("design-check-", StringComparison.Ordinal))
+        {
+            return "design-check";
+        }
+
         var parts = operationId.Split(':');
         return parts.Length > 2 ? parts[2] : string.Empty;
     }

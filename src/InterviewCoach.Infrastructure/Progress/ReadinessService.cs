@@ -60,15 +60,20 @@ public sealed class ReadinessService(AppDbContext db, InterviewProfileSnapshot p
                 && interview.Status == InterviewStatuses.Ended
                 && interview.TargetLevel == level
                 && interview.EndedAt >= cutoff)
-            .Select(interview => new { interview.Id, interview.EndedAt, interview.RubricVersion })
+            .Select(interview => new { interview.Id, interview.EndedAt, interview.RubricVersion, interview.Format })
             .ToListAsync(ct);
         var reports = await ReportsAsync(interviews.Select(interview => interview.Id).ToList(), ct);
         var counted = interviews
             .Where(interview => interview.RubricVersion == rubricVersion)
             .ToDictionary(interview => interview.Id, interview => interview.EndedAt!.Value);
 
+        // A design round is no counted report; its Turns and drills below are still competency evidence.
+        var standard = interviews
+            .Where(interview => interview.Format == InterviewFormats.Standard)
+            .Select(interview => interview.Id)
+            .ToHashSet();
         var countedReports = counted
-            .Where(interview => reports.ContainsKey(interview.Key))
+            .Where(interview => standard.Contains(interview.Key) && reports.ContainsKey(interview.Key))
             .Select(interview => new ReadinessReport(
                 interview.Key,
                 interview.Value,
@@ -98,6 +103,7 @@ public sealed class ReadinessService(AppDbContext db, InterviewProfileSnapshot p
 
         var rubricChanged = result.State == ReadinessRules.NotEnoughEvidence
             && interviews.Any(interview => interview.RubricVersion != rubricVersion
+                && standard.Contains(interview.Id)
                 && reports.ContainsKey(interview.Id));
         return new DocumentOutcome<ReadinessView>.Ok(new ReadinessView(
             profile.Profile.ProfileKey,

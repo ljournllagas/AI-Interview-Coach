@@ -1,0 +1,487 @@
+{
+  "profileKey": "dotnet-backend-engineer",
+  "problems": [
+    {
+      "id": "dotnet-order-intake",
+      "title": "Order intake for a flash sale",
+      "levels": [
+        "mid",
+        "senior",
+        "architect"
+      ],
+      "goal": "Accept orders during a sale without losing or repeating one.",
+      "context": "An online shop sells limited stock. Traffic rises 50 times in one minute.",
+      "constraints": [
+        "The payment provider can fail for 5 minutes.",
+        "The team has 4 developers.",
+        "The shop must never sell more items than it has."
+      ],
+      "leadCompetencyKey": "dotnet.messaging-async-workflows",
+      "supportCompetencyKeys": [
+        "dotnet.consistency-idempotency",
+        "dotnet.performance-reliability"
+      ],
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Asks for the peak order rate and the acceptable wait for a buyer.",
+          "stage": "requirements",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.performance-reliability"
+        },
+        {
+          "id": "c2",
+          "text": "Puts a queue between order intake and order processing.",
+          "stage": "high_level",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.messaging-async-workflows"
+        },
+        {
+          "id": "c3",
+          "text": "Accepts a repeated order request only one time, for example with an idempotency key.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.consistency-idempotency"
+        },
+        {
+          "id": "c4",
+          "text": "Reserves stock so that two buyers cannot get the last item.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.consistency-idempotency"
+        },
+        {
+          "id": "c5",
+          "text": "Saves the order and publishes its message together, for example with an outbox.",
+          "stage": "deep_dive",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.messaging-async-workflows"
+        },
+        {
+          "id": "c6",
+          "text": "Handles a failed payment provider without losing orders.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.messaging-async-workflows"
+        },
+        {
+          "id": "c7",
+          "text": "Says what happens to a message that fails again and again.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.messaging-async-workflows"
+        },
+        {
+          "id": "c8",
+          "text": "Protects the system from the traffic spike, for example with rate limits.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.performance-reliability"
+        },
+        {
+          "id": "c9",
+          "text": "Names the main trade-off of the design and what to measure next.",
+          "stage": "summary",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.performance-reliability"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Queue-Based Load Leveling pattern",
+          "publisher": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling"
+        },
+        {
+          "title": "Pattern: Transactional outbox",
+          "publisher": "microservices.io",
+          "url": "https://microservices.io/patterns/data/transactional-outbox.html"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dotnet-seat-booking",
+      "title": "Seat booking for events",
+      "levels": [
+        "mid",
+        "senior",
+        "architect"
+      ],
+      "goal": "Let buyers book numbered seats without a double booking.",
+      "context": "A ticket service sells seats for concerts. Popular events sell out in 10 minutes.",
+      "constraints": [
+        "A buyer has 5 minutes to pay for a held seat.",
+        "Many buyers choose the same seat.",
+        "The database is a single relational server."
+      ],
+      "leadCompetencyKey": "dotnet.consistency-idempotency",
+      "supportCompetencyKeys": [
+        "dotnet.sql-query-performance",
+        "dotnet.api-design-validation"
+      ],
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Asks how long a seat hold lasts and what a buyer sees when it ends.",
+          "stage": "requirements",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.api-design-validation"
+        },
+        {
+          "id": "c2",
+          "text": "Defines separate operations to hold, pay for and release a seat.",
+          "stage": "high_level",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.api-design-validation"
+        },
+        {
+          "id": "c3",
+          "text": "Stops a double booking with a constraint, a version check or a lock.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.consistency-idempotency"
+        },
+        {
+          "id": "c4",
+          "text": "Releases an unpaid hold after its time ends.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.consistency-idempotency"
+        },
+        {
+          "id": "c5",
+          "text": "Reads the seat map without slowing the booking writes, for example with a cache or an index.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.sql-query-performance"
+        },
+        {
+          "id": "c6",
+          "text": "Handles a repeated payment request without a second charge.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.consistency-idempotency"
+        },
+        {
+          "id": "c7",
+          "text": "Says what happens when the database fails during a booking.",
+          "stage": "failure",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.sql-query-performance"
+        },
+        {
+          "id": "c8",
+          "text": "Names the limit of the single database and the next step past it.",
+          "stage": "summary",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.sql-query-performance"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Handling Concurrency Conflicts",
+          "publisher": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/ef/core/saving/concurrency"
+        },
+        {
+          "title": "Idempotent requests",
+          "publisher": "Stripe",
+          "url": "https://docs.stripe.com/api/idempotent_requests"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dotnet-multi-tenant-invoicing",
+      "title": "Invoicing service for many companies",
+      "levels": [
+        "senior",
+        "architect"
+      ],
+      "goal": "Serve many customer companies from one system without mixing their data.",
+      "context": "A software company sells invoicing to 2,000 companies. One customer is 100 times larger than most.",
+      "constraints": [
+        "No company can see the data of another company.",
+        "Large customers want their own sign-in provider.",
+        "The team deploys many times each day."
+      ],
+      "leadCompetencyKey": "dotnet.service-architecture",
+      "supportCompetencyKeys": [
+        "dotnet.authn-authz",
+        "dotnet.relational-modeling"
+      ],
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Asks about data isolation rules and the size of the largest customer.",
+          "stage": "requirements",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.service-architecture"
+        },
+        {
+          "id": "c2",
+          "text": "Chooses how to separate tenant data and says why.",
+          "stage": "high_level",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.service-architecture"
+        },
+        {
+          "id": "c3",
+          "text": "Takes the tenant from the signed-in identity and never from the request body.",
+          "stage": "deep_dive",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.authn-authz"
+        },
+        {
+          "id": "c4",
+          "text": "Enforces the tenant filter in one place, so no query can skip it.",
+          "stage": "deep_dive",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.relational-modeling"
+        },
+        {
+          "id": "c5",
+          "text": "Supports a customer sign-in provider with standard protocols.",
+          "stage": "deep_dive",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.authn-authz"
+        },
+        {
+          "id": "c6",
+          "text": "Limits how one large customer can slow the others.",
+          "stage": "failure",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.service-architecture"
+        },
+        {
+          "id": "c7",
+          "text": "Changes the database schema without stopping the service.",
+          "stage": "failure",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.relational-modeling"
+        },
+        {
+          "id": "c8",
+          "text": "Says when a customer moves to a separate deployment and what that costs.",
+          "stage": "summary",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "dotnet.service-architecture"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Architect multitenant solutions on Azure",
+          "publisher": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/overview"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dotnet-report-exports",
+      "title": "Large report exports",
+      "levels": [
+        "mid",
+        "senior"
+      ],
+      "goal": "Let users export large reports without slowing the web application.",
+      "context": "A business application builds spreadsheet files with millions of rows. Today the request times out.",
+      "constraints": [
+        "A file can take 10 minutes to build.",
+        "Users must see the progress of an export.",
+        "The web servers restart during each deployment."
+      ],
+      "leadCompetencyKey": "dotnet.performance-reliability",
+      "supportCompetencyKeys": [
+        "dotnet.messaging-async-workflows",
+        "dotnet.observability-operations"
+      ],
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Asks for the file size, the number of exports and how fresh the data must be.",
+          "stage": "requirements",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "dotnet.performance-reliability"
+        },
+        {
+          "id": "c2",
+          "text": "Moves the export to a background worker and returns a job to the user.",
+          "stage": "high_level",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "dotnet.messaging-async-workflows"
+        },
+        {
+          "id": "c3",
+          "text": "Lets the user check the job status and download the finished file.",
+          "stage": "high_level",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "dotnet.messaging-async-workflows"
+        },
+        {
+          "id": "c4",
+          "text": "Reads and writes the data in small parts to keep memory low.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "dotnet.performance-reliability"
+        },
+        {
+          "id": "c5",
+          "text": "Limits how many exports run at the same time.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "dotnet.performance-reliability"
+        },
+        {
+          "id": "c6",
+          "text": "Restarts a job safely after a worker stops.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "dotnet.messaging-async-workflows"
+        },
+        {
+          "id": "c7",
+          "text": "Records failed and slow exports with logs and metrics that trigger an alert.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "dotnet.observability-operations"
+        },
+        {
+          "id": "c8",
+          "text": "Names what changes when the number of exports grows 10 times.",
+          "stage": "summary",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "dotnet.performance-reliability"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Asynchronous Request-Reply pattern",
+          "publisher": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply"
+        },
+        {
+          "title": "Competing Consumers pattern",
+          "publisher": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/competing-consumers"
+        }
+      ],
+      "reviewStatus": "draft"
+    }
+  ]
+}

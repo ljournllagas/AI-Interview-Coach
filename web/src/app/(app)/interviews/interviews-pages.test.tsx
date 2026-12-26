@@ -263,6 +263,20 @@ describe("NewInterviewPage", () => {
     ).toBe(true);
   });
 
+  it("passes_design_availability_and_the_format_link_param_to_the_form", async () => {
+    mockSetupApis([]);
+    const setup = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) =>
+      path === "/api/v1/design-availability"
+        ? ([{ careerProfileKey: "dotnet-backend-engineer", levels: ["senior"] }] as never)
+        : setup(path),
+    );
+
+    render(await NewInterviewPage({ searchParams: Promise.resolve({ level: "senior", format: "design_round" }) }));
+
+    expect((screen.getByRole("radio", { name: /^Design round/ }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it("passes_the_competency_query_into_created_interview_body", async () => {
     mockSetupApis([]);
     apiFetchMock.mockResolvedValue({

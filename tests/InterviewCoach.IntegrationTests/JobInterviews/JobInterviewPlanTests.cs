@@ -69,6 +69,22 @@ public sealed class JobInterviewPlanTests(ApiFactory factory)
         Assert.Equal(0, ai.CallCount);
     }
 
+    [Theory]
+    [InlineData("true", "design_round")]
+    [InlineData("false", null)]
+    public async Task A_design_interview_practices_with_a_design_round_only_when_a_problem_is_available(
+        string drafts, string? format)
+    {
+        using var host = Host(drafts);
+        var learner = await LearnerAsync(host);
+        var id = await CreateAsync(learner, Today.AddDays(30), roundType: "design");
+
+        var weeks = (await PlanAsync(learner, id)).GetProperty("plan").GetProperty("weeks");
+
+        var practice = weeks[0].GetProperty("practice")[0];
+        Assert.Equal(format, practice.TryGetProperty("format", out var value) ? value.GetString() : null);
+    }
+
     [Fact]
     public async Task Mastery_and_review_date_follow_the_competency_hub()
     {
@@ -305,8 +321,8 @@ public sealed class JobInterviewPlanTests(ApiFactory factory)
     private static List<string> Keys(IEnumerable<JsonElement> competencies) =>
         [.. competencies.Select(item => item.GetProperty("key").GetString()!)];
 
-    private WebApplicationFactory<Program> Host() =>
-        factory.WithConfig().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+    private WebApplicationFactory<Program> Host(string drafts = "false") =>
+        factory.WithConfig(("Features:DraftDesignProblems", drafts)).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(clock);
             services.AddSingleton<IGenerativeAIProvider>(ai);
@@ -331,7 +347,8 @@ public sealed class JobInterviewPlanTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    private static async Task<Guid> CreateAsync(Learner learner, DateOnly date, Guid? jobId = null)
+    private static async Task<Guid> CreateAsync(
+        Learner learner, DateOnly date, Guid? jobId = null, string roundType = "technical")
     {
         var response = await ApiClient.SendAsync(learner.Client, HttpMethod.Post, BasePath, learner.Token, new
         {
@@ -339,7 +356,7 @@ public sealed class JobInterviewPlanTests(ApiFactory factory)
             careerProfileKey = Dotnet,
             targetLevel = "mid",
             label = "Technical interview",
-            roundType = "technical",
+            roundType,
             interviewDate = Day(date),
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
