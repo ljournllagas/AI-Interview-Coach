@@ -975,8 +975,11 @@ public sealed class ReviewQueueService(
                                 && inner.SourceTurnId == null
                                 && inner.SourcePrepBriefId == drill.SourcePrepBriefId
                                 && inner.SourceQuestionIndex == drill.SourceQuestionIndex)
+                            || (drill.SourceJobInterviewQuestionId != null
+                                && inner.SourceJobInterviewQuestionId == drill.SourceJobInterviewQuestionId)
                             || (drill.SourceTurnId == null
                                 && drill.SourcePrepBriefId == null
+                                && drill.SourceJobInterviewQuestionId == null
                                 && inner.Id == drill.Id)))
                     .OrderByDescending(inner => inner.EvaluatedAt ?? inner.UpdatedAt)
                     .ThenByDescending(inner => inner.Id)
@@ -997,6 +1000,7 @@ public sealed class ReviewQueueService(
                 drill.SourceTurnId,
                 drill.SourcePrepBriefId,
                 drill.SourceQuestionIndex,
+                drill.SourceJobInterviewQuestionId,
                 drill.CareerProfileId,
                 drill.CareerProfileVersionId,
                 drill.CompetencyKey,
@@ -1076,6 +1080,12 @@ public sealed class ReviewQueueService(
                         select (Guid?)job.Id).FirstOrDefaultAsync(ct);
                     jobDescriptionIds[drill.SourcePrepBriefId.Value] = sourceJobDescriptionId;
                 }
+            }
+            else if (drill.SourceJobInterviewQuestionId is not null
+                && RealQuestionDrills.KeyName(drill.CompetencyKey) is { } keyName)
+            {
+                competencyKey = drill.CompetencyKey == "prep-brief" ? null : drill.CompetencyKey;
+                competencyDisplayName = keyName;
             }
             else
             {

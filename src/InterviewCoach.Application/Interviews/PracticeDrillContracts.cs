@@ -39,7 +39,23 @@ public sealed record PracticeDrillView(
     string SourceKind,
     Guid? SourcePrepBriefId,
     int? SourceQuestionIndex,
-    Guid? SourceJobDescriptionId);
+    Guid? SourceJobDescriptionId,
+    Guid? SourceJobInterviewId,
+    Guid? SourceJobInterviewQuestionId);
+
+public static class RealQuestionDrills
+{
+    public const string SourceKind = "job_interview";
+    public const string Title = "Real interview question";
+
+    // The names of the two keys that no profile competency and no theme has (R19).
+    public static string? KeyName(string competencyKey) => competencyKey switch
+    {
+        "prep-brief" => Title,
+        BehavioralThemes.QuestionType => "Behavioral",
+        _ => null,
+    };
+}
 
 public static class PracticeDrillErrors
 {
