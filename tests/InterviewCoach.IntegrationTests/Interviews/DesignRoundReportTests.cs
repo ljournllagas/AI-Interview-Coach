@@ -78,6 +78,25 @@ public sealed class DesignRoundReportTests(ApiFactory factory) : InterviewTestBa
         }
     }
 
+    [Fact]
+    public async Task The_report_and_the_design_check_get_only_the_newest_board()
+    {
+        ai.RespondByOperation[Check] = _ => new DesignCheckModel([]);
+        using var host = Host();
+        var (client, token, id) = await StartedAsync(host, "design_round");
+        await AnswerAsync(client, token, id, "First.", Board("Legacy monolith"));
+        await AnswerAsync(client, token, id, "Second.", Board("Orders gateway"));
+
+        Assert.Equal("completed", await CompleteAsync(client, token, id));
+
+        var report = Assert.Single(ai.Calls, call => call.OperationId.Contains(":report:", StringComparison.Ordinal));
+        foreach (var call in new[] { report, Assert.Single(CheckCalls()) })
+        {
+            Assert.Contains("Orders gateway", call.UserContent);
+            Assert.DoesNotContain("Legacy monolith", call.UserContent);
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -281,11 +300,18 @@ public sealed class DesignRoundReportTests(ApiFactory factory) : InterviewTestBa
         return started;
     }
 
-    private static async Task AnswerAsync(HttpClient client, string token, Guid id, string text)
+    private static object Board(string label) => new
+    {
+        version = 1,
+        nodes = new[] { new { id = "n1", label, kind = "service" } },
+        links = Array.Empty<object>(),
+    };
+
+    private static async Task AnswerAsync(HttpClient client, string token, Guid id, string text, object? board = null)
     {
         var response = await ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/interviews/{id}/answers", token,
-            new { answerId = Guid.NewGuid(), text });
+            new { answerId = Guid.NewGuid(), text, board });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 

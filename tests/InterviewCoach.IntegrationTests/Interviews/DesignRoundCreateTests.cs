@@ -163,6 +163,40 @@ public sealed class DesignRoundCreateTests(ApiFactory factory) : InterviewTestBa
         Assert.Equal("design_round", Assert.Single(history).GetProperty("format").GetString());
     }
 
+    [Fact]
+    public async Task A_started_round_makes_its_problem_done_and_an_abandoned_one_does_not()
+    {
+        using var host = Host();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var (abandoned, first) = await CreatedAsync(client, token);
+        await PostOkAsync(client, token, $"/api/v1/interviews/{abandoned}/abandon");
+        var (ended, again) = await CreatedAsync(client, token);
+        await PostOkAsync(client, token, $"/api/v1/interviews/{ended}/start");
+        await PostOkAsync(client, token, $"/api/v1/interviews/{ended}/complete");
+        var (_, next) = await CreatedAsync(client, token);
+
+        Assert.Equal(first, again);
+        Assert.NotEqual(first, next);
+    }
+
+    private async Task<(Guid Id, string Problem)> CreatedAsync(HttpClient client, string token)
+    {
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/interviews", token, Body());
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var id = (await ApiClient.ReadJson(response)).GetProperty("interview").GetProperty("id").GetGuid();
+        await using var db = Factory.CreateDbContext();
+        var row = await db.Interviews.AsNoTracking().SingleAsync(row => row.Id == id, Ct);
+        using var plan = JsonDocument.Parse(row.Plan);
+        return (id, plan.RootElement.GetProperty("designProblemId").GetString()!);
+    }
+
+    private static async Task PostOkAsync(HttpClient client, string token, string url)
+    {
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, url, token, null);
+        Assert.True(response.IsSuccessStatusCode, $"{url}: {response.StatusCode}");
+    }
+
     private static async Task AssertFieldErrorAsync(HttpResponseMessage response, string field, string message)
     {
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

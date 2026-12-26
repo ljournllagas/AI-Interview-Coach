@@ -254,6 +254,6 @@ The first run of the daily content audit measured the latest `main` against the 
 
 `content/design-problems/` holds the system design problems of the design round (D-163), one file for each Career Profile. Each problem has a title, goal, context, constraints, levels, a lead and two support competencies, a checklist by stage and level, and sources. `node web/scripts/validate-content.mjs` and a unit test check the shape, the ids, the competency keys and the levels.
 
-The first 8 problems were written by an AI and are `draft`. Their source links answered on 26 December 2026. No human has reviewed them. Set `reviewStatus` to `reviewed` only after a person checks the problem, the constraints, the checklist and the sources. A draft is offered only when `Features:DraftDesignProblems` is true (development and end-to-end tests), never in production.
+The first 8 problems were written by an AI and are `draft`. Their source links answered on 26 December 2026. No human has reviewed them. Set `reviewStatus` to `reviewed` only after a person checks the problem, the constraints, the checklist and the sources. A draft is offered only when `Features:DraftDesignProblems` is true (development and end-to-end tests), never in production. Never remove or reuse a problem id; to retire a problem, change its `reviewStatus` back to `draft`.
 
 The design check set is `tests/grading-checks/design-check.json`; its labels are `draft` too.
