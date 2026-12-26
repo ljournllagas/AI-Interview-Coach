@@ -16,6 +16,13 @@ describe("job interview links", () => {
     );
   });
 
+  it("opens_a_design_round_for_a_design_round_practice", () => {
+    expect(planInterviewHref(jobInterview(), { ...practice, format: "design_round" })).toContain(
+      "&format=design_round",
+    );
+    expect(planInterviewHref(jobInterview(), { ...practice, format: null })).not.toContain("format");
+  });
+
   it.each([{ jobArchived: true }, { jobDescriptionId: null, jobTitle: null }])(
     "leaves_out_the_job_without_an_active_one %o",
     (row) => {

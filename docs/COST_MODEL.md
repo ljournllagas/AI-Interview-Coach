@@ -49,6 +49,8 @@ For ten sessions/month, the simplified audio-only estimate is roughly â‚±140 / â
 
 The current Gemini 3.8 Flash Standard price is listed as $0.75/M input and $4.50/M output tokens. The lower-cost Flash-Lite family is substantially cheaper for routine tasks. Use economy models for document semantics and routine normalization; reserve stronger models for interview plan, answer evaluation, code review, and final report. Do not run a second model pass on every answer unless confidence/quality tests justify it.
 
+A design round (D-163) makes at most 20 turn calls, their evaluations, one report call and one design check call. The design check counts in the monthly budget but not in the reconciled cost of the Interview, so the cost shown for an Interview is low by that one call. The grading check of the design check adds 72 calls for each run. These costs are not measured: both runs were waived.
+
 ## 5. Budget enforcement algorithm
 
 - Budget period begins at 00:00 Asia/Manila on the first calendar day of the month.

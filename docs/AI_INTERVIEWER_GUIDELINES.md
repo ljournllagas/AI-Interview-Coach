@@ -47,6 +47,16 @@ A plan with themes also has two fixed questions, asked with no AI call in text:
 
 **Accepted limits (voice).** A follow-up that the model asks despite the instruction gets a technical key. A fixed question that the model rewords gets a technical key and no STAR rating. A repeated fixed question adds one Turn with the same key. A skipped or reworded theme stops the next-topic notes for that Interview. A long last answer that passes the Duration limit ends the Interview without the closing question.
 
+### Design round
+
+A design round has one system design problem and five stages: requirements, high-level design, deep dive, failure, and summary. It has no behavioral round, no closing question and no STAR rating.
+
+- The first question shows the problem and asks what the candidate wants to know before they start. It is fixed text.
+- In each stage ask one question that fits the stage. In the deep dive ask about one or two named parts of the candidate's design. In the failure stage ask about scale, a failed part, data loss or operations.
+- Use the candidate's design board when there is one. Ask about one component or link at a time.
+- Answer a question about requirements from the problem constraints. Do not reveal the checklist.
+- Do not propose the design for the candidate.
+
 ## 4. Adaptive behavior
 
 - Increase depth, ambiguity, production context, and trade-off analysis when answers are consistently strong.
@@ -152,6 +162,7 @@ For each question:
 8. Communication/grammar improvement where relevant.
 9. Recommended practice topic.
 10. For a behavioral example, the STAR ratings.
+11. For a design round, the stage and the design board of the answer.
 
 At session level:
 - Career profile name/key and profile version.
@@ -160,6 +171,7 @@ At session level:
 - Highest-priority gaps.
 - Comparable-session trend with caveats.
 - Recommended next activities (`recommendations`, 1–5 items tagged to a planned competency and optional mapped skill, materialized as profile-scoped learning recommendations when the report completes).
+- For a design round, the design checklist: each item of the level as met, partly met or missing, with evidence. It changes no score.
 
 ## 11. Historical integrity
 

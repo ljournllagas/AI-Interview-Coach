@@ -17,11 +17,12 @@ public sealed record InterviewPlanInput(
     bool HasActiveJob,
     IReadOnlyList<PlanCompetencyInput> Competencies,
     IReadOnlyList<string> RealQuestionKeys,
-    IReadOnlyList<string> PrepBriefMatchKeys);
+    IReadOnlyList<string> PrepBriefMatchKeys,
+    bool DesignRoundAvailable = false);
 
 public sealed record PlanCompetency(string Key, string DisplayName, int? MasteryScore);
 
-public sealed record PlanPractice(int DurationMinutes, string Mode);
+public sealed record PlanPractice(int DurationMinutes, string Mode, string? Format = null);
 
 public sealed record PlanWeek(
     DateOnly WeekStart, bool Review, IReadOnlyList<PlanCompetency> Competencies, IReadOnlyList<PlanPractice> Practice);
@@ -181,7 +182,17 @@ public static class InterviewDatePlanRules
 
         // Behavioral and final rounds have no 15 minute practice (R42).
         var longRound = input.RoundType is JobInterviewRoundTypes.Behavioral or JobInterviewRoundTypes.Final;
-        return [new PlanPractice(longRound && minutes == ShortPracticeMinutes ? WeeklyPracticeMinutes : minutes, mode)];
+        // A design round has no 15 minute length, so the short practice stays a normal Interview (R47).
+        var designRound = input.RoundType == JobInterviewRoundTypes.Design
+            && input.DesignRoundAvailable
+            && minutes != ShortPracticeMinutes;
+        return
+        [
+            new PlanPractice(
+                longRound && minutes == ShortPracticeMinutes ? WeeklyPracticeMinutes : minutes,
+                mode,
+                designRound ? InterviewFormats.DesignRound : null),
+        ];
     }
 
     private static PlanCompetency View(PlanCompetencyInput row) => new(row.Key, row.DisplayName, row.MasteryScore);

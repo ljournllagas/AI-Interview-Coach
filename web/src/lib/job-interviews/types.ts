@@ -49,7 +49,7 @@ export type InterviewRecord = {
 
 export type PlanCompetency = { key: string; displayName: string; masteryScore: number | null };
 
-export type PlanPractice = { durationMinutes: number; mode: string };
+export type PlanPractice = { durationMinutes: number; mode: string; format?: string | null };
 
 export type PlanWeek = {
   weekStart: string;

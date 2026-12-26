@@ -217,8 +217,20 @@ A per-skill assessment from an Interview Mode Interview with medium or high conf
 _Avoid_: Valid assessment
 
 **Comparable Interviews**:
-Interview Mode Interviews with the same Career Profile, Target Level and Rubric version; only these are trended against each other.
+Interview Mode Interviews with the same Career Profile, Target Level, Rubric version and format (standard or Design round); only these are trended against each other.
 _Avoid_: Similar sessions, matching interviews
+
+**Design round**:
+An Interview in the design round format: one system design problem, in text, in five stages (requirements, high-level design, deep dive, failure, summary). Its report adds the Design checklist, and it is compared only with other design rounds.
+_Avoid_: System design mode, whiteboard interview
+
+**Design board**:
+The components and links of the learner's design, sent with an answer in a Design round, edited as a list or as a Mermaid flowchart. It is part of the answer and has no score of its own.
+_Avoid_: Diagram, whiteboard, canvas
+
+**Design checklist**:
+The fixed points a good design of one problem covers at one Target Level. The report of a Design round marks each as met, partly met or missing; the mark changes no score.
+_Avoid_: Rubric, answer key
 
 **Practice Drill**:
 One targeted re-attempt of a graded question from an ended Interview or a likely question from a Prep Brief, evaluated with the same Rubric and prompts and kept separate from Interview reports, comparable trends and Proficiency evidence.
@@ -285,7 +297,7 @@ The read-only, key-free `/answers` page and authenticated `GET /api/v1/answer-li
 _Avoid_: Answer bank, content library, answer history store
 
 **AI Answer Coach**:
-Explicit-request AI feedback on a saved Prep Bank draft or an optional Interview Drill answer, reusing the `answer-eval-7` evaluation pipeline and normalization to store the trimmed question/answer snapshot plus normalized feedback (dimensions, strengths, weaknesses, improved answer) in user-owned `answer_coach_evaluations` keyed by user, source (`prep_bank`/`interview_drill`), profile and source item, with `model_id` and `prompt_version` and one latest row per key (same `answerId` replays, a new `answerId` replaces). It runs only when the learner clicks `Get AI feedback`/`Get new feedback` under current AI consent, the user's key and the monthly budget guard, never logs content, ignores AI failures non-destructively, and is isolated from Interview reports, comparable trends, mastery, Proficiency, Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review scheduling.
+Explicit-request AI feedback on a saved Prep Bank draft or an optional Interview Drill answer, reusing the `answer-eval-8` evaluation pipeline and normalization to store the trimmed question/answer snapshot plus normalized feedback (dimensions, strengths, weaknesses, improved answer) in user-owned `answer_coach_evaluations` keyed by user, source (`prep_bank`/`interview_drill`), profile and source item, with `model_id` and `prompt_version` and one latest row per key (same `answerId` replays, a new `answerId` replaces). It runs only when the learner clicks `Get AI feedback`/`Get new feedback` under current AI consent, the user's key and the monthly budget guard, never logs content, ignores AI failures non-destructively, and is isolated from Interview reports, comparable trends, mastery, Proficiency, Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review scheduling.
 _Avoid_: Practice Drill, general AI tutor, chat tutor
 
 **Answer coach history**:

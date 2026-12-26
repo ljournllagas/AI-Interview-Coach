@@ -23,6 +23,7 @@ export function planInterviewHref(interview: JobInterview, practice: PlanPractic
   });
   const job = activeJobId(interview);
   if (job) query.set("jd", job);
+  if (practice.format) query.set("format", practice.format);
   return `/interviews/new?${query}`;
 }
 

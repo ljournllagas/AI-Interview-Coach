@@ -132,6 +132,21 @@ describe("PlanView", () => {
     expect(screen.getByText("Nothing new today. Good luck.")).toBeTruthy();
   });
 
+  it("names_a_design_round_practice_and_opens_it", () => {
+    const week = {
+      ...longPlan.weeks[1],
+      practice: [{ durationMinutes: 45, mode: "interview", format: "design_round" }],
+    };
+    const data = jobInterviewPlan({ plan: { ...longPlan, weeks: [week] } });
+    render(<PlanView data={data} practiceHrefs={{}} />);
+
+    expect(
+      screen
+        .getByRole("link", { name: "Start a 45-minute design round in Interview Mode" })
+        .getAttribute("href"),
+    ).toContain("format=design_round");
+  });
+
   it("offers_no_practice_for_an_unselected_profile", () => {
     const data = jobInterviewPlan({
       profileSelected: false,

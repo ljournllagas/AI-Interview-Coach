@@ -4,6 +4,7 @@ using InterviewCoach.Application.PrepBriefs;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.JobInterviews;
 using InterviewCoach.Infrastructure.CareerProfiles;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.PrepBriefs;
@@ -18,7 +19,8 @@ public sealed class JobInterviewPlanService(
     JobInterviewService interviews,
     CareerProfileSelectionService selections,
     LearningPlanService learningPlans,
-    ProgressActivityService activity)
+    ProgressActivityService activity,
+    DesignRoundService designRounds)
 {
     private const int MaxPastWeeks = 8;
 
@@ -74,6 +76,10 @@ public sealed class JobInterviewPlanService(
             }
         }
 
+        var designRoundAvailable = interview.RoundType == JobInterviewRoundTypes.Design
+            && (await designRounds.AvailabilityAsync(ct)).Any(row =>
+                row.CareerProfileKey == interview.CareerProfileKey && row.Levels.Contains(interview.TargetLevel));
+
         var plan = InterviewDatePlanRules.Build(new InterviewPlanInput(
             today,
             interview.InterviewDate,
@@ -85,7 +91,8 @@ public sealed class JobInterviewPlanService(
             HasActiveJob: interview.JobDescriptionId is not null && !interview.JobArchived,
             competencies,
             realKeys,
-            briefKeys));
+            briefKeys,
+            designRoundAvailable));
 
         return new DocumentOutcome<JobInterviewPlanView>.Ok(new JobInterviewPlanView(
             interview, today, profile is not null, selected, plan, await PastWeeksAsync(interview, today, ct)));

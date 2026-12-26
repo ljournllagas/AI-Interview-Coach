@@ -34,6 +34,7 @@ env \
   TestAuth__Enabled=true \
   TestStorage__Enabled=true \
   TestReset__Enabled=true \
+  TestAi__Enabled=true \
   ConnectionStrings__Postgres="$connection" \
   R2__AccountId=test-account \
   R2__AccessKeyId=test-key \

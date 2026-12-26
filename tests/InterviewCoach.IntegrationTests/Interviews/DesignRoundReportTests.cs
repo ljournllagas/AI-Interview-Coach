@@ -1,10 +1,13 @@
 using System.Net;
 using System.Text.Json;
+using InterviewCoach.Api.Testing;
 using InterviewCoach.Application.Ai;
+using InterviewCoach.Infrastructure.Ai;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -179,6 +182,56 @@ public sealed class DesignRoundReportTests(ApiFactory factory) : InterviewTestBa
         await using var db = Factory.CreateDbContext();
         var stored = await db.InterviewReports.AsNoTracking().SingleAsync(row => row.InterviewId == id, Ct);
         Assert.DoesNotContain("designCheck", stored.Report);
+    }
+
+    // The e2e design round runs on the Testing-only provider, so no request of it may leave for the real one.
+    [Fact]
+    public async Task With_the_test_ai_setting_a_marked_design_round_gets_a_report_and_a_design_check()
+    {
+        using var host = Factory.WithConfig(("TestAi:Enabled", "true"), ("Features:DraftDesignProblems", "true"));
+        var (client, token, id) = await StartedAsync(host, "design_round");
+        for (var turn = 0; turn < 5; turn++)
+        {
+            await AnswerAsync(client, token, id, $"[e2e-fake-ai] answer {turn}");
+        }
+
+        Assert.Equal("completed", await CompleteAsync(client, token, id));
+
+        var view = await ReportAsync(client, token, id);
+        Assert.Equal(5, view.GetProperty("evaluations").GetArrayLength());
+        var report = view.GetProperty("report");
+        Assert.True(report.GetProperty("designCheck").GetProperty("ran").GetBoolean());
+        Assert.Contains(
+            report.GetProperty("designCheck").GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("status").GetString() == "met");
+        Assert.NotEmpty(report.GetProperty("dimensions").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("Testing", "true", true)]
+    [InlineData("Testing", "false", false)]
+    [InlineData("Development", "true", false)]
+    public void The_test_ai_provider_needs_the_testing_environment_and_the_setting(
+        string environment, string enabled, bool fake)
+    {
+        using var host = Factory.WithConfig(("TestAi:Enabled", enabled))
+            .WithWebHostBuilder(builder => builder.UseEnvironment(environment));
+        using var scope = host.Services.CreateScope();
+
+        var provider = scope.ServiceProvider.GetRequiredService<IGenerativeAIProvider>();
+
+        Assert.Equal(fake ? typeof(TestAiProvider) : typeof(GeminiProvider), provider.GetType());
+    }
+
+    [Fact]
+    public async Task The_test_ai_provider_passes_an_unmarked_request_on()
+    {
+        var request = new StructuredRequest(
+            "op", TaskAliases.TextReasoning, "system", "An answer.", InterviewPrompts.SchemaJson);
+
+        await new TestAiProvider(ai).GenerateStructuredAsync<TurnModel>(request, Ct);
+
+        Assert.Same(request, Assert.Single(ai.Calls));
     }
 
     private List<StructuredRequest> CheckCalls() =>
