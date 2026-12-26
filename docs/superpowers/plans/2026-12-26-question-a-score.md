@@ -216,6 +216,8 @@ Item checks: `prep_bank` → `PrepBankQueries.GetAsync(profileKey)` has an item 
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Run again. PASS.
 
+**Ruling:** `ContentReportService` is registered in `Program.cs`, not `DependencyInjection.cs` — the `PrepBankQueries` and `GlossaryQueries` it needs are registered there. `CodingChallengeCatalog` is in `InterviewCoach.Application/Coding`.
+
 ### Task 5: Score check in the web app
 
 **Covers:** R12, R13, R14, R15, R16, R17, R18
