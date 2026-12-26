@@ -273,7 +273,8 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                 levelExpectation,
                 hints,
                 askStar,
-                DesignContexts.For(interview, turn)),
+                DesignContexts.For(interview, turn),
+                DesignBoardText.Of(turn.AnswerBoard)),
             skillIdsByKey);
     }
 

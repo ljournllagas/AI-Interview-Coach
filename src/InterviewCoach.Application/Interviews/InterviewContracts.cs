@@ -100,7 +100,8 @@ public sealed record TurnView(
     DateTimeOffset? AnsweredAt,
     IReadOnlyList<TurnHintView> Hints,
     bool IsHinted,
-    string? Stage = null);
+    string? Stage = null,
+    DesignBoard? Board = null);
 
 public sealed record InterviewEnvelope(InterviewDetail Interview, TurnView? LatestTurn, bool Ended);
 

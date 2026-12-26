@@ -70,7 +70,8 @@ public static class InterviewViews
         turn.AnsweredAt,
         hints,
         hints.Count > 0,
-        turn.DesignStage);
+        turn.DesignStage,
+        DesignBoardRules.Read(turn.AnswerBoard));
 
     public static InterviewEnvelope Envelope(
         Interview interview,

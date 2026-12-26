@@ -119,7 +119,8 @@ public sealed class ReportService(
                             .ToList(),
                         evaluations,
                         competencySkillKeys,
-                        competencyDescriptions)),
+                        competencyDescriptions,
+                        DesignBoardText.Of(turns.LastOrDefault(turn => turn.Answer is not null)?.AnswerBoard))),
                     ReportPrompts.SchemaJson,
                     interview.Id),
                 ct);
@@ -644,6 +645,7 @@ public sealed class ReportService(
                 turn.Question,
                 turn.CompetencyKey,
                 turn.DesignStage,
+                turn.AnswerBoard,
             }).ToListAsync(ct);
         var hintedTurnIds = await db.InterviewTurnHints
             .AsNoTracking()
@@ -665,7 +667,8 @@ public sealed class ReportService(
                 row.CompetencyKey,
                 hinted.Contains(row.Evaluation.TurnId),
                 checks.GetValueOrDefault(row.Evaluation.TurnId),
-                row.DesignStage))
+                row.DesignStage,
+                row.AnswerBoard))
             .Where(view => view is not null)
             .Select(view => view!)
             .ToList();
@@ -703,7 +706,8 @@ public sealed class ReportService(
         string competencyKey,
         bool isHinted,
         ScoreCheck? check,
-        string? stage)
+        string? stage,
+        string? board)
     {
         var view = EvaluationView(evaluation, competencyKey);
         var scoreCheck = check is null ? null : ScoreCheckService.View(check);
@@ -724,7 +728,8 @@ public sealed class ReportService(
                 view.Star,
                 scoreCheck,
                 scoreCheck?.FirstCheckOutdated ?? false,
-                stage);
+                stage,
+                DesignBoardRules.Read(board));
     }
 
     private static EvaluationView? EvaluationView(AnswerEvaluation evaluation, string competencyKey)

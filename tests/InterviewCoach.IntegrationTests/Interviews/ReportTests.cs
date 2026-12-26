@@ -41,7 +41,7 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         var row = Assert.Single(rows);
         Assert.Equal(1, row.Version);
         Assert.Equal(ReportStatuses.Completed, row.Status);
-        Assert.Equal("report-4", row.PromptVersion);
+        Assert.Equal("report-5", row.PromptVersion);
         Assert.Equal("test-economy", row.ModelId);
         Assert.NotNull(row.Report);
         Assert.Single(ai.Calls, call => call.OperationId.Contains(":report:1:gen:", StringComparison.Ordinal));
@@ -123,7 +123,7 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
             Assert.DoesNotContain(originalDescription, call.UserContent);
             await using var check = Factory.CreateDbContext();
             var row = Assert.Single(await ReportRowsAsync(id));
-            Assert.Equal("report-4", row.PromptVersion);
+            Assert.Equal("report-5", row.PromptVersion);
         }
         finally
         {

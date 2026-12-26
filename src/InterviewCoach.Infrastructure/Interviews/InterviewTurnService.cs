@@ -110,6 +110,20 @@ public sealed class InterviewTurnService(
             return Invalid<InterviewEnvelope>("text", "Write between 1 and 20,000 characters.");
         }
 
+        if (input.Board is not null
+            && (interview.Format != InterviewFormats.DesignRound || interview.Channel != InterviewChannels.Text))
+        {
+            return Invalid<InterviewEnvelope>("board", "A board needs a design round in text.");
+        }
+
+        var board = DesignBoardRules.Normalize(input.Board);
+        if (board.Error is not null)
+        {
+            return Invalid<InterviewEnvelope>("board", board.Error);
+        }
+
+        var boardJson = DesignBoardRules.Write(board.Board);
+
         var newest = await db.InterviewTurns
             .Where(turn => turn.InterviewId == interviewId)
             .OrderByDescending(turn => turn.Sequence)
@@ -132,7 +146,7 @@ public sealed class InterviewTurnService(
             var affected = await db.Database.ExecuteSqlAsync(
                 $"""
                 UPDATE interview_turns
-                SET answer = {text}, answer_id = {answerId}, answered_at = {now}
+                SET answer = {text}, answer_id = {answerId}, answered_at = {now}, answer_board = {boardJson}::jsonb
                 WHERE id = {newest.Id} AND user_id = {db.RequireUserId()}
                     AND answer IS NULL
                     AND NOT EXISTS (
@@ -175,6 +189,7 @@ public sealed class InterviewTurnService(
         newest.Answer = text;
         newest.AnsweredAt = now;
         newest.AnswerId = answerId;
+        newest.AnswerBoard = boardJson;
 
         // The evaluation runs in a child scope in parallel with next-question generation (R3/R9).
         var evaluation = evaluations.EvaluateAsync(interview.Id, newest.Id, ct);
@@ -467,7 +482,8 @@ public sealed class InterviewTurnService(
                 answered.Question,
                 answerText,
                 remainingMinutes,
-                interview.TargetLevel)),
+                interview.TargetLevel,
+                DesignBoardText.Of(answered.AnswerBoard))),
             InterviewPrompts.SchemaJson,
             interview.Id);
 

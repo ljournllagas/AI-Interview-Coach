@@ -401,6 +401,20 @@ public sealed class InterviewPromptsTests
         string newAnswer = "The newest answer.") => new(
         Problem, stage, earlier ?? [("First question?", "First answer.")], "Current question?", newAnswer, 12, "mid");
 
+    [Fact]
+    public void A_design_answer_with_a_board_asks_about_one_part_of_it()
+    {
+        const string followUp = "If you ask a follow-up, ask about one named component or link on the board, "
+            + "for example a single point of failure, a scale limit or a failed link.";
+        var content = InterviewPrompts.DesignUserContent(DesignInput() with { BoardText = "BOARD-TEXT" });
+
+        var answer = content.IndexOf("New answer: The newest answer.", StringComparison.Ordinal);
+        var board = content.IndexOf("BOARD-TEXT", StringComparison.Ordinal);
+        Assert.InRange(board, answer, content.IndexOf("----- END UNTRUSTED DATA -----", StringComparison.Ordinal));
+        Assert.Contains(followUp, content);
+        Assert.DoesNotContain("on the board", InterviewPrompts.DesignUserContent(DesignInput()));
+    }
+
     [Theory]
     [InlineData("requirements", "Answer the candidate's scope question from the problem in one or two sentences. "
         + "Invent no constraint that the problem does not state. Then ask what else they need to know.")]

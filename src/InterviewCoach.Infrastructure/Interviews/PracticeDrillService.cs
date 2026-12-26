@@ -473,7 +473,9 @@ public sealed class PracticeDrillService(
                         competencyDescription,
                         levelExpectation,
                         AskStar: askStar,
-                        Design: design)),
+                        Design: design,
+                        BoardText: DesignBoardText.Of(source?.AnswerBoard),
+                        BoardIsOriginal: true)),
                     EvaluationPrompts.SchemaJson,
                     InterviewId: null),
                 ct);
@@ -594,6 +596,7 @@ public sealed class PracticeDrillService(
         // stronger answer stays withheld until the drill is evaluated, so it can't be copied.
         PracticeDrillOriginalView? original = null;
         DesignDrillView? design = null;
+        DesignBoard? originalBoard = null;
         if (sourceKind == "interview" && drill.SourceTurnId is { } sourceTurnId)
         {
             var sourceTurn = await db.InterviewTurns
@@ -603,6 +606,7 @@ public sealed class PracticeDrillService(
                 && DesignContexts.For(sourceInterview, sourceTurn) is { } context
                     ? new DesignDrillView(context.Title, context.Goal)
                     : null;
+            originalBoard = DesignBoardRules.Read(sourceTurn?.AnswerBoard);
             var sourceEvaluation = await db.AnswerEvaluations
                 .AsNoTracking()
                 .FirstOrDefaultAsync(row => row.TurnId == sourceTurnId, ct);
@@ -644,7 +648,8 @@ public sealed class PracticeDrillService(
             sourceJobDescriptionId,
             sourceJobInterviewId,
             drill.SourceJobInterviewQuestionId,
-            design);
+            design,
+            originalBoard);
     }
 
     internal static PracticeDrillOriginalView? BuildOriginal(

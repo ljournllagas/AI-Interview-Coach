@@ -62,7 +62,11 @@ public sealed class DesignCheckService(
                 TaskAliases.TextReasoning,
                 DesignCheckPrompts.SystemInstruction,
                 DesignCheckPrompts.UserContent(
-                    new DesignCheckPromptInput(problem, interview.TargetLevel, answers)),
+                    new DesignCheckPromptInput(
+                        problem,
+                        interview.TargetLevel,
+                        answers,
+                        DesignBoardText.Of(turns.LastOrDefault(turn => turn.Answer is not null)?.AnswerBoard))),
                 DesignCheckPrompts.SchemaJson,
                 interviewId),
             ct);

@@ -414,6 +414,31 @@ public sealed class EvaluationPromptsTests
     private static int Count(string value, string token) =>
         (value.Length - value.Replace(token, string.Empty, StringComparison.Ordinal).Length) / token.Length;
 
+    [Fact]
+    public void The_board_goes_after_the_answer_inside_the_fence()
+    {
+        var content = EvaluationPrompts.UserContent(Input() with { BoardText = "BOARD-TEXT" });
+
+        var answer = content.IndexOf("Answer: An answer about async.", StringComparison.Ordinal);
+        var board = content.IndexOf("BOARD-TEXT", StringComparison.Ordinal);
+        Assert.InRange(board, answer, content.IndexOf("----- END UNTRUSTED DATA -----", StringComparison.Ordinal));
+        Assert.Contains(
+            "The candidate drew the design board. Judge the design from the board and the text together. "
+            + "Name components by their labels in feedback.",
+            content);
+        Assert.DoesNotContain("design board", EvaluationPrompts.UserContent(Input()));
+    }
+
+    [Fact]
+    public void The_board_of_a_drill_source_is_marked_as_the_original_one()
+    {
+        var content = EvaluationPrompts.UserContent(
+            Input() with { BoardText = "BOARD-TEXT", BoardIsOriginal = true });
+
+        Assert.Contains($"Board of the original answer:{Environment.NewLine}BOARD-TEXT", content);
+        Assert.DoesNotContain("The candidate drew the design board.", content);
+    }
+
     private static EvaluationPromptInput Input(
         string question = "A question about async.",
         string answer = "An answer about async.",

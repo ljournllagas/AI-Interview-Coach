@@ -1105,7 +1105,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Empty(report.GetProperty("comparable").EnumerateArray());
         await using var db = Factory.CreateDbContext();
         var reportRow = await db.InterviewReports.AsNoTracking().SingleAsync(Ct);
-        Assert.Equal("report-4", reportRow.PromptVersion);
+        Assert.Equal("report-5", reportRow.PromptVersion);
         Assert.Equal(1, await CountHintsAsync(started.InterviewId));
     }
 

@@ -31,8 +31,8 @@ public sealed record DesignTurnPromptInput(
     string NewAnswer,
     int RemainingActiveMinutes,
     string TargetLevel,
-    string? BoardText = null,
-    bool NewAnswerHasBoard = false);
+    // The board of the new answer, which is the newest one.
+    string? BoardText = null);
 
 // Builds the one prompt per turn; every candidate-supplied value is wrapped as untrusted data (R7, R12).
 public static class InterviewPrompts
@@ -247,7 +247,18 @@ public static class InterviewPrompts
 
         builder.AppendLine($"Question: {Safe(input.Question)}");
         builder.AppendLine($"New answer: {Safe(input.NewAnswer)}");
+        if (input.BoardText is not null)
+        {
+            builder.AppendLine(Safe(input.BoardText));
+        }
+
         builder.AppendLine(EndData);
+        if (input.BoardText is not null)
+        {
+            builder.AppendLine(
+                "If you ask a follow-up, ask about one named component or link on the board, for example "
+                + "a single point of failure, a scale limit or a failed link.");
+        }
 
         return builder.ToString();
     }

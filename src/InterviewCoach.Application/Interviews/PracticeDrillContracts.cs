@@ -43,7 +43,9 @@ public sealed record PracticeDrillView(
     Guid? SourceJobInterviewId,
     Guid? SourceJobInterviewQuestionId,
     // Only a drill from a design round Turn.
-    DesignDrillView? Design = null);
+    DesignDrillView? Design = null,
+    // The board of the source answer. The drill itself is text only.
+    DesignBoard? OriginalBoard = null);
 
 public sealed record DesignDrillView(string Title, string Goal);
 

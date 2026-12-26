@@ -21,7 +21,8 @@ public sealed record ReportEvaluationView(
     StarView? Star = null,
     ScoreCheckView? ScoreCheck = null,
     bool FirstCheckOutdated = false,
-    string? Stage = null);
+    string? Stage = null,
+    DesignBoard? Board = null);
 
 public sealed record ReportView(
     Guid Id,
