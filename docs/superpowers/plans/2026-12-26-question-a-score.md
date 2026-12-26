@@ -100,7 +100,7 @@ public static class ScoreCheckRules
 
 A common dimension has `Assessed` true and a `Score` in both lists. A key without a weight in `weights` is not common.
 
-- [ ] **Step 1:** Write failing tests.
+- [x] **Step 1:** Write failing tests.
 
 ```csharp
 // weights a=0.5 b=0.5; first a=7 b=7; second a=7 b=8 -> (7.00, 7.50, agree)
@@ -116,9 +116,9 @@ A common dimension has `Assessed` true and a `Score` in both lists. A key withou
 
 The tolerance test loads results the way the G1 gate test in `tests/InterviewCoach.UnitTests/GradingChecks/` does. It fails when no accepted Baseline exists.
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*ScoreCheckRulesTests" -v:q` — fails to compile.
-- [ ] **Step 3:** Implement. Round each overall with `Math.Round(value, 2, MidpointRounding.AwayFromZero)`, then compare the rounded values.
-- [ ] **Step 4:** Run again. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*ScoreCheckRulesTests" -v:q` — fails to compile.
+- [x] **Step 3:** Implement. Round each overall with `Math.Round(value, 2, MidpointRounding.AwayFromZero)`, then compare the rounded values.
+- [x] **Step 4:** Run again. PASS.
 
 ### Task 3: Score check route and report fields
 
