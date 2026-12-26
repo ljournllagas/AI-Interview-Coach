@@ -30,6 +30,7 @@ export function JobInterviewForm({
   jobDescriptionId,
   profiles,
   defaultProfileKey,
+  defaultTargetLevel,
   onSaved,
   onCancel,
 }: {
@@ -38,6 +39,7 @@ export function JobInterviewForm({
   jobDescriptionId?: string;
   profiles: ProfileOption[];
   defaultProfileKey?: string;
+  defaultTargetLevel?: JobInterview["targetLevel"];
   onSaved: () => void;
   onCancel: () => void;
 }) {
@@ -52,7 +54,7 @@ export function JobInterviewForm({
     roundType: interview?.roundType ?? "",
     interviewDate: interview?.interviewDate ?? "",
     hoursPerWeek: String(interview?.hoursPerWeek ?? 5),
-    targetLevel: interview?.targetLevel ?? "mid",
+    targetLevel: interview?.targetLevel ?? defaultTargetLevel ?? "mid",
     careerProfileKey:
       interview?.careerProfileKey ??
       options.find((profile) => profile.key === defaultProfileKey)?.key ??

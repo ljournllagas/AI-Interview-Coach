@@ -17,6 +17,34 @@ export type JobInterview = {
   status: JobInterviewStatus;
   createdAt: string;
   updatedAt: string;
+  /** Null until the learner saves a record. */
+  recordedAt: string | null;
+};
+
+export type InterviewResult = "waiting" | "next_round" | "offer" | "rejected" | "withdrew";
+
+export type RecordQuestion = {
+  id: string;
+  question: string;
+  myAnswer: string | null;
+  selfRating: "went_well" | "went_badly" | null;
+  competencyKey: string | null;
+  questionType: "technical" | "design" | "behavioral" | "coding";
+  hasPracticeDrill: boolean;
+};
+
+export type InterviewRecord = {
+  id: string;
+  jobDescriptionId: string | null;
+  label: string;
+  careerProfileKey: string;
+  targetLevel: JobInterview["targetLevel"];
+  interviewDate: string;
+  status: JobInterviewStatus;
+  result: InterviewResult | null;
+  notes: string | null;
+  recordedAt: string | null;
+  questions: RecordQuestion[];
 };
 
 export type PlanCompetency = { key: string; displayName: string; masteryScore: number | null };

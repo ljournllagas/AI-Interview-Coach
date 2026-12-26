@@ -10,7 +10,8 @@ import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { CareerProfileCompetencies } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
-import { daysUntilText } from "@/lib/job-interviews/links";
+import { daysUntilText, recordHref } from "@/lib/job-interviews/links";
+import { manilaToday } from "@/lib/job-interviews/rows";
 import type { JobInterviewPlan } from "@/lib/job-interviews/types";
 import { levelPractice } from "@/lib/progress/level-practice";
 import { loadSelfRatedSources } from "@/lib/progress/weak-spot";
@@ -88,6 +89,10 @@ export default async function JobInterviewPlanPage({
   const when = formatManilaDate(interview.interviewDate);
   const upcoming = interview.status === "planned" && plan.daysUntil >= 0;
 
+  const hasRecordPage =
+    Boolean(interview.recordedAt) ||
+    (interview.status !== "cancelled" && interview.interviewDate <= manilaToday());
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -97,6 +102,13 @@ export default async function JobInterviewPlanPage({
           interview.careerProfileName,
           upcoming ? `${when}, ${daysUntilText(plan.daysUntil)}` : when,
         ].join(" · ")}
+        actions={
+          hasRecordPage && (
+            <LinkButton href={recordHref(interview.id)} variant="outline">
+              Interview record
+            </LinkButton>
+          )
+        }
       />
       <PlanView data={data} practiceHrefs={practiceHrefs} />
     </div>

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
-import { jobInterviewPlan } from "@/lib/job-interviews/test-data";
+import { jobInterview, jobInterviewPlan } from "@/lib/job-interviews/test-data";
 
 import JobInterviewPlanPage from "./page";
 
@@ -29,8 +29,13 @@ async function renderPage() {
 
 beforeEach(() => {
   serverApiJsonMock.mockReset();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-26T04:00:00Z"));
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("JobInterviewPlanPage", () => {
   it("says_that_an_unknown_date_was_not_found_and_links_to_progress", async () => {
@@ -112,5 +117,22 @@ describe("JobInterviewPlanPage", () => {
     expect(screen.getByRole("heading", { name: "Acme technical round" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Study this gap: Caching" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Practice: Caching" })).toBeNull();
+  });
+
+  it.each([
+    ["a date of today", { interviewDate: "2026-12-26" }, true],
+    ["a record", { interviewDate: "2027-01-12", recordedAt: "2026-12-26T00:00:00Z" }, true],
+    ["a later date", { interviewDate: "2027-01-12" }, false],
+    ["a cancelled date", { interviewDate: "2026-12-20", status: "cancelled" as const }, false],
+  ])("links_to_the_record_for_%s: %o", async (_, overrides, linked) => {
+    serverApiJsonMock.mockResolvedValue(
+      jobInterviewPlan({ interview: jobInterview(overrides) }) as never,
+    );
+    await renderPage();
+
+    const link = screen.queryByRole("link", { name: "Interview record" });
+    expect(link?.getAttribute("href") ?? null).toBe(
+      linked ? "/job-interviews/row-1/record" : null,
+    );
   });
 });

@@ -268,7 +268,7 @@ export function addLines(box: string, count: number):
 // JobInterviewForm gains defaultTargetLevel?: JobInterview["targetLevel"]
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```tsx
 // addLines: blank lines skipped; lines past 30 total stay in `rest` and count in overLimit;
@@ -294,9 +294,9 @@ export function addLines(box: string, count: number):
 // plan page: link to the record page when recordedAt is set, or the date is today or earlier and not cancelled
 ```
 
-- [ ] **Step 2: See them fail.** In `web/`, `npx vitest run src/lib/job-interviews src/components/job-interviews "src/app/(app)/job-interviews"`. Expected: FAIL (modules missing).
-- [ ] **Step 3: Implement.** Read `docs/DESIGN_SYSTEM.md` and reuse `PageHeader`, `Card`, `Button`, `field-input`, `RetryButton` and the dialog that `DeleteDialog` uses. The page guards errors as the plan page does. It loads the record, the selected Career Profiles the way the Progress page does, and `/api/v1/career-profiles/{key}/competencies`. Rated choices are radio groups with a visible legend. Use wrapping flex layouts, so 390 pixels has no horizontal scroll.
-- [ ] **Step 4: See them pass.** Same command, then `npm run lint` and `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** In `web/`, `npx vitest run src/lib/job-interviews src/components/job-interviews "src/app/(app)/job-interviews"`. Expected: FAIL (modules missing).
+- [x] **Step 3: Implement.** Read `docs/DESIGN_SYSTEM.md` and reuse `PageHeader`, `Card`, `Button`, `field-input`, `RetryButton` and the dialog that `DeleteDialog` uses. The page guards errors as the plan page does. It loads the record, the selected Career Profiles the way the Progress page does, and `/api/v1/career-profiles/{key}/competencies`. Rated choices are radio groups with a visible legend. Use wrapping flex layouts, so 390 pixels has no horizontal scroll.
+- [x] **Step 4: See them pass.** Same command, then `npm run lint` and `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 6: "How did it go?" and drill screens
 
