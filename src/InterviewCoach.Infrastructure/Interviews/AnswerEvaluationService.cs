@@ -94,54 +94,8 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                 ? await EvaluationLevelProgression.AiAssessedLevelAsync(db, interview.Id, turn.Sequence, ct)
                 : InterviewTargetLevels.Mid;
 
-        var mappedSkillRows = await (
-            from profileCompetency in db.ProfileCompetencies.AsNoTracking()
-            join mapping in db.ProfileCompetencySkills.AsNoTracking()
-                on profileCompetency.Id equals mapping.ProfileCompetencyId
-            join skill in db.SkillCatalog.AsNoTracking()
-                on mapping.SkillId equals skill.Id
-            where profileCompetency.CareerProfileVersionId == interview.CareerProfileVersionId
-                && profileCompetency.Competency.CompetencyKey == turn.CompetencyKey
-            orderby skill.SkillKey
-            select new { skill.Id, skill.SkillKey, skill.DisplayName }).ToListAsync(ct);
-        var mappedSkills = mappedSkillRows
-            .Select(row => new MappedSkill(row.SkillKey, row.DisplayName))
-            .ToList();
-        var skillIdsByKey = mappedSkillRows.ToDictionary(
-            row => row.SkillKey,
-            row => row.Id,
-            StringComparer.Ordinal);
-
-        var competencyRows = await db.ProfileCompetencies
-            .AsNoTracking()
-            .Where(profileCompetency =>
-                profileCompetency.CareerProfileVersionId == interview.CareerProfileVersionId
-                && profileCompetency.Competency.CompetencyKey == turn.CompetencyKey)
-            .Select(profileCompetency => new
-            {
-                profileCompetency.Competency.Description,
-                profileCompetency.LevelExpectations,
-            })
-            .ToListAsync(ct);
-        var competencyGuidance = competencyRows.FirstOrDefault();
-        var competencyDescription = competencyGuidance?.Description?.Trim() ?? string.Empty;
-        var levelExpectation = ProfileCompetencyGuidance.ExpectationFor(
-            ProfileCompetencyGuidance.ParseLevelExpectations(competencyGuidance?.LevelExpectations),
-            judgedLevel);
-
-        var hintRows = await db.InterviewTurnHints
-            .AsNoTracking()
-            .Where(hint => hint.TurnId == turn.Id)
-            .OrderBy(hint => hint.Level)
-            .ThenBy(hint => hint.CreatedAt)
-            .ThenBy(hint => hint.Id)
-            .Select(hint => new { hint.Level, hint.Text })
-            .ToListAsync(ct);
-        var hints = hintRows
-            .Select(hint => new EvaluationPromptHint(hint.Level, hint.Text))
-            .ToList();
-
-        var askStar = BehavioralThemes.AsksStar(turn.QuestionType, turn.IsFollowUp, turn.CompetencyKey);
+        var (prompt, skillIdsByKey) = await BuildPromptInputAsync(db, interview, turn, rubric, judgedLevel, ct);
+        var askStar = prompt.AskStar;
         EvaluationModel model;
         string modelId;
         try
@@ -151,19 +105,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
                     EvaluationPrompts.OperationId(interview.Id, turn.Id),
                     TaskAliases.TextReasoning,
                     EvaluationPrompts.SystemInstruction,
-                    EvaluationPrompts.UserContent(new EvaluationPromptInput(
-                        turn.Question,
-                        turn.Answer,
-                        turn.CompetencyKey,
-                        turn.QuestionType,
-                        interview.TargetLevel,
-                        judgedLevel,
-                        rubric,
-                        mappedSkills,
-                        competencyDescription,
-                        levelExpectation,
-                        hints,
-                        askStar)),
+                    EvaluationPrompts.UserContent(prompt),
                     EvaluationPrompts.SchemaJson,
                     interview.Id),
                 ct);
@@ -184,7 +126,7 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
             return Failed<TurnEvaluationResponse>(EvaluationErrors.AiOutputInvalid);
         }
 
-        var normalizedAssessments = EvaluationValidation.NormalizeSkillAssessments(model, mappedSkills);
+        var normalizedAssessments = EvaluationValidation.NormalizeSkillAssessments(model, prompt.MappedSkills);
         var now = clock.GetUtcNow();
 
         // Each Turn's evaluation row serializes re-evaluations; a first insert still races on the unique index.
@@ -255,6 +197,82 @@ public sealed class AnswerEvaluationService(IServiceScopeFactory scopes, IVoiceE
         return Ok(new TurnEvaluationResponse(
             TurnEvaluationResponse.Recorded,
             interview.Status == InterviewStatuses.Ended ? view : null));
+    }
+
+    // A score check must send the same prompt as the evaluation, so both build it here.
+    internal static async Task<(EvaluationPromptInput Input, IReadOnlyDictionary<string, Guid> SkillIdsByKey)>
+        BuildPromptInputAsync(
+            AppDbContext db,
+            Interview interview,
+            InterviewTurn turn,
+            RubricSnapshot rubric,
+            string judgedLevel,
+            CancellationToken ct)
+    {
+        var mappedSkillRows = await (
+            from profileCompetency in db.ProfileCompetencies.AsNoTracking()
+            join mapping in db.ProfileCompetencySkills.AsNoTracking()
+                on profileCompetency.Id equals mapping.ProfileCompetencyId
+            join skill in db.SkillCatalog.AsNoTracking()
+                on mapping.SkillId equals skill.Id
+            where profileCompetency.CareerProfileVersionId == interview.CareerProfileVersionId
+                && profileCompetency.Competency.CompetencyKey == turn.CompetencyKey
+            orderby skill.SkillKey
+            select new { skill.Id, skill.SkillKey, skill.DisplayName }).ToListAsync(ct);
+        var mappedSkills = mappedSkillRows
+            .Select(row => new MappedSkill(row.SkillKey, row.DisplayName))
+            .ToList();
+        var skillIdsByKey = mappedSkillRows.ToDictionary(
+            row => row.SkillKey,
+            row => row.Id,
+            StringComparer.Ordinal);
+
+        var competencyRows = await db.ProfileCompetencies
+            .AsNoTracking()
+            .Where(profileCompetency =>
+                profileCompetency.CareerProfileVersionId == interview.CareerProfileVersionId
+                && profileCompetency.Competency.CompetencyKey == turn.CompetencyKey)
+            .Select(profileCompetency => new
+            {
+                profileCompetency.Competency.Description,
+                profileCompetency.LevelExpectations,
+            })
+            .ToListAsync(ct);
+        var competencyGuidance = competencyRows.FirstOrDefault();
+        var competencyDescription = competencyGuidance?.Description?.Trim() ?? string.Empty;
+        var levelExpectation = ProfileCompetencyGuidance.ExpectationFor(
+            ProfileCompetencyGuidance.ParseLevelExpectations(competencyGuidance?.LevelExpectations),
+            judgedLevel);
+
+        var hintRows = await db.InterviewTurnHints
+            .AsNoTracking()
+            .Where(hint => hint.TurnId == turn.Id)
+            .OrderBy(hint => hint.Level)
+            .ThenBy(hint => hint.CreatedAt)
+            .ThenBy(hint => hint.Id)
+            .Select(hint => new { hint.Level, hint.Text })
+            .ToListAsync(ct);
+        var hints = hintRows
+            .Select(hint => new EvaluationPromptHint(hint.Level, hint.Text))
+            .ToList();
+
+        var askStar = BehavioralThemes.AsksStar(turn.QuestionType, turn.IsFollowUp, turn.CompetencyKey);
+
+        return (
+            new EvaluationPromptInput(
+                turn.Question,
+                turn.Answer!,
+                turn.CompetencyKey,
+                turn.QuestionType,
+                interview.TargetLevel,
+                judgedLevel,
+                rubric,
+                mappedSkills,
+                competencyDescription,
+                levelExpectation,
+                hints,
+                askStar),
+            skillIdsByKey);
     }
 
     public async Task<EvaluationView?> GetAsync(Guid turnId, CancellationToken ct)

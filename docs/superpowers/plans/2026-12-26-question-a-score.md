@@ -181,6 +181,8 @@ G2's STAR flag (`AskStar`) is set inside this method, so both callers send it.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Run `*ScoreCheckTests`, `*EvaluationTests`, `*ReportTests`. PASS.
 
+**Ruling:** `ScoreCheckView` also carries `FirstCheckOutdated` — the page does not reload after the POST, so without it R15 stays silent until the next load.
+
 ### Task 4: Content report route
 
 **Covers:** R20, R21, R22, R26
