@@ -525,6 +525,62 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
             s => s.SegmentId == Guid.Parse(segment["segmentId"]!.ToString()!), Ct));
     }
 
+    [Fact]
+    public async Task A_spoken_theme_question_makes_a_behavioral_turn()
+    {
+        var (client, token, id) = await ActiveVoiceAsync(new FakeAiProvider(), "mid");
+        var theme = await PlanThemeAsync(id);
+
+        await PostSegments(client, token, id, Batch(Seg("output", 1, 1, $"Thanks. {theme.VoiceQuestion}", final: true)));
+        await PostSegments(client, token, id, Batch(Seg("output", 2, 1, "How would you cache it?", final: true)));
+
+        await using var db = Factory.CreateDbContext();
+        var turns = await db.InterviewTurns.AsNoTracking()
+            .Where(t => t.InterviewId == id).OrderBy(t => t.Sequence).ToListAsync(Ct);
+        Assert.Equal(theme.Key, turns[0].CompetencyKey);
+        Assert.Equal("behavioral", turns[0].QuestionType);
+        Assert.False(BehavioralThemes.IsBehavioralKey(turns[1].CompetencyKey));
+        Assert.Equal("live_voice", turns[1].QuestionType);
+    }
+
+    [Fact]
+    public async Task A_themed_interview_holds_notes_for_the_theme_and_then_asks_for_the_closing_question()
+    {
+        var (client, token, id) = await ActiveVoiceAsync(EvalAi(), "mid");
+        var theme = await PlanThemeAsync(id);
+
+        async Task<string?> ExchangeAsync(int turnIndex, string question)
+        {
+            await PostSegments(client, token, id, Batch(Seg("output", turnIndex, 1, question, final: true)));
+            var response = await PostSegments(client, token, id, Batch(Seg("input", turnIndex, 1, "Answer.", final: true)));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await ApiClient.ReadJson(response)).GetProperty("voiceContext").GetString();
+        }
+
+        Assert.Null(await ExchangeAsync(1, "How would you cache it?"));
+        Assert.Contains("Next topic:", await ExchangeAsync(2, theme.VoiceQuestion));
+
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE interviews SET active_seconds = 1680 WHERE id = {id}", Ct);
+        }
+
+        var wrapUp = await ExchangeAsync(3, "How would you test it?");
+        Assert.Contains("Ask no theme", wrapUp);
+        Assert.Contains(BehavioralThemes.ClosingQuestion, wrapUp);
+        Assert.DoesNotContain("Ask no theme", await ExchangeAsync(4, BehavioralThemes.ClosingQuestion));
+
+        await WaitForEvaluationsAsync(id);
+    }
+
+    private async Task<BehavioralTheme> PlanThemeAsync(Guid interviewId)
+    {
+        await using var db = Factory.CreateDbContext();
+        var plan = await db.Interviews.AsNoTracking()
+            .Where(row => row.Id == interviewId).Select(row => row.Plan).SingleAsync(Ct);
+        return BehavioralThemes.Find(Assert.Single(new InterviewPlanner().Parse(plan).BehavioralThemes))!;
+    }
+
     private async Task WaitForEvaluationsAsync(Guid interviewId)
     {
         for (var attempt = 0; attempt < 100; attempt += 1)
@@ -583,7 +639,10 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
         "a better answer",
         directive ?? new EvaluationDirectiveModel(EvaluationDirectiveTypes.None, null, null));
 
-    private async Task<(HttpClient Client, string Token, Guid Id)> ActiveVoiceAsync(FakeAiProvider ai)
+    // Junior plans have no behavioral round.
+    private async Task<(HttpClient Client, string Token, Guid Id)> ActiveVoiceAsync(
+        FakeAiProvider ai,
+        string targetLevel = "junior")
     {
         await SetVoiceConsentAsync(DateTimeOffset.UtcNow, "2026-12-19-user-keys", null);
         // Not disposed: the returned client must outlive this helper for the rest of the test.
@@ -592,7 +651,7 @@ public sealed class TranscriptSegmentTests(ApiFactory factory) : InterviewTestBa
         var created = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/interviews", token, new
         {
             careerProfileKey = ProfileKey,
-            targetLevel = "mid",
+            targetLevel,
             mode = "interview",
             channel = "voice",
             durationLimitMinutes = 30,

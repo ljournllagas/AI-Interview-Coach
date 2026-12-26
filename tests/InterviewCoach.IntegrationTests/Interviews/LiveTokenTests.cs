@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using InterviewCoach.Application.Ai;
+using InterviewCoach.Application.Interviews;
+using InterviewCoach.Domain.Interviews;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -189,6 +191,49 @@ public sealed class LiveTokenTests(ApiFactory factory) : InterviewTestBase(facto
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.DoesNotContain("test-gemini-key", raw);
         Assert.DoesNotContain("You are the interviewer", raw);
+    }
+
+    [Fact]
+    public async Task A_themed_session_carries_the_round_and_asks_the_unanswered_theme_again()
+    {
+        var id = await CreateAsync("voice", start: true);
+        var fake = new FakeLiveTokenIssuer();
+        using var host = Factory.WithLiveTokenFake(fake);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var path = $"/api/v1/interviews/{id}/live-token";
+        Assert.Equal(HttpStatusCode.OK, (await ApiClient.SendAsync(client, HttpMethod.Post, path, token, null)).StatusCode);
+        Assert.Contains(BehavioralThemes.OpeningQuestion, fake.Requests[0].SystemInstruction);
+
+        BehavioralTheme theme;
+        await using (var db = Factory.CreateDbContext())
+        {
+            var plan = await db.Interviews.AsNoTracking().Where(r => r.Id == id).Select(r => r.Plan).SingleAsync(Ct);
+            theme = BehavioralThemes.Find(Assert.Single(new InterviewPlanner().Parse(plan).BehavioralThemes))!;
+            var now = DateTimeOffset.UtcNow;
+            InterviewTurn Turn(int sequence, string key, string? answer) => new()
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = id,
+                Sequence = sequence,
+                Question = "Spoken wording.",
+                Answer = answer,
+                CompetencyKey = key,
+                QuestionType = "behavioral",
+                CreatedAt = now,
+                AnsweredAt = answer is null ? null : now,
+            };
+            db.InterviewTurns.AddRange(
+                Turn(2, theme.Key, answer: null),
+                Turn(1, BehavioralThemes.IntroductionKey, "I am a developer."));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await ApiClient.SendAsync(client, HttpMethod.Post, path, token, null)).StatusCode);
+
+        var instruction = fake.Requests[1].SystemInstruction;
+        Assert.DoesNotContain(BehavioralThemes.OpeningQuestion, instruction);
+        Assert.Contains("ask this question again first", instruction);
+        Assert.Contains(theme.VoiceQuestion, instruction);
     }
 
     [Fact]

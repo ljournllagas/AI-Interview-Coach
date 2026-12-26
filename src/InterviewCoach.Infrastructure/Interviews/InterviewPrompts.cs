@@ -25,6 +25,10 @@ public sealed record TurnPromptInput(
 // Builds the one prompt per turn; every candidate-supplied value is wrapped as untrusted data (R7, R12).
 public static class InterviewPrompts
 {
+    internal const string BehavioralGuidance =
+        "Question type behavioral: ask for a specific, believable past example, have the candidate describe the situation, task, action and result, "
+        + "and probe their own decisions and measurable outcome.";
+
     public const int AnalysisCharacterLimit = 2000;
 
     public const int TranscriptTurnLimit = 20;
@@ -93,9 +97,7 @@ public static class InterviewPrompts
 
         if (plan.QuestionTypeMix.ContainsKey("behavioral"))
         {
-            builder.AppendLine(
-                "Question type behavioral: ask for a specific, believable past example, have the candidate describe the situation, task, action and result, "
-                + "and probe their own decisions and measurable outcome.");
+            builder.AppendLine(BehavioralGuidance);
         }
 
         if (input.StaticReviewLanguage is null
