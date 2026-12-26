@@ -16,6 +16,8 @@ public sealed class PracticeDrill : IUserOwned
 
     public int? SourceQuestionIndex { get; set; }
 
+    public Guid? SourceJobInterviewQuestionId { get; set; }
+
     public Guid CareerProfileId { get; set; }
 
     public Guid CareerProfileVersionId { get; set; }

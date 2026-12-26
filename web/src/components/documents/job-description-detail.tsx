@@ -266,7 +266,7 @@ export function JobDescriptionDetail({
             title="Delete this job description?"
             triggerLabel="Delete this job description"
             confirmLabel="Delete job description"
-            body="This deletes the job description and its versions. This can't be undone."
+            body="This deletes the job description, its versions and its interview dates. The records of those dates (result, notes, questions and answers) and the practice drills made from them, with their feedback, are deleted too. This can't be undone."
             onDeleted={() => router.push("/job-descriptions")}
           />
         </div>

@@ -206,7 +206,8 @@ public sealed class JobInterviewApiTests(ApiFactory factory)
         Assert.Equal(Now.AddMinutes(5), row.GetProperty("updatedAt").GetDateTimeOffset());
         Assert.Equal(Now, row.GetProperty("createdAt").GetDateTimeOffset());
 
-        var kept = await ApiClient.ReadJson(await PutAsync(learner, id, Body(status: null)));
+        var kept = await ApiClient.ReadJson(await PutAsync(
+            learner, id, Body(interviewDate: Day(Today.AddDays(2)), status: null)));
         Assert.Equal("done", kept.GetProperty("status").GetString());
 
         await AssertInvalidAsync(await PutAsync(learner, id, Body(status: "missed")), "status");

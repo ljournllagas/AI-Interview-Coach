@@ -2158,6 +2158,10 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("source_interview_id");
 
+                    b.Property<Guid?>("SourceJobInterviewQuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_job_interview_question_id");
+
                     b.Property<Guid?>("SourcePrepBriefId")
                         .HasColumnType("uuid")
                         .HasColumnName("source_prep_brief_id");
@@ -2198,6 +2202,9 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                     b.HasIndex("SourceInterviewId")
                         .HasDatabaseName("ix_practice_drills_source_interview_id");
 
+                    b.HasIndex("SourceJobInterviewQuestionId")
+                        .HasDatabaseName("ix_practice_drills_source_job_interview_question_id");
+
                     b.HasIndex("SourcePrepBriefId")
                         .HasDatabaseName("ix_practice_drills_source_prep_brief_id");
 
@@ -2214,7 +2221,7 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_practice_drills_judged_level", "judged_level IN ('junior','mid','senior','architect')");
 
-                            t.HasCheckConstraint("ck_practice_drills_source", "((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL))");
+                            t.HasCheckConstraint("ck_practice_drills_source", "((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL AND source_job_interview_question_id IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL AND source_job_interview_question_id IS NULL) OR (source_job_interview_question_id IS NOT NULL AND source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL))");
 
                             t.HasCheckConstraint("ck_practice_drills_status", "status IN ('ready','answered','evaluated')");
 
@@ -2334,6 +2341,20 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(80)")
                         .HasColumnName("label");
 
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTimeOffset?>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("result");
+
                     b.Property<string>("RoundType")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -2373,6 +2394,73 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_job_interviews_user_date");
 
                     b.ToTable("job_interviews", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.JobInterviews.JobInterviewQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("CompetencyKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("competency_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("JobInterviewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_interview_id");
+
+                    b.Property<string>("MyAnswer")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("my_answer");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("question");
+
+                    b.Property<string>("QuestionType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("question_type");
+
+                    b.Property<string>("SelfRating")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("self_rating");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_job_interview_questions");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_job_interview_questions_user_id");
+
+                    b.HasIndex("JobInterviewId", "Sequence")
+                        .HasDatabaseName("ix_job_interview_questions_job_interview_id_sequence");
+
+                    b.ToTable("job_interview_questions", (string)null);
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.CodingSolutionOpen", b =>
@@ -4393,6 +4481,12 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_practice_drills_interviews_source_interview_id");
 
+                    b.HasOne("InterviewCoach.Domain.JobInterviews.JobInterviewQuestion", null)
+                        .WithMany()
+                        .HasForeignKey("SourceJobInterviewQuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_practice_drills_job_interview_questions_source_job_intervie");
+
                     b.HasOne("InterviewCoach.Domain.PrepBriefs.PrepBrief", null)
                         .WithMany()
                         .HasForeignKey("SourcePrepBriefId")
@@ -4452,6 +4546,23 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_job_interviews_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.JobInterviews.JobInterviewQuestion", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.JobInterviews.JobInterview", null)
+                        .WithMany()
+                        .HasForeignKey("JobInterviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_interview_questions_job_interviews_job_interview_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_interview_questions_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.CodingSolutionOpen", b =>

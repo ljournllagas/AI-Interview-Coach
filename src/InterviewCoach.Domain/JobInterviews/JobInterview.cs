@@ -27,6 +27,13 @@ public sealed class JobInterview : IUserOwned
 
     public string Status { get; set; } = JobInterviewStatuses.Planned;
 
+    public string? Result { get; set; }
+
+    public string? Notes { get; set; }
+
+    // The version of the record: null until the learner saves or skips it.
+    public DateTimeOffset? RecordedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

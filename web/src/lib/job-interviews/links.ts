@@ -4,6 +4,10 @@ export function planHref(id: string): string {
   return `/job-interviews/${encodeURIComponent(id)}`;
 }
 
+export function recordHref(id: string): string {
+  return `${planHref(id)}/record`;
+}
+
 function activeJobId(interview: JobInterview): string | null {
   return interview.jobArchived ? null : interview.jobDescriptionId;
 }

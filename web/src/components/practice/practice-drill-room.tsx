@@ -19,6 +19,7 @@ import { ApiError, userMessage } from "@/lib/api/errors";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
 import { explainRubricBand } from "@/lib/interviews/rubric-band";
+import { recordHref } from "@/lib/job-interviews/links";
 import type {
   PracticeDrillDimension,
   PracticeDrillEvaluation,
@@ -278,7 +279,9 @@ export function PracticeDrillRoom({
               },
             )
           : await apiFetch<PracticeDrillView>(
-              `/api/v1/interviews/${drill.sourceInterviewId}/turns/${drill.sourceTurnId}/practice-drills`,
+              drill.sourceKind === "job_interview"
+                ? `/api/v1/job-interviews/${drill.sourceJobInterviewId}/questions/${drill.sourceJobInterviewQuestionId}/practice-drills`
+                : `/api/v1/interviews/${drill.sourceInterviewId}/turns/${drill.sourceTurnId}/practice-drills`,
               { method: "POST" },
             );
       router.replace(`/practice/${next.id}`);
@@ -293,11 +296,18 @@ export function PracticeDrillRoom({
 
   const evaluation = drill.evaluation;
   const comparison = compareDimensions(drill.original?.evaluation, evaluation);
+  const recordPath =
+    drill.sourceKind === "job_interview" ? recordHref(drill.sourceJobInterviewId ?? "") : null;
   const backHref =
-    drill.sourceKind === "prep_brief"
+    recordPath ??
+    (drill.sourceKind === "prep_brief"
       ? `/job-descriptions/${drill.sourceJobDescriptionId}#prep-brief`
-      : `/interviews/${drill.sourceInterviewId}#report-questions`;
-  const backLabel = drill.sourceKind === "prep_brief" ? "Back to prep brief" : "Back to report";
+      : `/interviews/${drill.sourceInterviewId}#report-questions`);
+  const backLabel = recordPath
+    ? "Back to interview record"
+    : drill.sourceKind === "prep_brief"
+      ? "Back to prep brief"
+      : "Back to report";
 
   return (
     <div className="flex flex-col gap-6">
@@ -337,10 +347,10 @@ export function PracticeDrillRoom({
           <p>{error}</p>
           {gone && (
             <Link
-              href="/interviews"
+              href={recordPath ?? "/interviews"}
               className="tap-link inline-flex min-h-11 w-fit items-center font-medium text-primary hover:underline"
             >
-              Interview History
+              {recordPath ? "Interview record" : "Interview History"}
             </Link>
           )}
         </div>

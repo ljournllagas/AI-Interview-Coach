@@ -258,6 +258,10 @@ public sealed class AccountExportService(
             .ThenBy(row => row.SourceItemId, StringComparer.Ordinal)
             .ToList();
         var jobInterviews = await db.JobInterviews.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var jobInterviewQuestions = await db.JobInterviewQuestions.AsNoTracking()
+            .OrderBy(row => row.JobInterviewId)
+            .ThenBy(row => row.Sequence)
+            .ToListAsync(ct);
         var reviewCompletions = await db.ReviewCompletions.AsNoTracking().ToListAsync(ct);
         reviewCompletions = reviewCompletions
             .OrderBy(row => row.Source, StringComparer.Ordinal)
@@ -399,6 +403,7 @@ public sealed class AccountExportService(
             learningRecommendations = recommendations,
             learningPlanItems,
             jobInterviews,
+            jobInterviewQuestions,
             studyWorkspaces,
             studyQuizAttempts = quizAttempts,
             studyExplainBackAttempts = explainBackAttempts,

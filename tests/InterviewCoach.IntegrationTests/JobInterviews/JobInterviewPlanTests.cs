@@ -4,6 +4,7 @@ using System.Text.Json;
 using InterviewCoach.Application.Ai;
 using InterviewCoach.Application.PrepBriefs;
 using InterviewCoach.Application.Progress;
+using InterviewCoach.Domain.JobInterviews;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
@@ -222,6 +223,66 @@ public sealed class JobInterviewPlanTests(ApiFactory factory)
         {
             await SetLifecycleAsync("active");
         }
+    }
+
+    [Fact]
+    public async Task Went_badly_questions_of_earlier_rounds_lead_the_queue()
+    {
+        using var host = Host();
+        var learner = await LearnerAsync(host);
+        var jobId = await SeedJobAsync(learner.UserId);
+        var id = await CreateAsync(learner, Today.AddDays(30), jobId);
+        var plain = Keys(Week(await PlanAsync(learner, id), 0));
+        // Three competencies that the queue does not start with, so each move is visible.
+        var others = (await CompetencyKeysAsync()).Except(plain).ToList();
+        var (first, second, third) = (others[0], others[1], others[2]);
+        var ignored = others[3];
+
+        await SeedRoundAsync(learner.UserId, jobId, Today.AddDays(1), "done", (third, "went_badly"), (first, "went_badly"));
+        await SeedRoundAsync(
+            learner.UserId, jobId, Today.AddDays(2), "done",
+            (second, "went_badly"), ("not-a-competency", "went_badly"), (ignored, "went_well"), (ignored, null),
+            (first, "went_badly"));
+        await SeedRoundAsync(learner.UserId, jobId, Today.AddDays(3), "cancelled", (ignored, "went_badly"));
+        await SeedRoundAsync(learner.UserId, jobId, Today.AddDays(30), "done", (ignored, "went_badly"));
+        await SeedRoundAsync(learner.UserId, jobId, Today.AddDays(31), "done", (ignored, "went_badly"));
+        var otherJob = await SeedJobAsync(learner.UserId);
+        await SeedRoundAsync(learner.UserId, otherJob, Today.AddDays(1), "done", (ignored, "went_badly"));
+
+        var queue = Keys(Week(await PlanAsync(learner, id), 0));
+        Assert.Equal([second, first, third], queue.Take(3));
+        Assert.DoesNotContain(ignored, queue.Take(3));
+
+        // A row with no job has no earlier rounds.
+        var noJob = await CreateAsync(learner, Today.AddDays(30));
+        Assert.DoesNotContain(second, Keys(Week(await PlanAsync(learner, noJob), 0)).Take(1));
+    }
+
+    [Theory]
+    [InlineData(10, 1, false)]
+    [InlineData(10, 0, true)]
+    [InlineData(10, -1, true)]
+    [InlineData(4, 1, true)]
+    public async Task A_went_badly_competency_leaves_when_it_is_strong_after_that_round(
+        int score, int daysAfterRound, bool stays)
+    {
+        using var host = Host();
+        var learner = await LearnerAsync(host);
+        var jobId = await SeedJobAsync(learner.UserId);
+        var id = await CreateAsync(learner, Today.AddDays(30), jobId);
+        var plain = Keys(Week(await PlanAsync(learner, id), 0));
+        var key = (await CompetencyKeysAsync()).Except(plain).First();
+        // A heavier weak competency, so the key is first only through the went-badly group.
+        await SeedInterviewAsync(learner.UserId, plain[0], 4, Now.AddDays(-30));
+        var round = Today.AddDays(-5);
+        await SeedRoundAsync(learner.UserId, jobId, round, "done", (key, "went_badly"));
+        // 17:00 UTC is already the next day in Manila, so the date must be compared in Manila time.
+        var at = new DateTimeOffset(round.AddDays(daysAfterRound - 1).ToDateTime(new TimeOnly(17, 0)), TimeSpan.Zero);
+        await SeedInterviewAsync(learner.UserId, key, score, at);
+
+        var queue = Keys(Week(await PlanAsync(learner, id), 0));
+
+        Assert.Equal(stays, queue[0] == key);
     }
 
     private sealed record Learner(HttpClient Client, string Token, Guid UserId, string Email);
@@ -466,6 +527,55 @@ public sealed class JobInterviewPlanTests(ApiFactory factory)
                 CreatedAt = at,
                 UpdatedAt = at,
             });
+        });
+
+    private async Task<List<string>> CompetencyKeysAsync()
+    {
+        await using var db = factory.CreateDbContext();
+        var versionId = await db.CareerProfileVersions.AsNoTracking()
+            .Where(version => version.CareerProfile.ProfileKey == Dotnet
+                && version.CareerProfile.CurrentVersionNumber == version.VersionNumber)
+            .Select(version => version.Id)
+            .SingleAsync(Ct);
+        return await db.ProfileCompetencies.AsNoTracking()
+            .Where(row => row.CareerProfileVersionId == versionId)
+            .OrderBy(row => row.SortOrder)
+            .Select(row => row.Competency.CompetencyKey)
+            .ToListAsync(Ct);
+    }
+
+    // A recorded round in the database, because the API accepts no new date in the past.
+    private Task SeedRoundAsync(
+        Guid userId, Guid jobId, DateOnly date, string status, params (string Key, string? Rating)[] questions) =>
+        SeedAsync(userId, db =>
+        {
+            var id = Guid.NewGuid();
+            db.JobInterviews.Add(new JobInterview
+            {
+                Id = id,
+                JobDescriptionId = jobId,
+                CareerProfileKey = Dotnet,
+                TargetLevel = "mid",
+                Label = "Round",
+                RoundType = "technical",
+                InterviewDate = date,
+                Status = status,
+                CreatedAt = Now,
+                UpdatedAt = Now,
+            });
+            db.JobInterviewQuestions.AddRange(questions.Select((item, index) => new JobInterviewQuestion
+            {
+                Id = Guid.NewGuid(),
+                JobInterviewId = id,
+                Sequence = index + 1,
+                Question = "Why?",
+                SelfRating = item.Rating,
+                CompetencyKey = item.Key,
+                QuestionType = "technical",
+                CreatedAt = Now,
+                UpdatedAt = Now,
+            }));
+            return Task.CompletedTask;
         });
 
     private Task SeedCodingAttemptAsync(Guid userId, DateTimeOffset at) =>

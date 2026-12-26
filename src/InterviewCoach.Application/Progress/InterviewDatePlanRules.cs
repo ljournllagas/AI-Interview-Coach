@@ -36,7 +36,7 @@ public sealed record InterviewPlanResult(
 
 public static class InterviewDatePlanRules
 {
-    private const int StrongMastery = 60;
+    public const int StrongMastery = 60;
     private const int LongPlanDays = 7;
     private const int MaxListedWeeks = 26;
     private const int TopCount = 3;

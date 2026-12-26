@@ -73,6 +73,8 @@ function drill(overrides: Partial<PracticeDrillView> = {}): PracticeDrillView {
     sourcePrepBriefId: null,
     sourceQuestionIndex: null,
     sourceJobDescriptionId: null,
+    sourceJobInterviewId: null,
+    sourceJobInterviewQuestionId: null,
     sourceInterviewTitle: "Senior .NET Engineer",
     careerProfileKey: "dotnet-backend-engineer",
     careerProfileDisplayName: ".NET Backend Engineer",
@@ -987,6 +989,55 @@ it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", (
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ questionIndex: 1 }),
     });
+  });
+});
+
+describe("PracticeDrillRoom real question drill", () => {
+  const source = {
+    sourceKind: "job_interview" as const,
+    sourceInterviewId: null,
+    sourceTurnId: null,
+    sourceJobInterviewId: "row-1",
+    sourceJobInterviewQuestionId: "q-1",
+    sourceInterviewTitle: "Real interview question",
+    original: null,
+  };
+
+  it("links_back_to_the_interview_record", () => {
+    render(<PracticeDrillRoom initialDrill={drill(source)} />);
+
+    expect(
+      screen.getByRole("link", { name: "Back to interview record" }).getAttribute("href"),
+    ).toBe("/job-interviews/row-1/record");
+    expect(screen.queryByRole("link", { name: "Back to report" })).toBeNull();
+  });
+
+  it("tries_again_with_the_question_route", async () => {
+    const done = evaluatedDrill(source);
+    apiFetchMock.mockResolvedValueOnce({ ...done, id: "drill-2" });
+    render(<PracticeDrillRoom initialDrill={done} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/practice/drill-2"));
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/job-interviews/row-1/questions/q-1/practice-drills",
+      { method: "POST" },
+    );
+  });
+
+  it("points_a_missing_drill_to_the_record", async () => {
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Practice drill not found.", "PRACTICE_DRILL_NOT_FOUND"),
+    );
+    render(<PracticeDrillRoom initialDrill={evaluatedDrill(source)} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect((await screen.findByRole("link", { name: "Interview record" })).getAttribute("href")).toBe(
+      "/job-interviews/row-1/record",
+    );
+    expect(screen.queryByRole("link", { name: "Interview History" })).toBeNull();
   });
 });
 

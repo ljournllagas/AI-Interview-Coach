@@ -1,5 +1,6 @@
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.JobInterviews;
 using InterviewCoach.Domain.PrepBriefs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -23,7 +24,7 @@ public sealed class PracticeDrillConfiguration : IEntityTypeConfiguration<Practi
                 "judged_level IN ('junior','mid','senior','architect')");
             table.HasCheckConstraint(
                 "ck_practice_drills_source",
-                "((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL))");
+                "((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL AND source_job_interview_question_id IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL AND source_job_interview_question_id IS NULL) OR (source_job_interview_question_id IS NOT NULL AND source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL))");
         });
 
         builder.HasKey(drill => drill.Id);
@@ -41,6 +42,7 @@ public sealed class PracticeDrillConfiguration : IEntityTypeConfiguration<Practi
         builder.HasIndex(drill => drill.SourceInterviewId);
         builder.HasIndex(drill => drill.SourceTurnId);
         builder.HasIndex(drill => drill.SourcePrepBriefId);
+        builder.HasIndex(drill => drill.SourceJobInterviewQuestionId);
         builder.HasOne<Interview>()
             .WithMany()
             .HasForeignKey(drill => drill.SourceInterviewId)
@@ -52,6 +54,10 @@ public sealed class PracticeDrillConfiguration : IEntityTypeConfiguration<Practi
         builder.HasOne<PrepBrief>()
             .WithMany()
             .HasForeignKey(drill => drill.SourcePrepBriefId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<JobInterviewQuestion>()
+            .WithMany()
+            .HasForeignKey(drill => drill.SourceJobInterviewQuestionId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<CareerProfileVersion>()
             .WithMany()

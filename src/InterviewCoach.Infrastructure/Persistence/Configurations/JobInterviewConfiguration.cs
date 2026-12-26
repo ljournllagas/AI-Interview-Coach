@@ -17,6 +17,8 @@ public sealed class JobInterviewConfiguration : IEntityTypeConfiguration<JobInte
         builder.Property(row => row.Label).HasMaxLength(80);
         builder.Property(row => row.RoundType).HasMaxLength(20);
         builder.Property(row => row.Status).HasMaxLength(20);
+        builder.Property(row => row.Result).HasMaxLength(20);
+        builder.Property(row => row.Notes).HasMaxLength(2000);
         builder.HasOne<JobDescription>()
             .WithMany()
             .HasForeignKey(row => row.JobDescriptionId)

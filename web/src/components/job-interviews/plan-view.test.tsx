@@ -212,26 +212,41 @@ describe("PlanView", () => {
 
     expect(screen.getByText("The interview date has passed.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "How did it go?" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
+    expect(screen.getByRole("link", { name: "Add the record" }).getAttribute("href")).toBe(
+      "/job-interviews/row-1/record",
+    );
+    expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     const [path, init] = apiFetchMock.mock.calls[0];
-    expect(path).toBe("/api/v1/job-interviews/row-1");
+    expect(path).toBe("/api/v1/job-interviews/row-1/record");
     expect(init?.method).toBe("PUT");
     expect(JSON.parse(String(init?.body))).toEqual({
-      careerProfileKey: "dotnet-backend-engineer",
-      targetLevel: "senior",
-      label: "Acme technical round",
-      roundType: "technical",
-      interviewDate: "2026-12-20",
-      hoursPerWeek: 5,
-      status: "done",
+      result: null,
+      notes: null,
+      recordedAt: null,
+      questions: [],
     });
+  });
+
+  it("asks_on_the_interview_day_without_saying_that_the_date_has_passed", () => {
+    const data = jobInterviewPlan({
+      interview: jobInterview({ interviewDate: "2026-12-26" }),
+      plan: { state: "short", daysUntil: 0 },
+    });
+    render(<PlanView data={data} practiceHrefs={{}} />);
+
+    expect(screen.getByRole("button", { name: "Skip" })).toBeTruthy();
+    expect(screen.queryByText("The interview date has passed.")).toBeNull();
   });
 
   it("saves_a_new_date_or_a_cancellation_and_shows_a_refusal", async () => {
     apiFetchMock.mockResolvedValueOnce({} as never);
-    const data = jobInterviewPlan({ plan: { state: "passed", daysUntil: -6 } });
+    const data = jobInterviewPlan({
+      interview: jobInterview({ interviewDate: "2026-12-20" }),
+      plan: { state: "passed", daysUntil: -6 },
+    });
     render(<PlanView data={data} practiceHrefs={{}} />);
 
     fireEvent.change(screen.getByLabelText("New date"), { target: { value: "2027-02-01" } });

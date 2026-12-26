@@ -78,7 +78,7 @@ Columns: `job_interviews.result` varchar(20), `notes` varchar(2000), `recorded_a
 
 `ck_practice_drills_source` becomes: each of the two existing shapes with `source_job_interview_question_id IS NULL`, or `source_job_interview_question_id IS NOT NULL` with `source_interview_id`, `source_turn_id`, `source_prep_brief_id` and `source_question_index` all null.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 // InterviewRecordMigrationTests, pattern of JobInterviewMigrationTests (isolated database):
@@ -94,9 +94,9 @@ Columns: `job_interviews.result` varchar(20), `notes` varchar(2000), `recorded_a
 //  before the job_interviews line
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewRecordMigrationTests" -v:q`. Expected: FAIL to compile (`JobInterviewQuestion` missing).
-- [ ] **Step 3: Implement.** Generate the migration with `dotnet ef migrations add AddInterviewRecords --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. The first statement of `Down` is `DELETE FROM practice_drills WHERE source_job_interview_question_id IS NOT NULL;`. Add the export list `jobInterviewQuestions` next to `jobInterviews`, the delete in `DeletionService` before `JobInterviews`, the table in the test reset `TRUNCATE`, and the replay line.
-- [ ] **Step 4: See them pass.** Run the classes `*InterviewRecordMigrationTests`, `*JobInterviewDataTests`, `*InitialMigrationTests`, `*TestResetEndpointTests`, `*LeaderboardDataTests` and `node --test scripts/replay-tombstones.test.mjs`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewRecordMigrationTests" -v:q`. Expected: FAIL to compile (`JobInterviewQuestion` missing).
+- [x] **Step 3: Implement.** Generate the migration with `dotnet ef migrations add AddInterviewRecords --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. The first statement of `Down` is `DELETE FROM practice_drills WHERE source_job_interview_question_id IS NOT NULL;`. Add the export list `jobInterviewQuestions` next to `jobInterviews`, the delete in `DeletionService` before `JobInterviews`, the table in the test reset `TRUNCATE`, and the replay line.
+- [x] **Step 4: See them pass.** Run the classes `*InterviewRecordMigrationTests`, `*JobInterviewDataTests`, `*InitialMigrationTests`, `*TestResetEndpointTests`, `*LeaderboardDataTests` and `node --test scripts/replay-tombstones.test.mjs`. Expected: PASS.
 
 ### Task 2: Record API
 
@@ -132,7 +132,7 @@ Routes: `GET /api/v1/job-interviews/{id:guid}/record`, `PUT` the same with `Anti
 Error codes: 404 `JOB_INTERVIEW_NOT_FOUND`; 409 `JOB_INTERVIEW_RECORD_CHANGED`, `JOB_INTERVIEW_NOT_YET`, `JOB_INTERVIEW_CANCELLED`, `JOB_INTERVIEW_RECORDED`.
 400 field keys: `result`, `notes`, `questions`, `questions[{i}].id|question|myAnswer|selfRating|questionType|competencyKey`.
 
-- [ ] **Step 1: Write the failing tests.** Use the clock and sign-in helpers of `JobInterviewApiTests`.
+- [x] **Step 1: Write the failing tests.** Use the clock and sign-in helpers of `JobInterviewApiTests`.
 
 ```csharp
 // GET on a new row: 200, recordedAt null, questions []
@@ -160,9 +160,9 @@ Error codes: 404 `JOB_INTERVIEW_NOT_FOUND`; 409 `JOB_INTERVIEW_RECORD_CHANGED`, 
 // GET /api/v1/job-interviews returns recordedAt
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewRecordApiTests" -v:q`. Expected: FAIL (404 on the new route).
-- [ ] **Step 3: Implement.** `SaveAsync` opens a transaction, takes `LockRowAsync` (`pg_advisory_xact_lock(hashtextextended('job-interview:{id}', 0))`), then loads the row and compares `row.RecordedAt` with `input.RecordedAt`. The new value is `clock.GetUtcNow()` cut to whole microseconds (`Ticks - Ticks % 10`), and at least 1 microsecond after the old one. Competencies come from `ProgressProfileContext.LoadAsync` plus `LearningPlanService.LoadCompetenciesAsync`; a null context means no match and only the stored key is accepted. The G6 `UpdateAsync` runs in a transaction with the same lock before it loads the row.
-- [ ] **Step 4: See them pass.** Run the classes `*InterviewRecordApiTests` and `*JobInterviewApiTests`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewRecordApiTests" -v:q`. Expected: FAIL (404 on the new route).
+- [x] **Step 3: Implement.** `SaveAsync` opens a transaction, takes `LockRowAsync` (`pg_advisory_xact_lock(hashtextextended('job-interview:{id}', 0))`), then loads the row and compares `row.RecordedAt` with `input.RecordedAt`. The new value is `clock.GetUtcNow()` cut to whole microseconds (`Ticks - Ticks % 10`), and at least 1 microsecond after the old one. Competencies come from `ProgressProfileContext.LoadAsync` plus `LearningPlanService.LoadCompetenciesAsync`; a null context means no match and only the stored key is accepted. The G6 `UpdateAsync` runs in a transaction with the same lock before it loads the row.
+- [x] **Step 4: See them pass.** Run the classes `*InterviewRecordApiTests` and `*JobInterviewApiTests`. Expected: PASS.
 
 ### Task 3: Practice drills from real questions
 
@@ -187,7 +187,7 @@ public Task<DocumentOutcome<PracticeDrillView>> CreateFromRealQuestionAsync(Guid
 
 Route: `POST /api/v1/job-interviews/{id:guid}/questions/{questionId:guid}/practice-drills`, antiforgery filter, 201.
 
-- [ ] **Step 1: Write the failing tests.** Use the fake AI provider of the drill tests.
+- [x] **Step 1: Write the failing tests.** Use the fake AI provider of the drill tests.
 
 ```csharp
 // drill: question text, competency key or "prep-brief", row profile, target and judged level = row level,
@@ -212,9 +212,11 @@ Route: `POST /api/v1/job-interviews/{id:guid}/questions/{questionId:guid}/practi
 // a cancelled row: the route still works
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*RealQuestionDrillTests" -v:q`. Expected: FAIL to compile.
-- [ ] **Step 3: Implement.** The creator takes the published version of the row's profile with its current version number, and gives `ProgressErrors.CareerProfileNotFound` when there is none. It does not use the fallback to retired versions of `CreateFromPrepBriefAsync`. The creator runs in a transaction with `pg_advisory_xact_lock(hashtextextended('question-drill:{questionId}', 0))`, so a double click makes one drill. In `ViewAsync` the source kind is `job_interview` when `SourceJobInterviewQuestionId` is set. In `LatestEvaluatedDrills` group by `SourceJobInterviewQuestionId`, and add `drill.SourceJobInterviewQuestionId == null` to the self-only branch. In Today's Review a job drill keeps its competency key except `prep-brief`, which is null with the name "Real interview question". In the drill view, Today's Review and `AnswerLibraryService` alike, a job drill shows "Real interview question" for `prep-brief`, "Behavioral" for the bare `behavioral` key and `BehavioralThemes.DisplayName(key)` for a theme.
-- [ ] **Step 4: See them pass.** Run the classes `*RealQuestionDrillTests`, `*PracticeDrillTests`, `*ReviewQueueTests`, `*AnswerLibraryTests`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*RealQuestionDrillTests" -v:q`. Expected: FAIL to compile.
+- [x] **Step 3: Implement.** The creator takes the published version of the row's profile with its current version number, and gives `ProgressErrors.CareerProfileNotFound` when there is none. It does not use the fallback to retired versions of `CreateFromPrepBriefAsync`. The creator runs in a transaction with `pg_advisory_xact_lock(hashtextextended('question-drill:{questionId}', 0))`, so a double click makes one drill. In `ViewAsync` the source kind is `job_interview` when `SourceJobInterviewQuestionId` is set. In `LatestEvaluatedDrills` group by `SourceJobInterviewQuestionId`, and add `drill.SourceJobInterviewQuestionId == null` to the self-only branch. In Today's Review a job drill keeps its competency key except `prep-brief`, which is null with the name "Real interview question". In the drill view, Today's Review and `AnswerLibraryService` alike, a job drill shows "Real interview question" for `prep-brief`, "Behavioral" for the bare `behavioral` key and `BehavioralThemes.DisplayName(key)` for a theme.
+- [x] **Step 4: See them pass.** Run the classes `*RealQuestionDrillTests`, `*PracticeDrillTests`, `*ReviewQueueTests`, `*AnswerLibraryTests`. Expected: PASS.
+
+**Ruling:** the drill route takes the row lock of the record (`job-interview:{id}`), not `question-drill:{questionId}` — one lock stops a double click and a delete or save that removes the question midway.
 
 ### Task 4: Went-badly questions lead the queue
 
@@ -228,7 +230,7 @@ Route: `POST /api/v1/job-interviews/{id:guid}/questions/{questionId:guid}/practi
 - Consumes: Task 1; G6 `InterviewPlanInput.RealQuestionKeys` (G6 passes `[]`).
 - Produces: nothing new.
 
-- [ ] **Step 1: Write the failing tests** with the seed helpers of the class.
+- [x] **Step 1: Write the failing tests** with the seed helpers of the class.
 
 ```csharp
 // two earlier rows of the same job, went_badly keys: the queue starts with the newer round's keys in
@@ -240,9 +242,9 @@ Route: `POST /api/v1/job-interviews/{id:guid}/questions/{questionId:guid}/practi
 // a row with no job: the queue equals the queue without any record
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*JobInterviewPlanTests" -v:q`. Expected: FAIL, the queue starts with another key.
-- [ ] **Step 3: Implement** `RealQuestionKeysAsync(JobInterviewView interview, ...)`: rows of the same `JobDescriptionId` with `InterviewDate <` this date and status not `cancelled`, joined to `went_badly` questions with a key, ordered by date descending, creation descending, sequence. Filter with the mastery score and the newest `LearningEvidence.OccurredAt` that the service already loads, using the date of the newest round that holds the key.
-- [ ] **Step 4: See them pass.** Same command. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*JobInterviewPlanTests" -v:q`. Expected: FAIL, the queue starts with another key.
+- [x] **Step 3: Implement** `RealQuestionKeysAsync(JobInterviewView interview, ...)`: rows of the same `JobDescriptionId` with `InterviewDate <` this date and status not `cancelled`, joined to `went_badly` questions with a key, ordered by date descending, creation descending, sequence. Filter with the mastery score and the newest `LearningEvidence.OccurredAt` that the service already loads, using the date of the newest round that holds the key.
+- [x] **Step 4: See them pass.** Same command. Expected: PASS.
 
 ### Task 5: Record page
 
@@ -266,7 +268,7 @@ export function addLines(box: string, count: number):
 // JobInterviewForm gains defaultTargetLevel?: JobInterview["targetLevel"]
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```tsx
 // addLines: blank lines skipped; lines past 30 total stay in `rest` and count in overLimit;
@@ -292,9 +294,9 @@ export function addLines(box: string, count: number):
 // plan page: link to the record page when recordedAt is set, or the date is today or earlier and not cancelled
 ```
 
-- [ ] **Step 2: See them fail.** In `web/`, `npx vitest run src/lib/job-interviews src/components/job-interviews "src/app/(app)/job-interviews"`. Expected: FAIL (modules missing).
-- [ ] **Step 3: Implement.** Read `docs/DESIGN_SYSTEM.md` and reuse `PageHeader`, `Card`, `Button`, `field-input`, `RetryButton` and the dialog that `DeleteDialog` uses. The page guards errors as the plan page does. It loads the record, the selected Career Profiles the way the Progress page does, and `/api/v1/career-profiles/{key}/competencies`. Rated choices are radio groups with a visible legend. Use wrapping flex layouts, so 390 pixels has no horizontal scroll.
-- [ ] **Step 4: See them pass.** Same command, then `npm run lint` and `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** In `web/`, `npx vitest run src/lib/job-interviews src/components/job-interviews "src/app/(app)/job-interviews"`. Expected: FAIL (modules missing).
+- [x] **Step 3: Implement.** Read `docs/DESIGN_SYSTEM.md` and reuse `PageHeader`, `Card`, `Button`, `field-input`, `RetryButton` and the dialog that `DeleteDialog` uses. The page guards errors as the plan page does. It loads the record, the selected Career Profiles the way the Progress page does, and `/api/v1/career-profiles/{key}/competencies`. Rated choices are radio groups with a visible legend. Use wrapping flex layouts, so 390 pixels has no horizontal scroll.
+- [x] **Step 4: See them pass.** Same command, then `npm run lint` and `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 6: "How did it go?" and drill screens
 
@@ -314,7 +316,7 @@ export function latestDue(rows: JobInterview[], today: string): JobInterview | u
 export async function skipRecord(id: string): Promise<void>;       // PUT record, recordedAt null, questions []
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```tsx
 // isDue: today and past true; future, cancelled and recorded false; status done without a record true
@@ -332,11 +334,13 @@ export async function skipRecord(id: string): Promise<void>;       // PUT record
 // answer library: a job_interview item parses, and its source link reads "Open record"
 ```
 
-- [ ] **Step 2: See them fail.** In `web/`, `npm test`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** `orderRows` keeps `isPassed` for its grouping. The row of today stays in the upcoming group and also gets the prompt.
-- [ ] **Step 4: See them pass.** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** In `web/`, `npm test`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement.** `orderRows` keeps `isPassed` for its grouping. The row of today stays in the upcoming group and also gets the prompt.
+- [x] **Step 4: See them pass.** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 7: Docs and browser check
+
+**Ruling:** Step 2 (run the e2e test) is left for the coordinator — the dispatch forbids this worker to start the e2e stack. The test is written, type-checked, linted and listed, but not run.
 
 **Covers:** R31, R33
 
@@ -345,7 +349,7 @@ export async function skipRecord(id: string): Promise<void>;       // PUT record
 
 **Interfaces:** Consumes: all earlier tasks.
 
-- [ ] **Step 1: Write the e2e test** in `web/e2e/job-interviews.spec.ts`: add a row dated today, open "How did it go?", add two question lines, mark one "Went badly", save, start "Practice this question" and see the drill page. At 390 and 1440 pixels in both themes, `document.documentElement.scrollWidth <= clientWidth` on the record page.
+- [x] **Step 1: Write the e2e test** in `web/e2e/job-interviews.spec.ts`: add a row dated today, open "How did it go?", add two question lines, mark one "Went badly", save, start "Practice this question" and see the drill page. At 390 and 1440 pixels in both themes, `document.documentElement.scrollWidth <= clientWidth` on the record page.
 - [ ] **Step 2: Run it** with the stack of `scripts/e2e-up.ps1`: `npx playwright test e2e/job-interviews.spec.ts`. Expected: PASS; if it fails, fix the page, not the assertion.
-- [ ] **Step 3: Write the docs.** API routes, codes and shapes; the data model and the third drill source; export, deletion and privacy lines (including that a question reaches the AI only through drill evaluation and Prep Brief evidence); the record page behaviour; glossary **Real interview record**; D-162. Update `schema.sql` from the migration.
-- [ ] **Step 4: Check.** `rtk grep "job_interview_questions" docs scripts` shows the schema, privacy and replay lines.
+- [x] **Step 3: Write the docs.** API routes, codes and shapes; the data model and the third drill source; export, deletion and privacy lines (including that a question reaches the AI only through drill evaluation and Prep Brief evidence); the record page behaviour; glossary **Real interview record**; D-162. Update `schema.sql` from the migration.
+- [x] **Step 4: Check.** `rtk grep "job_interview_questions" docs scripts` shows the schema, privacy and replay lines.

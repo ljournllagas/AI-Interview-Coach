@@ -1720,6 +1720,26 @@ describe("DashboardPage next interview line", () => {
     expect(section.textContent).toBe("Acme technical round in 2 days");
   });
 
+  it("asks_about_the_newest_due_row_below_the_upcoming_line", async () => {
+    await renderWithRows([
+      jobInterview({ id: "old", interviewDate: "2026-12-01" }),
+      jobInterview({ id: "due", label: "Beta round", interviewDate: "2026-12-20" }),
+      jobInterview({ id: "archived", jobArchived: true, interviewDate: "2026-12-25" }),
+      jobInterview({ interviewDate: "2026-12-29" }),
+    ]);
+
+    expect(
+      screen.getByRole("link", { name: "How did it go? Beta round" }).getAttribute("href"),
+    ).toBe("/job-interviews/due/record");
+    expect(screen.getByRole("region", { name: "Next interview" })).toBeTruthy();
+  });
+
+  it("asks_nothing_without_a_due_row", async () => {
+    await renderWithRows([jobInterview({ interviewDate: "2026-12-29" })]);
+
+    expect(screen.queryByRole("link", { name: /How did it go/ })).toBeNull();
+  });
+
   it.each([
     [[jobInterview({ interviewDate: "2026-12-26" })]],
     [new Error("rows unavailable")],

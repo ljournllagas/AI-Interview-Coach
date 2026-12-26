@@ -237,6 +237,11 @@ describe("JobDescriptionDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete this job description" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Delete this job description?")).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "This deletes the job description, its versions and its interview dates. The records of those dates (result, notes, questions and answers) and the practice drills made from them, with their feedback, are deleted too. This can't be undone.",
+      ),
+    ).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

@@ -10,6 +10,15 @@ export async function saveJobInterview(id: string | null, body: Record<string, u
   });
 }
 
+/** Stores an empty record; with no `recordedAt` it cannot replace a saved one. */
+export async function skipRecord(id: string): Promise<void> {
+  await apiFetch(`/api/v1/job-interviews/${id}/record`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ result: null, notes: null, recordedAt: null, questions: [] }),
+  });
+}
+
 export function saveFailure(caught: unknown): string {
   const fieldError =
     caught instanceof ApiError ? Object.values(caught.fieldErrors ?? {})[0]?.[0] : undefined;

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { competencyHubHref } from "@/lib/career-profiles/links";
 import { formatManilaDate } from "@/lib/dates";
 import { planInterviewHref, prepBriefHref } from "@/lib/job-interviews/links";
+import { isDue } from "@/lib/job-interviews/rows";
 import type {
   JobInterviewPlan,
   PlanCompetency,
@@ -87,13 +88,13 @@ export function PlanView({
   return (
     <div className="flex flex-col gap-4">
       {plan.state === "passed" && (
-        <Card>
-          <CardContent className="flex flex-col gap-4">
-            <p className="text-text-primary">The interview date has passed.</p>
-            <StatusPrompt interview={interview} />
-          </CardContent>
-        </Card>
+        <p className="text-text-primary">The interview date has passed.</p>
       )}
+      <StatusPrompt
+        interview={interview}
+        due={isDue(interview, today)}
+        className="rounded-panel border border-border bg-surface p-5"
+      />
       {plan.state === "closed" && (
         <p className="text-text-secondary">This interview is marked as {interview.status}.</p>
       )}

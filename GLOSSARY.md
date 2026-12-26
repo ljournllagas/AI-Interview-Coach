@@ -340,6 +340,10 @@ _Avoid_: Interview Plan, Learning Plan, schedule, readiness
 The number of competencies the Interview Date Plan gives each week: 2 for 1 to 3 hours each week, 3 for 4 to 8, and 4 for 9 or more.
 _Avoid_: Quota, target
 
+**Real interview record**:
+What a learner writes down after a Job Interview: the result, the notes and the questions that were asked, each with how it went. It is private, it is not a practice Interview, and it changes no mastery or Proficiency.
+_Avoid_: Interview log, debrief, journal, real interview report
+
 **Study days**:
 In the short plan, all days from today to the interview date except the last 2 (the last day before the interview, and the interview day). When only 1 day is before the interview, that day is the study day.
 _Avoid_: Working days

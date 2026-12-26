@@ -2,6 +2,7 @@ using System.Text.Json;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Application.PrepBriefs;
 using InterviewCoach.Application.Progress;
+using InterviewCoach.Domain.JobInterviews;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Interviews;
 using InterviewCoach.Infrastructure.Persistence;
@@ -40,6 +41,7 @@ public sealed class JobInterviewPlanService(
 
         List<PlanCompetencyInput> competencies = [];
         IReadOnlyList<string> briefKeys = [];
+        IReadOnlyList<string> realKeys = [];
         if (profile is not null)
         {
             var rows = await learningPlans.LoadCompetenciesAsync(profile, ct);
@@ -60,6 +62,15 @@ public sealed class JobInterviewPlanService(
             if (interview.JobDescriptionId is { } jobId)
             {
                 briefKeys = await BriefMatchKeysAsync(jobId, profile.ProfileId, rows, ct);
+                var wentBadly = await WentBadlyAsync(jobId, interview.InterviewDate, ct);
+                realKeys =
+                [
+                    .. wentBadly.Where(item => !(
+                        competencies.Any(row => row.Key == item.Key && row.MasteryScore >= InterviewDatePlanRules.StrongMastery)
+                        && evidence.GetValueOrDefault(item.Key) is { } newer
+                        && newer.Any(row => JobInterviewService.ManilaToday(row.OccurredAt) > item.RoundDate)))
+                        .Select(item => item.Key),
+                ];
             }
         }
 
@@ -73,12 +84,29 @@ public sealed class JobInterviewPlanService(
             selected,
             HasActiveJob: interview.JobDescriptionId is not null && !interview.JobArchived,
             competencies,
-            // Real questions of earlier rounds arrive with G9.
-            RealQuestionKeys: [],
+            realKeys,
             briefKeys));
 
         return new DocumentOutcome<JobInterviewPlanView>.Ok(new JobInterviewPlanView(
             interview, today, profile is not null, selected, plan, await PastWeeksAsync(interview, today, ct)));
+    }
+
+    // Went-badly competencies of earlier rounds of this job, newest round first, then question order (R16).
+    // Each comes once, with the date of the newest round that holds it.
+    private async Task<List<(string Key, DateOnly RoundDate)>> WentBadlyAsync(
+        Guid jobId, DateOnly before, CancellationToken ct)
+    {
+        var rows = await (
+            from round in db.JobInterviews.AsNoTracking()
+            join question in db.JobInterviewQuestions.AsNoTracking() on round.Id equals question.JobInterviewId
+            where round.JobDescriptionId == jobId
+                && round.InterviewDate < before
+                && round.Status != JobInterviewStatuses.Cancelled
+                && question.SelfRating == JobInterviewSelfRatings.WentBadly
+                && question.CompetencyKey != null
+            orderby round.InterviewDate descending, round.CreatedAt descending, round.Id, question.Sequence
+            select new { Key = question.CompetencyKey!, round.InterviewDate }).ToListAsync(ct);
+        return [.. rows.DistinctBy(row => row.Key).Select(row => (row.Key, row.InterviewDate))];
     }
 
     // Matches of the newest Prep Brief of this job and profile: gaps first, then requirements (R24).
