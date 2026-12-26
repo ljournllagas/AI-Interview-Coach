@@ -183,22 +183,7 @@ public sealed class LearningPlanService(
             .AsNoTracking()
             .Where(item => item.CareerProfileId == profile.ProfileId)
             .ToListAsync(cancellationToken);
-        var activePlanKeys = planRows
-            .Where(item => item.Status == "active")
-            .Select(item => ReviewQueueRules.LearningPlanKey(item.Id))
-            .ToList();
-        List<ReviewCompletion> completions = activePlanKeys.Count == 0
-            ? []
-            : await db.ReviewCompletions
-                .AsNoTracking()
-                .Where(completion => completion.Source == ReviewQueueRules.SourceLearningPlan
-                    && activePlanKeys.Contains(completion.ItemKey))
-                .ToListAsync(cancellationToken);
-        var completedAtByKey = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
-        foreach (var completion in completions)
-        {
-            completedAtByKey[completion.ItemKey] = completion.CompletedAt;
-        }
+        var lastReviewed = await LoadLastReviewedAsync(profile, cancellationToken);
 
         var excludedCompleted = planRows
             .Where(item => item.Status == "completed")
@@ -218,9 +203,7 @@ public sealed class LearningPlanService(
             .Select(item =>
             {
                 var meta = metadata[item.CompetencyKey];
-                DateTimeOffset? lastReviewedAt = completedAtByKey.TryGetValue(
-                    ReviewQueueRules.LearningPlanKey(item.Id),
-                    out var completedAt)
+                DateTimeOffset? lastReviewedAt = lastReviewed.TryGetValue(item.CompetencyKey, out var completedAt)
                     ? completedAt
                     : null;
                 var mastery = LearningPlanRules.ComputeMastery(
@@ -274,6 +257,36 @@ public sealed class LearningPlanService(
             completedCount,
             orderedItems,
             suggested);
+    }
+
+    // Keyed by competency key, only for competencies of the active Learning Plan that have a review completion.
+    internal async Task<IReadOnlyDictionary<string, DateTimeOffset>> LoadLastReviewedAsync(
+        ProgressProfileContext profile,
+        CancellationToken cancellationToken)
+    {
+        var items = await db.LearningPlanItems
+            .AsNoTracking()
+            .Where(item => item.CareerProfileId == profile.ProfileId && item.Status == "active")
+            .Select(item => new { item.Id, item.CompetencyKey })
+            .ToListAsync(cancellationToken);
+        var keys = items.Select(item => ReviewQueueRules.LearningPlanKey(item.Id)).ToList();
+        var completions = keys.Count == 0
+            ? []
+            : await db.ReviewCompletions
+                .AsNoTracking()
+                .Where(completion => completion.Source == ReviewQueueRules.SourceLearningPlan
+                    && keys.Contains(completion.ItemKey))
+                .Select(completion => new { completion.ItemKey, completion.CompletedAt })
+                .ToListAsync(cancellationToken);
+        var latest = completions
+            .GroupBy(completion => completion.ItemKey, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Max(row => row.CompletedAt), StringComparer.Ordinal);
+        return items
+            .Where(item => latest.ContainsKey(ReviewQueueRules.LearningPlanKey(item.Id)))
+            .ToDictionary(
+                item => item.CompetencyKey,
+                item => latest[ReviewQueueRules.LearningPlanKey(item.Id)],
+                StringComparer.Ordinal);
     }
 
     internal async Task<List<CompetencyRow>> LoadCompetenciesAsync(

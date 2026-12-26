@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 
 import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { RealInterviewsCard } from "@/components/job-interviews/real-interviews-card";
 import { LearningActivity } from "@/components/progress/learning-activity";
 import { LearningPlanPanel } from "@/components/progress/learning-plan-panel";
 import { LearningRecommendations } from "@/components/progress/learning-recommendations";
@@ -366,6 +367,11 @@ export default async function ProgressPage(
               ))}
           </>
         }
+      />
+
+      <RealInterviewsCard
+        profiles={profiles.filter((profile) => learnerKeys.size === 0 || learnerKeys.has(profile.key))}
+        defaultProfileKey={defaultProfileKey ?? undefined}
       />
 
       {aiBlocked && aiAccess && (

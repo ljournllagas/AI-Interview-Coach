@@ -290,6 +290,11 @@ Inside one transaction, final segments materialize Turns in order: Turn N exists
 | POST | `/learning-plan/items/{id}/complete?careerProfileKey={key}` | Mark a learning plan item complete |
 | GET | `/review` | Today's review queue: due Learning Plan competencies, latest-attempt quiz misses, needs-practice drills, Prep Bank questions, glossary terms, weak Explain it back prompts, failing Coding Lab attempts and below-target Practice Drills (at most 5 mixed items) |
 | POST | `/review/complete` | Record one Today's review action (legacy mark reviewed, skip for today, recall outcome or self-rating) and schedule its next review; authenticated + antiforgery |
+| GET | `/job-interviews` | List the current user's real interview dates, ordered by date then creation |
+| GET | `/job-interviews/{id}/plan` | The preparation plan of one real interview date, computed on read |
+| POST | `/job-interviews` | Save a real interview date; authenticated + antiforgery |
+| PUT | `/job-interviews/{id}` | Change a real interview date; authenticated + antiforgery |
+| DELETE | `/job-interviews/{id}` | Delete a real interview date; authenticated + antiforgery |
 | GET | `/interview-drill-progress` | List the current user's saved Interview Drill self-ratings ordered by profile key then drill id |
 | PUT | `/interview-drill-progress/{profileKey}/{drillId}` | Save or replace one Interview Drill rating (`{ "rating": "needs-practice" \| "solid" \| "strong" }`); authenticated + antiforgery |
 | DELETE | `/interview-drill-progress/{profileKey}` | Reset the current user's saved Interview Drill ratings for one Career Profile; authenticated + antiforgery |
@@ -338,6 +343,25 @@ The 200 body is exactly `{ weekStart, weekEnd, counts, timeline }`. `counts` is 
 - `interviews`: `interviews.ended_at` where `status = 'ended'` and `ended_at` is non-null.
 
 `timeline` is the latest 20 events across all time (never week-filtered) as `{ id, type, occurredAt, href }`: `id` is `"{type}:{rowId:D}"` with lowercase GUID, `type` is one of `review_completed`, `lesson_completed`, `quiz_attempt`, `drill_rated`, `prep_bank_rated`, `glossary_rated`, `coding_attempt`, `practice_drill_started`, `interview_ended`, and `href` is a fixed route (`/review`, `/study/{workspaceId:D}#study-lesson-{lessonId:D}`, `/drills?profile={esc(profileKey)}&drill={esc(drillId)}`, `/drills?profile={esc(profileKey)}&competency={esc(competencyKey)}&question={esc(questionId)}#prep-bank`, `/glossary?practice={esc(termId)}`, `/coding?challenge={esc(challengeKey)}#challenge-{esc(challengeKey)}`, `/practice/{drillId:D}`, `/interviews/{interviewId:D}`) with `Uri.EscapeDataString` applied to every interpolated key/id. Sources and timestamps match the counts above; quiz attempts inner-join their own `study_lessons` row (an attempt without a resolvable lesson is skipped defensively). Each source selects its latest 20 rows by event timestamp descending then row id ascending; the merged list is ordered `occurredAt` descending, then `type` ordinal ascending, then `id` ordinal ascending and capped at 20, so identical-timestamp rows at a cap boundary are deterministic. Counts are reported before the timeline cap. Responses contain no `userId`, email, titles, questions, answers, drafts, code, results, plans, transcripts, evaluations, free text or other users' rows; stale stored catalog keys remain included with their stored keys and escaped stable links and never fail the request. Explicitly excluded sources: `study_workspaces.updated_at`, study resources/learning records/reference docs, `learning_plan_items`, `skill_assessments`, `answer_coach_evaluations`, quiz checks and practice-drill answered/evaluated timestamps. Reads are `AsNoTracking` user-scoped projections through the existing `IUserOwned` query filters; no content is logged.
+
+### Real interview dates
+
+All `/api/v1/job-interviews` routes require a signed-in user; each write also requires the antiforgery header (§2). A learner sees and changes only their own rows.
+
+- The item shape is `{ id, jobDescriptionId, jobTitle, jobArchived, careerProfileKey, careerProfileName, targetLevel, label, roundType, interviewDate, hoursPerWeek, status, createdAt, updatedAt }`. `jobTitle` is null without a job description or when the job has no title. `interviewDate` is `yyyy-MM-dd`.
+- `GET /job-interviews` returns a bare array of all the user's rows ordered by `interviewDate`, then `createdAt`.
+- `POST /job-interviews` accepts `{ jobDescriptionId?, careerProfileKey, targetLevel, label, roundType, interviewDate, hoursPerWeek? }` and returns 201 with the item. `status` is ignored: a new row is `planned`. `hoursPerWeek` defaults to 5.
+- `PUT /job-interviews/{id}` accepts the same fields and `status?`, and returns 200 with the item. `jobDescriptionId` is ignored. An omitted `hoursPerWeek` or `status` keeps the stored value. An unchanged `careerProfileKey` or `interviewDate` is not checked again.
+- `DELETE /job-interviews/{id}` returns 204. It writes no tombstone and needs no recent sign-in.
+- Field rules (400 validation on the field name): `careerProfileKey` is a selected Career Profile; `targetLevel` is `junior`, `mid`, `senior` or `architect`; `label` has 1 to 80 characters after trimming; `roundType` is `screening`, `technical`, `design`, `behavioral`, `final` or `other`; `interviewDate` is from today to 365 days after today in Asia/Manila; `hoursPerWeek` is 1 to 40; `status` is `planned`, `done` or `cancelled`.
+- An unknown job description, or one of another user, returns 404 `JOB_DESCRIPTION_NOT_FOUND`. An unknown row, or one of another user, returns 404 `JOB_INTERVIEW_NOT_FOUND`. The 31st row of a user returns 409 `JOB_INTERVIEW_LIMIT_REACHED`, also for concurrent creates.
+
+`GET /job-interviews/{id}/plan` computes the plan on each read. It stores nothing and makes no AI call. An unknown or foreign row returns 404 `JOB_INTERVIEW_NOT_FOUND`.
+
+- The response is `{ interview, today, profileActive, profileSelected, plan, pastWeeks }`. `interview` is the item shape above; `today` is the Asia/Manila date.
+- `plan` is `{ state, daysUntil, weeks, hiddenWeeks, days }`. `state` is `long` (7 or more days away), `short`, `passed`, `closed` (status `done` or `cancelled`) or `profileUnavailable`. Only `long` has `weeks`; only `short` has `days`.
+- A week is `{ weekStart, review, competencies, practice }`; a day is `{ date, kind, prepBrief, competencies, practice }` with `kind` `study`, `review` or `interview`. A competency is `{ key, displayName, masteryScore }`; a practice is `{ durationMinutes, mode }` and is empty when the profile is not selected.
+- Mastery and review dates follow the Competency Hub. `pastWeeks` holds `{ weekStart, activityTotal, interviewsEnded }` for Manila weeks from the creation week, before the current week and not after the interview week, at most the latest 8, oldest first, counted as `GET /progress/activity` counts.
 
 ### Interview Drill progress
 
@@ -538,6 +562,8 @@ Use standard HTTP status and Problem Details. Global search validation uses stan
 - `PREP_BRIEF_NOT_FOUND`
 - `PREP_BRIEF_INPUT_NOT_READY`
 - `PRACTICE_DRILL_NOT_FOUND`
+- `JOB_INTERVIEW_NOT_FOUND`
+- `JOB_INTERVIEW_LIMIT_REACHED`
 - `PRACTICE_DRILL_SOURCE_NOT_ELIGIBLE`
 - `PRACTICE_DRILL_ALREADY_ANSWERED`
 - `PRACTICE_DRILL_NOT_ANSWERED`

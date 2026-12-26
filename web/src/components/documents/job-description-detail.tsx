@@ -42,6 +42,7 @@ export function JobDescriptionDetail({
   profiles = [],
   resumes = [],
   primaryCareerProfileKey = null,
+  children,
 }: {
   initial: Detail;
   catalogue: CatalogueSkill[];
@@ -49,6 +50,8 @@ export function JobDescriptionDetail({
   profiles?: PrepBriefProfileOption[];
   resumes?: PrepBriefResumeOption[];
   primaryCareerProfileKey?: string | null;
+  /** Cards that follow the Prep Brief. */
+  children?: React.ReactNode;
 }) {
   const [job, setJob] = useState(initial);
   const [text, setText] = useState(initial.latestVersion.text);
@@ -249,6 +252,8 @@ export function JobDescriptionDetail({
         resumes={resumes}
         primaryCareerProfileKey={primaryCareerProfileKey}
       />
+
+      {children}
 
       <div className="flex flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
         <p className="text-xs font-semibold tracking-wide text-danger uppercase">Danger zone</p>

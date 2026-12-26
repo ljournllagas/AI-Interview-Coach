@@ -98,6 +98,7 @@ export function NewInterviewForm({
   resumes,
   initial,
   codingProfileKeys,
+  fromPlan = false,
 }: {
   account: string;
   profiles: { key: string; displayName: string; description: string }[];
@@ -111,6 +112,8 @@ export function NewInterviewForm({
   resumes: ResumeSummary[];
   initial?: Partial<InterviewSetupDraft> & { competencyKey?: string };
   codingProfileKeys?: string[] | null;
+  /** The setup came from an interview date plan link. */
+  fromPlan?: boolean;
 }) {
   // The draft names its account, so another account in the same tab never sees it.
   const draftKey = `new-interview:${account}`;
@@ -185,9 +188,12 @@ export function NewInterviewForm({
   const initialSetup = useRef(setup);
   const [baseline, setBaseline] = useState<InterviewSetupDraft | null>(null);
 
+  // A plan link fills the form, so a saved draft is neither restored nor removed until a field changes.
+  const keepDraft = useRef(fromPlan);
+
   // History navigation skips the leave guard, so the setup survives in a draft.
   useEffect(() => {
-    const draft = readDraft<InterviewSetupDraft>(draftKey);
+    const draft = keepDraft.current ? null : readDraft<InterviewSetupDraft>(draftKey);
     if (!draft) {
       setBaseline(initialSetup.current);
       return;
@@ -230,10 +236,11 @@ export function NewInterviewForm({
   useEffect(() => {
     if (baseline === null) return;
     if (!dirty) {
-      clearDraft(draftKey);
+      if (!keepDraft.current) clearDraft(draftKey);
       return;
     }
 
+    keepDraft.current = false;
     writeDraft(draftKey, setup);
     // The fields above are the whole setup; comparing their JSON covers every control.
   }, [draftKey, baseline, dirty, setup]);
@@ -291,7 +298,7 @@ export function NewInterviewForm({
 
       if (!envelope) return;
 
-      clearDraft(draftKey);
+      if (!keepDraft.current) clearDraft(draftKey);
       invalidateBootstrap();
       // The review carries the chosen documents so reopening the setup does not lose them.
       const documents = new URLSearchParams();

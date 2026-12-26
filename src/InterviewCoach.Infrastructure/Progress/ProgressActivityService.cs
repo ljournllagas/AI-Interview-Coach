@@ -1,5 +1,6 @@
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.Progress;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,86 +12,8 @@ public sealed class ProgressActivityService(AppDbContext db, TimeProvider clock)
     {
         var now = clock.GetUtcNow();
         var (weekStart, weekEnd) = ProgressActivityRules.ManilaWeek(now);
-        var weekStartUtc = weekStart.ToUniversalTime();
-        var weekEndUtc = weekEnd.ToUniversalTime();
-
-        // A Coding Lab rating writes its item's completion; the run already counts, so it is not a review (D-152).
-        var reviewCompletions = db.ReviewCompletions
-            .AsNoTracking()
-            .Where(row => row.Source != ReviewQueueRules.SourceCodingAttempt
-                || !db.CodingAttempts.Any(attempt => attempt.RatedAt == row.CompletedAt
-                    && attempt.CareerProfileKey + ":" + attempt.ChallengeKey == row.ItemKey));
-
-        var reviews = await reviewCompletions
-            .CountAsync(
-                row => row.CompletedAt >= weekStartUtc && row.CompletedAt < weekEndUtc,
-                cancellationToken);
-        var lessons = await db.StudyLessons
-            .AsNoTracking()
-            .CountAsync(
-                row => row.CompletedAt != null
-                    && row.CompletedAt >= weekStartUtc
-                    && row.CompletedAt < weekEndUtc,
-                cancellationToken);
-        var quizAttempts = await db.StudyQuizAttempts
-            .AsNoTracking()
-            .CountAsync(
-                row => row.CreatedAt >= weekStartUtc && row.CreatedAt < weekEndUtc,
-                cancellationToken);
-        var quizMisses = await db.StudyQuizAttempts
-            .AsNoTracking()
-            .CountAsync(
-                row => row.CreatedAt >= weekStartUtc
-                    && row.CreatedAt < weekEndUtc
-                    && row.CorrectCount < row.TotalCount,
-                cancellationToken);
-        var drillRatings = await db.InterviewDrillProgress
-            .AsNoTracking()
-            .CountAsync(
-                row => row.UpdatedAt >= weekStartUtc && row.UpdatedAt < weekEndUtc,
-                cancellationToken);
-        var prepBankRatings = await db.PrepBankProgress
-            .AsNoTracking()
-            .CountAsync(
-                row => row.RatedAt != null
-                    && row.RatedAt >= weekStartUtc
-                    && row.RatedAt < weekEndUtc,
-                cancellationToken);
-        var glossaryRatings = await db.GlossaryTermProgresses
-            .AsNoTracking()
-            .CountAsync(
-                row => row.RatedAt != null
-                    && row.RatedAt >= weekStartUtc
-                    && row.RatedAt < weekEndUtc,
-                cancellationToken);
-        var codingAttempts = await db.CodingAttempts
-            .AsNoTracking()
-            .CountAsync(
-                row => row.CreatedAt >= weekStartUtc && row.CreatedAt < weekEndUtc,
-                cancellationToken);
-        var practiceDrills = await db.PracticeDrills
-            .AsNoTracking()
-            .CountAsync(
-                row => row.CreatedAt >= weekStartUtc && row.CreatedAt < weekEndUtc,
-                cancellationToken);
-        var interviews = await db.Interviews
-            .AsNoTracking()
-            .CountAsync(
-                row => row.Status == InterviewStatuses.Ended
-                    && row.EndedAt != null
-                    && row.EndedAt >= weekStartUtc
-                    && row.EndedAt < weekEndUtc,
-                cancellationToken);
-
-        var total = reviews
-            + lessons
-            + quizAttempts
-            + drillRatings
-            + prepBankRatings
-            + glossaryRatings
-            + practiceDrills
-            + codingAttempts
-            + interviews;
+        var counts = await CountAsync(weekStart.ToUniversalTime(), weekEnd.ToUniversalTime(), cancellationToken);
+        var reviewCompletions = ReviewCompletionsQuery();
 
         var events = new List<ProgressActivityEventView>();
 
@@ -238,19 +161,111 @@ public sealed class ProgressActivityService(AppDbContext db, TimeProvider clock)
         return new ProgressActivityView(
             weekStart,
             weekEnd,
-            new ProgressActivityCountsView(
-                reviews,
-                lessons,
-                quizAttempts,
-                quizMisses,
-                drillRatings,
-                prepBankRatings,
-                glossaryRatings,
-                practiceDrills,
-                codingAttempts,
-                interviews,
-                total),
+            counts,
             timeline);
+    }
+
+    // The Learning Activity counts of [fromUtc, toUtc); the interview date plan reads past weeks with it.
+    internal async Task<ProgressActivityCountsView> CountAsync(
+        DateTimeOffset fromUtc,
+        DateTimeOffset toUtc,
+        CancellationToken cancellationToken)
+    {
+        var reviewCompletions = ReviewCompletionsQuery();
+
+        var reviews = await reviewCompletions
+            .CountAsync(
+                row => row.CompletedAt >= fromUtc && row.CompletedAt < toUtc,
+                cancellationToken);
+        var lessons = await db.StudyLessons
+            .AsNoTracking()
+            .CountAsync(
+                row => row.CompletedAt != null
+                    && row.CompletedAt >= fromUtc
+                    && row.CompletedAt < toUtc,
+                cancellationToken);
+        var quizAttempts = await db.StudyQuizAttempts
+            .AsNoTracking()
+            .CountAsync(
+                row => row.CreatedAt >= fromUtc && row.CreatedAt < toUtc,
+                cancellationToken);
+        var quizMisses = await db.StudyQuizAttempts
+            .AsNoTracking()
+            .CountAsync(
+                row => row.CreatedAt >= fromUtc
+                    && row.CreatedAt < toUtc
+                    && row.CorrectCount < row.TotalCount,
+                cancellationToken);
+        var drillRatings = await db.InterviewDrillProgress
+            .AsNoTracking()
+            .CountAsync(
+                row => row.UpdatedAt >= fromUtc && row.UpdatedAt < toUtc,
+                cancellationToken);
+        var prepBankRatings = await db.PrepBankProgress
+            .AsNoTracking()
+            .CountAsync(
+                row => row.RatedAt != null
+                    && row.RatedAt >= fromUtc
+                    && row.RatedAt < toUtc,
+                cancellationToken);
+        var glossaryRatings = await db.GlossaryTermProgresses
+            .AsNoTracking()
+            .CountAsync(
+                row => row.RatedAt != null
+                    && row.RatedAt >= fromUtc
+                    && row.RatedAt < toUtc,
+                cancellationToken);
+        var codingAttempts = await db.CodingAttempts
+            .AsNoTracking()
+            .CountAsync(
+                row => row.CreatedAt >= fromUtc && row.CreatedAt < toUtc,
+                cancellationToken);
+        var practiceDrills = await db.PracticeDrills
+            .AsNoTracking()
+            .CountAsync(
+                row => row.CreatedAt >= fromUtc && row.CreatedAt < toUtc,
+                cancellationToken);
+        var interviews = await db.Interviews
+            .AsNoTracking()
+            .CountAsync(
+                row => row.Status == InterviewStatuses.Ended
+                    && row.EndedAt != null
+                    && row.EndedAt >= fromUtc
+                    && row.EndedAt < toUtc,
+                cancellationToken);
+
+        var total = reviews
+            + lessons
+            + quizAttempts
+            + drillRatings
+            + prepBankRatings
+            + glossaryRatings
+            + practiceDrills
+            + codingAttempts
+            + interviews;
+
+        return new ProgressActivityCountsView(
+            reviews,
+            lessons,
+            quizAttempts,
+            quizMisses,
+            drillRatings,
+            prepBankRatings,
+            glossaryRatings,
+            practiceDrills,
+            codingAttempts,
+            interviews,
+            total);
+    }
+
+    // A Coding Lab rating writes its item's completion; the run already counts, so it is not a review (D-152).
+    private IQueryable<ReviewCompletion> ReviewCompletionsQuery()
+    {
+        return db.ReviewCompletions
+            .AsNoTracking()
+            .Where(row => row.Source != ReviewQueueRules.SourceCodingAttempt
+                || !db.CodingAttempts.Any(attempt => attempt.RatedAt == row.CompletedAt
+                    && attempt.CareerProfileKey + ":" + attempt.ChallengeKey == row.ItemKey));
     }
 
     private static ProgressActivityEventView Event(

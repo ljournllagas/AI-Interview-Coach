@@ -339,6 +339,36 @@ describe("NewInterviewForm", () => {
     expect(screen.queryByText("Restored your unsaved setup.")).toBeNull();
   });
 
+  it("keeps_a_saved_draft_when_a_plan_link_fills_the_form", async () => {
+    apiFetchMock.mockResolvedValue(envelope as never);
+    const first = renderForm();
+    fireEvent.click(screen.getByRole("radio", { name: /15 minutes/ }));
+    first.unmount();
+    const saved = sessionStorage.getItem("unsaved-draft:new-interview:ada@example.com");
+
+    render(
+      <NewInterviewForm
+        account="ada@example.com"
+        profiles={profiles}
+        developerProfile={developerProfile}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+        initial={{ durationMinutes: 30, mode: "learning" }}
+        fromPlan
+      />,
+    );
+
+    expect((screen.getByRole("radio", { name: /30 minutes/ }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByText("Restored your unsaved setup.")).toBeNull();
+    expect(saved).toContain('"durationMinutes":15');
+    expect(sessionStorage.getItem("unsaved-draft:new-interview:ada@example.com")).toBe(saved);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Review session plan" })[0]);
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(sessionStorage.getItem("unsaved-draft:new-interview:ada@example.com")).toBe(saved);
+  });
+
   it("preselects_the_developer_profile_defaults_and_settings_duration", () => {
     renderForm();
 

@@ -33,6 +33,7 @@ export default async function NewInterviewPage({
     jd?: string;
     resume?: string;
     notice?: string;
+    from?: string;
   }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/interviews/new";
@@ -118,6 +119,7 @@ export default async function NewInterviewPage({
         jobDescriptions={jobDescriptions}
         resumes={resumes}
         codingProfileKeys={codingProfileKeys}
+        fromPlan={params?.from === "plan"}
         initial={{
           careerProfileKey: params?.profile,
           targetLevel: params?.level,

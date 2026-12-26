@@ -334,6 +334,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ProgressPage", () => {
+  it("shows_the_real_interviews_card", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: { overview: overview(), skills: skillsOverview(), recommendations: [] },
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByRole("heading", { name: "Real interviews" })).toBeTruthy();
+  });
+
   it("lists_signal_points", async () => {
     setupApi([dotnet, ai], {
       [dotnet.key]: { overview: overview(), skills: skillsOverview(), recommendations: [] },

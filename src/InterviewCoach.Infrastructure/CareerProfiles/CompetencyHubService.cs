@@ -51,30 +51,12 @@ public sealed class CompetencyHubService(
         var metadata = competencyRows.ToDictionary(row => row.CompetencyKey, row => row, StringComparer.Ordinal);
         var evidence = await learningPlans.LoadEvidenceAsync(profile, metadata, competencyRows, cancellationToken);
 
-        var activeItem = await db.LearningPlanItems
-            .AsNoTracking()
-            .Where(item => item.CareerProfileId == profile.ProfileId
-                && item.CompetencyKey == competencyKey
-                && item.Status == "active")
-            .OrderBy(item => item.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-        DateTimeOffset? lastReviewedAt = null;
-        if (activeItem is not null)
-        {
-            var canonicalKey = ReviewQueueRules.LearningPlanKey(activeItem.Id);
-            lastReviewedAt = await db.ReviewCompletions
-                .AsNoTracking()
-                .Where(completion => completion.Source == ReviewQueueRules.SourceLearningPlan
-                    && completion.ItemKey == canonicalKey)
-                .OrderByDescending(completion => completion.CompletedAt)
-                .Select(completion => (DateTimeOffset?)completion.CompletedAt)
-                .FirstOrDefaultAsync(cancellationToken);
-        }
+        var lastReviewed = await learningPlans.LoadLastReviewedAsync(profile, cancellationToken);
 
         var mastery = LearningPlanRules.ComputeMastery(
             evidence.GetValueOrDefault(competencyKey) ?? [],
             clock.GetUtcNow(),
-            lastReviewedAt);
+            lastReviewed.TryGetValue(competencyKey, out var reviewedAt) ? reviewedAt : null);
 
         var studyResources = StudyResourceCatalog
             .ForCompetency(profile.ProfileKey, competencyKey)

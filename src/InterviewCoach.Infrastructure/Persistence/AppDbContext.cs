@@ -13,6 +13,7 @@ using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.JobInterviews;
 using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
@@ -61,6 +62,7 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
         (typeof(StudyQuizAttempt), nameof(StudyQuizAttempt.StudyLessonId), "study_lessons"),
         (typeof(StudyExplainBackAttempt), nameof(StudyExplainBackAttempt.StudyLessonId), "study_lessons"),
         (typeof(ScoreEvent), nameof(ScoreEvent.InterviewId), "interviews"),
+        (typeof(JobInterview), nameof(JobInterview.JobDescriptionId), "job_descriptions"),
     ];
 
     private readonly ICurrentUser currentUser;
@@ -195,6 +197,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<LeaderboardBlock> LeaderboardBlocks => Set<LeaderboardBlock>();
 
     public DbSet<RivalChallenge> RivalChallenges => Set<RivalChallenge>();
+
+    public DbSet<JobInterview> JobInterviews => Set<JobInterview>();
 
     public override int SaveChanges()
     {
