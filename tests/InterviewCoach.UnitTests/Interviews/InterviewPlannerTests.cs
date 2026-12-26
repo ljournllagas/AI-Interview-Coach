@@ -256,6 +256,40 @@ public sealed class InterviewPlannerTests
     }
 
     [Fact]
+    public void A_design_round_plan_holds_the_shares_stages_and_problem_id_only()
+    {
+        var problem = new DesignProblem(
+            "order-intake", "Title", ["mid"], "Goal", "Context", ["A secret constraint"], "c1", ["c2", "c0"],
+            [], [], "reviewed");
+        var competencies = new[] { Competency("c0", 0.2m, 0), Competency("c1", 0.1m, 1), Competency("c2", 0.7m, 2) };
+
+        var plan = _planner.BuildDesignRound(Input(competencies, duration: 45), problem);
+
+        Assert.Equal(["c1", "c2", "c0"], plan.Competencies.Select(competency => competency.Key));
+        Assert.Equal([0.5m, 0.25m, 0.25m], plan.Competencies.Select(competency => competency.Weight));
+        Assert.Equal(42, plan.Competencies.Sum(competency => competency.Minutes));
+        Assert.Equal("c1 seed", plan.Competencies[0].ScenarioSeeds[0]);
+        Assert.Equal(new Dictionary<string, decimal> { ["scenarioDesign"] = 1m }, plan.QuestionTypeMix);
+        Assert.Empty(plan.BehavioralThemes);
+        Assert.Equal("design_round", plan.Format);
+        Assert.Equal("order-intake", plan.DesignProblemId);
+        Assert.Equal(
+            [("requirements", 12), ("high_level", 25), ("deep_dive", 33), ("failure", 20), ("summary", 10)],
+            plan.Stages!.Select(stage => (stage.Key, stage.Percent)));
+        Assert.DoesNotContain("secret", _planner.Serialize(plan), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_standard_plan_has_no_design_field()
+    {
+        var root = JsonNode.Parse(_planner.Serialize(_planner.Build(Input([Competency("c0", 1m, 0)]))))!.AsObject();
+
+        Assert.False(root.ContainsKey("format"));
+        Assert.False(root.ContainsKey("designProblemId"));
+        Assert.False(root.ContainsKey("stages"));
+    }
+
+    [Fact]
     public void Unknown_target_level_is_rejected()
     {
         Assert.Throws<ArgumentException>(() =>

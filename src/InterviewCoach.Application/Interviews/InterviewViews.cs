@@ -14,7 +14,8 @@ public static class InterviewViews
         Interview interview,
         decimal reservationPhp,
         InterviewDocumentProvenance? jobDescription = null,
-        InterviewDocumentProvenance? resume = null) => new(
+        InterviewDocumentProvenance? resume = null,
+        DesignProblem? problem = null) => new(
         interview.Id,
         interview.Status,
         interview.PausedReason,
@@ -44,7 +45,9 @@ public static class InterviewViews
         resume?.DocumentId,
         resume?.Name,
         resume?.VersionNumber,
-        ResumeExpiresAt(interview.Status, interview.LastCheckpointAt));
+        ResumeExpiresAt(interview.Status, interview.LastCheckpointAt),
+        interview.Format,
+        DesignRound(interview, problem));
 
     public static DateTimeOffset? ResumeExpiresAt(string status, DateTimeOffset lastCheckpointAt) =>
         status is InterviewStatuses.Ready
@@ -66,7 +69,8 @@ public static class InterviewViews
         turn.CreatedAt,
         turn.AnsweredAt,
         hints,
-        hints.Count > 0);
+        hints.Count > 0,
+        turn.DesignStage);
 
     public static InterviewEnvelope Envelope(
         Interview interview,
@@ -74,10 +78,23 @@ public static class InterviewViews
         decimal reservationPhp,
         InterviewDocumentProvenance? jobDescription = null,
         InterviewDocumentProvenance? resume = null,
-        IReadOnlyList<TurnHintView>? latestHints = null) => new(
-        Detail(interview, reservationPhp, jobDescription, resume),
+        IReadOnlyList<TurnHintView>? latestHints = null,
+        DesignProblem? problem = null) => new(
+        Detail(interview, reservationPhp, jobDescription, resume, problem),
         latestTurn is null ? null : Turn(latestTurn, latestHints ?? []),
         interview.Status is InterviewStatuses.Ended or InterviewStatuses.Abandoned);
+
+    // Title, goal and context are the only problem text a client sees.
+    private static DesignRoundView? DesignRound(Interview interview, DesignProblem? problem) =>
+        problem is null
+            ? null
+            : new DesignRoundView(
+                problem.Title,
+                problem.Goal,
+                problem.Context,
+                DesignRoundRules.StageViews(
+                    interview.DurationLimitMinutes,
+                    Planner.Parse(interview.Plan).Stages ?? []));
 
     private static IReadOnlyList<InterviewCoverage> Coverage(string planJson)
     {

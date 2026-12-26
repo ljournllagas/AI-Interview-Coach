@@ -5,6 +5,7 @@ using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Ai;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,18 @@ public sealed class InterviewTurnService(
     public async Task<OpeningTurnDraft> GenerateOpeningAsync(Interview interview, CancellationToken ct)
     {
         var plan = Planner.Parse(interview.Plan);
+        if (interview.Format == InterviewFormats.DesignRound)
+        {
+            // Fixed text, no AI call. The lead competency is first in a design plan.
+            var problem = DesignProblemCatalog.Find(plan.DesignProblemId)!;
+            return new OpeningTurnDraft(
+                $"{problem.Title}\n\n{problem.Goal}\n\n{problem.Context}\n\nWhat do you want to know before you start?",
+                plan.Competencies[0].Key,
+                false,
+                "scenarioDesign",
+                DesignStages.Requirements);
+        }
+
         if (plan.BehavioralThemes.Count > 0)
         {
             return new OpeningTurnDraft(
