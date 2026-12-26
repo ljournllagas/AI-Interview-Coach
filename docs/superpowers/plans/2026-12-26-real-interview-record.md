@@ -132,7 +132,7 @@ Routes: `GET /api/v1/job-interviews/{id:guid}/record`, `PUT` the same with `Anti
 Error codes: 404 `JOB_INTERVIEW_NOT_FOUND`; 409 `JOB_INTERVIEW_RECORD_CHANGED`, `JOB_INTERVIEW_NOT_YET`, `JOB_INTERVIEW_CANCELLED`, `JOB_INTERVIEW_RECORDED`.
 400 field keys: `result`, `notes`, `questions`, `questions[{i}].id|question|myAnswer|selfRating|questionType|competencyKey`.
 
-- [ ] **Step 1: Write the failing tests.** Use the clock and sign-in helpers of `JobInterviewApiTests`.
+- [x] **Step 1: Write the failing tests.** Use the clock and sign-in helpers of `JobInterviewApiTests`.
 
 ```csharp
 // GET on a new row: 200, recordedAt null, questions []
@@ -160,9 +160,9 @@ Error codes: 404 `JOB_INTERVIEW_NOT_FOUND`; 409 `JOB_INTERVIEW_RECORD_CHANGED`, 
 // GET /api/v1/job-interviews returns recordedAt
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewRecordApiTests" -v:q`. Expected: FAIL (404 on the new route).
-- [ ] **Step 3: Implement.** `SaveAsync` opens a transaction, takes `LockRowAsync` (`pg_advisory_xact_lock(hashtextextended('job-interview:{id}', 0))`), then loads the row and compares `row.RecordedAt` with `input.RecordedAt`. The new value is `clock.GetUtcNow()` cut to whole microseconds (`Ticks - Ticks % 10`), and at least 1 microsecond after the old one. Competencies come from `ProgressProfileContext.LoadAsync` plus `LearningPlanService.LoadCompetenciesAsync`; a null context means no match and only the stored key is accepted. The G6 `UpdateAsync` runs in a transaction with the same lock before it loads the row.
-- [ ] **Step 4: See them pass.** Run the classes `*InterviewRecordApiTests` and `*JobInterviewApiTests`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewRecordApiTests" -v:q`. Expected: FAIL (404 on the new route).
+- [x] **Step 3: Implement.** `SaveAsync` opens a transaction, takes `LockRowAsync` (`pg_advisory_xact_lock(hashtextextended('job-interview:{id}', 0))`), then loads the row and compares `row.RecordedAt` with `input.RecordedAt`. The new value is `clock.GetUtcNow()` cut to whole microseconds (`Ticks - Ticks % 10`), and at least 1 microsecond after the old one. Competencies come from `ProgressProfileContext.LoadAsync` plus `LearningPlanService.LoadCompetenciesAsync`; a null context means no match and only the stored key is accepted. The G6 `UpdateAsync` runs in a transaction with the same lock before it loads the row.
+- [x] **Step 4: See them pass.** Run the classes `*InterviewRecordApiTests` and `*JobInterviewApiTests`. Expected: PASS.
 
 ### Task 3: Practice drills from real questions
 

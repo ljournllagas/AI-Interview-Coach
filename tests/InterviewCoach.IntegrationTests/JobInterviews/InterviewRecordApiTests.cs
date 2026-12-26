@@ -313,11 +313,11 @@ public sealed class InterviewRecordApiTests(ApiFactory factory)
     }
 
     [Theory]
-    [InlineData(0, "done", "planned")]
-    [InlineData(0, "cancelled", "planned")]
-    [InlineData(3, "planned", "planned")]
+    [InlineData(0, "done")]
+    [InlineData(0, "cancelled")]
+    [InlineData(3, "done")]
     public async Task A_new_date_on_a_done_row_without_a_record_plans_it_again_from_today(
-        int days, string sent, string expected)
+        int days, string sent)
     {
         using var host = Host();
         var learner = await LearnerAsync(host);
@@ -328,7 +328,7 @@ public sealed class InterviewRecordApiTests(ApiFactory factory)
         var moved = await UpdateRowAsync(learner, id, Today.AddDays(days), sent);
 
         Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
-        Assert.Equal(expected, (await ApiClient.ReadJson(moved)).GetProperty("status").GetString());
+        Assert.Equal("planned", (await ApiClient.ReadJson(moved)).GetProperty("status").GetString());
     }
 
     [Fact]
@@ -351,6 +351,13 @@ public sealed class InterviewRecordApiTests(ApiFactory factory)
                 PutAsync(learner, moving, Record(null)),
                 UpdateRowAsync(learner, moving, Today.AddDays(3), "planned"));
             Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], crossed.Select(item => item.StatusCode).Order());
+
+            // The save finds the row, or finds nothing; it never fails on a row that is deleted under it.
+            var deleting = await CreateAsync(learner, Today);
+            var save = PutAsync(learner, deleting, Record(null, Item("Gone?")));
+            var delete = ApiClient.SendAsync(learner.Client, HttpMethod.Delete, $"{BasePath}/{deleting}", learner.Token, null);
+            Assert.Equal(HttpStatusCode.NoContent, (await delete).StatusCode);
+            Assert.Contains((await save).StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.NotFound });
         }
     }
 
