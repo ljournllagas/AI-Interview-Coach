@@ -86,10 +86,9 @@ public sealed class GradingRunnerTests : IDisposable
         Assert.Equal(3, result.CountedSamples);
         Assert.Equal(3, result.Repeats);
         Assert.Equal(result.Metrics["stabilityMean"].Value, result.NoiseLimit);
-        Assert.Equal(meter.Total, result.Tokens);
-        Assert.Equal(
-            Rates.Estimate(Model, meter.Total.Input, meter.Total.Output, meter.Total.Thinking).Usd,
-            result.EstimatedUsd);
+        // Literal totals of nine calls: comparing with meter.Total would not see a lost token kind.
+        Assert.Equal(new TokenUsage(900, 90, 45), result.Tokens);
+        Assert.Equal(Rates.Estimate(Model, 900, 90, 45).Usd, result.EstimatedUsd);
         Assert.Equal(9, provider.Requests.Count);
         Assert.All(provider.Requests, request => Assert.Equal(TaskAliases.TextReasoning, request.TaskAlias));
         Assert.Contains("Judge at level: mid", provider.Requests[0].UserContent, StringComparison.Ordinal);
@@ -367,7 +366,10 @@ public sealed class GradingRunnerTests : IDisposable
     public async Task A_stopped_run_exits_3_and_leaves_no_result()
     {
         Directory.CreateDirectory(Out);
-        File.WriteAllText(Path.Combine(Out, "result.json"), "old");
+        foreach (var file in new[] { "result.json", "samples.json", "summary.md" })
+        {
+            File.WriteAllText(Path.Combine(Out, file), "old");
+        }
 
         var exit = await Cli([], respond: (_, _) => throw new AiKeyInvalidException());
 
