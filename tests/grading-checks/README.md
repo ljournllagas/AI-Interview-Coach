@@ -53,7 +53,8 @@ The model needs rates in `deploy/cloudrun.env.json`; without them the run does n
 
 **Cost limit.** The tool estimates the spend from the token counts and those rates. When the estimate reaches
 `--max-usd`, the run stops with exit code 3 and writes no `result.json`. The check happens between calls, so the calls
-already in flight can take the spend slightly past the limit.
+already in flight can take the spend slightly past the limit. A request that times out reports no tokens, so the
+limit counts an assumed 4,000 input and 8,000 output tokens for it.
 
 ## Accept
 

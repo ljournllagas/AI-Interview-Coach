@@ -85,7 +85,10 @@ public static class Cli
             return Refuse("--concurrency must be a whole number above 0.");
         }
 
-        if (!decimal.TryParse(values.GetValueOrDefault("--max-usd", "5"), CultureInfo.InvariantCulture, out var maxUsd)
+        // No thousands separator: "2,50" must be refused, not read as 250.
+        if (!decimal.TryParse(
+                values.GetValueOrDefault("--max-usd", "5"), NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var maxUsd)
             || maxUsd <= 0)
         {
             return Refuse("--max-usd must be an amount above 0.");

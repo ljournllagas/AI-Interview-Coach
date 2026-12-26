@@ -12,9 +12,30 @@ public sealed class TokenMeter : IUsageLedger
     private long input;
     private long output;
     private long thinking;
+    private long timedOut;
 
     public TokenUsage Total => new(
         Interlocked.Read(ref input), Interlocked.Read(ref output), Interlocked.Read(ref thinking));
+
+    // Assumed usage of a request that timed out, high on purpose.
+    public const long TimedOutInputTokens = 4_000;
+    public const long TimedOutOutputTokens = 8_000;
+
+    public long TimedOutSends => Interlocked.Read(ref timedOut);
+
+    public void RecordTimedOutSend() => Interlocked.Increment(ref timedOut);
+
+    // For the cost limit only: the reported tokens stay what Gemini reported.
+    public TokenUsage TotalForLimit
+    {
+        get
+        {
+            var (input, output, thinking) = Total;
+            var sends = TimedOutSends;
+            return new TokenUsage(
+                input + (sends * TimedOutInputTokens), output + (sends * TimedOutOutputTokens), thinking);
+        }
+    }
 
     public Task RecordAsync(UsageRecord record, CancellationToken cancellationToken)
     {
@@ -57,9 +78,8 @@ public static class GradingRunner
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         string? stopReason = null;
 
-        decimal Cost()
+        decimal Cost(TokenUsage tokens)
         {
-            var tokens = meter.Total;
             return rates.Estimate(settings.ModelId, tokens.Input, tokens.Output, tokens.Thinking).Usd;
         }
 
@@ -72,9 +92,13 @@ public static class GradingRunner
 
         void StopIfOverBudget()
         {
-            if (Cost() >= settings.MaxUsd)
+            if (Cost(meter.TotalForLimit) >= settings.MaxUsd)
             {
-                Stop("The estimated cost reached --max-usd.");
+                Stop(meter.TimedOutSends == 0
+                    ? "The estimated cost reached --max-usd."
+                    : $"The estimated cost reached --max-usd. It includes {meter.TimedOutSends} timed-out requests, "
+                        + $"each assumed to use {TokenMeter.TimedOutInputTokens} input and "
+                        + $"{TokenMeter.TimedOutOutputTokens} output tokens.");
             }
         }
 
@@ -151,7 +175,7 @@ public static class GradingRunner
         return stopReason is not null
             ? new RunOutcome(null, [.. details.OfType<CallDetail>()], stopReason)
             : new RunOutcome(
-                Result(files, details!, meter.Total, Cost(), settings, clock), [.. details.OfType<CallDetail>()], null);
+                Result(files, details!, meter.Total, Cost(meter.Total), settings, clock), [.. details.OfType<CallDetail>()], null);
     }
 
     // The prompt input as AnswerEvaluationService builds it, from the version file instead of the database.

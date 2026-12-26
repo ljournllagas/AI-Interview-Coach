@@ -10,8 +10,12 @@ namespace InterviewCoach.GradingCheck;
 // The tool's stand-ins for the app's per-user services: no database, budget guard or consent record.
 public static class GradingCheckProviders
 {
-    public static IGenerativeAIProvider Create(GeminiOptions options, TokenMeter meter) => new GeminiProvider(
-        new HttpClient { Timeout = TimeSpan.FromSeconds(60) },
+    public static IGenerativeAIProvider Create(GeminiOptions options, TokenMeter meter) =>
+        Create(options, meter, new HttpClientHandler());
+
+    public static IGenerativeAIProvider Create(
+        GeminiOptions options, TokenMeter meter, HttpMessageHandler transport) => new GeminiProvider(
+        new HttpClient(new TimedOutSends(meter) { InnerHandler = transport }) { Timeout = TimeSpan.FromSeconds(60) },
         options,
         meter,
         new AlwaysCurrentConsent(),
@@ -19,6 +23,24 @@ public static class GradingCheckProviders
         new EnvironmentKey(options.ApiKey),
         TimeProvider.System,
         NullLogger<GeminiProvider>.Instance);
+
+    // A send that times out reports no usage, but the provider sends again and Google may bill it.
+    private sealed class TimedOutSends(TokenMeter meter) : DelegatingHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await base.SendAsync(request, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                meter.RecordTimedOutSend();
+                throw;
+            }
+        }
+    }
 
     private sealed class AlwaysCurrentConsent : IAiConsentReader
     {

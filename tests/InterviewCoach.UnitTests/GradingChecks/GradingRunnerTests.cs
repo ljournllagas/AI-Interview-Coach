@@ -252,6 +252,46 @@ public sealed class GradingRunnerTests : IDisposable
         Assert.Single(provider.Requests);
     }
 
+    [Fact]
+    public async Task A_timed_out_request_counts_toward_the_cost_limit_but_not_the_reported_tokens()
+    {
+        using var transport = new TimingOutTransport();
+        var provider = GradingCheckProviders.Create(
+            new GeminiOptions { ApiKey = "k", ReasoningModelId = Model }, meter, transport);
+
+        var outcome = await GradingRunner.RunAsync(
+            CheckSets.Load(repo.Root), provider, meter, Rates, new RunSettings(Model, 1, 1, 0.1m),
+            Task.Delay, TimeProvider.System, Ct);
+
+        // One call and its provider retries: no second call starts.
+        Assert.Equal(4, transport.Sends);
+        Assert.Null(outcome.Result);
+        Assert.Contains("timed-out", outcome.StopReason, StringComparison.Ordinal);
+        Assert.Equal(new TokenUsage(0, 0, 0), meter.Total);
+    }
+
+    [Fact]
+    public async Task A_decimal_comma_in_the_cost_limit_is_refused_and_not_read_as_250()
+    {
+        var providers = new List<FakeProvider>();
+
+        var code = await Cli(["--max-usd", "2,50"], providers: providers);
+
+        Assert.Equal(2, code);
+        Assert.Empty(providers);
+    }
+
+    private sealed class TimingOutTransport : HttpMessageHandler
+    {
+        public int Sends { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Sends++;
+            throw new TaskCanceledException("timeout");
+        }
+    }
+
     private Task<int> Cli(
         string[] args,
         Func<StructuredRequest, int, EvaluationModel>? respond = null,
