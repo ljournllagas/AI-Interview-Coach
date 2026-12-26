@@ -1554,6 +1554,27 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
                 tokenB,
                 new { answerId = Guid.NewGuid().ToString(), answer = "B prep answer" })).StatusCode);
 
+        // Inserted last but evaluated first, so the export must sort it before the newer try of the same item.
+        await WithUserDbAsync(userIdA, async db =>
+        {
+            db.AnswerCoachAttempts.Add(new AnswerCoachAttempt
+            {
+                Source = "prep_bank",
+                ProfileKey = Dotnet,
+                SourceItemId = PrepItem,
+                ProfileVersion = 3,
+                TargetLevel = "junior",
+                JudgedLevel = "junior",
+                Answer = "A earlier prep answer",
+                Evaluation = FeedbackJson("Earlier."),
+                ModelId = "test-reasoning",
+                PromptVersion = "answer-eval-6",
+                EvaluatedAt = Base.AddMinutes(-1),
+            });
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
+
         var exportA = await clientA.GetAsync("/api/v1/account/export", Ct);
         Assert.Equal(HttpStatusCode.OK, exportA.StatusCode);
         AssertNoStore(exportA);
@@ -1603,10 +1624,26 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal("B prep answer", rowB.GetProperty("answer").GetString());
         Assert.DoesNotContain("A prep answer", exportBText, StringComparison.Ordinal);
 
+        Assert.Equal(propertyNames.IndexOf("usageLedger") + 1, propertyNames.IndexOf("answerCoachAttempts"));
+        var attemptsA = documentA.RootElement.GetProperty("answerCoachAttempts").EnumerateArray().ToList();
+        Assert.Equal(
+            ["A drill answer", "A earlier prep answer", "A prep answer"],
+            attemptsA.Select(row => row.GetProperty("answer").GetString()!).ToList());
+        Assert.Equal(
+            [
+                "answer", "evaluatedAt", "evaluation", "id", "judgedLevel", "modelId", "profileKey",
+                "profileVersion", "promptVersion", "source", "sourceItemId", "targetLevel", "userId",
+                "weightedScore",
+            ],
+            attemptsA[0].EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        Assert.All(attemptsA, row => Assert.Equal(userIdA, row.GetProperty("userId").GetGuid()));
+
         var deleteAll = await ApiClient.SendAsync(clientA, HttpMethod.Delete, "/api/v1/data", tokenA, new { confirm = "DELETE" });
         Assert.Equal(HttpStatusCode.NoContent, deleteAll.StatusCode);
         Assert.Equal(0, await WithUserDbAsync(userIdA, db => db.AnswerCoachEvaluations.CountAsync(Ct)));
         Assert.Equal(1, await WithUserDbAsync(userIdB, db => db.AnswerCoachEvaluations.CountAsync(Ct)));
+        Assert.Equal(0, await WithUserDbAsync(userIdA, db => db.AnswerCoachAttempts.CountAsync(Ct)));
+        Assert.Equal(1, await WithUserDbAsync(userIdB, db => db.AnswerCoachAttempts.CountAsync(Ct)));
 
         Assert.Equal(
             HttpStatusCode.OK,
@@ -1619,6 +1656,8 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
         var deleteAccount = await ApiClient.SendAsync(clientC, HttpMethod.Delete, "/api/v1/account", tokenC, new { confirm = "DELETE" });
         Assert.Equal(HttpStatusCode.NoContent, deleteAccount.StatusCode);
         Assert.Equal(0, await WithUserDbAsync(userIdC, db => db.AnswerCoachEvaluations.CountAsync(Ct)));
+        Assert.Equal(0, await WithUserDbAsync(userIdC, db => db.AnswerCoachAttempts.CountAsync(Ct)));
+        Assert.Equal(1, await WithUserDbAsync(userIdB, db => db.AnswerCoachAttempts.CountAsync(Ct)));
         Assert.Equal(1, await WithUserDbAsync(userIdB, db => db.AnswerCoachEvaluations.CountAsync(Ct)));
         var listB = await clientB.GetAsync($"{BasePath}/evaluations", Ct);
         Assert.Equal(HttpStatusCode.OK, listB.StatusCode);

@@ -346,6 +346,14 @@ public sealed class AccountExportService(
             };
         });
         var usageLedger = await db.AiUsageLedger.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var answerCoachAttemptRows = await db.AnswerCoachAttempts.AsNoTracking().ToListAsync(ct);
+        var answerCoachAttempts = answerCoachAttemptRows
+            .OrderBy(row => row.Source, StringComparer.Ordinal)
+            .ThenBy(row => row.ProfileKey, StringComparer.Ordinal)
+            .ThenBy(row => row.SourceItemId, StringComparer.Ordinal)
+            .ThenBy(row => row.EvaluatedAt)
+            .ThenBy(row => row.Id)
+            .ToList();
         var auditEvents = await db.AuditEvents.AsNoTracking()
             .Where(row => row.UserId == userId)
             .OrderBy(row => row.CreatedAt)
@@ -408,6 +416,7 @@ public sealed class AccountExportService(
             leaderboardBlocks,
             rivalChallenges,
             usageLedger,
+            answerCoachAttempts,
             auditEvents,
         };
 
