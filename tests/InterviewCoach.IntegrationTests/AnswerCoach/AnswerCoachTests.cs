@@ -1351,8 +1351,35 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
             clock.Now = clock.Now.AddMinutes(1);
         }
 
-        // The oldest try of all, on another item: it must stay.
-        await Check(DrillPath(DrillProfile, DrillId), "drill try");
+        // The oldest tries of all must stay. Each differs from the trimmed item in one key only.
+        await WithUserDbAsync(userId, async db =>
+        {
+            foreach (var (source, profile, item, answer) in new[]
+            {
+                ("prep_bank", Dotnet, "another-item", "other item"),
+                ("prep_bank", "another-profile", PrepItem, "other profile"),
+                ("interview_drill", Dotnet, PrepItem, "other source"),
+            })
+            {
+                db.AnswerCoachAttempts.Add(new AnswerCoachAttempt
+                {
+                    Source = source,
+                    ProfileKey = profile,
+                    SourceItemId = item,
+                    ProfileVersion = 1,
+                    TargetLevel = "mid",
+                    JudgedLevel = "mid",
+                    Answer = answer,
+                    Evaluation = "{}",
+                    ModelId = "seed",
+                    PromptVersion = "seed",
+                    EvaluatedAt = Base.AddDays(-1),
+                });
+            }
+
+            await db.SaveChangesAsync(Ct);
+            return true;
+        });
         for (var number = 1; number <= 21; number++)
         {
             await Check(PrepPath(Dotnet, PrepItem), $"try {number}");
@@ -1362,8 +1389,61 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
             .OrderBy(row => row.EvaluatedAt)
             .ToListAsync(Ct));
         Assert.Equal(
-            Enumerable.Range(2, 20).Select(number => $"try {number}").Prepend("drill try"),
-            rows.Select(row => row.Answer));
+            Enumerable.Range(2, 20).Select(number => $"try {number}")
+                .Concat(["other item", "other profile", "other source"])
+                .Order(StringComparer.Ordinal),
+            rows.Select(row => row.Answer).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Tries_with_the_same_time_are_trimmed_by_the_smallest_id()
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = CreateHost(ai, new MutableTimeProvider(Base));
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "coach-attempts-tie");
+        static Guid Id(int number) => Guid.Parse($"00000000-0000-0000-0000-{number:D12}");
+
+        // The smallest id goes in the middle, so no insertion order picks it by chance.
+        await WithUserDbAsync(userId, async db =>
+        {
+            foreach (var number in Enumerable.Range(11, 10).Concat(Enumerable.Range(1, 10)))
+            {
+                db.AnswerCoachAttempts.Add(new AnswerCoachAttempt
+                {
+                    Id = Id(number),
+                    Source = "prep_bank",
+                    ProfileKey = Dotnet,
+                    SourceItemId = PrepItem,
+                    ProfileVersion = 1,
+                    TargetLevel = "mid",
+                    JudgedLevel = "mid",
+                    Answer = "same time",
+                    Evaluation = "{}",
+                    ModelId = "seed",
+                    PromptVersion = "seed",
+                    EvaluatedAt = Base,
+                });
+                await db.SaveChangesAsync(Ct);
+            }
+
+            return true;
+        });
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            PrepPath(Dotnet, PrepItem),
+            token,
+            new { answerId = Guid.NewGuid().ToString(), answer = "same time", question = "Question?" });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var ids = await WithUserDbAsync(userId, db => db.AnswerCoachAttempts.AsNoTracking()
+            .Select(row => row.Id)
+            .ToListAsync(Ct));
+        Assert.Equal(20, ids.Count);
+        Assert.DoesNotContain(Id(1), ids);
+        Assert.All(Enumerable.Range(2, 19), number => Assert.Contains(Id(number), ids));
     }
 
     [Fact]
