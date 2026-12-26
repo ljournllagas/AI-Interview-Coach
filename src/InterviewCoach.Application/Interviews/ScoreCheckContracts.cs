@@ -20,5 +20,5 @@ public sealed record ScoreCheckView(
 public static class ScoreCheckErrors
 {
     public static readonly (int Status, string Code, string Detail) Unavailable =
-        (409, "SCORE_CHECK_UNAVAILABLE", "You can check a score only in a finished report.");
+        (409, "SCORE_CHECK_UNAVAILABLE", "You can check only a scored answer in a finished report.");
 }

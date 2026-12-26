@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
-import { userMessage } from "@/lib/api/errors";
+import { ApiError, userMessage } from "@/lib/api/errors";
 
 const reasons = [
   ["wrong", "It is wrong"],
@@ -29,14 +29,14 @@ export function ReportProblem({
   const [reason, setReason] = useState<string>(reasons[0][0]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<{ takeFocus: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (sent) {
     return (
       <p
         role="status"
-        ref={focusOnMount}
+        ref={sent.takeFocus ? focusOnMount : undefined}
         tabIndex={-1}
         className="text-sm text-text-secondary print:hidden"
       >
@@ -60,6 +60,7 @@ export function ReportProblem({
       className="flex flex-col gap-3 rounded-tile border border-border p-3 print:hidden"
       onSubmit={async (event) => {
         event.preventDefault();
+        const form = event.currentTarget;
         setBusy(true);
         setError(null);
         try {
@@ -68,9 +69,12 @@ export function ReportProblem({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ contentType, contentId, reason, note }),
           });
-          setSent(true);
+          // The confirmation takes the focus only if the learner has not moved on.
+          const active = document.activeElement;
+          setSent({ takeFocus: active === document.body || form.contains(active) });
         } catch (caught) {
-          setError(userMessage(caught, "Couldn't send the report. Try again."));
+          const noteError = caught instanceof ApiError ? caught.fieldErrors?.note?.[0] : undefined;
+          setError(noteError ?? userMessage(caught, "Couldn't send the report. Try again."));
         } finally {
           setBusy(false);
         }

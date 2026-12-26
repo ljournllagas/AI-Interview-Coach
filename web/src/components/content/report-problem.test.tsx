@@ -57,6 +57,31 @@ describe("report a problem", () => {
     expect(document.activeElement).toBe(sent);
   });
 
+  it("leaves the focus where the learner moved it while the report was sending", async () => {
+    let finish = () => {};
+    apiFetchMock.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    render(<input aria-label="Search" />);
+    fill();
+    screen.getByRole("textbox", { name: "Search" }).focus();
+    finish();
+
+    await screen.findByRole("status");
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Search" }));
+  });
+
+  it("shows why the note was refused", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(400, "One or more validation errors occurred.", undefined, {
+        note: ["Remove the hidden characters from the note."],
+      }),
+    );
+    fill();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Remove the hidden characters from the note.",
+    );
+  });
+
   it("R23 says who reads the note and keeps the input after a failure", async () => {
     apiFetchMock.mockRejectedValue(new ApiError(429, "Try again tomorrow.", "CONTENT_REPORT_LIMIT"));
     fill();
