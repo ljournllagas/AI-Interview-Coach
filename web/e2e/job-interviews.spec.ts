@@ -57,6 +57,19 @@ test("a saved interview date has a plan and no page overflows", async ({ page })
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Today · / })).toBeVisible();
 
+  // A button can stick out of its card before it widens the page, and how far depends on the
+  // machine's text rendering, so measure each link against its card.
+  await page.setViewportSize({ width: 390, height: 900 });
+  const sticking = await page.locator("main section a").evaluateAll((links) =>
+    links
+      .filter(
+        (link) =>
+          link.getBoundingClientRect().right > link.closest("section")!.getBoundingClientRect().right,
+      )
+      .map((link) => link.textContent),
+  );
+  expect(sticking, "plan links wider than their card at 390px").toEqual([]);
+
   const routes = [
     { path: "/progress", ready: () => page.getByRole("link", { name: label, exact: true }) },
     { path: planPath, ready: () => page.getByRole("heading", { level: 1, name: label }) },
