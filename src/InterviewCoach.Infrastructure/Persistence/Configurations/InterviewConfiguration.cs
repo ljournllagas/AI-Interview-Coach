@@ -19,6 +19,7 @@ public sealed class InterviewConfiguration : IEntityTypeConfiguration<Interview>
             table.HasCheckConstraint("ck_interviews_paused_reason", "paused_reason IN ('budget')");
             table.HasCheckConstraint("ck_interviews_mode", "mode IN ('interview','learning')");
             table.HasCheckConstraint("ck_interviews_channel", "channel IN ('text','voice')");
+            table.HasCheckConstraint("ck_interviews_format", "format IN ('standard','design_round')");
             table.HasCheckConstraint(
                 "ck_interviews_target_level",
                 "target_level IN ('junior','mid','senior','architect','ai_assessed')");
@@ -39,6 +40,7 @@ public sealed class InterviewConfiguration : IEntityTypeConfiguration<Interview>
         builder.Property(interview => interview.RubricVersion).HasMaxLength(40);
         builder.Property(interview => interview.Mode).HasMaxLength(20);
         builder.Property(interview => interview.Channel).HasMaxLength(20);
+        builder.Property(interview => interview.Format).HasMaxLength(20).HasDefaultValue("standard");
         builder.Property(interview => interview.TargetLevel).HasMaxLength(20);
         builder.Property(interview => interview.StartingLevel).HasMaxLength(20);
         builder.Property(interview => interview.TargetRoleTitle).HasMaxLength(200);

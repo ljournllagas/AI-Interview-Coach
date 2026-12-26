@@ -28,6 +28,8 @@ public sealed class Interview : IUserOwned
 
     public string Mode { get; set; } = string.Empty;
 
+    public string Format { get; set; } = InterviewFormats.Standard;
+
     public string Channel { get; set; } = string.Empty;
 
     public string TargetLevel { get; set; } = string.Empty;
