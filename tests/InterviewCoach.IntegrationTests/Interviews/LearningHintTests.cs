@@ -1248,6 +1248,8 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
                 targetLevel,
                 mode,
                 channel,
+                // Under 30 minutes there is no behavioral round, so the provider writes the opening question.
+                durationLimitMinutes = 15,
             });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         return (await ApiClient.ReadJson(created)).GetProperty("interview").GetProperty("id").GetGuid();

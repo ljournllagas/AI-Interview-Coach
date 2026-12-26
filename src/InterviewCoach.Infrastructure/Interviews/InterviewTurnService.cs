@@ -29,6 +29,15 @@ public sealed class InterviewTurnService(
     public async Task<OpeningTurnDraft> GenerateOpeningAsync(Interview interview, CancellationToken ct)
     {
         var plan = Planner.Parse(interview.Plan);
+        if (plan.BehavioralThemes.Count > 0)
+        {
+            return new OpeningTurnDraft(
+                BehavioralThemes.OpeningQuestion,
+                BehavioralThemes.IntroductionKey,
+                false,
+                BehavioralThemes.QuestionType);
+        }
+
         var competency = plan.Competencies
             .OrderByDescending(item => item.Weight)
             .First();
@@ -155,7 +164,7 @@ public sealed class InterviewTurnService(
         // The evaluation runs in a child scope in parallel with next-question generation (R3/R9).
         var evaluation = evaluations.EvaluateAsync(interview.Id, newest.Id, ct);
 
-        if (hardLimit)
+        if (hardLimit || await IsClosedAsync(interview.Id, ct))
         {
             // The evaluation row commits before the ended claim, so the report includes the final Turn (R3).
             // A failed evaluation must never stop the hard-limit end.
@@ -219,6 +228,14 @@ public sealed class InterviewTurnService(
         InterviewTurn replay,
         CancellationToken ct)
     {
+        if (interview.Status == InterviewStatuses.Active
+            && interview.Channel == InterviewChannels.Text
+            && await IsClosedAsync(interview.Id, ct))
+        {
+            await EndAsync(interview, clock.GetUtcNow(), CancellationToken.None);
+            return Ok(await EnvelopeAsync(interview, ct));
+        }
+
         var hasLater = await db.InterviewTurns
             .AnyAsync(turn => turn.InterviewId == interview.Id && turn.Sequence > replay.Sequence, ct);
         if (interview.Status == InterviewStatuses.Active
@@ -245,18 +262,33 @@ public sealed class InterviewTurnService(
             .OrderBy(turn => turn.Sequence)
             .ToListAsync(ct);
 
-        // One completed turn of lag: Turn N reads the newest directive with sequence <= N-2 (R3).
-        var directive = await evaluations.LatestDirectiveAsync(interview.Id, answered.Sequence - 1, ct);
-        var requested = Planner.NextCompetency(
-            plan,
-            turns.Select(turn => new PlanTurnEvidence(turn.CompetencyKey, turn.IsFollowUp)).ToList(),
-            directive);
-        var answeredCompetency = answered.CompetencyKey;
-        var followUpsUsed = turns.Count(turn => turn.IsFollowUp && turn.CompetencyKey == answeredCompetency);
-        var sequence = answered.Sequence + 1;
+        var evidence = turns.Select(turn => new PlanTurnEvidence(turn.CompetencyKey, turn.IsFollowUp)).ToList();
         var remainingMinutes = Math.Max(
             0,
             (int)Math.Ceiling((interview.DurationLimitMinutes * 60 - interview.ActiveSeconds) / 60m));
+        if (InterviewPlanner.ClosingDue(plan, evidence, remainingMinutes))
+        {
+            return new TurnDecision(
+                TurnDisposition.Accept,
+                BehavioralThemes.ClosingQuestion,
+                BehavioralThemes.ClosingKey,
+                false,
+                BehavioralThemes.QuestionType);
+        }
+
+        // One completed turn of lag: Turn N reads the newest directive with sequence <= N-2 (R3).
+        var directive = await evaluations.LatestDirectiveAsync(interview.Id, answered.Sequence - 1, ct);
+        var requiredTheme = InterviewPlanner.RequiredTheme(plan, evidence, remainingMinutes);
+        var requested = requiredTheme ?? Planner.NextCompetency(plan, evidence, directive);
+        var answeredCompetency = answered.CompetencyKey;
+        var followUpsUsed = turns.Count(turn => turn.IsFollowUp && turn.CompetencyKey == answeredCompetency);
+        var sequence = answered.Sequence + 1;
+        var themeFollowUpAllowed = requiredTheme is null
+            && !answered.IsFollowUp
+            && followUpsUsed == 0
+            && BehavioralThemes.Find(answeredCompetency) is not null;
+        var noFollowUp = requiredTheme is not null
+            || (BehavioralThemes.IsBehavioralKey(answeredCompetency) && !themeFollowUpAllowed);
 
         var prompt = await BuildPromptAsync(
             interview,
@@ -268,7 +300,9 @@ public sealed class InterviewTurnService(
             InterviewPlanner.EffectiveDifficulty(plan, directive),
             directive,
             opening: false,
-            ct);
+            ct,
+            themeFollowUpAllowed,
+            noFollowUp);
 
         return await GenerateAsync(
             interview, plan, requested, answeredCompetency, followUpsUsed, sequence, opening: false, prompt, ct);
@@ -364,8 +398,11 @@ public sealed class InterviewTurnService(
             {
                 OperationId = $"interview:{interview.Id}:turn:{sequence}:fix:{Suffix()}",
                 UserContent = request.UserContent
-                    + "\n\nYour previous question was rejected. Ask the requested competency with an allowed "
-                    + "question type and at most 2,000 characters.",
+                    + "\n\nYour previous question was rejected. "
+                    + (BehavioralThemes.Find(requestedCompetency) is not null
+                        || (result.Value.IsFollowUp && BehavioralThemes.Find(answeredCompetency) is not null)
+                        ? "Ask with question type behavioral and at most 2,000 characters."
+                        : "Ask the requested competency with an allowed question type and at most 2,000 characters."),
             };
             result = await ai.GenerateStructuredAsync<TurnModel>(correction, ct);
             decision = TurnValidation.Decide(
@@ -387,7 +424,9 @@ public sealed class InterviewTurnService(
         PlanDifficulty difficulty,
         EvaluationDirective? previousDirective,
         bool opening,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool themeFollowUpAllowed = false,
+        bool noFollowUp = false)
     {
         string? jobTitle = null;
         var analyses = new List<string>();
@@ -426,7 +465,9 @@ public sealed class InterviewTurnService(
             opening,
             difficulty,
             staticReviewLanguage,
-            previousDirective));
+            previousDirective,
+            themeFollowUpAllowed,
+            noFollowUp));
     }
 
     private async Task<string?> GetStaticReviewLanguageAsync(Interview interview, CancellationToken ct)
@@ -464,7 +505,7 @@ public sealed class InterviewTurnService(
         || string.Equals(language?.Trim(), "python", StringComparison.OrdinalIgnoreCase);
 
     // Only the request whose conditional update flips 'active' to 'ended' generates the report and reconciles (R3/R5/R9).
-    private async Task EndAsync(Interview interview, DateTimeOffset now, CancellationToken ct)
+    internal async Task EndAsync(Interview interview, DateTimeOffset now, CancellationToken ct)
     {
         var affected = await db.Database.ExecuteSqlAsync(
             $"""
@@ -480,6 +521,14 @@ public sealed class InterviewTurnService(
             await reports.GenerateAsync(interview, ct);
         }
     }
+
+    // Closed is read from every Turn, because a voice reply after the closing question becomes a new Turn.
+    private Task<bool> IsClosedAsync(Guid interviewId, CancellationToken ct) =>
+        db.InterviewTurns.AnyAsync(
+            turn => turn.InterviewId == interviewId
+                && turn.CompetencyKey == BehavioralThemes.ClosingKey
+                && turn.Answer != null,
+            ct);
 
     // Holds the Interview row until the transaction ends, so a pause or complete that commits after the
     // model call cannot leave a new question on a closed interview (R3/R6).

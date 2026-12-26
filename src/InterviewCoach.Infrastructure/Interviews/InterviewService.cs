@@ -327,6 +327,7 @@ public sealed class InterviewService(
             .OrderBy(turn => turn.Sequence)
             .ToListAsync(ct);
         var newest = turnRows.LastOrDefault();
+        var closed = turnRows.Any(turn => turn.CompetencyKey == BehavioralThemes.ClosingKey && turn.Answer is not null);
 
         OpeningTurnDraft? opening = null;
         TurnDecision? decision = null;
@@ -336,7 +337,7 @@ public sealed class InterviewService(
             {
                 opening = await turns.GenerateOpeningAsync(interview, ct);
             }
-            else if (newest.Answer is not null)
+            else if (newest.Answer is not null && !closed)
             {
                 decision = await turns.GenerateNextDecisionAsync(interview, newest, newest.Answer, ct);
             }
@@ -411,7 +412,11 @@ public sealed class InterviewService(
         }
 
         var paused = false;
-        if (await budget.IsOverReservedAsync(interview, ct))
+        if (closed)
+        {
+            await turns.EndAsync(interview, now, CancellationToken.None);
+        }
+        else if (await budget.IsOverReservedAsync(interview, ct))
         {
             await PauseForBudgetAsync(interview, ct);
             paused = true;
