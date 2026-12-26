@@ -103,6 +103,21 @@ public sealed class ReadinessTests(ApiFactory factory) : InterviewTestBase(facto
     }
 
     [Fact]
+    public async Task A_profile_with_behavioral_questions_has_no_behavioral_requirement()
+    {
+        using var host = EnabledHost();
+        var (client, _) = await ApiClient.SignedInAsync(host);
+
+        var response = await client.GetAsync(Path("engineering-manager", "senior"), Ct);
+
+        var body = await ApiClient.ReadJson(response);
+        Assert.Equal(4, body.GetProperty("total").GetInt32());
+        Assert.DoesNotContain(
+            body.GetProperty("requirements").EnumerateArray(),
+            row => row.GetProperty("key").GetString() == "behavioral");
+    }
+
+    [Fact]
     public async Task Assessed_evidence_gives_states_values_and_actions()
     {
         var interviews = await SeedReadyEvidenceAsync();
@@ -174,6 +189,8 @@ public sealed class ReadinessTests(ApiFactory factory) : InterviewTestBase(facto
         await SeedDrillAsync(source, sourceTurn, Excluded, rubricVersion: 1);
         await SeedDrillAsync(source, sourceTurn, Excluded, status: PracticeDrillStatuses.Answered);
         await SeedDrillAsync(null, null, Excluded);
+        await SeedDrillAsync(
+            source, sourceTurn, Excluded, competencyKey: "behavioral.conflict", profileKey: "ai-engineer");
 
         var otherUser = await SeedUserAsync();
         await SeedExcludedInterviewAsync(userId: otherUser);
@@ -462,10 +479,11 @@ public sealed class ReadinessTests(ApiFactory factory) : InterviewTestBase(facto
         DateTimeOffset? evaluatedAt = null,
         int? rubricVersion = null,
         string status = PracticeDrillStatuses.Evaluated,
-        Guid? userId = null)
+        Guid? userId = null,
+        string profileKey = Dotnet)
     {
         await using var db = Db(userId);
-        var profile = await db.CareerProfiles.SingleAsync(row => row.ProfileKey == Dotnet, Ct);
+        var profile = await db.CareerProfiles.SingleAsync(row => row.ProfileKey == profileKey, Ct);
         var number = rubricVersion ?? profile.CurrentVersionNumber!.Value;
         var version = await db.CareerProfileVersions.SingleAsync(
             row => row.CareerProfileId == profile.Id && row.VersionNumber == number, Ct);

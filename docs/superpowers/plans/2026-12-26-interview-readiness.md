@@ -131,7 +131,7 @@ Order in the handler: setting false → 404; missing key or a level outside the 
 
 Evidence: Interviews of the profile with `mode` interview, status ended, `TargetLevel` = level, `EndedAt` within 120 days of the clock. Those with the current rubric version count. Report: highest `Version` per Interview, then completed with an overall. Evaluations: the Turns of counted Interviews, with the Turn's competency key and sequence. Drills: status `evaluated`, `EvaluatedAt` within the window, the profile, the level, a source Interview with `mode` interview, and a `CareerProfileVersion` with the current rubric version. `Scores` are the assessed dimension scores of the stored JSON; `ClearParts` counts `clear` among the four STAR parts when the key is a theme and `star` exists. A row whose JSON does not have the expected shape is skipped. `ReadinessDimension.Score` is null when the report dimension is not assessed. `RubricChanged` = summary `not_enough_evidence` and a completed report exists on an in-window Interview of this profile and level with another rubric version.
 
-- [ ] **Step 1:** Write failing tests. Seed rows through `AppDbContext`, as the progress tests do, and enable the setting on the test host.
+- [x] **Step 1:** Write failing tests. Seed rows through `AppDbContext`, as the progress tests do, and enable the setting on the test host.
 
 ```csharp
 // setting off -> 404; on: signed out -> 401
@@ -148,9 +148,11 @@ Evidence: Interviews of the profile with `mode` interview, status ended, `Target
 // the request writes no row and calls no provider (provider call count 0, no key configured)
 ```
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ReadinessTests" -v:q` — fails (404).
-- [ ] **Step 3:** Implement. `appsettings.json` holds `"Features": { "InterviewReadiness": false }`, the development file `true`, both e2e scripts `Features__InterviewReadiness=true`.
-- [ ] **Step 4:** Run `*ReadinessTests` and `*ProgressEndpointTests`. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ReadinessTests" -v:q` — fails (404).
+- [x] **Step 3:** Implement. `appsettings.json` holds `"Features": { "InterviewReadiness": false }`, the development file `true`, both e2e scripts `Features__InterviewReadiness=true`.
+- [x] **Step 4:** Run `*ReadinessTests` and `*ProgressEndpointTests`. PASS.
+
+**Ruling:** `ReadinessService` is registered in `Program.cs`, not `DependencyInjection.cs` — the other progress services are registered there.
 
 ### Task 3: Readiness card on Progress
 
