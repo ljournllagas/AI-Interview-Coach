@@ -104,6 +104,19 @@ public sealed class ContentReportTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_note_with_a_NUL_character_is_400()
+    {
+        using var host = Host();
+        var user = await SignInAsync(host);
+
+        var response = await PutAsync(user, "coding_challenge", "top-k-tokens", "wrong", "a\0b");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await ApiClient.ReadJson(response)).GetProperty("errors").TryGetProperty("note", out _));
+        Assert.Empty(await RowsAsync(user.UserId));
+    }
+
+    [Fact]
     public async Task A_note_of_500_characters_is_accepted()
     {
         using var host = Host();

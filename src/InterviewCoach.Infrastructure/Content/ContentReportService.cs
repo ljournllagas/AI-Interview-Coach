@@ -39,6 +39,11 @@ public sealed class ContentReportService(
         {
             errors["note"] = ["Keep the note to 500 characters or fewer."];
         }
+        else if (input?.Note?.Contains('\0') == true)
+        {
+            // PostgreSQL cannot store this character.
+            errors["note"] = ["Remove the hidden characters from the note."];
+        }
 
         if (errors.Count > 0)
         {
