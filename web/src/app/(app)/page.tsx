@@ -569,14 +569,16 @@ export default async function DashboardPage() {
         <section aria-label="Next interview">
           <Link
             href={planHref(upcoming.id)}
-            className="tap-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold break-words text-primary underline-offset-4 hover:underline"
+            className="tap-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
           >
             <CalendarDays aria-hidden className="size-4 shrink-0" />
-            {upcoming.label}
-            {upcoming.jobDescriptionId
-              ? ` for ${upcoming.jobTitle?.trim() || "Untitled job description"}`
-              : ""}{" "}
-            {daysUntilText(daysBetween(today, upcoming.interviewDate))}
+            <span className="min-w-0 wrap-anywhere">
+              {upcoming.label}
+              {upcoming.jobDescriptionId
+                ? ` for ${upcoming.jobTitle?.trim() || "Untitled job description"}`
+                : ""}{" "}
+              {daysUntilText(daysBetween(today, upcoming.interviewDate))}
+            </span>
           </Link>
         </section>
       )}

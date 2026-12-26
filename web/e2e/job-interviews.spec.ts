@@ -1,0 +1,86 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { signIn } from "./helpers";
+import { resetAppState } from "./reset";
+
+test.beforeEach(async ({ request }) => {
+  await resetAppState(request);
+});
+
+// One long word: the hardest label for every place that shows it (80 characters at most).
+const label = "Acme_platform_engineering_technical_round_with_the_hiring_manager_onsite_loop_01";
+const jobLabel = "Contoso final round";
+
+const manilaDay = (daysAhead: number) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(
+    Date.now() + daysAhead * 86_400_000,
+  );
+
+async function addInterviewDate(page: Page, text: string, date: string) {
+  await page.getByRole("button", { name: "Add an interview date" }).click();
+  await page.getByLabel("Label", { exact: true }).fill(text);
+  await page.getByLabel("Round type").selectOption("technical");
+  await page.getByLabel("Interview date", { exact: true }).fill(date);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("link", { name: text, exact: true })).toBeVisible();
+}
+
+async function expectNoOverflow(page: Page, where: string) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth, where).toBeLessThanOrEqual(clientWidth);
+}
+
+test("a saved interview date has a plan and no page overflows", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await signIn(page);
+
+  await page.goto("/job-descriptions/new");
+  await page.getByLabel("Name").fill("Senior Engineer at Contoso");
+  await page.getByLabel("Job description text").fill("Build and run .NET services.");
+  await page.getByRole("button", { name: /^Save & / }).click();
+  await expect(page).toHaveURL(/\/job-descriptions\/[0-9a-f-]{36}$/);
+  const jobPath = new URL(page.url()).pathname;
+  await addInterviewDate(page, jobLabel, manilaDay(20));
+  await expect(page.getByText(/^This week: /)).toBeVisible();
+
+  await page.goto("/progress");
+  await addInterviewDate(page, label, manilaDay(3));
+  await page.getByRole("link", { name: label, exact: true }).click();
+  await expect(page).toHaveURL(/\/job-interviews\/[0-9a-f-]{36}$/);
+  const planPath = new URL(page.url()).pathname;
+  await expect(
+    page.getByText("This plan is a suggestion. It is not a hiring prediction."),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Today · / })).toBeVisible();
+
+  const routes = [
+    { path: "/progress", ready: () => page.getByRole("link", { name: label, exact: true }) },
+    { path: planPath, ready: () => page.getByRole("heading", { level: 1, name: label }) },
+    { path: jobPath, ready: () => page.getByRole("link", { name: jobLabel }) },
+    { path: "/", ready: () => page.getByRole("link", { name: `${label} in 3 days` }) },
+  ];
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const { path, ready } of routes) {
+        await page.goto(path);
+        await expect(ready()).toBeVisible();
+        await expectNoOverflow(page, `${path} at ${width}px, ${colorScheme}`);
+      }
+    }
+  }
+
+  // The open form and the delete confirmation on a narrow screen.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(jobPath);
+  // The job description has its own Edit button; take the one of the row.
+  await page.getByRole("list", { name: "Interview dates" }).getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByLabel("Label", { exact: true })).toHaveValue(jobLabel);
+  await expectNoOverflow(page, "job page with the form open at 390px");
+  expect(errors).toEqual([]);
+});

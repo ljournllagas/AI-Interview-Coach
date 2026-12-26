@@ -304,6 +304,26 @@ _Avoid_: streak, learning score, mastery summary, activity goal
 The Asia/Manila fixed UTC+8 calendar week, Monday 00:00 inclusive to the next Monday 00:00 exclusive, used for the weekly Learning activity counts.
 _Avoid_: local browser week, rolling 7 days
 
+**Job Interview**:
+A real interview that the learner saved: label, round type, date, weekly hours and status (`planned`, `done` or `cancelled`), for one Career Profile and Target Level, with an optional Job Description. It is not an **Interview**, which is a practice interview in this app.
+_Avoid_: Interview, appointment, event
+
+**Upcoming row**:
+A `planned` Job Interview with a date of today (Asia/Manila) or later.
+_Avoid_: Active interview, next interview
+
+**Interview Date Plan**:
+The suggestion, computed on read and never stored, of what to study and practise before a Job Interview. Its **plan weeks** or **days** are what the learner must still do; its **past weeks** are what the learner did before the current week. It is not a hiring prediction.
+_Avoid_: Interview Plan, Learning Plan, schedule, readiness
+
+**Weekly count**:
+The number of competencies the Interview Date Plan gives each week: 2 for 1 to 3 hours each week, 3 for 4 to 8, and 4 for 9 or more.
+_Avoid_: Quota, target
+
+**Study days**:
+In the short plan, all days from today to the interview date except the last 2 (the last day before the interview, and the interview day). When only 1 day is before the interview, that day is the study day.
+_Avoid_: Working days
+
 **Inline Term Explainer**:
 The glossary-backed dotted-underline term button in Markdown content that opens a short plain-text definition, optional example and canonical glossary link on hover, focus or tap with keyboard, screen-reader and touch support; it never wraps code, links, raw HTML, headings or tables, leaves unknown terms and missing/failed glossary data unchanged, renders plain React text only without nested interactive elements, and never changes mastery, Proficiency or evidence or requires an AI key.
 _Avoid_: Tooltip library, AI tutor, chat definition
