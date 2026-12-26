@@ -248,7 +248,7 @@ export function ReportView({
     }, pollIntervalMs);
 
     return () => clearInterval(timer);
-  }, [interview.id, interview.status, pending, onUpdated]);
+  }, [interview.id, interview.status, pending, onUpdated, sample]);
 
   // A pending row older than two minutes is retryable before the server notices (R10).
   useEffect(() => {
