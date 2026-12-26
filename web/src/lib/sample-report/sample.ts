@@ -47,7 +47,7 @@ const coverage: InterviewCoverage[] = (
   competencyKey,
   displayName,
   minutes,
-  weight: minutes / 30,
+  weight: minutes / 27,
 }));
 
 const answers: SampleAnswer[] = [
