@@ -51,6 +51,10 @@ internal sealed class TempRepo : IDisposable
 
     public static JsonObject ThreeSamples() => CheckFile(Sample("strong"), Sample("adequate"), Sample("weak"));
 
+    // The three samples plus an injection, so that every step 1 metric has a value.
+    public static JsonObject FourSamples() =>
+        CheckFile(Sample("strong"), Sample("adequate"), Sample("weak"), Sample("injection"));
+
     public void Write(JsonObject file, string name = Profile) =>
         File.WriteAllText(Path.Combine(Root, "tests", "grading-checks", $"{name}.json"), file.ToJsonString());
 

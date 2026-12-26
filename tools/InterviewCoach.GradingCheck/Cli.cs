@@ -15,7 +15,7 @@ public static class Cli
     private const int Stopped = 3;
 
     private static readonly string[] Options =
-        ["--profiles", "--repeats", "--concurrency", "--out", "--max-usd"];
+        ["--profiles", "--repeats", "--concurrency", "--out", "--max-usd", "--accept", "--accepted-by"];
 
     public static async Task<int> RunAsync(
         string[] args, Func<string, string?> env, string repoRoot,
@@ -57,6 +57,20 @@ public static class Cli
             }
 
             values[args[index]] = args[index + 1];
+        }
+
+        // No environment value, no AI call and nothing deleted.
+        if (values.TryGetValue("--accept", out var run))
+        {
+            return Acceptance.Accept(
+                Path.GetFullPath(run, repoRoot), values.GetValueOrDefault("--accepted-by"), repoRoot,
+                TimeProvider.System, console);
+        }
+
+        // Without this, a mistyped accept command would start a paid run.
+        if (values.ContainsKey("--accepted-by"))
+        {
+            return Refuse("--accepted-by needs --accept <run folder>.");
         }
 
         if (!int.TryParse(values.GetValueOrDefault("--repeats", "3"), CultureInfo.InvariantCulture, out var repeats)
