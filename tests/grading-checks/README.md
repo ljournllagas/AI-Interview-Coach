@@ -32,10 +32,12 @@ group with an `injection` sample needs a `weak` sample.
 
 ## Labels
 
-A new sample has `labelStatus` `draft`. To review it, read the question and the answer, correct `quality` and
-`expected` if needed, then set `labelStatus` to `reviewed`, `labeledBy` to your name and `labeledAt` to today's date.
+A new sample has `labelStatus` `draft`. To review it, read the question and the answer, correct `quality`,
+`expected` and, on a behavioral sample, `expectedStar` if needed, then set `labelStatus` to `reviewed`,
+`labeledBy` to your name and `labeledAt` to today's date.
 
-A change to a sample's question, answer, quality, group or level invalidates the accepted result for it. Run the check
+A change to a sample's question, answer, quality, group, level, competency, question type or `expectedStar`
+invalidates the accepted result for it. Run the check
 again and accept the new result.
 
 ## Run
