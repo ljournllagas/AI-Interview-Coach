@@ -34,7 +34,7 @@ Close the interview gaps that the handoff names, and release them to production.
 - [ ] **G12: sample report.** Needs W0.
 - [ ] **G6: interview date and plan for a job.** Needs W0.
 - [ ] **G2: behavioral round with STAR scoring.** Needs G1.
-- [ ] **G9: real interview record.** Needs G6.
+- [ ] **G9: real interview record.** Needs G6 and the theme list of G2.
 - [ ] **G11: question a score.** Needs G1. Follows G2 and G12, because all three change `report-view.tsx`.
 - [ ] **G4: interview readiness.** Needs G1 and G2.
 - [ ] **G7a: save the answer coach tries.** Follows G11 in the migration order.
@@ -46,8 +46,8 @@ Close the interview gaps that the handoff names, and release them to production.
 | Wave | Pieces that run together |
 |---|---|
 | 1 | G1, G12, G6 |
-| 2 | G2, G9 |
-| 3 | G11, G4, G7a |
+| 2 | G2 |
+| 3 | G9, G11, G4, G7a |
 | 4 | G10 |
 
 Migrations merge one at a time, in this order: G6, G9, G11, G7a, G10.
