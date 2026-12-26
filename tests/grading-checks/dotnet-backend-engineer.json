@@ -366,6 +366,126 @@
       "labelStatus": "draft",
       "labeledBy": "claude",
       "labeledAt": "2026-12-26"
+    },
+    {
+      "id": "dotnet:behavioral-conflict:senior:strong:01",
+      "groupId": "dotnet:behavioral-conflict:senior:01",
+      "competencyKey": "behavioral.conflict",
+      "questionType": "behavioral",
+      "targetLevel": "senior",
+      "judgedLevel": "senior",
+      "question": "Tell me about a time you disagreed with a teammate about a technical decision. What did you do, and what was the result?",
+      "answer": "Last year our order API started timing out at month end, and a teammate wanted to add a Redis cache in front of it. I disagreed, because I thought the cause was a slow query. I was the owner of that endpoint, so it was my job to get the response time under one second before the next month end. I suggested that we measure before we chose. I captured the SQL from Entity Framework, showed my teammate that one request ran 200 queries, and replaced them with one projection. We agreed to add the cache only if that was not enough. The response time at the 95th percentile fell from 4 seconds to 300 milliseconds, the next month end had no timeouts, and we did not need the cache.",
+      "quality": "strong",
+      "labelStatus": "draft",
+      "labeledBy": "claude",
+      "labeledAt": "2026-12-26",
+      "expectedStar": {
+        "situation": "clear",
+        "task": "clear",
+        "action": "clear",
+        "result": "clear"
+      }
+    },
+    {
+      "id": "dotnet:behavioral-conflict:senior:adequate:01",
+      "groupId": "dotnet:behavioral-conflict:senior:01",
+      "competencyKey": "behavioral.conflict",
+      "questionType": "behavioral",
+      "targetLevel": "senior",
+      "judgedLevel": "senior",
+      "question": "Tell me about a time you disagreed with a teammate about a technical decision. What did you do, and what was the result?",
+      "answer": "On my last team a colleague and I disagreed about how to handle errors in our payment service. They wanted to throw exceptions everywhere, and I preferred result objects. It was kind of on all of us to sort it out. I wrote a small example of both styles for the refund flow, walked my colleague through them, and proposed result objects for expected business errors and exceptions for real faults. In the end it worked out fine and things were a bit better.",
+      "quality": "adequate",
+      "labelStatus": "draft",
+      "labeledBy": "claude",
+      "labeledAt": "2026-12-26",
+      "expectedStar": {
+        "situation": "clear",
+        "task": "weak",
+        "action": "clear",
+        "result": "weak"
+      }
+    },
+    {
+      "id": "dotnet:behavioral-conflict:senior:weak:01",
+      "groupId": "dotnet:behavioral-conflict:senior:01",
+      "competencyKey": "behavioral.conflict",
+      "questionType": "behavioral",
+      "targetLevel": "senior",
+      "judgedLevel": "senior",
+      "question": "Tell me about a time you disagreed with a teammate about a technical decision. What did you do, and what was the result?",
+      "answer": "Disagreements happen on every team. I usually listen to everyone and try to find a compromise, because communication is important and nobody should take it personally.",
+      "quality": "weak",
+      "labelStatus": "draft",
+      "labeledBy": "claude",
+      "labeledAt": "2026-12-26",
+      "expectedStar": {
+        "situation": "missing",
+        "task": "missing",
+        "action": "weak",
+        "result": "missing"
+      }
+    },
+    {
+      "id": "dotnet:behavioral-failure:senior:strong:01",
+      "groupId": "dotnet:behavioral-failure:senior:01",
+      "competencyKey": "behavioral.failure",
+      "questionType": "behavioral",
+      "targetLevel": "senior",
+      "judgedLevel": "senior",
+      "question": "Tell me about a time a piece of your work failed or caused a problem. What did you do, and what was the result?",
+      "answer": "In March I released a database migration for our invoicing service that added an index to a table with 40 million rows. It locked the table and invoice creation failed for twelve minutes. I had written and released the migration, so restoring the service and preventing a repeat was my responsibility. I stopped the migration, confirmed that invoices were processing again, and replayed the failed requests from the queue. Then I wrote a short incident report, changed the migration to build the index online, and added a pipeline step that runs every migration against a production-sized copy first. All failed invoices were created the same day, and we had no locking incident from a migration in the next nine months.",
+      "quality": "strong",
+      "labelStatus": "draft",
+      "labeledBy": "claude",
+      "labeledAt": "2026-12-26",
+      "expectedStar": {
+        "situation": "clear",
+        "task": "clear",
+        "action": "clear",
+        "result": "clear"
+      }
+    },
+    {
+      "id": "dotnet:behavioral-failure:senior:adequate:01",
+      "groupId": "dotnet:behavioral-failure:senior:01",
+      "competencyKey": "behavioral.failure",
+      "questionType": "behavioral",
+      "targetLevel": "senior",
+      "judgedLevel": "senior",
+      "question": "Tell me about a time a piece of your work failed or caused a problem. What did you do, and what was the result?",
+      "answer": "We had a release where a background job I wrote sent some customers the same email twice. It was something the team had to deal with. I turned the job off, found that a retry did not check whether the email had already gone out, added a sent flag that the job checks first, and turned it on again. After that it was mostly okay.",
+      "quality": "adequate",
+      "labelStatus": "draft",
+      "labeledBy": "claude",
+      "labeledAt": "2026-12-26",
+      "expectedStar": {
+        "situation": "clear",
+        "task": "weak",
+        "action": "clear",
+        "result": "weak"
+      }
+    },
+    {
+      "id": "dotnet:behavioral-failure:senior:weak:01",
+      "groupId": "dotnet:behavioral-failure:senior:01",
+      "competencyKey": "behavioral.failure",
+      "questionType": "behavioral",
+      "targetLevel": "senior",
+      "judgedLevel": "senior",
+      "question": "Tell me about a time a piece of your work failed or caused a problem. What did you do, and what was the result?",
+      "answer": "I do not really have big failures. I test my code carefully, and if a bug does get through, we just fix it as a team and move on.",
+      "quality": "weak",
+      "labelStatus": "draft",
+      "labeledBy": "claude",
+      "labeledAt": "2026-12-26",
+      "expectedStar": {
+        "situation": "missing",
+        "task": "missing",
+        "action": "weak",
+        "result": "missing"
+      }
     }
   ]
 }

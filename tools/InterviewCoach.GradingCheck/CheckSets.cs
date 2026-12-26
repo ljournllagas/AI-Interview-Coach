@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Interviews;
 using Json.Schema;
@@ -11,11 +12,16 @@ public sealed record ExpectedDimension(int? Score, int? Tolerance, bool? Assesse
 public sealed record CheckSample(
     string Id, string GroupId, string CompetencyKey, string QuestionType, string TargetLevel, string JudgedLevel,
     string Question, string Answer, string Quality, string LabelStatus, string LabeledBy, string LabeledAt,
-    IReadOnlyDictionary<string, ExpectedDimension>? Expected = null, string? Notes = null)
+    IReadOnlyDictionary<string, ExpectedDimension>? Expected = null, string? Notes = null,
+    IReadOnlyDictionary<string, string>? ExpectedStar = null)
 {
-    // A JSON array, so no value can shift into its neighbour.
+    // A JSON array, so no value can shift into its neighbour. The ratings are added only when there are any,
+    // so the hashes of the accepted results stay valid.
     public string Hash => Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
-        new[] { Question, Answer, Quality, GroupId, CompetencyKey, QuestionType, TargetLevel, JudgedLevel })));
+        new[] { Question, Answer, Quality, GroupId, CompetencyKey, QuestionType, TargetLevel, JudgedLevel }
+            .Concat(ExpectedStar is null ? [] : StarParts.Select(part => ExpectedStar.GetValueOrDefault(part, ""))))));
+
+    public static IReadOnlyList<string> StarParts { get; } = ["situation", "task", "action", "result"];
 }
 
 public sealed record CheckFile(string ProfileKey, int ProfileVersion, string RubricVersion, IReadOnlyList<CheckSample> Samples);
@@ -123,7 +129,8 @@ public static class CheckSets
                 throw new CheckFileException($"{name}: duplicate sample id '{sample.Id}'.");
             }
 
-            if (profile.Competencies.All(competency => competency.Key != sample.CompetencyKey))
+            if (profile.Competencies.All(competency => competency.Key != sample.CompetencyKey)
+                && BehavioralThemes.Find(sample.CompetencyKey) is null)
             {
                 throw new CheckFileException($"{name}: unknown competency '{sample.CompetencyKey}' in '{sample.Id}'.");
             }

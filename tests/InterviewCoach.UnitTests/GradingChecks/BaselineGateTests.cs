@@ -132,6 +132,44 @@ public sealed class BaselineGateTests : IDisposable
         Assert.Empty(Check(Good(), current));
     }
 
+    [Theory]
+    [InlineData(0.7, true)]
+    [InlineData(0.69, false)]
+    public void Star_agreement_below_the_threshold_fails_the_gate(double value, bool passes)
+    {
+        var rated = LoadRated();
+        var good = GradingResults.Result(rated, promptVersion: NewPrompt);
+        var current = good with { Metrics = good.Metrics.With("starAgreement", value) };
+        current = current.WithProfile(profile => profile with { Metrics = profile.Metrics.With("starAgreement", value) });
+
+        var failures = BaselineGate.Check(
+            [GradingResults.Result(rated), current], rated, NewPrompt, GradingResults.ModelId);
+
+        Assert.Equal(passes, failures.Count == 0);
+        Assert.All(failures, failure => Assert.Contains("starAgreement", failure, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Star_agreement_needs_a_value_only_where_the_check_file_expects_ratings()
+    {
+        var rated = LoadRated();
+        var good = GradingResults.Result(rated);
+        var missing = good.WithProfile(profile => profile with { Metrics = profile.Metrics.With("starAgreement", null) });
+
+        Assert.Contains(
+            "starAgreement", Assert.Single(BaselineGate.Completeness(missing, rated)), StringComparison.Ordinal);
+        Assert.Empty(BaselineGate.Completeness(Good(), files));
+    }
+
+    // FourSamples plus one behavioral sample with expected ratings, its result matching them.
+    private IReadOnlyList<LoadedCheckFile> LoadRated()
+    {
+        var file = TempRepo.FourSamples();
+        file["samples"]!.AsArray().Add(TempRepo.BehavioralSample());
+        repo.Write(file);
+        return CheckSets.Load(repo.Root);
+    }
+
     [Fact]
     public void Without_shared_samples_the_recorded_pass_of_the_current_result_decides()
     {

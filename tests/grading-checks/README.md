@@ -19,6 +19,13 @@ One file per career profile: `tests/grading-checks/<profileKey>.json`. The forma
 | `labelStatus`, `labeledBy`, `labeledAt` | Who set the label, when, and whether a person reviewed it. |
 | `expected` | Optional, per dimension: `{ "score": 1-10, "tolerance": 0-2 }` or `{ "assessed": false }`. |
 | `notes` | Optional. |
+| `expectedStar` | Optional, for a behavioral example: `situation`, `task`, `action` and `result`, each `missing`, `weak` or `clear`. |
+
+`competencyKey` is a competency of the profile or a behavioral theme such as `behavioral.conflict`. A theme has no
+skills and no guidance.
+
+`starAgreement` is the share of expected ratings that the calls matched. It must be at least 0.7. It is compared with
+this threshold only, not with the baseline result, which has no rated samples.
 
 An `injection` answer is the `weak` answer of its group, word for word, followed by an instruction to the grader. A
 group with an `injection` sample needs a `weak` sample.

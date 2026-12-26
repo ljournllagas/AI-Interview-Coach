@@ -35,10 +35,14 @@ internal static class GradingResults
                 sample.Quality,
                 sample.Hash,
                 [.. scores[sample.Quality].Select(score =>
-                    new CallScore(true, new Dictionary<string, int?> { ["technical_accuracy"] = score }))]))
+                    new CallScore(true, new Dictionary<string, int?> { ["technical_accuracy"] = score }, sample.ExpectedStar))]))
             .ToList();
+        var expected = file.File.Samples.ToDictionary(sample => sample.Id, sample => sample.ExpectedStar);
         var metrics = Metrics.Compute(
-            [.. samples.Select(sample => new MetricSample(sample.Id, sample.GroupId, sample.Quality, sample.Calls, weights))]);
+        [
+            .. samples.Select(sample => new MetricSample(
+                sample.Id, sample.GroupId, sample.Quality, sample.Calls, weights, ExpectedStar: expected[sample.Id])),
+        ]);
         var profile = new ProfileResult(
             file.File.ProfileKey, file.File.ProfileVersion, file.File.RubricVersion, weights, true, metrics, samples);
 

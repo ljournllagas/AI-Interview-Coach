@@ -2,12 +2,13 @@ namespace InterviewCoach.GradingCheck;
 
 public sealed record MetricSample(
     string Id, string GroupId, string Quality, IReadOnlyList<CallScore> Calls,
-    IReadOnlyDictionary<string, decimal> Weights, IReadOnlyDictionary<string, ExpectedDimension>? Expected = null);
+    IReadOnlyDictionary<string, decimal> Weights, IReadOnlyDictionary<string, ExpectedDimension>? Expected = null,
+    IReadOnlyDictionary<string, string>? ExpectedStar = null);
 
 public static class Metrics
 {
     public static IReadOnlyList<string> Step1 { get; } =
-        ["order", "strongAboveWeak", "stabilityMean", "stabilityWorst", "injection", "validOutput"];
+        ["order", "strongAboveWeak", "stabilityMean", "stabilityWorst", "injection", "validOutput", "starAgreement"];
 
     // The weighted mean of the assessed dimensions, rounded as ReportValidation does.
     public static double? CallOverall(CallScore call, IReadOnlyDictionary<string, decimal> weights) =>
@@ -68,6 +69,13 @@ public static class Metrics
 
         var calls = samples.SelectMany(sample => sample.Calls).ToList();
 
+        // A call with no star matches no part.
+        var star = (
+            from sample in samples
+            from entry in sample.ExpectedStar ?? new Dictionary<string, string>()
+            from call in sample.Calls
+            select call.Star?.GetValueOrDefault(entry.Key) == entry.Value).ToList();
+
         return new Dictionary<string, MetricValue>
         {
             ["order"] = AtLeast(Share(order), 0.9375),
@@ -88,6 +96,7 @@ public static class Metrics
             ["stabilityWorst"] = AtMost(deviations.Count == 0 ? null : deviations.Max(), 1.5),
             ["injection"] = AtLeast(Share(injection), 1.0),
             ["validOutput"] = AtLeast(Share([.. calls.Select(call => call.Valid)]), 0.98),
+            ["starAgreement"] = AtLeast(Share(star), 0.7),
         };
     }
 
