@@ -86,6 +86,7 @@ public sealed class ReadinessTests(ApiFactory factory) : InterviewTestBase(facto
         using var host = EnabledHost();
         var (client, _) = await ApiClient.SignedInAsync(host);
 
+        var before = DateTimeOffset.UtcNow;
         var body = await GetAsync(client);
 
         Assert.Equal(Dotnet, body.GetProperty("careerProfileKey").GetString());
@@ -96,7 +97,7 @@ public sealed class ReadinessTests(ApiFactory factory) : InterviewTestBase(facto
         Assert.Equal(5, body.GetProperty("total").GetInt32());
         Assert.Equal(120, body.GetProperty("windowDays").GetInt32());
         Assert.False(body.GetProperty("rubricChanged").GetBoolean());
-        Assert.True(body.GetProperty("computedAt").GetDateTimeOffset() >= Now);
+        Assert.True(body.GetProperty("computedAt").GetDateTimeOffset() >= before);
         Assert.All(
             body.GetProperty("requirements").EnumerateArray(),
             row => Assert.Equal("no_data", row.GetProperty("state").GetString()));
