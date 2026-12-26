@@ -1,6 +1,6 @@
 # G11: question a score
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/g11-question-a-score (from feat/interview-gaps)
+**Tier:** Full · **Status:** approved · **Branch:** feat/g11-question-a-score (from feat/interview-gaps)
 
 Part of [the decomposition](./2026-12-26-interview-gap-features-decomposition.md). Design source: [handoff section 7B, G11](../../HANDOFF_INTERVIEW_GAP_FEATURES.md). Where this spec and the handoff disagree, this spec wins. The build starts after [G2](./2026-12-26-behavioral-round-design.md) is merged. G1 and G12 are needed too: G2 already needs G1, and G12 is merged.
 
