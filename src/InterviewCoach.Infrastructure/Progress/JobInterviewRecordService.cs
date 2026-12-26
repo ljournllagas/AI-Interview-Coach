@@ -123,7 +123,7 @@ public sealed class JobInterviewRecordService(
     {
         void Error(string field, string message) => errors[$"questions[{index}].{field}"] = [message];
 
-        var text = item?.Question?.Trim() ?? string.Empty;
+        var text = Clean(item?.Question) ?? string.Empty;
         if (item is null || text.Length is 0 or > QuestionLength)
         {
             Error("question", $"Enter a question of 1 to {QuestionLength} characters.");
@@ -222,7 +222,12 @@ public sealed class JobInterviewRecordService(
             row.Status, row.Result, row.Notes, row.RecordedAt, questions));
     }
 
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    // PostgreSQL rejects NUL in text, so it is removed here.
+    private static string? Clean(string? value)
+    {
+        var text = value?.Replace("\0", string.Empty).Trim();
+        return string.IsNullOrEmpty(text) ? null : text;
+    }
 
     private static DocumentOutcome<JobInterviewRecordView> NotFound() =>
         new DocumentOutcome<JobInterviewRecordView>.Failed(404, "JOB_INTERVIEW_NOT_FOUND", "Interview date not found.");

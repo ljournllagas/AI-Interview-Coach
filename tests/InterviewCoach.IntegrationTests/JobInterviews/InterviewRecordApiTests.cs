@@ -312,8 +312,12 @@ public sealed class InterviewRecordApiTests(ApiFactory factory)
         Assert.Equal(Day(Today), (await ReadAsync(learner, id)).GetProperty("interviewDate").GetString());
     }
 
-    [Fact]
-    public async Task A_new_date_on_a_done_row_without_a_record_plans_it_again()
+    [Theory]
+    [InlineData(0, "done", "planned")]
+    [InlineData(0, "cancelled", "planned")]
+    [InlineData(3, "planned", "planned")]
+    public async Task A_new_date_on_a_done_row_without_a_record_plans_it_again_from_today(
+        int days, string sent, string expected)
     {
         using var host = Host();
         var learner = await LearnerAsync(host);
@@ -321,10 +325,69 @@ public sealed class InterviewRecordApiTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await UpdateRowAsync(learner, id, Today.AddDays(2), "done")).StatusCode);
         Assert.Equal("done", (await ReadAsync(learner, id)).GetProperty("status").GetString());
 
-        var moved = await UpdateRowAsync(learner, id, Today, "done");
+        var moved = await UpdateRowAsync(learner, id, Today.AddDays(days), sent);
 
         Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
-        Assert.Equal("planned", (await ApiClient.ReadJson(moved)).GetProperty("status").GetString());
+        Assert.Equal(expected, (await ApiClient.ReadJson(moved)).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Writes_of_one_row_at_the_same_time_wait_for_each_other()
+    {
+        using var host = Host();
+        var learner = await LearnerAsync(host);
+
+        for (var round = 0; round < 5; round++)
+        {
+            var id = await CreateAsync(learner, Today);
+            var saves = await Task.WhenAll(
+                PutAsync(learner, id, Record(null, Item("One?"))),
+                PutAsync(learner, id, Record(null, Item("Two?"))));
+            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], saves.Select(item => item.StatusCode).Order());
+
+            // The save wins and locks the date, or the move wins and the record is not open yet.
+            var moving = await CreateAsync(learner, Today);
+            var crossed = await Task.WhenAll(
+                PutAsync(learner, moving, Record(null)),
+                UpdateRowAsync(learner, moving, Today.AddDays(3), "planned"));
+            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], crossed.Select(item => item.StatusCode).Order());
+        }
+    }
+
+    [Fact]
+    public async Task A_stored_theme_key_is_no_key_for_another_type()
+    {
+        using var host = Host();
+        var learner = await LearnerAsync(host);
+        var id = await CreateAsync(learner, Today);
+        var first = await SaveAsync(learner, id, Record(
+            null, Item("Why?", questionType: "behavioral", competencyKey: "behavioral.conflict")));
+        var questionId = Questions(first)[0].GetProperty("id").GetGuid();
+
+        var saved = await SaveAsync(learner, id, Record(
+            first.GetProperty("recordedAt").GetDateTimeOffset(),
+            Item("Why?", id: questionId, questionType: "technical", competencyKey: "behavioral.conflict")));
+
+        Assert.Equal(JsonValueKind.Null, Questions(saved)[0].GetProperty("competencyKey").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_nul_character_is_removed_from_every_text()
+    {
+        using var host = Host();
+        var learner = await LearnerAsync(host);
+        var id = await CreateAsync(learner, Today);
+
+        var saved = await SaveAsync(learner, id, new
+        {
+            notes = "no\0te",
+            recordedAt = (DateTimeOffset?)null,
+            questions = new[] { Item("Wh\0y?", myAnswer: "a\0b") },
+        });
+
+        Assert.Equal("note", saved.GetProperty("notes").GetString());
+        Assert.Equal("Why?", Questions(saved)[0].GetProperty("question").GetString());
+        Assert.Equal("ab", Questions(saved)[0].GetProperty("myAnswer").GetString());
     }
 
     private sealed record Learner(HttpClient Client, string Token, Guid UserId);

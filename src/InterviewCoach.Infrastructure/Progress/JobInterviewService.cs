@@ -112,10 +112,18 @@ public sealed class JobInterviewService(
         return await OkAsync(row.Id, ct);
     }
 
-    public async Task<DocumentOutcome<bool>> DeleteAsync(Guid id, CancellationToken ct) =>
-        await db.JobInterviews.Where(row => row.Id == id).ExecuteDeleteAsync(ct) == 0
+    public async Task<DocumentOutcome<bool>> DeleteAsync(Guid id, CancellationToken ct)
+    {
+        // The same lock as the record save, so a save never writes a row that was just deleted.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockRowAsync(db, id, ct);
+        var deleted = await db.JobInterviews.Where(row => row.Id == id).ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return deleted == 0
             ? new DocumentOutcome<bool>.Failed(404, "JOB_INTERVIEW_NOT_FOUND", "Interview date not found.")
             : new DocumentOutcome<bool>.Ok(true);
+    }
 
     internal static Task LockRowAsync(AppDbContext db, Guid jobInterviewId, CancellationToken ct)
     {
