@@ -40,6 +40,7 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
     {
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"DELETE FROM answer_coach_evaluations;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM answer_coach_attempts;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM ai_usage_ledger;", Ct);
     }
 
@@ -47,6 +48,7 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
     {
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"DELETE FROM answer_coach_evaluations;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM answer_coach_attempts;", Ct);
         await db.Database.ExecuteSqlAsync($"DELETE FROM ai_usage_ledger;", Ct);
     }
 
@@ -1275,16 +1277,107 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Each_successful_check_adds_one_attempt_and_replays_rejections_and_failures_add_none()
+    {
+        var clock = new MutableTimeProvider(Base);
+        var ai = new FakeAiProvider { ModelId = "test-reasoning" };
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = CreateHost(ai, clock);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "coach-attempts");
+        var answerIdA = Guid.NewGuid();
+        var answerIdB = Guid.NewGuid();
+        Task<HttpResponseMessage> Check(Guid answerId, string answer) => ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            PrepPath(Dotnet, PrepItem),
+            token,
+            new { answerId = answerId.ToString(), answer });
+
+        Assert.Equal(HttpStatusCode.OK, (await Check(answerIdA, "  first  ")).StatusCode);
+        var attempt = await WithUserDbAsync(userId, db => db.AnswerCoachAttempts.AsNoTracking().SingleAsync(Ct));
+        var latest = await WithUserDbAsync(userId, db => db.AnswerCoachEvaluations.AsNoTracking().SingleAsync(Ct));
+        Assert.Equal(userId, attempt.UserId);
+        Assert.Equal(latest.Source, attempt.Source);
+        Assert.Equal(latest.ProfileKey, attempt.ProfileKey);
+        Assert.Equal(latest.SourceItemId, attempt.SourceItemId);
+        Assert.Equal(latest.ProfileVersion, attempt.ProfileVersion);
+        Assert.Equal(latest.TargetLevel, attempt.TargetLevel);
+        Assert.Equal(latest.JudgedLevel, attempt.JudgedLevel);
+        Assert.Equal("first", attempt.Answer);
+        Assert.Equal(latest.Evaluation, attempt.Evaluation);
+        Assert.Equal(8.00m, attempt.WeightedScore);
+        Assert.Equal("test-reasoning", attempt.ModelId);
+        Assert.Equal(latest.PromptVersion, attempt.PromptVersion);
+        Assert.Equal(Base, attempt.EvaluatedAt);
+
+        clock.Now = Base.AddMinutes(1);
+        Assert.Equal(HttpStatusCode.OK, (await Check(answerIdA, "replayed")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Check(answerIdB, "  ")).StatusCode);
+        ai.Fail = new AiProviderException();
+        Assert.Equal(HttpStatusCode.BadGateway, (await Check(answerIdB, "failing")).StatusCode);
+        ai.Fail = null;
+        Assert.Equal(1, await WithUserDbAsync(userId, db => db.AnswerCoachAttempts.CountAsync(Ct)));
+
+        // An older answer id makes a new AI check, and a check with no assessed dimension has no score.
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel(evidence: "");
+        Assert.Equal(HttpStatusCode.OK, (await Check(answerIdB, "second")).StatusCode);
+        clock.Now = Base.AddMinutes(2);
+        Assert.Equal(HttpStatusCode.OK, (await Check(answerIdA, "first")).StatusCode);
+
+        var rows = await WithUserDbAsync(userId, db => db.AnswerCoachAttempts.AsNoTracking()
+            .OrderBy(row => row.EvaluatedAt)
+            .ToListAsync(Ct));
+        Assert.Equal(["first", "second", "first"], rows.Select(row => row.Answer));
+        Assert.Equal([8.00m, null, null], rows.Select(row => row.WeightedScore));
+    }
+
+    [Fact]
+    public async Task The_twenty_first_try_removes_the_oldest_try_of_that_item_only()
+    {
+        var clock = new MutableTimeProvider(Base);
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
+        using var host = CreateHost(ai, clock);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "coach-attempts-cap");
+        async Task Check(string path, string answer)
+        {
+            var response = await ApiClient.SendAsync(
+                client,
+                HttpMethod.Post,
+                path,
+                token,
+                new { answerId = Guid.NewGuid().ToString(), answer, question = "Question?" });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            clock.Now = clock.Now.AddMinutes(1);
+        }
+
+        // The oldest try of all, on another item: it must stay.
+        await Check(DrillPath(DrillProfile, DrillId), "drill try");
+        for (var number = 1; number <= 21; number++)
+        {
+            await Check(PrepPath(Dotnet, PrepItem), $"try {number}");
+        }
+
+        var rows = await WithUserDbAsync(userId, db => db.AnswerCoachAttempts.AsNoTracking()
+            .OrderBy(row => row.EvaluatedAt)
+            .ToListAsync(Ct));
+        Assert.Equal(
+            Enumerable.Range(2, 20).Select(number => $"try {number}").Prepend("drill try"),
+            rows.Select(row => row.Answer));
+    }
+
+    [Fact]
     public async Task Evaluation_writes_only_answer_coach_and_ledger_without_logging_content()
     {
         var clock = new MutableTimeProvider(Base);
         var logs = new CapturingLoggerProvider();
         var ai = new FakeAiProvider { ModelId = "test-reasoning" };
-        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel();
-        using var host = CreateHost(ai, clock, logs, recordLedger: true);
-        var (client, token, userId) = await SignedInWithConsentAsync(host, "coach-isolated");
         var answerMarker = $"private-answer-marker-{Guid.NewGuid():N}";
         var questionMarker = $"private-question-marker-{Guid.NewGuid():N}";
+        var feedbackMarker = $"private-feedback-marker-{Guid.NewGuid():N}";
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel(evidence: feedbackMarker);
+        using var host = CreateHost(ai, clock, logs, recordLedger: true);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "coach-isolated");
 
         Assert.Equal(
             HttpStatusCode.OK,
@@ -1385,7 +1478,11 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
         ai.Fail = null;
 
         var after = await SnapshotAsync(userId);
-        Assert.Equal(before with { AnswerCoachEvaluations = 2, AiUsageLedger = 3 }, after);
+        Assert.Equal(before with { AnswerCoachEvaluations = 2, AnswerCoachAttempts = 2, AiUsageLedger = 3 }, after);
+        var ledger = JsonSerializer.Serialize(
+            await WithUserDbAsync(userId, db => db.AiUsageLedger.AsNoTracking().ToListAsync(Ct)));
+        Assert.DoesNotContain(answerMarker, ledger, StringComparison.Ordinal);
+        Assert.DoesNotContain(feedbackMarker, ledger, StringComparison.Ordinal);
 
         await WithUserDbAsync(userId, async db =>
         {
@@ -1411,6 +1508,7 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(drillProgressBefore, await (await client.GetAsync("/api/v1/interview-drill-progress", Ct)).Content.ReadAsStringAsync(Ct));
         Assert.DoesNotContain(logs.Messages, message => message.Contains(answerMarker, StringComparison.Ordinal));
         Assert.DoesNotContain(logs.Messages, message => message.Contains(questionMarker, StringComparison.Ordinal));
+        Assert.DoesNotContain(logs.Messages, message => message.Contains(feedbackMarker, StringComparison.Ordinal));
 
         foreach (var forbidden in new[] { "modelAnswer", "rubricSignal", "directive", "skillAssessments", "modelId", "promptVersion" })
         {
@@ -1539,6 +1637,7 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
         int PrepBriefs,
         int Interviews,
         int AnswerCoachEvaluations,
+        int AnswerCoachAttempts,
         int AiUsageLedger,
         int AppSettings);
 
@@ -1555,6 +1654,7 @@ public sealed class AnswerCoachTests(ApiFactory factory) : IAsyncLifetime
             await db.PrepBriefs.CountAsync(Ct),
             await db.Interviews.CountAsync(Ct),
             await db.AnswerCoachEvaluations.CountAsync(Ct),
+            await db.AnswerCoachAttempts.CountAsync(Ct),
             await db.AiUsageLedger.CountAsync(Ct),
             await db.AppSettings.CountAsync(Ct)));
 
