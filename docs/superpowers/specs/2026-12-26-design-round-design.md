@@ -86,7 +86,7 @@ Build in three steps, in this order: the round with text answers (R1 to R18), th
 
 - **R43:** `tests/grading-checks/design-check.json` must hold, for each problem, a `strong`, an `adequate` and a `weak` round for one of its levels, with its round id, profile key, problem id, level, answers by stage, an optional board and `expectedChecklist`, all with `labelStatus` `draft`. It has its own schema, `schema/design-check.schema.json`. The G1 rules for profile check files (schema, profile version, competencies, minimum samples) do not apply to it. A unit test must check the file against its schema, and that each `expectedChecklist` names each item of the round's level.
 - **R44:** The G1 runner must have a `--design-check` option that runs only these rounds with the design check prompt and writes its own result file, in `tests/grading-checks/results/design-check/`: the design check prompt version, the model, the repeats, each round id and hash, the valid output and one overall **checklist agreement**, the share of expected statuses that the calls matched (a failed call matches none). The round hash is the SHA-256 of the round's profile key, problem id, level, answers, board and `expectedChecklist`, and of the problem statement, constraints and checklist items of that level. A run with agreement below 0.8 exits with code 1. `--accept` and the G1 gate test must refuse a design check result when a round id is absent, a hash differs, the repeats are under 3, the valid output is below 95% or the agreement is below 0.8. The gate test must also fail when no accepted design check result has the current prompt version and the current model. The evaluation result and its gate stay as G1 defines them.
-- **R45:** The build must commit an accepted result for the new evaluation prompt version and `design-check-1` from a real run, as two runs, each within the G1 cost limit, `acceptedBy` as G1 R26. When checklist agreement is below 0.8, the build can improve the prompt or correct a wrong expected status and run again, three runs at most. If it stays below 0.8, G10 must not merge, and the build reports it.
+- ~~**R45:** The build must commit an accepted result for the new evaluation prompt version and `design-check-1` from a real run, as two runs, each within the G1 cost limit, `acceptedBy` as G1 R26. When checklist agreement is below 0.8, the build can improve the prompt or correct a wrong expected status and run again, three runs at most. If it stays below 0.8, G10 must not merge, and the build reports it.~~ (waived, see Decisions)
 
 ### Docs
 
@@ -98,6 +98,7 @@ Build in three steps, in this order: the round with text answers (R1 to R18), th
 
 ## Decisions
 
+- (user, 2026-12-26) R45 is waived: there are no Gemini credits. G10 ships with the evaluation of the new prompt version and `design-check-1` not measured. R44 still applies. The gate tests skip with that reason until a result for each is committed.
 - (user) The handoff's design applies.
 - (default) Q3.1: a list editor, no drag and drop canvas. Q3.2 and Q3.3: no photo upload and no `subgraph`. Q3.4: the checklist shows only in the report. Q3.5: standard Interviews get no board and no checklist.
 - (default) Q10.1: reviewed problems only. Q10.2: the lengths and shares of the handoff. Q10.3: no voice. Q10.4: Signal Points as for a standard Interview.
