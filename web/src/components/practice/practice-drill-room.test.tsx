@@ -1092,4 +1092,15 @@ describe("PracticeDrillRoom behavioral drill", () => {
 
     expect(screen.getByText("Do not use names of real people or companies.")).toBeTruthy();
   });
+
+  it("shows_the_design_problem_above_the_question", () => {
+    render(
+      <PracticeDrillRoom initialDrill={drill({ design: { title: "Order service", goal: "Design an order service." } })} />,
+    );
+
+    const title = screen.getByText("Order service");
+    const question = screen.getByText("How do you prevent deadlocks?");
+    expect(screen.getByText("Design an order service.")).toBeTruthy();
+    expect(title.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

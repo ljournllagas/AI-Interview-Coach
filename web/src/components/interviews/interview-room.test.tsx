@@ -1628,3 +1628,49 @@ describe("InterviewRoom behavioral turn", () => {
     expect(screen.getByText("Do not use names of real people or companies.")).toBeTruthy();
   });
 });
+
+describe("InterviewRoom design round", () => {
+  const designRound = {
+    title: "Order service",
+    goal: "Design an order service.",
+    context: "A shop takes orders.",
+    stages: [
+      { key: "requirements", endsAtSecond: 360 },
+      { key: "high_level", endsAtSecond: 900 },
+      { key: "summary", endsAtSecond: null },
+    ],
+  };
+  const overrides = { format: "design_round" as const, designRound, activeSeconds: 60 };
+
+  it("shows_the_problem_and_the_stage_bar_in_place_of_plan_coverage", () => {
+    renderRoom(transcriptOf("active", [turn({ stage: "requirements" })], overrides));
+
+    expect(screen.getByRole("heading", { name: "Order service" })).toBeTruthy();
+    expect(screen.getByText("Design an order service.")).toBeTruthy();
+    expect(screen.getByText("A shop takes orders.")).toBeTruthy();
+    const current = screen.getByRole("listitem", { current: "step" });
+    expect(current.textContent).toContain("Requirements");
+    expect(current.textContent).toContain("5:00 left");
+    expect(screen.queryByText("Plan coverage")).toBeNull();
+  });
+
+  it("marks_the_stage_of_the_newest_turn", () => {
+    renderRoom(
+      transcriptOf(
+        "active",
+        [turn({ stage: "requirements", answer: "Ten thousand orders." }), turn({ id: "turn-2", sequence: 2, stage: "high_level" })],
+        { ...overrides, activeSeconds: 400 },
+      ),
+    );
+
+    expect(screen.getByRole("listitem", { current: "step" }).textContent).toContain("High-level design");
+  });
+
+  it("keeps_plan_coverage_for_an_interview_with_no_format", () => {
+    renderRoom(transcriptOf("active", [turn()]));
+
+    expect(screen.getByText("Plan coverage")).toBeTruthy();
+    expect(screen.queryByRole("listitem", { current: "step" })).toBeNull();
+  });
+});
+

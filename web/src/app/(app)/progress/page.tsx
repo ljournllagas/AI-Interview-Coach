@@ -850,6 +850,7 @@ export default async function ProgressPage(
                                 {formatManilaDate(report.endedAt)} ·{" "}
                                 {levelLabel(report.targetLevel)} · rubric {report.rubricVersion}
                                 {report.mode === "learning" && " · Learning Mode"}
+                                {report.format === "design_round" && " · Design round"}
                               </span>
                               <span className="flex flex-wrap items-center gap-2">
                                 <StatusPill tone={report.comparable ? "primary" : "neutral"}>

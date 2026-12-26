@@ -2309,3 +2309,9 @@ describe("score check in the report", () => {
     expect(screen.queryByRole("button", action)).toBeNull();
   });
 });
+
+it("says_design_round_in_the_report_header_of_one", () => {
+  renderReport(placementReport(), { interview: { format: "design_round" }, profileName: ".NET Backend Engineer" });
+
+  expect(screen.getByText(".NET Backend Engineer · Design round")).toBeTruthy();
+});

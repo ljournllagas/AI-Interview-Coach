@@ -818,3 +818,102 @@ describe("NewInterviewForm link values", () => {
     });
   });
 });
+
+describe("NewInterviewForm format", () => {
+  const availability = [{ careerProfileKey: "dotnet-backend-engineer", levels: ["senior", "architect"] }];
+  const unavailable = "A design round is not available for this Career Profile and level.";
+
+  function renderWith(props: Partial<React.ComponentProps<typeof NewInterviewForm>> = {}) {
+    return render(
+      <NewInterviewForm
+        account="ada@example.com"
+        profiles={profiles}
+        developerProfile={{ primaryCareerProfileKey: "dotnet-backend-engineer", defaultTargetLevel: "senior" }}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+        designAvailability={availability}
+        {...props}
+      />,
+    );
+  }
+  const radio = (name: RegExp | string) => screen.getByRole("radio", { name }) as HTMLInputElement;
+  const submitButtons = () => screen.getAllByRole("button", { name: "Review session plan" }) as HTMLButtonElement[];
+
+  it("offers_no_format_choice_when_no_profile_has_a_design_round", () => {
+    renderWith({ designAvailability: [], initial: { format: "design_round" } });
+
+    expect(screen.queryByRole("group", { name: "Format" })).toBeNull();
+    expect(radio(/^Voice/)).toBeTruthy();
+    expect(screen.queryByText(unavailable)).toBeNull();
+  });
+
+  it("limits_a_design_round_to_text_and_its_durations_and_preselects_45", async () => {
+    apiFetchMock.mockResolvedValue(envelope as never);
+    renderWith({ initial: { channel: "voice" } });
+    expect(radio(/^Standard/).checked).toBe(true);
+
+    fireEvent.click(radio(/^Design round/));
+
+    expect(screen.queryByRole("radio", { name: /^Voice/ })).toBeNull();
+    expect(radio(/^Text/).checked).toBe(true);
+    const durations = within(screen.getByRole("group", { name: "Duration" })).getAllByRole("radio") as HTMLInputElement[];
+    expect(durations.map((input) => input.value)).toEqual(["30", "45", "60"]);
+    expect(radio(/45 minutes/).checked).toBe(true);
+
+    fireEvent.click(submitButtons()[0]);
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(lastPost().body).toMatchObject({ format: "design_round", channel: "text", durationLimitMinutes: 45 });
+  });
+
+  it("sends_no_format_for_a_standard_interview", async () => {
+    apiFetchMock.mockResolvedValue(envelope as never);
+    renderWith();
+
+    fireEvent.click(submitButtons()[0]);
+
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(lastPost().body).not.toHaveProperty("format");
+  });
+
+  it("keeps_the_duration_a_design_round_link_gives", () => {
+    renderWith({ initial: { format: "design_round", durationMinutes: 30 } });
+
+    expect(radio(/^Design round/).checked).toBe(true);
+    expect(radio(/30 minutes/).checked).toBe(true);
+  });
+
+  it("says_why_a_design_round_cannot_be_used_and_offers_no_submit", () => {
+    renderWith({ initial: { format: "design_round" } });
+    expect(screen.queryByText(unavailable)).toBeNull();
+
+    fireEvent.click(radio(/^Junior/));
+
+    expect(screen.getAllByText(unavailable).length).toBeGreaterThan(0);
+    expect(submitButtons().every((button) => button.disabled)).toBe(true);
+
+    fireEvent.click(radio(/^Standard/));
+    expect(screen.queryByText(unavailable)).toBeNull();
+    expect(submitButtons()[0].disabled).toBe(false);
+  });
+
+  it("keeps_the_format_in_the_draft", () => {
+    const first = renderWith();
+    fireEvent.click(radio(/^Design round/));
+    first.unmount();
+
+    renderWith();
+
+    expect(radio(/^Design round/).checked).toBe(true);
+  });
+
+  it("selects_standard_for_a_link_with_setup_values_and_no_format", () => {
+    const first = renderWith();
+    fireEvent.click(radio(/^Design round/));
+    first.unmount();
+
+    renderWith({ initial: { careerProfileKey: "dotnet-backend-engineer" } });
+
+    expect(radio(/^Standard/).checked).toBe(true);
+  });
+});

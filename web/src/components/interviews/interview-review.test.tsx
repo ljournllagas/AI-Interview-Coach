@@ -327,3 +327,13 @@ describe("InterviewReview", () => {
     expect(document.activeElement).toBe(start);
   });
 });
+
+it("carries_the_design_round_format_back_to_the_setup", async () => {
+  apiFetchMock.mockResolvedValue(undefined as never);
+
+  render(<InterviewReview interview={{ ...interview, channel: "text", format: "design_round" }} budget={budget} />);
+  fireEvent.click(screen.getByRole("button", { name: "Edit setup" }));
+  fireEvent.click(screen.getByRole("button", { name: "Discard plan and edit" }));
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringContaining("&format=design_round")));
+});

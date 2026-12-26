@@ -41,7 +41,11 @@ public sealed record PracticeDrillView(
     int? SourceQuestionIndex,
     Guid? SourceJobDescriptionId,
     Guid? SourceJobInterviewId,
-    Guid? SourceJobInterviewQuestionId);
+    Guid? SourceJobInterviewQuestionId,
+    // Only a drill from a design round Turn.
+    DesignDrillView? Design = null);
+
+public sealed record DesignDrillView(string Title, string Goal);
 
 public static class RealQuestionDrills
 {

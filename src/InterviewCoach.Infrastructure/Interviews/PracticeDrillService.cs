@@ -593,11 +593,16 @@ public sealed class PracticeDrillService(
         // ready drill can be answered with the weaknesses in view. The first evaluation's
         // stronger answer stays withheld until the drill is evaluated, so it can't be copied.
         PracticeDrillOriginalView? original = null;
+        DesignDrillView? design = null;
         if (sourceKind == "interview" && drill.SourceTurnId is { } sourceTurnId)
         {
             var sourceTurn = await db.InterviewTurns
                 .AsNoTracking()
                 .FirstOrDefaultAsync(row => row.Id == sourceTurnId, ct);
+            design = sourceInterview is not null && sourceTurn is not null
+                && DesignContexts.For(sourceInterview, sourceTurn) is { } context
+                    ? new DesignDrillView(context.Title, context.Goal)
+                    : null;
             var sourceEvaluation = await db.AnswerEvaluations
                 .AsNoTracking()
                 .FirstOrDefaultAsync(row => row.TurnId == sourceTurnId, ct);
@@ -638,7 +643,8 @@ public sealed class PracticeDrillService(
             drill.SourceQuestionIndex,
             sourceJobDescriptionId,
             sourceJobInterviewId,
-            drill.SourceJobInterviewQuestionId);
+            drill.SourceJobInterviewQuestionId,
+            design);
     }
 
     internal static PracticeDrillOriginalView? BuildOriginal(

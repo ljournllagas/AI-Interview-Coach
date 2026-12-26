@@ -38,6 +38,7 @@ import type {
 
 import { AnswerForm } from "./answer-form";
 import { CodeAnswerForm } from "./code-answer-form";
+import { DesignStageBar } from "./design-stage-bar";
 import { HintExchange, LearningHintPanel } from "./learning-hints";
 import { VoiceRoom } from "./voice/voice-room";
 import { useConsentGate } from "./consent-gate";
@@ -807,7 +808,26 @@ export function InterviewRoom({
           </dl>
         </div>
 
-        {!closedStatuses.includes(interview.status) && (
+        {!closedStatuses.includes(interview.status) && interview.designRound && (
+          <div className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-4 text-sm break-words">
+            <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+              Design round
+            </p>
+            <h2 className="font-heading text-lg leading-snug font-semibold text-text-primary">
+              {interview.designRound.title}
+            </h2>
+            <p className="text-text-primary">{interview.designRound.goal}</p>
+            <p className="text-text-secondary">{interview.designRound.context}</p>
+            <DesignStageBar
+              stages={interview.designRound.stages}
+              current={newest?.stage ?? null}
+              activeSeconds={interview.activeSeconds}
+              durationMinutes={interview.durationLimitMinutes}
+            />
+          </div>
+        )}
+
+        {!closedStatuses.includes(interview.status) && !interview.designRound && (
         <div className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-4 text-sm">
           <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
             Plan coverage

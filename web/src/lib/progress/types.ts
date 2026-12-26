@@ -24,6 +24,7 @@ export type RecentReportView = {
   mode: string;
   overall: number;
   comparable: boolean;
+  format?: string;
 };
 
 export type ComparableReportView = {

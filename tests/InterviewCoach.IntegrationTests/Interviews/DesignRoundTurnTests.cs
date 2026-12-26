@@ -160,7 +160,13 @@ public sealed class DesignRoundTurnTests(ApiFactory factory) : InterviewTestBase
         var drill = await ApiClient.SendAsync(
             client, HttpMethod.Post, $"/api/v1/interviews/{id}/turns/{turnId}/practice-drills", token, null);
         Assert.Equal(HttpStatusCode.Created, drill.StatusCode);
-        var drillId = (await ApiClient.ReadJson(drill)).GetProperty("id").GetGuid();
+        var created = await ApiClient.ReadJson(drill);
+        var drillId = created.GetProperty("id").GetGuid();
+        // The drill page shows the title and goal of the problem, never its constraints.
+        var design = created.GetProperty("design");
+        Assert.False(string.IsNullOrWhiteSpace(design.GetProperty("title").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(design.GetProperty("goal").GetString()));
+        Assert.Equal(["title", "goal"], design.EnumerateObject().Select(property => property.Name));
         await OkAsync(
             client, token, $"/api/v1/practice-drills/{drillId}/answers",
             new { answerId = Guid.NewGuid().ToString(), text = "A new answer." });

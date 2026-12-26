@@ -52,4 +52,6 @@ export type PracticeDrillView = {
   original: PracticeDrillOriginal | null;
   createdAt: string;
   updatedAt: string;
+  /** Only a drill from a design round Turn. */
+  design?: { title: string; goal: string } | null;
 };

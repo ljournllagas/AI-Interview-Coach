@@ -360,6 +360,15 @@ export function PracticeDrillRoom({
         <>
           <Card>
             <CardContent className="pt-5">
+              {drill.design && (
+                <div className="mb-4 flex flex-col gap-1 border-b border-border pb-4 break-words">
+                  <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                    Design problem
+                  </p>
+                  <p className="font-medium text-text-primary">{drill.design.title}</p>
+                  <p className="text-sm text-text-secondary">{drill.design.goal}</p>
+                </div>
+              )}
               <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                 Interview question
               </p>

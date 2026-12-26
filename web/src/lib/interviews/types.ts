@@ -13,6 +13,23 @@ export type InterviewMode = "interview" | "learning";
 
 export type InterviewChannel = "text" | "voice";
 
+export type InterviewFormat = "standard" | "design_round";
+
+export type DesignStageView = {
+  key: string;
+  /** Null for the summary stage, which ends with the Interview. */
+  endsAtSecond: number | null;
+};
+
+export type DesignRoundView = {
+  title: string;
+  goal: string;
+  context: string;
+  stages: DesignStageView[];
+};
+
+export type DesignAvailability = { careerProfileKey: string; levels: string[] };
+
 export type InterviewLevel = "junior" | "mid" | "senior" | "architect" | "ai_assessed";
 
 export const openInterviewStatuses: readonly InterviewStatus[] = [
@@ -68,6 +85,8 @@ export type InterviewDetail = {
   resumeName: string | null;
   resumeVersionNumber: number | null;
   resumeExpiresAt: string | null;
+  format?: InterviewFormat;
+  designRound?: DesignRoundView | null;
 };
 
 export type InterviewHistoryItem = {
@@ -91,6 +110,7 @@ export type InterviewHistoryItem = {
   resumeName: string | null;
   resumeVersionNumber: number | null;
   resumeExpiresAt: string | null;
+  format?: InterviewFormat;
 };
 
 export type ComparableInterview = {
@@ -120,6 +140,8 @@ export type TurnView = {
   answeredAt: string | null;
   hints: TurnHint[];
   isHinted: boolean;
+  /** The stage of a design round; null or missing in a standard Interview. */
+  stage?: string | null;
 };
 
 export type TranscriptView = {
@@ -155,6 +177,7 @@ export type CreateInterviewInput = {
   mode: InterviewMode;
   channel: InterviewChannel;
   durationLimitMinutes: number;
+  format?: InterviewFormat;
 };
 
 export type AnswerInput = {

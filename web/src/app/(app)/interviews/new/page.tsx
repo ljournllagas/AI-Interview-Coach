@@ -7,7 +7,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
-import { openInterviewStatuses, type InterviewHistoryItem } from "@/lib/interviews/types";
+import {
+  openInterviewStatuses,
+  type DesignAvailability,
+  type InterviewHistoryItem,
+} from "@/lib/interviews/types";
 
 type CareerProfileOption = { key: string; displayName: string; description: string };
 type DeveloperProfile = {
@@ -34,6 +38,7 @@ export default async function NewInterviewPage({
     resume?: string;
     notice?: string;
     from?: string;
+    format?: string;
   }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/interviews/new";
@@ -47,6 +52,7 @@ export default async function NewInterviewPage({
   let jobDescriptions: JobDescriptionSummary[];
   let resumes: ResumeSummary[];
   let codingChallenges: { careerProfileKey: string }[];
+  let designAvailability: DesignAvailability[];
 
   try {
     [
@@ -59,6 +65,7 @@ export default async function NewInterviewPage({
       jobDescriptions,
       resumes,
       codingChallenges,
+      designAvailability,
     ] = await Promise.all([
       serverApiJson<{ email: string }>("/auth/me"),
       serverApiJson<InterviewHistoryItem[]>("/api/v1/interviews"),
@@ -69,6 +76,7 @@ export default async function NewInterviewPage({
       serverApiJson<JobDescriptionSummary[]>("/api/v1/job-descriptions"),
       serverApiJson<ResumeSummary[]>("/api/v1/resumes"),
       serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(() => []),
+      serverApiJson<DesignAvailability[]>("/api/v1/design-availability").catch(() => []),
     ]);
   } catch (error) {
     // Pages and layouts render concurrently, so this page needs the same two guards.
@@ -119,6 +127,7 @@ export default async function NewInterviewPage({
         jobDescriptions={jobDescriptions}
         resumes={resumes}
         codingProfileKeys={codingProfileKeys}
+        designAvailability={Array.isArray(designAvailability) ? designAvailability : []}
         fromPlan={params?.from === "plan"}
         initial={{
           careerProfileKey: params?.profile,
@@ -130,6 +139,7 @@ export default async function NewInterviewPage({
           competencyKey: params?.competency,
           jobDescriptionId: params?.jd,
           resumeId: params?.resume,
+          format: params?.format,
         }}
       />
     </div>

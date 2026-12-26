@@ -541,6 +541,11 @@ export function ReportView({
                     size={120}
                   />
                   <div className="flex min-w-0 flex-col gap-2">
+                    {interview.format === "design_round" && (
+                      <p className="text-sm font-medium text-text-primary">
+                        {`${profileName ?? interview.careerProfileKey} · Design round`}
+                      </p>
+                    )}
                     <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                       Overall score
                     </p>

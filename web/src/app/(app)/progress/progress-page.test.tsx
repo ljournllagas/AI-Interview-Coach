@@ -1860,3 +1860,31 @@ describe("ProgressPage interview readiness", () => {
     expect(screen.getByRole("heading", { name: dotnet.displayName })).toBeTruthy();
   });
 });
+
+it("says_design_round_on_a_recent_report_of_one", async () => {
+  setupApi([dotnet], {
+    [dotnet.key]: {
+      overview: overview({
+        completedReportCount: 1,
+        recentReports: [
+          {
+            interviewId: "i1",
+            endedAt: "2026-12-12T00:30:00Z",
+            targetLevel: "senior",
+            rubricVersion: "1",
+            mode: "interview",
+            overall: 7,
+            comparable: false,
+            format: "design_round",
+          },
+        ],
+      }),
+      skills: skillsOverview(),
+      recommendations: [],
+    },
+  });
+
+  render(await ProgressPage());
+
+  expect(screen.getByRole("link", { name: /Design round/ }).getAttribute("href")).toBe("/interviews/i1");
+});
