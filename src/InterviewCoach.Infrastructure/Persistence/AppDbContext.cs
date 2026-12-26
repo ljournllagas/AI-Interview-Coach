@@ -46,6 +46,7 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
         (typeof(PracticeDrill), nameof(PracticeDrill.SourceInterviewId), "interviews"),
         (typeof(PracticeDrill), nameof(PracticeDrill.SourceTurnId), "interview_turns"),
         (typeof(PracticeDrill), nameof(PracticeDrill.SourcePrepBriefId), "prep_briefs"),
+        (typeof(PracticeDrill), nameof(PracticeDrill.SourceJobInterviewQuestionId), "job_interview_questions"),
         (typeof(PrepBrief), nameof(PrepBrief.JobDescriptionVersionId), "job_description_versions"),
         (typeof(PrepBrief), nameof(PrepBrief.ResumeVersionId), "resume_versions"),
         (typeof(LearningRecommendation), nameof(LearningRecommendation.SourceInterviewId), "interviews"),
@@ -63,6 +64,7 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
         (typeof(StudyExplainBackAttempt), nameof(StudyExplainBackAttempt.StudyLessonId), "study_lessons"),
         (typeof(ScoreEvent), nameof(ScoreEvent.InterviewId), "interviews"),
         (typeof(JobInterview), nameof(JobInterview.JobDescriptionId), "job_descriptions"),
+        (typeof(JobInterviewQuestion), nameof(JobInterviewQuestion.JobInterviewId), "job_interviews"),
     ];
 
     private readonly ICurrentUser currentUser;
@@ -201,6 +203,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<RivalChallenge> RivalChallenges => Set<RivalChallenge>();
 
     public DbSet<JobInterview> JobInterviews => Set<JobInterview>();
+
+    public DbSet<JobInterviewQuestion> JobInterviewQuestions => Set<JobInterviewQuestion>();
 
     public override int SaveChanges()
     {
