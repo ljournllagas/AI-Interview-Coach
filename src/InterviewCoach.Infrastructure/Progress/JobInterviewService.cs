@@ -106,6 +106,11 @@ public sealed class JobInterviewService(
         {
             row.Status = JobInterviewStatuses.Planned;
         }
+        else if (row.RecordedAt is not null && row.Status == JobInterviewStatuses.Planned)
+        {
+            // A record means the interview happened; an old tab must not plan it again.
+            row.Status = JobInterviewStatuses.Done;
+        }
 
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

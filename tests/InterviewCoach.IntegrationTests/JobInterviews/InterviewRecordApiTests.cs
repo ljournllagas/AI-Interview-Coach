@@ -310,6 +310,10 @@ public sealed class InterviewRecordApiTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, (await UpdateRowAsync(learner, id, Today, "done", label: "Panel")).StatusCode);
         Assert.Equal(Day(Today), (await ReadAsync(learner, id)).GetProperty("interviewDate").GetString());
+
+        // An old tab that still asks "How did it go?" cannot plan a recorded row again.
+        Assert.Equal(HttpStatusCode.OK, (await UpdateRowAsync(learner, id, Today, "planned")).StatusCode);
+        Assert.Equal("done", (await ReadAsync(learner, id)).GetProperty("status").GetString());
     }
 
     [Theory]
