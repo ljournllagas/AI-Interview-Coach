@@ -156,6 +156,10 @@ _Avoid_: Learning Map, study schedule
 A computed competency state (`not_started`, `developing` or `proficient`) from interview, Practice Drill and Coding Lab evidence plus review timing; not a hiring prediction or Proficiency.
 _Avoid_: Proficiency, readiness score
 
+**Interview readiness**:
+The list of requirements a learner meets or still has open for one Career Profile and level, computed on read from assessed Interviews and drills of the last 120 days. It has no overall score and is not a hiring prediction.
+_Avoid_: Readiness score, Mastery, Proficiency
+
 **Competency**:
 A stable, profile-specific unit of interview coverage with a coverage weight, level expectations, skills and scenario seeds; grouped under one of the profile's weighted competency groups.
 _Avoid_: Topic, area

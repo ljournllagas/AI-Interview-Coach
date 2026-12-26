@@ -1,5 +1,7 @@
 # Practice for my level
 
+> **Note (26 December 2026):** D-156 adds a separate **Interview readiness** card built from assessed evidence. The self-rated list in this spec is unchanged and is still not called "readiness".
+
 **Tier:** Spec-only · **Status:** approved · **Branch:** feat/ui-ux-learning-audit (from main)
 
 ## Goal

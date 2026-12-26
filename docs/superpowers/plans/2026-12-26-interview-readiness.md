@@ -229,5 +229,5 @@ Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavior
 **Files:**
 - Modify: `docs/DECISION_LOG.md`, `docs/API_SPEC.md`, `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `GLOSSARY.md`, `docs/superpowers/specs/2026-12-25-readiness-at-my-level-design.md`
 
-- [ ] **Step 1:** Add D-156 (it reverses D-049: the requirements, limits, evidence filter, and the setting that is off in production), the route with its errors, the Progress card and the link rule, the glossary term **Interview readiness** (keep lines that say there is no readiness score, which stays true; reword a line that says there is no readiness view at all), and one note at the top of the 2026-12-25 spec that names D-156.
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests -v:q`. PASS.
+- [x] **Step 1:** Add D-156 (it reverses D-049: the requirements, limits, evidence filter, and the setting that is off in production), the route with its errors, the Progress card and the link rule, the glossary term **Interview readiness** (keep lines that say there is no readiness score, which stays true; reword a line that says there is no readiness view at all), and one note at the top of the 2026-12-25 spec that names D-156.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests -v:q`. PASS.
