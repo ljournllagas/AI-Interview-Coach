@@ -1,6 +1,6 @@
 # G2 Behavioral Round Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 **Spec:** docs/superpowers/specs/2026-12-26-behavioral-round-design.md
 
 > To execute or resume this plan, invoke /planning.
