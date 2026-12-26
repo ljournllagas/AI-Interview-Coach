@@ -11,6 +11,9 @@ public static class JobInterviewEndpoints
         var group = app.MapGroup("/api/v1/job-interviews").RequireAuthorization();
         group.MapGet("", async (JobInterviewService service, CancellationToken cancellationToken) =>
             Results.Ok(await service.ListAsync(cancellationToken)));
+        group.MapGet("/{id:guid}/plan", async (
+            Guid id, JobInterviewPlanService service, CancellationToken cancellationToken) =>
+            DocumentResults.ToHttp(await service.GetAsync(id, cancellationToken), view => Results.Ok(view)));
         group.MapPost("", Create).AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPut("/{id:guid}", Update).AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapDelete("/{id:guid}", Delete).AddEndpointFilter<AntiforgerySetup.Filter>();

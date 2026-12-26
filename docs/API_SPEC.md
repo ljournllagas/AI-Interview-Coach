@@ -291,6 +291,7 @@ Inside one transaction, final segments materialize Turns in order: Turn N exists
 | GET | `/review` | Today's review queue: due Learning Plan competencies, latest-attempt quiz misses, needs-practice drills, Prep Bank questions, glossary terms, weak Explain it back prompts, failing Coding Lab attempts and below-target Practice Drills (at most 5 mixed items) |
 | POST | `/review/complete` | Record one Today's review action (legacy mark reviewed, skip for today, recall outcome or self-rating) and schedule its next review; authenticated + antiforgery |
 | GET | `/job-interviews` | List the current user's real interview dates, ordered by date then creation |
+| GET | `/job-interviews/{id}/plan` | The preparation plan of one real interview date, computed on read |
 | POST | `/job-interviews` | Save a real interview date; authenticated + antiforgery |
 | PUT | `/job-interviews/{id}` | Change a real interview date; authenticated + antiforgery |
 | DELETE | `/job-interviews/{id}` | Delete a real interview date; authenticated + antiforgery |
@@ -354,6 +355,13 @@ All `/api/v1/job-interviews` routes require a signed-in user; each write also re
 - `DELETE /job-interviews/{id}` returns 204. It writes no tombstone and needs no recent sign-in.
 - Field rules (400 validation on the field name): `careerProfileKey` is a selected Career Profile; `targetLevel` is `junior`, `mid`, `senior` or `architect`; `label` has 1 to 80 characters after trimming; `roundType` is `screening`, `technical`, `design`, `behavioral`, `final` or `other`; `interviewDate` is from today to 365 days after today in Asia/Manila; `hoursPerWeek` is 1 to 40; `status` is `planned`, `done` or `cancelled`.
 - An unknown job description, or one of another user, returns 404 `JOB_DESCRIPTION_NOT_FOUND`. An unknown row, or one of another user, returns 404 `JOB_INTERVIEW_NOT_FOUND`. The 31st row of a user returns 409 `JOB_INTERVIEW_LIMIT_REACHED`, also for concurrent creates.
+
+`GET /job-interviews/{id}/plan` computes the plan on each read. It stores nothing and makes no AI call. An unknown or foreign row returns 404 `JOB_INTERVIEW_NOT_FOUND`.
+
+- The response is `{ interview, today, profileActive, profileSelected, plan, pastWeeks }`. `interview` is the item shape above; `today` is the Asia/Manila date.
+- `plan` is `{ state, daysUntil, weeks, hiddenWeeks, days }`. `state` is `long` (7 or more days away), `short`, `passed`, `closed` (status `done` or `cancelled`) or `profileUnavailable`. Only `long` has `weeks`; only `short` has `days`.
+- A week is `{ weekStart, review, competencies, practice }`; a day is `{ date, kind, prepBrief, competencies, practice }` with `kind` `study`, `review` or `interview`. A competency is `{ key, displayName, masteryScore }`; a practice is `{ durationMinutes, mode }` and is empty when the profile is not selected.
+- Mastery and review dates follow the Competency Hub. `pastWeeks` holds `{ weekStart, activityTotal, interviewsEnded }` for Manila weeks from the creation week, before the current week and not after the interview week, at most the latest 8, oldest first, counted as `GET /progress/activity` counts.
 
 ### Interview Drill progress
 

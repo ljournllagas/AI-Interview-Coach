@@ -127,6 +127,7 @@ builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();
 builder.Services.AddScoped<ProgressActivityService>();
 builder.Services.AddScoped<JobInterviewService>();
+builder.Services.AddScoped<JobInterviewPlanService>();
 builder.Services.AddScoped<LearningRecommendationService>();
 builder.Services.AddScoped<LearningPlanService>();
 builder.Services.AddScoped<CompetencyHubService>();

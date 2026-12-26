@@ -25,3 +25,13 @@ public sealed record JobInterviewView(
     string Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
+
+public sealed record PastWeek(DateOnly WeekStart, int ActivityTotal, int InterviewsEnded);
+
+public sealed record JobInterviewPlanView(
+    JobInterviewView Interview,
+    DateOnly Today,
+    bool ProfileActive,
+    bool ProfileSelected,
+    InterviewPlanResult Plan,
+    IReadOnlyList<PastWeek> PastWeeks);
