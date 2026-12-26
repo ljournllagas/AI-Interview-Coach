@@ -176,7 +176,7 @@ The page takes `searchParams.level`; a value that `isLearningLevel` rejects mean
 
 Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavioral answers". Each row shows the state word with a `StatusPill`, then "{current} of {target}" (`score`: one decimal; `coverage`: with `%`; `weak_skills`: "{current} weak, target 0"; no current: "Target {target}"). `behavioral` adds "{clearParts} of 4 parts clear in the newest answer" when not null. A level name in an action is "junior", "mid-level", "senior" or "architect", with "an" before "architect"; test that case.
 
-- [ ] **Step 1:** Write failing tests.
+- [x] **Step 1:** Write failing tests.
 
 ```tsx
 // each summary state gives its exact text; each row state its word; each action type its text and href
@@ -186,10 +186,14 @@ Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavior
 //   an invalid level uses the default; a rejected readiness fetch renders the page without the card
 ```
 
-- [ ] **Step 2:** `cd web && npx vitest run src/components/progress/readiness-card.test.tsx` — fails.
-- [ ] **Step 3:** Implement with `Card`, `StatusPill` and `LinkButton`, following `docs/DESIGN_SYSTEM.md` and the sibling `level-practice-list.tsx`.
-- [ ] **Step 4:** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. PASS (the known local CRLF failure `generated_css_matches_committed` excepted).
-- [ ] **Step 5:** Check by hand in the running app at 390 and 1440 pixels, light and dark: no horizontal overflow and every state readable without color.
+- [x] **Step 2:** `cd web && npx vitest run src/components/progress/readiness-card.test.tsx` — fails.
+- [x] **Step 3:** Implement with `Card`, `StatusPill` and `LinkButton`, following `docs/DESIGN_SYSTEM.md` and the sibling `level-practice-list.tsx`.
+- [x] **Step 4:** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. PASS (the known local CRLF failure `generated_css_matches_committed` excepted).
+- [x] **Step 5:** Check by hand in the running app at 390 and 1440 pixels, light and dark: no horizontal overflow and every state readable without color.
+
+**Ruling:** Step 5 was done on a static render of the card with the built CSS (390 and 1440 px, both themes), not in the running app — this worker may not start the shared app stack.
+
+**Ruling:** the card sits below the Career Profile chips and their "Viewing a track" note, above every card below the chips; the Real interviews card already stands above the chips and stays there — moving it is not part of R16.
 
 ### Task 4: Links win on the new Interview page
 

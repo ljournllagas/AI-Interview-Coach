@@ -201,3 +201,40 @@ export type ProgressActivityView = {
   counts: ProgressActivityCounts;
   timeline: ProgressActivityEvent[];
 };
+
+// GET /api/v1/progress/readiness
+export type ReadinessAction = {
+  type:
+    | "interview"
+    | "practice_dimension"
+    | "competency_evidence"
+    | "competency_practice"
+    | "behavioral_interview";
+  competencyKey: string | null;
+  competencyName: string | null;
+  dimensionKey: string | null;
+  dimensionName: string | null;
+  interviewId: string | null;
+};
+
+export type ReadinessRequirement = {
+  key: "interviews" | "score" | "coverage" | "weak_skills" | "behavioral";
+  state: "met" | "not_met" | "no_data";
+  current: number | null;
+  target: number;
+  clearParts: number | null;
+  action: ReadinessAction | null;
+};
+
+export type ReadinessView = {
+  careerProfileKey: string;
+  targetLevel: string;
+  rubricVersion: string;
+  state: "not_enough_evidence" | "all_met" | "some_open";
+  met: number;
+  total: number;
+  requirements: ReadinessRequirement[];
+  windowDays: number;
+  computedAt: string;
+  rubricChanged: boolean;
+};
