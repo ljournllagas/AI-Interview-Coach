@@ -67,12 +67,14 @@ public sealed class ContentReport : IUserOwned
 
 `score_checks`: unique index on `turn_id`; `interview_id` FK to `interviews` and `turn_id` FK to `interview_turns`, both `ON DELETE CASCADE`; `first_scores`, `second_scores` jsonb; overall columns `numeric(4,2)`; check constraints on `reason` (`too_low`, `too_high`, `not_what_i_said`, `other`) and `agreement` (`agree`, `differ`, `not_comparable`). `content_reports`: unique index on `(user_id, content_type, content_id)`; `content_id` varchar 200; `note` varchar 500; check constraints on `content_type` (`prep_bank`, `interview_drill`, `coding_challenge`, `glossary_term`) and `reason` (`wrong`, `unclear`, `out_of_date`, `broken_link`). The `user_id` FK and query filter come from `IUserOwned` in `AppDbContext`; confirm the FK cascades. Add `(ScoreCheck, InterviewId, "interviews")` and `(ScoreCheck, TurnId, "interview_turns")` to `ParentRelations` in `AppDbContext`, so a row cannot point at another user's Interview or Turn; test that such an insert fails.
 
-- [ ] **Step 1:** Write failing tests: seed one row of each table for two users, then assert: export of user A holds A's two rows and none of B's; `DeleteInterviewAsync` removes the score check and keeps the content report; `DeleteAllAsync` removes both of A and keeps B's; account deletion removes both; the test reset leaves both tables empty; the replay script's "all" SQL holds `DELETE FROM content_reports WHERE user_id` (score checks cascade from `DELETE FROM interviews`).
+- [x] **Step 1:** Write failing tests: seed one row of each table for two users, then assert: export of user A holds A's two rows and none of B's; `DeleteInterviewAsync` removes the score check and keeps the content report; `DeleteAllAsync` removes both of A and keeps B's; account deletion removes both; the test reset leaves both tables empty; the replay script's "all" SQL holds `DELETE FROM content_reports WHERE user_id` (score checks cascade from `DELETE FROM interviews`).
 In `ScoreCheckMigrationTests`, follow `Persistence/CodingAttemptRatingMigrationTests.cs`: migrate down to the migration before this one, assert both tables are gone, migrate up, assert both exist.
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ScoreCheckDataTests" -v:q` — fails to compile.
-- [ ] **Step 3:** Implement. Create the migration with `dotnet ef migrations add AddScoreChecksAndContentReports --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`.
-- [ ] **Step 4:** Run the five C# classes, `node --test scripts/replay-tombstones.test.mjs`, then `dotnet test -v:q` once (other tests assert export keys and table lists). All pass.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ScoreCheckDataTests" -v:q` — fails to compile.
+- [x] **Step 3:** Implement. Create the migration with `dotnet ef migrations add AddScoreChecksAndContentReports --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`.
+- [x] **Step 4:** Run the five C# classes, `node --test scripts/replay-tombstones.test.mjs`, then `dotnet test -v:q` once (other tests assert export keys and table lists). All pass.
+
+**Ruling:** the full `dotnet test` run of Step 4 moved to the end of the build — parallel worktrees made it run past the 30-minute limit; the listed classes passed.
 
 ### Task 2: Comparison rules and tolerance
 
