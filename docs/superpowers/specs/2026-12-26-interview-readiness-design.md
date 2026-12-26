@@ -60,7 +60,8 @@ A learner cannot tell what is still missing for a level. Success: on Progress th
 
 - **R16:** Progress must show an "Interview readiness" card below the Career Profile chips and above all other cards, with a level picker. The default level is the level that the page already uses for "Practice for my level". A picked level is the `level` query parameter of `/progress`. It keeps the selected profile and changes only this card. Picking another profile goes back to the default level.
 - **R17:** The card must show "Not enough evidence yet", "{n} of {total} requirements met" or "All requirements met", then each requirement with "Met", "Not met" or "No data", its current value and target, and the action of each open requirement.
-- **R18:** The card must show "Built from your assessed Interviews and drills at this level. It is not a hiring prediction." It must never show an overall number or percentage, "Ready to apply" or "You will pass".
+- ~~**R18:** The card must show "Built from your assessed Interviews and drills at this level. It is not a hiring prediction." It must never show an overall number or percentage, "Ready to apply" or "You will pass".~~ Replaced by R26.
+- **R26:** The card must show "Built from your assessed Interviews and drills at this level in the last {windowDays} days. It is not a hiring prediction.", with `windowDays` from the API. It must never show an overall number or percentage, "Ready to apply" or "You will pass".
 - **R19:** With `rubricChanged` the card must say "This profile has a new rubric. Interviews scored with the old rubric do not count."
 - **R20:** When the request fails or gives 404, the page must show no card and work as before.
 - **R21:** The card must use no color-only meaning and have no horizontal overflow at 390 and 1440 pixels in both themes.
@@ -81,6 +82,7 @@ A learner cannot tell what is still missing for a level. Success: on Progress th
 - (default) The "Practice for my level" list (D-151) stays a separate card.
 - (default) The coverage and weak-skill actions open an Interview Mode setup, not the Competency Hub as the handoff says, because nothing on the hub makes counted evidence.
 - (default) A link to the new Interview page wins over the Selected Career Profiles and over a draft that another link made, because an action must set up what it names.
+- (default) The card names the evidence window (R26). Without it, Interviews older than the window read as never done, and a `Met` row can turn to `No data` with no reason.
 
 ## States and quality needs
 

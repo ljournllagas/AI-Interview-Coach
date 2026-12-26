@@ -371,7 +371,7 @@ public sealed class ProgressService(AppDbContext db, TimeProvider clock)
                 .ToList());
     }
 
-    private static ParsedReport? ParseReport(string? json)
+    internal static ParsedReport? ParseReport(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
         {
@@ -483,7 +483,7 @@ public sealed class ProgressService(AppDbContext db, TimeProvider clock)
         string Category,
         IReadOnlyList<SkillCompetencyView> Competencies);
 
-    private sealed record ParsedReport(
+    internal sealed record ParsedReport(
         decimal Overall,
         IReadOnlyList<ReportDimensionView> Dimensions,
         IReadOnlyList<string> Weaknesses);

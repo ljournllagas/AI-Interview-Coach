@@ -84,7 +84,7 @@ public static class ReadinessRules
 
 `Reports` holds counted reports only, and `Evaluations` counted evaluations only; the service applies the filters. `ReadinessRules` ignores a competency key that `Competencies` does not have for `coverage` and `weak_skills` (R8), and uses only evaluations with `ClearParts` for `behavioral`. Every open requirement has exactly the action of R10; a met one has null.
 
-- [ ] **Step 1:** Write failing tests, one fact or theory row per line.
+- [x] **Step 1:** Write failing tests, one fact or theory row per line.
 
 ```csharp
 // TargetScore: junior 5, mid 6, senior 7.5, architect 8.5
@@ -109,9 +109,9 @@ public static class ReadinessRules
 //   then order); weak_skills no_data -> largest weight; behavioral -> "behavioral_interview"
 ```
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*ReadinessRulesTests" -v:q` — fails to compile.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run again. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*ReadinessRulesTests" -v:q` — fails to compile.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run again. PASS.
 
 ### Task 2: Readiness route
 
@@ -131,7 +131,7 @@ Order in the handler: setting false → 404; missing key or a level outside the 
 
 Evidence: Interviews of the profile with `mode` interview, status ended, `TargetLevel` = level, `EndedAt` within 120 days of the clock. Those with the current rubric version count. Report: highest `Version` per Interview, then completed with an overall. Evaluations: the Turns of counted Interviews, with the Turn's competency key and sequence. Drills: status `evaluated`, `EvaluatedAt` within the window, the profile, the level, a source Interview with `mode` interview, and a `CareerProfileVersion` with the current rubric version. `Scores` are the assessed dimension scores of the stored JSON; `ClearParts` counts `clear` among the four STAR parts when the key is a theme and `star` exists. A row whose JSON does not have the expected shape is skipped. `ReadinessDimension.Score` is null when the report dimension is not assessed. `RubricChanged` = summary `not_enough_evidence` and a completed report exists on an in-window Interview of this profile and level with another rubric version.
 
-- [ ] **Step 1:** Write failing tests. Seed rows through `AppDbContext`, as the progress tests do, and enable the setting on the test host.
+- [x] **Step 1:** Write failing tests. Seed rows through `AppDbContext`, as the progress tests do, and enable the setting on the test host.
 
 ```csharp
 // setting off -> 404; on: signed out -> 401
@@ -148,9 +148,11 @@ Evidence: Interviews of the profile with `mode` interview, status ended, `Target
 // the request writes no row and calls no provider (provider call count 0, no key configured)
 ```
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ReadinessTests" -v:q` — fails (404).
-- [ ] **Step 3:** Implement. `appsettings.json` holds `"Features": { "InterviewReadiness": false }`, the development file `true`, both e2e scripts `Features__InterviewReadiness=true`.
-- [ ] **Step 4:** Run `*ReadinessTests` and `*ProgressEndpointTests`. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ReadinessTests" -v:q` — fails (404).
+- [x] **Step 3:** Implement. `appsettings.json` holds `"Features": { "InterviewReadiness": false }`, the development file `true`, both e2e scripts `Features__InterviewReadiness=true`.
+- [x] **Step 4:** Run `*ReadinessTests` and `*ProgressEndpointTests`. PASS.
+
+**Ruling:** `ReadinessService` is registered in `Program.cs`, not `DependencyInjection.cs` — the other progress services are registered there.
 
 ### Task 3: Readiness card on Progress
 
@@ -174,7 +176,7 @@ The page takes `searchParams.level`; a value that `isLearningLevel` rejects mean
 
 Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavioral answers". Each row shows the state word with a `StatusPill`, then "{current} of {target}" (`score`: one decimal; `coverage`: with `%`; `weak_skills`: "{current} weak, target 0"; no current: "Target {target}"). `behavioral` adds "{clearParts} of 4 parts clear in the newest answer" when not null. A level name in an action is "junior", "mid-level", "senior" or "architect", with "an" before "architect"; test that case.
 
-- [ ] **Step 1:** Write failing tests.
+- [x] **Step 1:** Write failing tests.
 
 ```tsx
 // each summary state gives its exact text; each row state its word; each action type its text and href
@@ -184,10 +186,16 @@ Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavior
 //   an invalid level uses the default; a rejected readiness fetch renders the page without the card
 ```
 
-- [ ] **Step 2:** `cd web && npx vitest run src/components/progress/readiness-card.test.tsx` — fails.
-- [ ] **Step 3:** Implement with `Card`, `StatusPill` and `LinkButton`, following `docs/DESIGN_SYSTEM.md` and the sibling `level-practice-list.tsx`.
-- [ ] **Step 4:** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. PASS (the known local CRLF failure `generated_css_matches_committed` excepted).
-- [ ] **Step 5:** Check by hand in the running app at 390 and 1440 pixels, light and dark: no horizontal overflow and every state readable without color.
+- [x] **Step 2:** `cd web && npx vitest run src/components/progress/readiness-card.test.tsx` — fails.
+- [x] **Step 3:** Implement with `Card`, `StatusPill` and `LinkButton`, following `docs/DESIGN_SYSTEM.md` and the sibling `level-practice-list.tsx`.
+- [x] **Step 4:** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. PASS (the known local CRLF failure `generated_css_matches_committed` excepted).
+- [x] **Step 5:** Check by hand in the running app at 390 and 1440 pixels, light and dark: no horizontal overflow and every state readable without color.
+
+**Ruling:** Step 5 was done on a static render of the card with the built CSS (390 and 1440 px, both themes), not in the running app — this worker may not start the shared app stack.
+
+**Ruling:** the card sits below the Career Profile chips and their "Viewing a track" note, above every card below the chips; the Real interviews card already stands above the chips and stays there — moving it is not part of R16.
+
+**Ruling:** the disclaimer is now "Built from your assessed Interviews and drills at this level in the last {windowDays} days. It is not a hiring prediction." (R26 replaces R18) — the card did not say that evidence expires.
 
 ### Task 4: Links win on the new Interview page
 
@@ -202,7 +210,7 @@ Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavior
 
 `link` holds the values that `initial` gives for these four fields, only those that are valid. A published `initial.careerProfileKey` joins `selectableProfiles`. On restore: when a value in `link` differs from the draft's record, every value in `link` wins over the draft; other fields come from the draft. `dirty` compares the setup without `link`.
 
-- [ ] **Step 1:** Write failing tests.
+- [x] **Step 1:** Write failing tests.
 
 ```tsx
 // a published profile outside the selected ones, given by the link, is selected
@@ -212,9 +220,9 @@ Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavior
 // draft written from a linked page holds "link"
 ```
 
-- [ ] **Step 2:** `cd web && npx vitest run src/components/interviews/new-interview-form.test.tsx` — the new tests fail.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run again, then `npm run lint`. PASS.
+- [x] **Step 2:** `cd web && npx vitest run src/components/interviews/new-interview-form.test.tsx` — the new tests fail.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run again, then `npm run lint`. PASS.
 
 ### Task 5: Documents
 
@@ -223,5 +231,5 @@ Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavior
 **Files:**
 - Modify: `docs/DECISION_LOG.md`, `docs/API_SPEC.md`, `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `GLOSSARY.md`, `docs/superpowers/specs/2026-12-25-readiness-at-my-level-design.md`
 
-- [ ] **Step 1:** Add D-156 (it reverses D-049: the requirements, limits, evidence filter, and the setting that is off in production), the route with its errors, the Progress card and the link rule, the glossary term **Interview readiness** (keep lines that say there is no readiness score, which stays true; reword a line that says there is no readiness view at all), and one note at the top of the 2026-12-25 spec that names D-156.
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests -v:q`. PASS.
+- [x] **Step 1:** Add D-156 (it reverses D-049: the requirements, limits, evidence filter, and the setting that is off in production), the route with its errors, the Progress card and the link rule, the glossary term **Interview readiness** (keep lines that say there is no readiness score, which stays true; reword a line that says there is no readiness view at all), and one note at the top of the 2026-12-25 spec that names D-156.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests -v:q`. PASS.
