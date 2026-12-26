@@ -158,7 +158,7 @@ G2's STAR flag (`AskStar`) is set inside this method, so both callers send it.
 
 `ReportService.LoadEvaluationViewsAsync` joins the rows of `db.ScoreChecks` by turn id; `FirstCheckOutdated` = `FirstPromptVersion != PromptVersion || FirstModelId != ModelId`, all four from the score check row (R11).
 
-- [ ] **Step 1:** Write failing tests in `ScoreCheckTests` (use the fake AI provider and the ended-interview helpers of `InterviewTestBase`):
+- [x] **Step 1:** Write failing tests in `ScoreCheckTests` (use the fake AI provider and the ended-interview helpers of `InterviewTestBase`):
 
 ```csharp
 // happy path: 200; First dimensions equal the stored evaluation; agreement per the two fake scores; one row
@@ -177,9 +177,9 @@ G2's STAR flag (`AskStar`) is set inside this method, so both callers send it.
 // evaluation prompt_version set to "old" BEFORE the check -> firstCheckOutdated true
 ```
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ScoreCheckTests" -v:q` — fails to compile.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run `*ScoreCheckTests`, `*EvaluationTests`, `*ReportTests`. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ScoreCheckTests" -v:q` — fails to compile.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run `*ScoreCheckTests`, `*EvaluationTests`, `*ReportTests`. PASS.
 
 **Ruling:** `ScoreCheckView` also carries `FirstCheckOutdated` — the page does not reload after the POST, so without it R15 stays silent until the next load.
 
@@ -199,7 +199,7 @@ G2's STAR flag (`AskStar`) is set inside this method, so both callers send it.
 
 Item checks: `prep_bank` → `PrepBankQueries.GetAsync(profileKey)` has an item with `questionId`; `interview_drill` → `InterviewDrillCatalog.Find(profileKey, drillId)`; `coding_challenge` → `CodingChallengeCatalog.Find(key)`; `glossary_term` → `GlossaryQueries.ListAsync` holds the term id. Split `profileKey:questionId` at the first `:`. A blank note is stored as null. Limit: in one transaction take the advisory lock, count rows of the user with `created_at` on the current UTC day whose `(content_type, content_id)` is not the requested one; 20 or more → 429; else insert or replace.
 
-- [ ] **Step 1:** Write failing tests. The integration tests share one database and these rows do not cascade from Interviews, so the class clears `content_reports` first.
+- [x] **Step 1:** Write failing tests. The integration tests share one database and these rows do not cascade from Interviews, so the class clears `content_reports` first.
 
 ```csharp
 // each of the four types with a real id -> 204 and one row
@@ -212,9 +212,9 @@ Item checks: `prep_bank` → `PrepBankQueries.GetAsync(profileKey)` has an item 
 // signed out -> 401; missing antiforgery token -> 400; no provider call in any case
 ```
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ContentReportTests" -v:q` — fails.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run again. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ContentReportTests" -v:q` — fails.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run again. PASS.
 
 **Ruling:** `ContentReportService` is registered in `Program.cs`, not `DependencyInjection.cs` — the `PrepBankQueries` and `GlossaryQueries` it needs are registered there. `CodingChallengeCatalog` is in `InterviewCoach.Application/Coding`.
 
