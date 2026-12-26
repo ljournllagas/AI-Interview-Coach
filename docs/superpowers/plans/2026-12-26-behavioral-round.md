@@ -347,6 +347,9 @@ public sealed record StarModel(StarPartModel? Situation, StarPartModel? Task, St
 - [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests --filter-namespace "*GradingChecks" -v:q` — fails to compile.
 - [ ] **Step 3:** Implement. `starAgreement` joins `Metrics.Step1`; `Completeness` asks for its value only for a profile whose file has `expectedStar`; `Check` fails a current result whose `starAgreement` fails; `Worse` skips it. Append `expectedStar` to the hash array only when present. Update the `GradingRunnerTests` assertions on the prompt version and the metric count. Write the 6 samples (conflict and failure, plain .NET work stories, `questionType` `behavioral`, level `senior`, `labeledBy` as the existing draft samples).
 - [ ] **Step 4:** Run the filtered tests — pass, except the gate test for the missing result.
+
+**Ruling:** Steps 5 and 6 were not run. R41 is waived (D-155).
+
 - [ ] **Step 5:** Real run. Export the key without printing it: `export Gemini__ApiKey="$(dotnet user-secrets list --project src/InterviewCoach.Api | sed -n 's/^Gemini:ApiKey = //p')"` and `export Gemini__ReasoningModelId=gemini-4-hydrogen`, then `dotnet run --project tools/InterviewCoach.GradingCheck -- --out artifacts/grading-check --max-usd 5` with the baseline model. Expected: exit 0 or 1 and `starAgreement >= 0.7`. If below 0.7, improve the prompt or correct a wrong expected rating, and run again; three runs at most. Still below: stop, report, do not merge.
 - [ ] **Step 6:** Accept with `--accept artifacts/grading-check --accepted-by "claude (provisional, owner review pending)"`, then `dotnet test -v:q` — all pass, including the gate. Commit the result file.
 

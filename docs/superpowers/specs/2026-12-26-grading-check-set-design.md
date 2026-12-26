@@ -69,6 +69,7 @@ Nothing checks that Gemini scores answers correctly and gives the same score aga
 - **R40:** `--accept` must exit with code 2 and copy nothing when the valid output of the result is below 95%. The same applies to fewer than 3 repeats, to a missing sample of a check file and to a step 1 metric with `value: null`.
 - **R22:** `GradingCheckFileTests` must check each check file against the schema and the named profile version. It must fail when a profile file has fewer than the step 1 samples of R3 and R4.
 - **R23:** `GradingCheckBaselineTests` must fail when there is no current result with `accepted: true`, `acceptedBy` and `acceptedAt`. The model id comes from `Gemini__ReasoningModelId` in `deploy/cloudrun.env.json`.
+  - Exception (2026-12-26, D-155 and D-163): for a prompt and model that the owner waived, the test skips until a result for the pair is committed.
 - **R41:** The same test must fail when the current result has fewer than 3 repeats, or lacks a sample id of a check file. It must fail when its valid output is below 95% or a step 1 metric has `value: null`.
 - **R46:** The same test must fail when a `profileVersion` or a sample hash in the current result differs from the check file.
 - **R24:** When the current pair is not the baseline pair, the test must compare the current result with the baseline for each profile that both hold. It must compute each side from the values in that result, over the samples whose id and hash both hold. It must fail when no baseline file exists.

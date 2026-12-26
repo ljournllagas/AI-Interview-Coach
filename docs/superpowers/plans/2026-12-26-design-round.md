@@ -551,6 +551,7 @@ Docs: `API_SPEC`, `DATABASE_SCHEMA`, `database/schema.sql`, `AI_INTEGRATION`, `A
 ### Task 13: Real grading runs
 
 **Covers:** R45
+**Ruling:** not run. R45 is waived (D-163), and G10 merged without these runs.
 **Risk:** high — spends money and gates the merge
 
 **Files:**

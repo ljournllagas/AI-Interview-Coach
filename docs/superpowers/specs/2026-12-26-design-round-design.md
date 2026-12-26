@@ -98,7 +98,8 @@ Build in three steps, in this order: the round with text answers (R1 to R18), th
 
 ## Decisions
 
-- (user, 2026-12-26) R45 is waived: there are no Gemini credits. G10 ships with the evaluation of the new prompt version and `design-check-1` not measured. R44 still applies. The gate tests skip with that reason until a result for each is committed.
+- (user, 2026-12-26) R45 is waived: there are no Gemini credits. G10 ships with `answer-eval-8` and `design-check-1`, both with `gemini-4-hydrogen`, not measured. For these two pairs only, the waiver suspends the R44 sentence that the gate test must fail with no accepted result, and the same rule of G1 R23 that R44 keeps for the evaluation. The gate tests skip with that reason until a result for each pair is committed. A later prompt version or model must pass the gate.
+- (default) When checklist agreement is below 0.8, a better prompt or a corrected expected status can be tried, three runs at most. Prompt changes stay uncommitted until a run passes, because a new prompt version is not waived. If no run passes, the code stays on `design-check-1`, set every problem to `draft`, so production offers no design round, and record the failed run in `docs/DECISION_LOG.md`. `--accept` refuses such a result, so the gate test keeps showing NOT MEASURED and that log row is the record.
 - (user) The handoff's design applies.
 - (default) Q3.1: a list editor, no drag and drop canvas. Q3.2 and Q3.3: no photo upload and no `subgraph`. Q3.4: the checklist shows only in the report. Q3.5: standard Interviews get no board and no checklist.
 - (default) Q10.1: reviewed problems only. Q10.2: the lengths and shares of the handoff. Q10.3: no voice. Q10.4: Signal Points as for a standard Interview.

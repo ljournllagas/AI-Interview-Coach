@@ -111,7 +111,8 @@ Technical Career Profiles give no behavioral questions, but real Mid, Senior and
 ## Decisions
 
 - (user) The handoff's design applies.
-- (user, 2026-12-26) R41 is waived: there are no Gemini credits. G2 ships with `answer-eval-7` not measured, for technical or behavioral answers. The gate test skips with that reason until an `answer-eval-7` result is committed. Run the check as `tests/grading-checks/README.md` says when credits are back.
+- (user, 2026-12-26) R41 is waived: there are no Gemini credits. G2 ships with `answer-eval-7` not measured: neither the scores, for technical or behavioral answers, nor STAR agreement. This is an exception to G1 R23: for a waived prompt and model, the gate test skips with that reason until a result for the pair is committed. `answer-eval-8` (G10) has since replaced `answer-eval-7`, so an accepted `answer-eval-8` result closes this. Run the check as `tests/grading-checks/README.md` says when credits are back.
+- (default) When STAR agreement is below 0.7, a better prompt or a corrected expected rating can be tried, three runs at most. Prompt changes stay uncommitted until a run passes, because a new prompt version is not waived. If no run passes, the code stays on `answer-eval-8`, do not commit the result, record the failed run in `docs/DECISION_LOG.md`, and the owner decides whether to revert the STAR prompt change. The gate test keeps showing NOT MEASURED, so that log row is the record.
 - (default) Q2.1: the theme counts of R3.
 - (default) Q2.2: the eight themes of R1. Q2.4: ratings only, no other STAR number on screen.
 - (default) Q2.3: voice is in scope, because real behavioral rounds are spoken.

@@ -1724,6 +1724,8 @@ The owner has not answered these questions yet. "Before step" is the build step 
 
 ## 10. Delivery status
 
+Every built row below was released to production on 27 December 2026 (PR #14).
+
 | Step | ID | Feature | Status | Spec / Plan | Commits | Review and gates |
 |---|---|---|---|---|---|---|
 | 0 | - | Three real Interviews in the app | Not started | | | |
