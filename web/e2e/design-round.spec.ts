@@ -96,7 +96,7 @@ test("a design round goes from setup to a report with the board and the checklis
     await expect(report.getByRole("heading", { level: 3, name: heading }).first()).toBeAttached();
   }
   const drawn = report.locator('li[id^="review-"]').filter({ hasText: "Question 5" });
-  await drawn.locator("details").evaluate((element: HTMLDetailsElement) => {
+  await drawn.locator("> details").evaluate((element: HTMLDetailsElement) => {
     element.open = true;
   });
   await expect(drawn.getByRole("list", { name: "Components" })).toContainText("API: v2 #1");

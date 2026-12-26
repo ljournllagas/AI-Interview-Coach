@@ -1117,3 +1117,13 @@ describe("PracticeDrillRoom behavioral drill", () => {
     expect(title.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+// The opening question of a design round is a title, goal and context on their own lines.
+const runOn = "Order service\n\nDesign an order service.";
+
+it("keeps_the_line_breaks_of_a_question", () => {
+  render(<PracticeDrillRoom initialDrill={drill({ question: runOn })} />);
+
+  const shown = screen.getByText((_, element) => element?.tagName === "P" && element.textContent === runOn);
+  expect(shown.classList.contains("whitespace-pre-line")).toBe(true);
+});

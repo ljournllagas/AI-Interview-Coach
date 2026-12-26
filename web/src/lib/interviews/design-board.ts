@@ -63,3 +63,18 @@ export function boardToMermaid(board: DesignBoard): string {
 export function nextNodeId(board: DesignBoard): string {
   return `n${Math.max(0, ...board.nodes.map((node) => Number(node.id.slice(1)) || 0)) + 1}`;
 }
+
+/** Board drafts are kept as `interview-board:{interviewId}:{turnId}` in local storage. */
+export const boardDraftPrefix = "interview-board:";
+
+/** Removes the board drafts of one Interview, or of every Interview. */
+export function clearBoardDrafts(interviewId?: string): void {
+  try {
+    const prefix = interviewId ? `${boardDraftPrefix}${interviewId}:` : boardDraftPrefix;
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith(prefix)) window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage unavailable: nothing can be cleared.
+  }
+}

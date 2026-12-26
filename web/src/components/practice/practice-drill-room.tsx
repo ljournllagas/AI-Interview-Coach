@@ -374,7 +374,7 @@ export function PracticeDrillRoom({
               <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                 Interview question
               </p>
-              <p className="mt-1.5 text-base leading-relaxed text-pretty text-text-primary">
+              <p className="mt-1.5 text-base leading-relaxed text-pretty whitespace-pre-line text-text-primary">
                 {renderInlineCode(drill.question)}
               </p>
             </CardContent>

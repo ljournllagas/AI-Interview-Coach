@@ -1846,6 +1846,84 @@ describe("InterviewRoom design round", () => {
     await waitFor(() => expect(componentNames()).toEqual(["Web app (Client)", "Hot keys (Cache)"]));
   });
 
+  const boardKey = "interview-board:interview-1:turn-2";
+
+  it("removes_the_board_draft_once_the_answer_is_accepted", async () => {
+    answerAccepted();
+    renderRoom(highLevel());
+    addComponent("Orders API");
+    expect(window.localStorage.getItem(boardKey)).not.toBeNull();
+    typeAnswer("Two parts.");
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    await waitFor(() => expect(window.localStorage.getItem(boardKey)).toBeNull());
+  });
+
+  it("removes_the_board_drafts_of_a_deleted_interview_only", async () => {
+    mockApi({ [`DELETE ${interviewPath}`]: () => undefined });
+    window.localStorage.setItem(boardKey, "{}");
+    window.localStorage.setItem("interview-board:interview-2:turn-9", "{}");
+    renderRoom(transcriptOf("ended", [turn({ answer: "A first cut.", answerId: "answer-1" })], overrides));
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete this interview" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete interview" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/interviews"));
+    expect(window.localStorage.getItem(boardKey)).toBeNull();
+    expect(window.localStorage.getItem("interview-board:interview-2:turn-9")).toBe("{}");
+  });
+
+  it("sends_the_board_when_storage_refuses_the_draft", async () => {
+    answerAccepted();
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      renderRoom(highLevel());
+      typeAnswer("Two parts.");
+      fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+      await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    } finally {
+      write.mockRestore();
+    }
+  });
+
+  it("leaves_out_generated_mermaid_text_that_is_over_the_limit", async () => {
+    answerAccepted();
+    const nodes = Array.from({ length: 25 }, (_, index) => ({
+      id: `n${index + 1}`,
+      label: `${index + 1} `.padEnd(45, "a"),
+      kind: "service" as const,
+    }));
+    const links = Array.from({ length: 50 }, (_, index) => ({
+      from: nodes[index % 25].id,
+      to: nodes[(index + 1) % 25].id,
+      label: "b".repeat(40),
+      mode: "sync" as const,
+    }));
+    renderRoom(
+      transcriptOf(
+        "active",
+        [
+          turn({ stage: "high_level", answer: "A first cut.", board: { version: 1, nodes, links } }),
+          turn({ id: "turn-2", sequence: 2, stage: "high_level" }),
+        ],
+        overrides,
+      ),
+    );
+    addComponent("Orders API");
+    typeAnswer("Two parts.");
+    fireEvent.click(screen.getByRole("tab", { name: "Mermaid" })); // Writes the text from the board.
+    expect((screen.getByLabelText("Mermaid text") as HTMLTextAreaElement).value.length).toBeGreaterThan(4000);
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    const { board } = sentBodies()[0] as unknown as SentBoard;
+    expect(board.nodes).toHaveLength(26);
+    expect(board.mermaidText).toBeUndefined();
+  });
+
   it("shows_the_board_of_an_answered_turn_in_the_previous_questions", () => {
     renderRoom(highLevel());
 
@@ -1862,3 +1940,13 @@ describe("InterviewRoom design round", () => {
   });
 });
 
+
+// The opening question of a design round is a title, goal and context on their own lines.
+const runOn = "Order service\n\nDesign an order service.";
+
+it("keeps_the_line_breaks_of_a_question", () => {
+  renderRoom(transcriptOf("active", [turn({ question: runOn, answer: "A cut." }), turn({ id: "turn-2", sequence: 2, question: runOn })]));
+
+  const shown = screen.getAllByText((_, element) => element?.tagName === "P" && element.textContent === runOn);
+  expect(shown.map((element) => element.classList.contains("whitespace-pre-line"))).toEqual([true, true]);
+});

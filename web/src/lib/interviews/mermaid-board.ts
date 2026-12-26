@@ -225,7 +225,9 @@ export async function applyMermaidText(draft: BoardDraft): Promise<{ draft: Boar
   try {
     await mermaid?.parse(text);
   } catch (caught) {
-    refused = (caught as { hash?: { loc?: { first_line?: number } } }).hash?.loc?.first_line ?? 1;
+    // Mermaid 13 parsers put the line on the error; its older grammars put it in `hash`.
+    const { line, hash } = caught as { line?: number; hash?: { loc?: { first_line?: number } } };
+    refused = line ?? hash?.loc?.first_line ?? 1;
   }
 
   const parsed = parseMermaidBoard(text, draft);

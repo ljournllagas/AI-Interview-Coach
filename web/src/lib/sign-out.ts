@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 
 import { getCachedBootstrap, invalidateBootstrap } from "@/lib/api/client";
 import { clearAllDrillProgress } from "@/lib/drills/progress";
+import { clearBoardDrafts } from "@/lib/interviews/design-board";
 import { discardDrafts } from "@/lib/unsaved-drafts";
 
 export const signOutError = "Couldn't sign you out. Check your connection and try again.";
@@ -71,6 +72,7 @@ export function useSignOut() {
 
     discardDrafts();
     clearAllDrillProgress();
+    clearBoardDrafts();
     invalidateBootstrap();
     router.push("/signin");
     router.refresh();

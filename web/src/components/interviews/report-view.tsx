@@ -859,7 +859,7 @@ export function ReportView({
                                   </>
                                 )}
                               </span>
-                              <span className="font-medium text-pretty text-text-primary">
+                              <span className="font-medium text-pretty whitespace-pre-line text-text-primary">
                                 {renderInlineCode(evaluation.question)}
                               </span>
                               {hasScores && (

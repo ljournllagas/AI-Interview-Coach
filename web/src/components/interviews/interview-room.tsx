@@ -26,7 +26,7 @@ import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { ApiError, userMessage } from "@/lib/api/errors";
-import type { DesignBoard } from "@/lib/interviews/design-board";
+import { boardDraftPrefix, boardLimits, clearBoardDrafts, type DesignBoard } from "@/lib/interviews/design-board";
 import { applyMermaidText, draftFromBoard, emptyDraft, type BoardDraft } from "@/lib/interviews/mermaid-board";
 import { planShares } from "@/lib/interviews/plan-shares";
 import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
@@ -141,7 +141,7 @@ export function InterviewRoom({
   const id = interview.id;
   const currentTurnId = turns.length > 0 ? turns[turns.length - 1].id : "new";
   const draftKey = `interview-draft:${id}:${currentTurnId}`;
-  const boardKey = `interview-board:${id}:${currentTurnId}`;
+  const boardKey = `${boardDraftPrefix}${id}:${currentTurnId}`;
   const [boardEdit, setBoardEdit] = useState<{ key: string; draft: BoardDraft } | null>(null);
   const [boardError, setBoardError] = useState<string | null>(null);
   const boardErrorRef = useRef<HTMLParagraphElement>(null);
@@ -155,7 +155,11 @@ export function InterviewRoom({
 
   const changeBoard = (next: BoardDraft) => {
     setBoardEdit({ key: boardKey, draft: next });
-    window.localStorage.setItem(boardKey, JSON.stringify(next));
+    try {
+      window.localStorage.setItem(boardKey, JSON.stringify(next));
+    } catch {
+      // A full or blocked store only costs the draft, never the answer.
+    }
   };
 
   useEffect(() => {
@@ -314,7 +318,12 @@ export function InterviewRoom({
         const read = await applyMermaidText(sent);
         sent = read.draft;
         changeBoard(sent);
-        const current = !sent.textIsOld && !read.error && sent.mermaidText !== null;
+        // Text made from a large board can pass the server limit; the board is complete without it.
+        const current =
+          !sent.textIsOld &&
+          !read.error &&
+          sent.mermaidText !== null &&
+          sent.mermaidText.length <= boardLimits.mermaidText;
         board = sent.board ? { ...sent.board, ...(current && { mermaidText: sent.mermaidText }) } : undefined;
       }
 
@@ -341,11 +350,12 @@ export function InterviewRoom({
       }
 
       invalidateBootstrap();
+      clearBoardDrafts(id); // The server holds the sent board now.
       setPendingAnswerId(null);
       setDraft("");
       const nextTurnId = envelope.latestTurn?.id;
       if (sent && nextTurnId && nextTurnId !== currentTurnId) {
-        setBoardEdit({ key: `interview-board:${id}:${nextTurnId}`, draft: sent });
+        setBoardEdit({ key: `${boardDraftPrefix}${id}:${nextTurnId}`, draft: sent });
       }
       applyResponse(envelope);
       await refresh();
@@ -648,7 +658,7 @@ export function InterviewRoom({
                   <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                     Question {turn.sequence}
                   </p>
-                  <p className="text-text-primary">{turn.question}</p>
+                  <p className="whitespace-pre-line text-text-primary">{turn.question}</p>
                   {turn.answer !== null ? (
                     <p className="border-l-2 border-border-strong pl-3 text-sm text-text-secondary">
                       {turn.answer}
@@ -686,7 +696,7 @@ export function InterviewRoom({
                   <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                     Question {turn.sequence}
                   </p>
-                  <p className="text-text-primary">{turn.question}</p>
+                  <p className="whitespace-pre-line text-text-primary">{turn.question}</p>
                   {turn.answer !== null ? (
                     <p className="border-l-2 border-border-strong pl-3 text-sm text-text-secondary">
                       {turn.answer}
@@ -740,7 +750,7 @@ export function InterviewRoom({
                   </span>
                 )}
               </div>
-              <p className="font-heading text-2xl leading-[1.12] font-semibold text-balance text-text-primary sm:text-3xl">
+              <p className="font-heading text-2xl leading-[1.12] font-semibold text-balance whitespace-pre-line text-text-primary sm:text-3xl">
                 {newest.question}
               </p>
               <div className="h-7 w-full sm:hidden">
@@ -949,7 +959,10 @@ export function InterviewRoom({
               body="This deletes the transcript, evaluations and report. This can't be undone."
               triggerLabel="Delete this interview"
               confirmLabel="Delete interview"
-              onDeleted={() => router.push("/interviews")}
+              onDeleted={() => {
+                clearBoardDrafts(id);
+                router.push("/interviews");
+              }}
             />
           </div>
         </div>

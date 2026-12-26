@@ -303,6 +303,10 @@ public sealed class DesignRoundTurnTests(ApiFactory factory) : InterviewTestBase
             client, HttpMethod.Post, $"/api/v1/interviews/{id}/answers", token,
             new { answerId = Guid.NewGuid(), text = "An answer.", board = Board("a\0b") });
         Assert.Equal(HttpStatusCode.BadRequest, nul.StatusCode);
+        var nulText = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/interviews/{id}/answers", token,
+            new { answerId = Guid.NewGuid(), text = "An a\0nswer." });
+        Assert.Equal(HttpStatusCode.BadRequest, nulText.StatusCode);
         await using var db = Factory.CreateDbContext();
         var turn = await db.InterviewTurns.AsNoTracking().SingleAsync(row => row.InterviewId == id, Ct);
         Assert.Null(turn.Answer);

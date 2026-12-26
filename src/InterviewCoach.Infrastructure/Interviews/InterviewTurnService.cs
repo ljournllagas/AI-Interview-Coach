@@ -110,6 +110,11 @@ public sealed class InterviewTurnService(
             return Invalid<InterviewEnvelope>("text", "Write between 1 and 20,000 characters.");
         }
 
+        if (text.Contains('\0'))
+        {
+            return Invalid<InterviewEnvelope>("text", "Remove the null characters from your answer.");
+        }
+
         if (input.Board is not null
             && (interview.Format != InterviewFormats.DesignRound || interview.Channel != InterviewChannels.Text))
         {
