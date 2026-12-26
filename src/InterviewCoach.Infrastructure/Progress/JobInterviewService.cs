@@ -77,10 +77,20 @@ public sealed class JobInterviewService(
 
     public async Task<DocumentOutcome<JobInterviewView>> UpdateAsync(Guid id, JobInterviewInput input, CancellationToken ct)
     {
+        // The same lock as the record save, so a date change and a save cannot cross.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockRowAsync(db, id, ct);
         var row = await db.JobInterviews.FirstOrDefaultAsync(item => item.Id == id, ct);
         if (row is null)
         {
             return Failed(404, "JOB_INTERVIEW_NOT_FOUND", "Interview date not found.");
+        }
+
+        var newDate = input.InterviewDate is { } date && date != row.InterviewDate;
+        if (newDate && row.RecordedAt is not null)
+        {
+            return Failed(409, "JOB_INTERVIEW_RECORDED",
+                "This interview has a record, so its date cannot change. Add the next round instead.");
         }
 
         var errors = await ValidateAsync(input, row, ct);
@@ -89,8 +99,16 @@ public sealed class JobInterviewService(
             return new DocumentOutcome<JobInterviewView>.Invalid(errors);
         }
 
+        var wasDone = row.Status == JobInterviewStatuses.Done;
         Apply(row, input, clock.GetUtcNow());
+        // A done interview that moves to a new date did not happen yet.
+        if (newDate && wasDone)
+        {
+            row.Status = JobInterviewStatuses.Planned;
+        }
+
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return await OkAsync(row.Id, ct);
     }
 
@@ -98,6 +116,12 @@ public sealed class JobInterviewService(
         await db.JobInterviews.Where(row => row.Id == id).ExecuteDeleteAsync(ct) == 0
             ? new DocumentOutcome<bool>.Failed(404, "JOB_INTERVIEW_NOT_FOUND", "Interview date not found.")
             : new DocumentOutcome<bool>.Ok(true);
+
+    internal static Task LockRowAsync(AppDbContext db, Guid jobInterviewId, CancellationToken ct)
+    {
+        var key = $"job-interview:{jobInterviewId}";
+        return db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
+    }
 
     internal static DateOnly ManilaToday(DateTimeOffset now) =>
         DateOnly.FromDateTime(now.ToOffset(ProgressActivityRules.ManilaOffset).DateTime);
@@ -189,7 +213,7 @@ public sealed class JobInterviewService(
                     row.Id, row.JobDescriptionId, job?.Title, job?.Status == "archived", row.CareerProfileKey,
                     profileNames.GetValueOrDefault(row.CareerProfileKey, row.CareerProfileKey), row.TargetLevel,
                     row.Label, row.RoundType, row.InterviewDate, row.HoursPerWeek, row.Status,
-                    row.CreatedAt, row.UpdatedAt);
+                    row.CreatedAt, row.UpdatedAt, row.RecordedAt);
             }),
         ];
     }
