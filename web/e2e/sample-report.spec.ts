@@ -26,9 +26,19 @@ test("a visitor reads the sample report from the sign-in page", async ({ page })
       await expect(page.getByText(label)).toBeVisible();
       await expect(page.getByRole("link", { name: "Continue with Google" })).toBeVisible();
       await expect(page.getByRole("complementary")).toBeVisible({ visible: width >= 1280 });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
+
+      const levels = await page
+        .getByRole("main")
+        .locator("h1, h2, h3, h4, h5, h6")
+        .evaluateAll((headings) => headings.map((heading) => Number(heading.tagName[1])));
+      expect(levels.filter((level) => level === 1)).toHaveLength(1);
+      expect(levels.filter((level, index) => level > (levels[index - 1] ?? 0) + 1)).toEqual([]);
+
+      // Closed answers hide the widest content, so open them all before measuring.
+      const overflow = await page.evaluate(() => {
+        for (const details of document.querySelectorAll("details")) details.open = true;
+        return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      });
       expect(overflow, `${colorScheme} at ${width}px`).toBeLessThanOrEqual(0);
 
       await page.emulateMedia({ media: "print" });
