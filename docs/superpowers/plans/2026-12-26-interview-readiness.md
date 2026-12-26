@@ -208,7 +208,7 @@ Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavior
 
 `link` holds the values that `initial` gives for these four fields, only those that are valid. A published `initial.careerProfileKey` joins `selectableProfiles`. On restore: when a value in `link` differs from the draft's record, every value in `link` wins over the draft; other fields come from the draft. `dirty` compares the setup without `link`.
 
-- [ ] **Step 1:** Write failing tests.
+- [x] **Step 1:** Write failing tests.
 
 ```tsx
 // a published profile outside the selected ones, given by the link, is selected
@@ -218,9 +218,9 @@ Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavior
 // draft written from a linked page holds "link"
 ```
 
-- [ ] **Step 2:** `cd web && npx vitest run src/components/interviews/new-interview-form.test.tsx` — the new tests fail.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run again, then `npm run lint`. PASS.
+- [x] **Step 2:** `cd web && npx vitest run src/components/interviews/new-interview-form.test.tsx` — the new tests fail.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run again, then `npm run lint`. PASS.
 
 ### Task 5: Documents
 

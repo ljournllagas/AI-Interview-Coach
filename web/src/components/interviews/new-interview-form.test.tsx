@@ -739,3 +739,82 @@ describe("NewInterviewForm", () => {
     ).toBe("/career-profiles?profile=ai-engineer");
   });
 });
+
+describe("NewInterviewForm link values", () => {
+  const storageKey = "unsaved-draft:new-interview:ada@example.com";
+
+  function renderLinked(
+    initial?: Parameters<typeof NewInterviewForm>[0]["initial"],
+    selectedCareerProfileKeys?: string[],
+  ) {
+    return render(
+      <NewInterviewForm
+        account="ada@example.com"
+        profiles={profiles}
+        developerProfile={{ ...developerProfile, selectedCareerProfileKeys }}
+        defaultDurationMinutes={60}
+        jobDescriptions={jobDescriptions}
+        resumes={resumes}
+        initial={initial}
+      />,
+    );
+  }
+
+  const radio = (name: RegExp) => screen.getByRole("radio", { name }) as HTMLInputElement;
+
+  /** Leaves a draft behind: opens the page with these link values and makes these choices. */
+  function leaveDraft(initial: Parameters<typeof renderLinked>[0], ...choices: RegExp[]) {
+    const page = renderLinked(initial);
+    for (const choice of choices) fireEvent.click(radio(choice));
+    page.unmount();
+  }
+
+  it("selects_a_published_profile_that_the_learner_has_not_selected", () => {
+    renderLinked({ careerProfileKey: "ai-engineer" }, ["dotnet-backend-engineer"]);
+
+    expect(radio(/AI Engineer/).checked).toBe(true);
+    expect(radio(/Dotnet Backend Engineer/)).toBeTruthy();
+  });
+
+  it("gives_a_link_value_priority_over_a_draft_made_without_it", () => {
+    leaveDraft(undefined, /^Mid-level/, /30 minutes/);
+
+    renderLinked({ targetLevel: "senior" });
+
+    expect(radio(/^Senior/).checked).toBe(true);
+    expect(radio(/30 minutes/).checked).toBe(true);
+  });
+
+  it.each([
+    ["the_same_link", { targetLevel: "senior" }],
+    ["no_link", undefined],
+  ])("keeps_the_choice_made_after_the_link_when_opened_with_%s", (_, initial) => {
+    leaveDraft({ targetLevel: "senior" }, /^Mid-level/);
+
+    renderLinked(initial);
+
+    expect(radio(/^Mid-level/).checked).toBe(true);
+  });
+
+  it("gives_a_new_link_value_priority_over_the_draft", () => {
+    leaveDraft({ targetLevel: "senior" }, /30 minutes/);
+
+    renderLinked({ targetLevel: "architect" });
+
+    expect(radio(/^Architect/).checked).toBe(true);
+    expect(radio(/30 minutes/).checked).toBe(true);
+  });
+
+  it("records_the_valid_link_values_in_the_draft", () => {
+    leaveDraft(
+      { careerProfileKey: "ai-engineer", targetLevel: "senior", durationMinutes: 7, mode: "learning" },
+      /30 minutes/,
+    );
+
+    expect(JSON.parse(sessionStorage.getItem(storageKey)!).link).toEqual({
+      careerProfileKey: "ai-engineer",
+      targetLevel: "senior",
+      mode: "learning",
+    });
+  });
+});

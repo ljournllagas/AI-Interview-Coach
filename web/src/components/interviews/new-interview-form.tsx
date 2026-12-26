@@ -83,6 +83,12 @@ export type InterviewSetupDraft = {
   resumeId: string;
 };
 
+/** The values a link gave when the draft was written, so a link with other values beats the draft. */
+type LinkValues = Partial<
+  Pick<InterviewSetupDraft, "careerProfileKey" | "targetLevel" | "durationMinutes" | "mode">
+>;
+type StoredDraft = InterviewSetupDraft & { link?: LinkValues };
+
 type DocumentDetail = { latestVersion: { id: string } };
 
 const durationChoices: readonly number[] = interviewDurations;
@@ -123,11 +129,15 @@ export function NewInterviewForm({
   const aiBlocked = !aiAccess.aiAvailable;
   const blockers = aiAccessBlockers(aiAccess, aiConsentState);
   const selectedKeySignature = (developerProfile.selectedCareerProfileKeys ?? []).join("|");
+  const linkedProfileKey = initial?.careerProfileKey;
   const selectableProfiles = useMemo(() => {
     const keys = selectedKeySignature === "" ? [] : selectedKeySignature.split("|");
-    const selected = keys.length > 0 ? profiles.filter((profile) => keys.includes(profile.key)) : profiles;
-    return selected.length > 0 ? selected : profiles;
-  }, [profiles, selectedKeySignature]);
+    const selected = profiles.filter((profile) => keys.includes(profile.key));
+    // A link may name a published profile that the learner has not selected.
+    return selected.length > 0
+      ? profiles.filter((profile) => selected.includes(profile) || profile.key === linkedProfileKey)
+      : profiles;
+  }, [profiles, selectedKeySignature, linkedProfileKey]);
   const initialProfileKey = initial?.careerProfileKey
     && selectableProfiles.some((profile) => profile.key === initial.careerProfileKey)
     ? initial.careerProfileKey
@@ -186,6 +196,14 @@ export function NewInterviewForm({
   );
   // The defaults the server rendered, before any draft is restored, are the clean baseline.
   const initialSetup = useRef(setup);
+  // Only the values the link gave and the form accepted; the rest of `setup` holds defaults.
+  const link = useRef<LinkValues>(
+    Object.fromEntries(
+      (["careerProfileKey", "targetLevel", "durationMinutes", "mode"] as const)
+        .filter((key) => initial?.[key] === setup[key])
+        .map((key) => [key, setup[key]]),
+    ),
+  );
   const [baseline, setBaseline] = useState<InterviewSetupDraft | null>(null);
 
   // A plan link fills the form, so a saved draft is neither restored nor removed until a field changes.
@@ -193,11 +211,17 @@ export function NewInterviewForm({
 
   // History navigation skips the leave guard, so the setup survives in a draft.
   useEffect(() => {
-    const draft = keepDraft.current ? null : readDraft<InterviewSetupDraft>(draftKey);
-    if (!draft) {
+    const stored = keepDraft.current ? null : readDraft<StoredDraft>(draftKey);
+    if (!stored) {
       setBaseline(initialSetup.current);
       return;
     }
+
+    // A link that asks for something the draft has not seen beats the draft.
+    const linkChanged = Object.entries(link.current).some(
+      ([key, value]) => stored.link?.[key as keyof LinkValues] !== value,
+    );
+    const draft = linkChanged ? { ...stored, ...link.current } : stored;
 
     const profileKey = selectableProfiles.some((option) => option.key === draft.careerProfileKey)
       ? draft.careerProfileKey
@@ -241,7 +265,7 @@ export function NewInterviewForm({
     }
 
     keepDraft.current = false;
-    writeDraft(draftKey, setup);
+    writeDraft(draftKey, { ...setup, link: link.current });
     // The fields above are the whole setup; comparing their JSON covers every control.
   }, [draftKey, baseline, dirty, setup]);
 
