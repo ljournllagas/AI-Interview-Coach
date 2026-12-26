@@ -1,6 +1,6 @@
 # G2: behavioral round with STAR scoring
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/g2-behavioral-round (from feat/interview-gaps)
+**Tier:** Full · **Status:** approved · **Branch:** feat/g2-behavioral-round (from feat/interview-gaps)
 
 Part of [the decomposition](./2026-12-26-interview-gap-features-decomposition.md). Design source: [handoff section 5](../../HANDOFF_INTERVIEW_GAP_FEATURES.md). Where this spec and the handoff disagree, this spec wins. The build starts after the G1 grading check set is merged. G12 (the sample report) is already merged into the base branch.
 
