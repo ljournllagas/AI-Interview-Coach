@@ -5,7 +5,7 @@ namespace InterviewCoach.Application.Interviews;
 
 public sealed class InterviewPlanner
 {
-    public const string PromptVersion = "interview-turn-6";
+    public const string PromptVersion = "interview-turn-7";
 
     private const string CodeWriting = "codeWriting";
 
@@ -13,6 +13,9 @@ public sealed class InterviewPlanner
     private const int FollowUpCapPerCompetency = 2;
     private const int MinutesPerSlot = 5;
     private const int MinutesPerTurn = 3;
+    private const int MinutesPerTheme = 3;
+    private const int OpeningMinutes = 2;
+    private const string BehavioralShare = "behavioral";
     private const decimal RequiredBoost = 1.25m;
     private const decimal NiceToHaveBoost = 1.10m;
     private const decimal MaxBoost = 1.7m;
@@ -46,7 +49,22 @@ public sealed class InterviewPlanner
             : input.TargetLevel;
         var latestAnsweredAt = LatestAnsweredAt(input.PriorTurns);
 
-        var limit = Math.Max(1, activeMinutes / MinutesPerSlot);
+        input.QuestionBlueprint.TryGetValue(startingLevel, out var levelMix);
+        var themeCount = levelMix?.ContainsKey(BehavioralShare) == true
+            ? 0
+            : ThemeCount(startingLevel, input.DurationLimitMinutes);
+        var themes = BehavioralThemes.All
+            .OrderBy(theme => latestAnsweredAt.TryGetValue(theme.Key, out var answeredAt)
+                ? answeredAt
+                : DateTimeOffset.MinValue)
+            .Take(themeCount)
+            .Select(theme => theme.Key)
+            .ToList();
+        var technicalMinutes = themes.Count == 0
+            ? activeMinutes
+            : activeMinutes - (MinutesPerTheme * themes.Count) - OpeningMinutes;
+
+        var limit = Math.Max(1, technicalMinutes / MinutesPerSlot);
         var ordered = input.Competencies
             .OrderBy(competency => latestAnsweredAt.TryGetValue(competency.Key, out var answeredAt)
                 ? answeredAt
@@ -77,7 +95,7 @@ public sealed class InterviewPlanner
         }
 
         var weights = rawWeights.Select(weight => weight / rawTotal).ToList();
-        var minutes = AllocateMinutes(weights, activeMinutes);
+        var minutes = AllocateMinutes(weights, technicalMinutes);
 
         var competencies = selected
             .Select((competency, index) => new PlanCompetency(
@@ -91,10 +109,9 @@ public sealed class InterviewPlanner
                 competency.ScenarioSeeds.ToList()))
             .ToList();
 
-        var questionTypeMix =
-            input.QuestionBlueprint.TryGetValue(startingLevel, out var levelMix)
-                ? new Dictionary<string, decimal>(levelMix, StringComparer.Ordinal)
-                : new Dictionary<string, decimal>(StringComparer.Ordinal);
+        var questionTypeMix = levelMix is null
+            ? new Dictionary<string, decimal>(StringComparer.Ordinal)
+            : new Dictionary<string, decimal>(levelMix, StringComparer.Ordinal);
         if (input.Channel == InterviewChannels.Voice
             && questionTypeMix.Remove(CodeWriting, out var codeWritingShare))
         {
@@ -124,7 +141,10 @@ public sealed class InterviewPlanner
             questionTypeMix,
             difficulty,
             new AdaptationRules(WrapUpMinutes, FollowUpCapPerCompetency),
-            competencies);
+            competencies)
+        {
+            BehavioralThemes = themes,
+        };
     }
 
     public string Serialize(InterviewPlan plan) => JsonSerializer.Serialize(plan, SerializerOptions);
@@ -169,6 +189,34 @@ public sealed class InterviewPlanner
             .First()
             .Competency
             .Key;
+    }
+
+    public static string? RequiredTheme(
+        InterviewPlan plan,
+        IReadOnlyList<PlanTurnEvidence> turns,
+        int remainingMinutes)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+
+        var unasked = plan.BehavioralThemes
+            .Where(theme => turns.All(turn => turn.CompetencyKey != theme))
+            .ToList();
+        return unasked.Count > 0 && remainingMinutes <= plan.WrapUpMinutes + (MinutesPerTheme * unasked.Count)
+            ? unasked[0]
+            : null;
+    }
+
+    public static bool ClosingDue(
+        InterviewPlan plan,
+        IReadOnlyList<PlanTurnEvidence> turns,
+        int remainingMinutes)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+
+        return plan.BehavioralThemes.Count > 0
+            && remainingMinutes <= plan.WrapUpMinutes
+            && turns.All(turn => turn.CompetencyKey != BehavioralThemes.ClosingKey)
+            && turns.Any(turn => BehavioralThemes.Find(turn.CompetencyKey) is not null);
     }
 
     // A difficulty directive moves that Turn's band one step up, clamped; ai_assessed already spans every level (R3).
@@ -238,6 +286,16 @@ public sealed class InterviewPlanner
         }
 
         return minutes;
+    }
+
+    private static int ThemeCount(string startingLevel, int durationLimitMinutes)
+    {
+        if (startingLevel == InterviewTargetLevels.Junior || durationLimitMinutes < 30)
+        {
+            return 0;
+        }
+
+        return startingLevel == InterviewTargetLevels.Mid || durationLimitMinutes < 45 ? 1 : 2;
     }
 
     private static PlanDifficulty ClampedDifficulty(string level)

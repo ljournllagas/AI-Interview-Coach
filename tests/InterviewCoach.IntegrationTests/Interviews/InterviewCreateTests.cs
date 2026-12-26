@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using InterviewCoach.Domain.Documents;
+using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Infrastructure.Documents.Analysis;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -52,7 +53,7 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         Assert.Equal(3, row.ProfileVersionNumber);
         Assert.NotNull(row.ReservationLedgerEntryId);
         using var plan = JsonDocument.Parse(row.Plan);
-        Assert.Equal("interview-turn-6", plan.RootElement.GetProperty("promptVersion").GetString());
+        Assert.Equal("interview-turn-7", plan.RootElement.GetProperty("promptVersion").GetString());
         var mix = plan.RootElement.GetProperty("questionTypeMix");
         Assert.True(mix.TryGetProperty("codeWriting", out var codeWriting));
         Assert.Equal(0.2m, codeWriting.GetDecimal());
@@ -69,6 +70,44 @@ public sealed class InterviewCreateTests(ApiFactory factory) : InterviewTestBase
         Assert.Equal("test-card", ledger.RateCardVersion);
         Assert.Equal("reserved", ledger.ReservationStatus);
         Assert.Null(ledger.ReconciledAt);
+    }
+
+    [Fact]
+    public async Task Create_chooses_a_theme_the_learner_did_not_answer_on_any_profile()
+    {
+        await using (var db = Factory.CreateDbContext())
+        {
+            var earlier = await SeedInterviewAsync(
+                db, InterviewStatuses.Ended, profileKey: "engineering-manager");
+            var now = DateTimeOffset.UtcNow;
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = earlier.Id,
+                Sequence = 1,
+                CompetencyKey = "behavioral.conflict",
+                QuestionType = "behavioral",
+                Question = "Tell me about a disagreement.",
+                Answer = "I disagreed about a design.",
+                AnsweredAt = now,
+                CreatedAt = now,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        using var host = Factory.WithConfig();
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        var response = await SendAsync(client, token, Body());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var id = (await ApiClient.ReadJson(response)).GetProperty("interview").GetProperty("id").GetGuid();
+        await using var verify = Factory.CreateDbContext();
+        var row = await verify.Interviews.AsNoTracking().SingleAsync(row => row.Id == id, Ct);
+        using var plan = JsonDocument.Parse(row.Plan);
+        Assert.Equal(
+            ["behavioral.failure"],
+            plan.RootElement.GetProperty("behavioralThemes").EnumerateArray().Select(item => item.GetString()));
     }
 
     [Fact]
