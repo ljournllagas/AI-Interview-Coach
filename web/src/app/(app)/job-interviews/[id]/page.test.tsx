@@ -50,6 +50,44 @@ describe("JobInterviewPlanPage", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
+  it("links_each_competency_to_its_first_practice_item_for_the_level", async () => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/job-interviews/row-1/plan") {
+        return jobInterviewPlan({
+          plan: {
+            weeks: [
+              {
+                weekStart: "2026-12-21",
+                review: false,
+                competencies: [{ key: "no-drills", displayName: "Caching", masteryScore: null }],
+                practice: [],
+              },
+            ],
+          },
+        }) as never;
+      }
+      if (path === "/api/v1/career-profiles/dotnet-backend-engineer/competencies") {
+        return {
+          competencies: [{ key: "no-drills", displayName: "Caching", coverageWeight: 10 }],
+        } as never;
+      }
+      if (path === "/api/v1/interview-prep/dotnet-backend-engineer") {
+        return {
+          items: [
+            { id: "junior-question", competencyKey: "no-drills", level: "junior" },
+            { id: "senior-question", competencyKey: "no-drills", level: "senior" },
+          ],
+        } as never;
+      }
+      return [] as never;
+    });
+    await renderPage();
+
+    expect(screen.getByRole("link", { name: "Practice: Caching" }).getAttribute("href")).toBe(
+      "/drills?profile=dotnet-backend-engineer&competency=no-drills&question=senior-question#prep-bank",
+    );
+  });
+
   it("renders_the_plan_when_the_practice_sources_cannot_be_read", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === "/api/v1/job-interviews/row-1/plan") {

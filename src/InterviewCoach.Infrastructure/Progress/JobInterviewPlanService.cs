@@ -123,6 +123,7 @@ public sealed class JobInterviewPlanService(
         var last = previous < interviewWeek ? previous : interviewWeek;
         var oldestShown = last.AddDays(-7 * (MaxPastWeeks - 1));
 
+        // shortcut: one count query set for each week, at most 8; group by week if the read gets slow.
         var weeks = new List<PastWeek>();
         for (var week = first > oldestShown ? first : oldestShown; week <= last; week = week.AddDays(7))
         {

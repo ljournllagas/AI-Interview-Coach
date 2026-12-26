@@ -157,6 +157,23 @@ describe("PlanView", () => {
   });
 
   it.each([
+    ["done", "closed", "This interview is marked as done."],
+    ["planned", "passed", "The interview date has passed."],
+  ] as const)("says_it_also_for_a_%s_row_with_a_%s_plan", (status, state, sentence) => {
+    const data = jobInterviewPlan({
+      interview: jobInterview({ status }),
+      profileActive: false,
+      profileSelected: false,
+      plan: { state },
+    });
+    render(<PlanView data={data} practiceHrefs={{}} />);
+
+    expect(screen.getByText("This Career Profile is no longer available.")).toBeTruthy();
+    expect(screen.getByText(sentence)).toBeTruthy();
+    expect(screen.queryByText("Select this Career Profile to practise it.")).toBeNull();
+  });
+
+  it.each([
     [1, "1 week is not shown."],
     [4, "4 weeks are not shown."],
   ])("states_%i_hidden_weeks_before_the_last_one", (hiddenWeeks, sentence) => {

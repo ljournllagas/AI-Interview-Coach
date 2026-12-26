@@ -181,13 +181,13 @@ describe("RealInterviewsCard", () => {
     fireEvent.change(screen.getByLabelText("Interview date"), { target: { value: "2027-01-20" } });
     apiFetchMock.mockRejectedValueOnce(
       new ApiError(400, "One or more validation errors occurred.", "VALIDATION", {
-        interviewDate: ["Choose a date from today to 730 days from today."],
+        interviewDate: ["Choose a date from today to 365 days from today."],
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Choose a date from today to 730 days from today.",
+      "Choose a date from today to 365 days from today.",
     );
     expect((screen.getByLabelText("Label") as HTMLInputElement).value).toBe("Onsite");
   });

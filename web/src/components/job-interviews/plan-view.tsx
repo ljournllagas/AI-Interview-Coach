@@ -96,7 +96,7 @@ export function PlanView({
       {plan.state === "closed" && (
         <p className="text-text-secondary">This interview is marked as {interview.status}.</p>
       )}
-      {plan.state === "profileUnavailable" && (
+      {!data.profileActive && (
         <p className="text-text-secondary">This Career Profile is no longer available.</p>
       )}
       {!profileSelected && (plan.state === "long" || plan.state === "short") && (
