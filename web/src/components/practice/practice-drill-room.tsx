@@ -9,6 +9,7 @@ import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { AnswerDiffView } from "@/components/interviews/answer-diff";
 import { AnswerForm } from "@/components/interviews/answer-form";
+import { StarRow } from "@/components/interviews/star-row";
 import { RubricBandExplainer } from "@/components/rubric/rubric-band-explainer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -132,6 +133,7 @@ function FirstAnswerReview({
               </p>
             </section>
           )}
+          {original.evaluation?.star && <StarRow star={original.evaluation.star} />}
           {weaknesses.length > 0 && (
             <section className="flex flex-col gap-1.5">
               <h3 className="font-heading text-sm font-semibold text-warning">What to improve</h3>
@@ -368,6 +370,7 @@ export function PracticeDrillRoom({
                   onChange={setDraft}
                   onSubmit={() => void submit()}
                   busy={busy === "answer"}
+                  nameWarning={drill.questionType === "behavioral"}
                 />
                 {!aiBlocked && <AiTierNotice />}
               </CardContent>
@@ -467,6 +470,9 @@ export function PracticeDrillRoom({
                       <p className="whitespace-pre-wrap rounded-tile border border-border bg-background/60 px-3 py-2.5 text-sm leading-relaxed text-pretty text-text-secondary">
                         {drill.original?.answer}
                       </p>
+                      {drill.original?.evaluation?.star && (
+                        <StarRow star={drill.original.evaluation.star} />
+                      )}
                     </section>
                     <section className="flex flex-col gap-1.5">
                       <h3 className="font-heading text-sm font-semibold text-text-primary">
@@ -475,6 +481,7 @@ export function PracticeDrillRoom({
                       <p className="whitespace-pre-wrap rounded-tile border border-border bg-background/60 px-3 py-2.5 text-sm leading-relaxed text-pretty text-text-secondary">
                         {drill.answer}
                       </p>
+                      {evaluation.star && <StarRow star={evaluation.star} />}
                     </section>
                   </div>
                   {hasSubstance(drill.original?.answer) && hasSubstance(drill.answer) && (
@@ -499,6 +506,11 @@ export function PracticeDrillRoom({
                       <p className="whitespace-pre-wrap text-sm leading-relaxed text-pretty text-text-primary">
                         {drill.answer}
                       </p>
+                      {evaluation.star && (
+                        <div className="mt-4">
+                          <StarRow star={evaluation.star} />
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                   <Card>

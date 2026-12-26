@@ -1,5 +1,5 @@
 // The /api/v1/practice-drills shapes, matching camelCase JSON.
-import type { ReportDimension } from "@/lib/interviews/types";
+import type { ReportDimension, Star } from "@/lib/interviews/types";
 
 export type PracticeDrillStatus = "ready" | "answered" | "evaluated";
 
@@ -13,6 +13,7 @@ export type PracticeDrillEvaluation = {
   strengths: string[];
   weaknesses: string[];
   improvedAnswer: string;
+  star?: Star | null;
 };
 
 export type PracticeDrillOriginal = {

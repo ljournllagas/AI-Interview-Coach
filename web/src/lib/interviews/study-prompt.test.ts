@@ -591,3 +591,19 @@ describe("buildStudyPrompt", () => {
     expect(descriptionOnly).not.toContain("Expected at Senior:");
   });
 });
+
+describe("buildStudyPrompt behavioral keys", () => {
+  it("names behavioral keys by their display name", () => {
+    const prompt = buildStudyPrompt({
+      interview: interview(),
+      report: report({
+        coverage: { coveredCompetencies: [], missedCompetencies: ["behavioral.conflict"] },
+      }),
+      evaluations: [evaluation({ competencyKey: "behavioral.conflict" })],
+      turns: [],
+    });
+
+    expect(prompt).toContain("Behavioral: conflict");
+    expect(prompt).not.toContain("behavioral.");
+  });
+});

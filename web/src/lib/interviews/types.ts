@@ -171,6 +171,18 @@ export type ReportDimension = {
   evidence: string;
 };
 
+export type StarPart = { rating: "missing" | "weak" | "clear"; evidence: string };
+
+export type Star = {
+  situation: StarPart;
+  task: StarPart;
+  action: StarPart;
+  result: StarPart;
+  ownership: "own" | "mixed" | "team" | null;
+  measurableResult: boolean | null;
+  completeness: number;
+};
+
 export type ReportEvaluation = {
   turnId: string;
   sequence: number;
@@ -183,6 +195,7 @@ export type ReportEvaluation = {
   improvedAnswer: string;
   directive: { type: string; competencyKey: string | null; note: string | null };
   isHinted: boolean;
+  star?: Star | null;
 };
 
 /** The stored report document; the server computes overall, coverage and improved answers. */

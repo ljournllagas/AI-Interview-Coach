@@ -1620,3 +1620,11 @@ describe("InterviewRoom", () => {
   });
 });
 
+
+describe("InterviewRoom behavioral turn", () => {
+  it("warns_against_real_names_on_a_behavioral_turn", () => {
+    renderRoom(transcriptOf("active", [turn({ questionType: "behavioral" })]));
+
+    expect(screen.getByText("Do not use names of real people or companies.")).toBeTruthy();
+  });
+});
