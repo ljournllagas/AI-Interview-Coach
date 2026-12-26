@@ -70,6 +70,14 @@ public sealed class InterviewRecordMigrationTests(ApiFactory factory)
             var postgres = Assert.IsType<PostgresException>(error.InnerException);
             Assert.Equal("ck_practice_drills_source", postgres.ConstraintName);
         }
+
+        // Raw SQL: the ownership guard would refuse a made-up turn before the constraint sees it.
+        await using var update = factory.CreateDbContext(connectionString);
+        update.PracticeDrills.Add(Drill(seeded, questionId: seeded.QuestionId));
+        await update.SaveChangesAsync(Ct);
+        var mixed = await Assert.ThrowsAsync<PostgresException>(() => update.Database.ExecuteSqlRawAsync(
+            "UPDATE practice_drills SET source_interview_id = gen_random_uuid(), source_turn_id = gen_random_uuid()", Ct));
+        Assert.Equal("ck_practice_drills_source", mixed.ConstraintName);
     }
 
     private static Task<bool> TableExistsAsync(AppDbContext db) =>

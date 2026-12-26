@@ -124,6 +124,57 @@ public sealed class JobInterviewDataTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_question_or_drill_cannot_point_at_another_users_record()
+    {
+        using var host = Host();
+        var (_, _, owner) = await SignInAsync(host, "record-owner");
+        var (_, _, other) = await SignInAsync(host, "record-other");
+        var foreignRow = await SeedRowAsync(owner, null, "Mine");
+        await SeedRecordAsync(owner, foreignRow, "Mine only");
+        Guid foreignQuestion;
+        using (ApiFactory.UserScope(owner))
+        {
+            await using var db = factory.CreateDbContextForUser(owner);
+            foreignQuestion = await db.JobInterviewQuestions.Select(row => row.Id).SingleAsync(Ct);
+        }
+
+        using var scope = ApiFactory.UserScope(other);
+        await using (var db = factory.CreateDbContextForUser(other))
+        {
+            db.JobInterviewQuestions.Add(new JobInterviewQuestion
+            {
+                Id = Guid.NewGuid(),
+                JobInterviewId = foreignRow,
+                Sequence = 1,
+                Question = "Foreign",
+                CreatedAt = RecordedAt,
+                UpdatedAt = RecordedAt,
+            });
+            await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+        }
+
+        await using (var db = factory.CreateDbContextForUser(other))
+        {
+            var version = await db.CareerProfileVersions.AsNoTracking().FirstAsync(Ct);
+            db.PracticeDrills.Add(new PracticeDrill
+            {
+                Id = Guid.NewGuid(),
+                SourceJobInterviewQuestionId = foreignQuestion,
+                CareerProfileId = version.CareerProfileId,
+                CareerProfileVersionId = version.Id,
+                Question = "Foreign",
+                CompetencyKey = "prep-brief",
+                QuestionType = "concept",
+                TargetLevel = "mid",
+                JudgedLevel = "mid",
+                CreatedAt = RecordedAt,
+                UpdatedAt = RecordedAt,
+            });
+            await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+        }
+    }
+
+    [Fact]
     public async Task The_test_reset_empties_the_table()
     {
         using var host = factory.WithConfig(("TestStorage:Enabled", "true"), ("TestReset:Enabled", "true"));

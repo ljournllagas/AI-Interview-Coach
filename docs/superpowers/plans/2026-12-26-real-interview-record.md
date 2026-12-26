@@ -78,7 +78,7 @@ Columns: `job_interviews.result` varchar(20), `notes` varchar(2000), `recorded_a
 
 `ck_practice_drills_source` becomes: each of the two existing shapes with `source_job_interview_question_id IS NULL`, or `source_job_interview_question_id IS NOT NULL` with `source_interview_id`, `source_turn_id`, `source_prep_brief_id` and `source_question_index` all null.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 // InterviewRecordMigrationTests, pattern of JobInterviewMigrationTests (isolated database):
@@ -94,9 +94,9 @@ Columns: `job_interviews.result` varchar(20), `notes` varchar(2000), `recorded_a
 //  before the job_interviews line
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewRecordMigrationTests" -v:q`. Expected: FAIL to compile (`JobInterviewQuestion` missing).
-- [ ] **Step 3: Implement.** Generate the migration with `dotnet ef migrations add AddInterviewRecords --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. The first statement of `Down` is `DELETE FROM practice_drills WHERE source_job_interview_question_id IS NOT NULL;`. Add the export list `jobInterviewQuestions` next to `jobInterviews`, the delete in `DeletionService` before `JobInterviews`, the table in the test reset `TRUNCATE`, and the replay line.
-- [ ] **Step 4: See them pass.** Run the classes `*InterviewRecordMigrationTests`, `*JobInterviewDataTests`, `*InitialMigrationTests`, `*TestResetEndpointTests`, `*LeaderboardDataTests` and `node --test scripts/replay-tombstones.test.mjs`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*InterviewRecordMigrationTests" -v:q`. Expected: FAIL to compile (`JobInterviewQuestion` missing).
+- [x] **Step 3: Implement.** Generate the migration with `dotnet ef migrations add AddInterviewRecords --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. The first statement of `Down` is `DELETE FROM practice_drills WHERE source_job_interview_question_id IS NOT NULL;`. Add the export list `jobInterviewQuestions` next to `jobInterviews`, the delete in `DeletionService` before `JobInterviews`, the table in the test reset `TRUNCATE`, and the replay line.
+- [x] **Step 4: See them pass.** Run the classes `*InterviewRecordMigrationTests`, `*JobInterviewDataTests`, `*InitialMigrationTests`, `*TestResetEndpointTests`, `*LeaderboardDataTests` and `node --test scripts/replay-tombstones.test.mjs`. Expected: PASS.
 
 ### Task 2: Record API
 
