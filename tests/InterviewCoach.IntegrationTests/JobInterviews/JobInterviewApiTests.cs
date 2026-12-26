@@ -267,7 +267,7 @@ public sealed class JobInterviewApiTests(ApiFactory factory)
         var problem = await ApiClient.ReadJson(conflict);
         Assert.Equal("JOB_INTERVIEW_LIMIT_REACHED", problem.GetProperty("code").GetString());
         Assert.Equal(
-            "You can save at most 30 interview dates. Delete one to add another.",
+            "You can save at most 30 interview dates. Delete one on the Progress page to add another.",
             problem.GetProperty("detail").GetString());
         var next = await PostAsync(learner, Body());
         Assert.Equal(HttpStatusCode.Conflict, next.StatusCode);

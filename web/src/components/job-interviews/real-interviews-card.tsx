@@ -66,6 +66,7 @@ export function RealInterviewsCard({
       if (stale) return;
       setLoaded({ rows, today, current: null });
       failed = "The plan of your next interview could not be loaded.";
+      setFailure(null);
 
       const next = rows[0] && isUpcoming(rows[0], today) ? rows[0] : null;
       const line = next
@@ -73,7 +74,6 @@ export function RealInterviewsCard({
         : null;
       if (stale) return;
       setLoaded({ rows, today, current: next && line ? { id: next.id, line } : null });
-      setFailure(null);
     }
 
     load().catch(() => {

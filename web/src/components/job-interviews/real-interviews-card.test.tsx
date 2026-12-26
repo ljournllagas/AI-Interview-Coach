@@ -228,4 +228,20 @@ describe("RealInterviewsCard", () => {
       expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     },
   );
+
+  it("drops_the_dates_error_as_soon_as_a_retry_loads_the_dates", async () => {
+    let calls = 0;
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path !== "/api/v1/job-interviews") return new Promise(() => {}) as never;
+      calls += 1;
+      if (calls === 1) throw new ApiError(500, "Boom");
+      return [jobInterview()] as never;
+    });
+    render(<RealInterviewsCard profiles={profiles} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+    await screen.findByRole("list", { name: "Interview dates" });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

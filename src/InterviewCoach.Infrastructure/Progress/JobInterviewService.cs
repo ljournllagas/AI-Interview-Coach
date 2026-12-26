@@ -55,7 +55,7 @@ public sealed class JobInterviewService(
             $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
         if (await db.JobInterviews.CountAsync(ct) >= RowLimit)
         {
-            return Failed(409, "JOB_INTERVIEW_LIMIT_REACHED", $"You can save at most {RowLimit} interview dates. Delete one to add another.");
+            return Failed(409, "JOB_INTERVIEW_LIMIT_REACHED", $"You can save at most {RowLimit} interview dates. Delete one on the Progress page to add another.");
         }
 
         var row = new JobInterview

@@ -83,7 +83,10 @@ test("a saved interview date has a plan and no page overflows", async ({ page })
   await expect(page.getByLabel("Label", { exact: true })).toHaveValue(jobLabel);
   await expectNoOverflow(page, "job page with the form open at 390px");
   await page.getByRole("list", { name: "Interview dates" }).getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByRole("dialog", { name: "Delete this interview date?" })).toBeVisible();
-  await expectNoOverflow(page, "delete confirmation at 390px");
+  const dialog = page.getByRole("dialog", { name: "Delete this interview date?" });
+  await expect(dialog).toBeVisible();
+  // A fixed dialog never widens the document, so measure the dialog itself.
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  expect(await dialog.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
