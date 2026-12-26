@@ -1,6 +1,6 @@
 # Question a Score Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 
 **Spec:** docs/superpowers/specs/2026-12-26-question-a-score-design.md
 
