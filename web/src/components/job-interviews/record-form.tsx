@@ -188,6 +188,7 @@ export function RecordForm({
   const [failure, setFailure] = useState<{ code?: string; message: string } | null>(null);
   const [done, setDone] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [saveBlocked, setSaveBlocked] = useState(false);
   const [nextRound, setNextRound] = useState<"closed" | "open" | "added">("closed");
   const added = useRef(0);
 
@@ -208,6 +209,23 @@ export function RecordForm({
     change({ items: draft.items.filter((item) => item.rowKey !== rowKey) });
     setRemoving(null);
   };
+
+  async function askToRemove(item: Item) {
+    if (item.hasPracticeDrill) return setRemoving(item.rowKey);
+    if (!item.id) return remove(item.rowKey);
+    // A drill can be newer than this page: Back shows a cached record, and another tab makes drills too.
+    setBusy(true);
+    let hasDrill = true; // when the check fails, ask
+    try {
+      const now = await apiFetch<InterviewRecord>(`/api/v1/job-interviews/${initial.id}/record`);
+      hasDrill = now.questions.some(
+        (question) => question.id === item.id && question.hasPracticeDrill,
+      );
+    } catch {}
+    setBusy(false);
+    if (hasDrill) setRemoving(item.rowKey);
+    else remove(item.rowKey);
+  }
 
   function addQuestions() {
     const lines = addLines(box, draft.items.length);
@@ -231,6 +249,14 @@ export function RecordForm({
   }
 
   async function save() {
+    // Only "Add questions" turns the box into questions, so a save would drop its text.
+    const blocked = box.trim() !== "";
+    setSaveBlocked(blocked);
+    if (blocked) {
+      setFailure(null);
+      setDone(false);
+      return;
+    }
     setBusy(true);
     setFailure(null);
     setDone(false);
@@ -250,11 +276,15 @@ export function RecordForm({
       router.refresh();
     } catch (caught) {
       const api = caught instanceof ApiError ? caught : null;
+      const [field, errors] = Object.entries(api?.fieldErrors ?? {})[0] ?? [];
+      const index = field?.match(/^questions\[(\d+)\]/)?.[1];
+      const fieldMessage =
+        errors && (index ? `Question ${Number(index) + 1}: ${errors[0]}` : errors[0]);
       setFailure({
         code: api?.code,
         message:
           saveMessages[api?.code ?? ""] ??
-          Object.values(api?.fieldErrors ?? {})[0]?.[0] ??
+          fieldMessage ??
           userMessage(caught, "The record was not saved. Try again."),
       });
     } finally {
@@ -433,9 +463,7 @@ export function RecordForm({
                         type="button"
                         variant="destructiveOutline"
                         aria-label={`Remove question ${index + 1}`}
-                        onClick={() =>
-                          item.hasPracticeDrill ? setRemoving(item.rowKey) : remove(item.rowKey)
-                        }
+                        onClick={() => void askToRemove(item)}
                       >
                         Remove
                       </Button>
@@ -458,6 +486,12 @@ export function RecordForm({
               </Link>
             )}
           </div>
+        )}
+        {saveBlocked && box.trim() !== "" && (
+          <p role="alert" className="text-sm text-danger">
+            The box still holds text that is not saved. Press Add questions or clear the box, then
+            save.
+          </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={busy}>

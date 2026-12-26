@@ -212,8 +212,9 @@ describe("RecordForm", () => {
         recordQuestion({ id: "q-2" }),
       ],
     });
+    apiFetchMock.mockResolvedValue(interviewRecord({ questions: [] }) as never);
     fireEvent.click(button("Remove question 2"));
-    expect(questions()).toHaveLength(1);
+    await waitFor(() => expect(questions()).toHaveLength(1));
 
     fireEvent.click(button("Remove question 1"));
     const dialog = await screen.findByRole("dialog");
@@ -221,6 +222,64 @@ describe("RecordForm", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(screen.queryByRole("list", { name: "Questions" })).toBeNull());
+  });
+
+  it("asks_to_confirm_when_the_drill_is_newer_than_the_page", async () => {
+    // Back after "Practice this question" shows the cached record, from before the drill.
+    apiFetchMock.mockResolvedValue(
+      interviewRecord({ questions: [recordQuestion({ hasPracticeDrill: true })] }) as never,
+    );
+    renderForm({ questions: [recordQuestion()] });
+    fireEvent.click(button("Remove question 1"));
+
+    expect(await screen.findByRole("dialog", { name: "Remove this question?" })).toBeTruthy();
+    expect(screen.getByLabelText("Question 1")).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/job-interviews/row-1/record");
+  });
+
+  it("asks_to_confirm_when_the_drills_cannot_be_checked", async () => {
+    apiFetchMock.mockRejectedValue(new ApiError(500, "raw"));
+    renderForm({ questions: [recordQuestion()] });
+    fireEvent.click(button("Remove question 1"));
+
+    expect(await screen.findByRole("dialog", { name: "Remove this question?" })).toBeTruthy();
+  });
+
+  it.each(["Left in the box?", "x".repeat(1001)])(
+    "does_not_save_while_the_box_holds_text_%#",
+    async (text) => {
+      apiFetchMock.mockResolvedValue(interviewRecord() as never);
+      renderForm();
+      fireEvent.change(box(), { target: { value: text } });
+      fireEvent.click(button("Save"));
+
+      expect(screen.getByRole("alert").textContent).toBe(
+        "The box still holds text that is not saved. Press Add questions or clear the box, then save.",
+      );
+      expect(apiFetchMock).not.toHaveBeenCalled();
+      expect(screen.queryByText("Saved.")).toBeNull();
+      expect(box().value).toBe(text);
+
+      fireEvent.change(box(), { target: { value: "" } });
+      expect(screen.queryByRole("alert")).toBeNull();
+      fireEvent.click(button("Save"));
+      expect(await screen.findByText("Saved.")).toBeTruthy();
+    },
+  );
+
+  it("says_which_question_the_server_refused", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(400, "raw", undefined, {
+        "questions[1].question": ["Enter a question of 1 to 1000 characters."],
+      }),
+    );
+    renderForm();
+    add("One?\nTwo?");
+    fireEvent.click(button("Save"));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Question 2: Enter a question of 1 to 1000 characters.",
+    );
   });
 
   it("lists_the_themes_for_behavioral_and_the_competencies_for_the_other_types", () => {
