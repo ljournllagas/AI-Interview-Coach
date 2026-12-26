@@ -1,6 +1,6 @@
 # Interview date and plan for a job
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/g6-interview-date-plan (from feat/interview-gaps)
+**Tier:** Full · **Status:** approved · **Branch:** feat/g6-interview-date-plan (from feat/interview-gaps)
 
 ## Goal
 
