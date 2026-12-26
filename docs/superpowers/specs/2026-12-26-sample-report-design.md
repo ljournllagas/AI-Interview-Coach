@@ -1,6 +1,6 @@
 # Sample report
 
-**Tier:** Spec-only · **Status:** reviewed · **Branch:** feat/g12-sample-report (from feat/interview-gaps)
+**Tier:** Spec-only · **Status:** approved · **Branch:** feat/g12-sample-report (from feat/interview-gaps)
 
 ## Goal
 
