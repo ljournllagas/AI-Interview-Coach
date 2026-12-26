@@ -1734,8 +1734,8 @@ The owner has not answered these questions yet. "Before step" is the build step 
 | 4a | G6 | Interview date and plan for a job | Built, merged into `feat/interview-gaps` | `docs/superpowers/specs/2026-12-26-interview-date-plan-design.md` | merge `ab64c04a`, built `bd0c36a8` | Separate code review done |
 | 4b | G9 | Real interview record | Built, merged into `feat/interview-gaps` | `docs/superpowers/specs/2026-12-26-real-interview-record-design.md` | merge `03bbe686`, built `29cc2d9c` | Separate code review done. Open: owner to confirm that deleting one date needs no tombstone, now that the row holds notes |
 | 5 | G4 | Interview readiness | Built, merged into `feat/interview-gaps`, flag off | `docs/superpowers/specs/2026-12-26-interview-readiness-design.md` | merge `bf266792`, built `0d05787c` | Separate code review done. `Features:InterviewReadiness` stays off until the owner turns it on |
-| 6 | G10 | One-problem design round | Not started | | | |
-| 6 | G3 | Design checklist and design board (inside G10) | Not started | | | |
+| 6 | G10 | One-problem design round | Built, merged into `feat/interview-gaps`, problems draft | `docs/superpowers/specs/2026-12-26-design-round-design.md` | merge `9ed437b6` | Separate code review done. Waived: both grading runs. Production offers no design round until the owner reviews the 8 problems |
+| 6 | G3 | Design checklist and design board (inside G10) | Built, merged into `feat/interview-gaps` | `docs/superpowers/specs/2026-12-26-design-round-design.md` | with G10 | With G10 |
 | Later | G5 | STAR story bank | Not started | | | |
 | Later | G7 | Answer history over time | Only the saving of answer coach tries is built | `docs/superpowers/specs/2026-12-26-answer-coach-tries-design.md` | merge `f67f7aa3`, built `401cdce7` | Separate code review done. No screen yet |
 | Later | G8 | Guided path progress saved to the account | Not started | | | |
