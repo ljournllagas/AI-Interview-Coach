@@ -63,6 +63,25 @@ public sealed class ScoreCheckTests(ApiFactory factory) : InterviewTestBase(fact
     }
 
     [Fact]
+    public async Task The_check_uses_the_judged_level_of_the_first_check()
+    {
+        var ai = Ai(first: 8, second: 8);
+        var seeded = await SeedAsync(ai);
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.AnswerEvaluations.Where(row => row.TurnId == seeded.TurnId)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.JudgedLevel, "architect"), Ct);
+        }
+
+        using var host = Host(ai);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        await PostAsync(client, token, seeded, "too_low");
+
+        Assert.DoesNotContain("Architect", ai.Calls[0].UserContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Architect", ai.Calls[1].UserContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task A_theme_turn_asks_for_the_star_again_and_drops_it()
     {
         var ai = Ai(first: 7, second: 7);
@@ -273,7 +292,14 @@ public sealed class ScoreCheckTests(ApiFactory factory) : InterviewTestBase(fact
     public async Task The_report_shows_the_check_and_nothing_else_changes()
     {
         var ai = Ai(first: 8, second: 3);
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(8, "first", "intermediate");
+        ai.RespondByOperation[Operation] = _ => Model(3, "second", "basic");
         var seeded = await SeedAsync(ai);
+        await using (var db = Factory.CreateDbContext())
+        {
+            Assert.True(await db.SkillAssessments.AnyAsync(row => row.TurnId == seeded.TurnId, Ct));
+        }
+
         using var host = Host(ai);
         var (client, token) = await ApiClient.SignedInAsync(host);
         var before = await SnapshotAsync();
@@ -305,6 +331,19 @@ public sealed class ScoreCheckTests(ApiFactory factory) : InterviewTestBase(fact
         var created = await (await PostAsync(client, token, seeded, "too_low")).Content.ReadAsStringAsync(Ct);
 
         Assert.Contains("\"firstCheckOutdated\":true", created, StringComparison.Ordinal);
+        Assert.True((await ReportEvaluationAsync(client, seeded)).GetProperty("firstCheckOutdated").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_first_check_from_another_model_is_marked_outdated()
+    {
+        var ai = Ai(first: 8, second: 8);
+        var seeded = await SeedAsync(ai);
+        ai.ModelId = "test-newer";
+        using var host = Host(ai);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        await PostAsync(client, token, seeded, "too_low");
+
         Assert.True((await ReportEvaluationAsync(client, seeded)).GetProperty("firstCheckOutdated").GetBoolean());
     }
 
@@ -352,13 +391,14 @@ public sealed class ScoreCheckTests(ApiFactory factory) : InterviewTestBase(fact
         return ai;
     }
 
-    private static EvaluationModel Model(int score, string label) =>
+    private static EvaluationModel Model(int score, string label, string proficiency = "intermediate") =>
         new(
             [new EvaluationDimensionModel("technical_accuracy", "Technical Accuracy", score, true, "A claim.")],
             [$"{label} strength"],
             [$"{label} weakness"],
             "a better answer",
-            null);
+            null,
+            [new SkillAssessmentModel("async-await", proficiency, "medium", "Explained awaits.")]);
 
     private WebApplicationFactory<Program> Host(FakeAiProvider ai) =>
         Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());

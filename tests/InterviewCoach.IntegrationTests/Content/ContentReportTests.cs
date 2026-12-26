@@ -116,6 +116,26 @@ public sealed class ContentReportTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Replacing_an_older_report_counts_toward_a_full_day()
+    {
+        using var host = Host();
+        var user = await SignInAsync(host);
+        await PutAsync(user, "coding_challenge", "top-k-tokens", "wrong", null);
+        await using (var db = factory.CreateDbContextForUser(user.UserId))
+        {
+            var yesterday = DateTimeOffset.UtcNow.AddDays(-1);
+            await db.ContentReports
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.CreatedAt, yesterday), Ct);
+        }
+
+        await SeedRowsAsync(user.UserId, 20, DateTimeOffset.UtcNow);
+
+        var response = await PutAsync(user, "coding_challenge", "top-k-tokens", "unclear", null);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+    }
+
+    [Fact]
     public async Task The_21st_item_of_a_day_is_429_and_a_replacement_is_not()
     {
         using var host = Host();
