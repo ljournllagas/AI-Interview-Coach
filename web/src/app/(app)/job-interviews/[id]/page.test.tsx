@@ -37,6 +37,7 @@ describe("JobInterviewPlanPage", () => {
     serverApiJsonMock.mockRejectedValue(new ApiError(404, "Not found", "JOB_INTERVIEW_NOT_FOUND"));
     await renderPage();
 
+    expect(screen.getByRole("heading", { name: "Interview date not found" })).toBeTruthy();
     expect(screen.getByText("This interview date was not found.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Go to Progress" }).getAttribute("href")).toBe(
       "/progress",

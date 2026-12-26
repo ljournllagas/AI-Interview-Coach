@@ -205,9 +205,12 @@ describe("RealInterviewsCard", () => {
     expect(writes()[0]).toEqual(["/api/v1/job-interviews/row-1", { method: "DELETE" }]);
   });
 
-  it.each(["/api/v1/job-interviews", "/api/v1/job-interviews/row-1/plan"])(
+  it.each([
+    ["/api/v1/job-interviews", "Your interview dates could not be loaded."],
+    ["/api/v1/job-interviews/row-1/plan", "The plan of your next interview could not be loaded."],
+  ])(
     "shows_an_error_and_loads_again_after_a_failed_%s",
-    async (failing) => {
+    async (failing, message) => {
       let failed = false;
       apiFetchMock.mockImplementation(async (path: string) => {
         if (path === failing && !failed) {
@@ -218,7 +221,8 @@ describe("RealInterviewsCard", () => {
       });
       render(<RealInterviewsCard profiles={profiles} />);
 
-      fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+      expect((await screen.findByRole("alert")).textContent).toBe(message);
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
       expect(await screen.findByText("This week: Caching")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();

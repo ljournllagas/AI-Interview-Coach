@@ -44,13 +44,15 @@ export function RealInterviewsCard({
   defaultProfileKey?: string;
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
   /** "new", the id of the row in edit, or null. */
   const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => {
     let stale = false;
+
+    let failed = "Your interview dates could not be loaded.";
 
     async function load() {
       const list = await apiFetch<JobInterview[]>("/api/v1/job-interviews");
@@ -63,6 +65,7 @@ export function RealInterviewsCard({
       );
       if (stale) return;
       setLoaded({ rows, today, current: null });
+      failed = "The plan of your next interview could not be loaded.";
 
       const next = rows[0] && isUpcoming(rows[0], today) ? rows[0] : null;
       const line = next
@@ -70,11 +73,11 @@ export function RealInterviewsCard({
         : null;
       if (stale) return;
       setLoaded({ rows, today, current: next && line ? { id: next.id, line } : null });
-      setFailed(false);
+      setFailure(null);
     }
 
     load().catch(() => {
-      if (!stale) setFailed(true);
+      if (!stale) setFailure(failed);
     });
     return () => {
       stale = true;
@@ -103,10 +106,10 @@ export function RealInterviewsCard({
         <CardTitle>Real interviews</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {failed && (
+        {failure && (
           <div className="flex flex-wrap items-center gap-3">
             <p role="alert" className="text-danger">
-              Your interview dates could not be loaded.
+              {failure}
             </p>
             <Button variant="outline" onClick={reload}>
               Try again

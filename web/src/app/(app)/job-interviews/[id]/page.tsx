@@ -67,7 +67,7 @@ export default async function JobInterviewPlanPage({
     return (
       <PageHeader
         eyebrow={eyebrow}
-        title={eyebrow}
+        title={notFound ? "Interview date not found" : "Plan not loaded"}
         description={
           notFound ? "This interview date was not found." : "The plan could not be loaded."
         }

@@ -82,5 +82,8 @@ test("a saved interview date has a plan and no page overflows", async ({ page })
   await page.getByRole("list", { name: "Interview dates" }).getByRole("button", { name: "Edit" }).click();
   await expect(page.getByLabel("Label", { exact: true })).toHaveValue(jobLabel);
   await expectNoOverflow(page, "job page with the form open at 390px");
+  await page.getByRole("list", { name: "Interview dates" }).getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("dialog", { name: "Delete this interview date?" })).toBeVisible();
+  await expectNoOverflow(page, "delete confirmation at 390px");
   expect(errors).toEqual([]);
 });

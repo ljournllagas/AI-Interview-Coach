@@ -9,6 +9,11 @@ describe("practice drill titles", () => {
     expect(navItems.some((item) => item.href.startsWith("/practice"))).toBe(false);
   });
 
+  it("names /job-interviews/{id} Interview plan instead of the app fallback", () => {
+    expect(pageTitle("/job-interviews/row-1")).toBe("Interview plan");
+    expect(pageShortTitle("/job-interviews/row-1")).toBe("Plan");
+  });
+
   it("keeps the fallback for unknown routes", () => {
     expect(pageTitle("/unknown")).toBe("Interview Coach");
   });
