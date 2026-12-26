@@ -149,6 +149,24 @@ public sealed class RealQuestionDrillTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_drill_that_races_a_delete_never_fails()
+    {
+        using var host = Host();
+        var learner = await LearnerAsync(host);
+        for (var round = 0; round < 10; round++)
+        {
+            var rowId = await CreateRowAsync(learner, Today);
+            var saved = await SaveAsync(learner, rowId, Record(null, Item("Gone?")));
+            var drill = DrillAsync(learner, rowId, Questions(saved)[0].GetProperty("id").GetGuid());
+            var delete = ApiClient.SendAsync(
+                learner.Client, HttpMethod.Delete, $"/api/v1/job-interviews/{rowId}", learner.Token, null);
+
+            Assert.Equal(HttpStatusCode.NoContent, (await delete).StatusCode);
+            Assert.Contains((await drill).StatusCode, new[] { HttpStatusCode.Created, HttpStatusCode.NotFound });
+        }
+    }
+
+    [Fact]
     public async Task A_drill_needs_consent_a_published_profile_sign_in_and_the_owner()
     {
         using var host = Host();

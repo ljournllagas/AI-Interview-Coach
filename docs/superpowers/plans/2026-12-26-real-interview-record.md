@@ -187,7 +187,7 @@ public Task<DocumentOutcome<PracticeDrillView>> CreateFromRealQuestionAsync(Guid
 
 Route: `POST /api/v1/job-interviews/{id:guid}/questions/{questionId:guid}/practice-drills`, antiforgery filter, 201.
 
-- [ ] **Step 1: Write the failing tests.** Use the fake AI provider of the drill tests.
+- [x] **Step 1: Write the failing tests.** Use the fake AI provider of the drill tests.
 
 ```csharp
 // drill: question text, competency key or "prep-brief", row profile, target and judged level = row level,
@@ -212,9 +212,9 @@ Route: `POST /api/v1/job-interviews/{id:guid}/questions/{questionId:guid}/practi
 // a cancelled row: the route still works
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*RealQuestionDrillTests" -v:q`. Expected: FAIL to compile.
-- [ ] **Step 3: Implement.** The creator takes the published version of the row's profile with its current version number, and gives `ProgressErrors.CareerProfileNotFound` when there is none. It does not use the fallback to retired versions of `CreateFromPrepBriefAsync`. The creator runs in a transaction with `pg_advisory_xact_lock(hashtextextended('question-drill:{questionId}', 0))`, so a double click makes one drill. In `ViewAsync` the source kind is `job_interview` when `SourceJobInterviewQuestionId` is set. In `LatestEvaluatedDrills` group by `SourceJobInterviewQuestionId`, and add `drill.SourceJobInterviewQuestionId == null` to the self-only branch. In Today's Review a job drill keeps its competency key except `prep-brief`, which is null with the name "Real interview question". In the drill view, Today's Review and `AnswerLibraryService` alike, a job drill shows "Real interview question" for `prep-brief`, "Behavioral" for the bare `behavioral` key and `BehavioralThemes.DisplayName(key)` for a theme.
-- [ ] **Step 4: See them pass.** Run the classes `*RealQuestionDrillTests`, `*PracticeDrillTests`, `*ReviewQueueTests`, `*AnswerLibraryTests`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*RealQuestionDrillTests" -v:q`. Expected: FAIL to compile.
+- [x] **Step 3: Implement.** The creator takes the published version of the row's profile with its current version number, and gives `ProgressErrors.CareerProfileNotFound` when there is none. It does not use the fallback to retired versions of `CreateFromPrepBriefAsync`. The creator runs in a transaction with `pg_advisory_xact_lock(hashtextextended('question-drill:{questionId}', 0))`, so a double click makes one drill. In `ViewAsync` the source kind is `job_interview` when `SourceJobInterviewQuestionId` is set. In `LatestEvaluatedDrills` group by `SourceJobInterviewQuestionId`, and add `drill.SourceJobInterviewQuestionId == null` to the self-only branch. In Today's Review a job drill keeps its competency key except `prep-brief`, which is null with the name "Real interview question". In the drill view, Today's Review and `AnswerLibraryService` alike, a job drill shows "Real interview question" for `prep-brief`, "Behavioral" for the bare `behavioral` key and `BehavioralThemes.DisplayName(key)` for a theme.
+- [x] **Step 4: See them pass.** Run the classes `*RealQuestionDrillTests`, `*PracticeDrillTests`, `*ReviewQueueTests`, `*AnswerLibraryTests`. Expected: PASS.
 
 **Ruling:** the drill route takes the row lock of the record (`job-interview:{id}`), not `question-drill:{questionId}` — one lock stops a double click and a delete or save that removes the question midway.
 

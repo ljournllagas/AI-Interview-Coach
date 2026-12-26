@@ -177,7 +177,8 @@ public sealed class PracticeDrillService(
         Guid questionId,
         CancellationToken ct)
     {
-        // The row lock of the record: two clicks give one drill, and no save or delete removes the question midway.
+        // The row lock of the record: two clicks give one drill, and no record save or interview delete removes
+        // the question midway.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await JobInterviewService.LockRowAsync(db, jobInterviewId, ct);
         var source = await (
