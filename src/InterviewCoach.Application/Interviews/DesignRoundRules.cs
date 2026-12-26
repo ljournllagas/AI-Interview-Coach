@@ -7,6 +7,7 @@ public static class DesignRoundRules
 {
     private const string Reviewed = "reviewed";
     private const string Draft = "draft";
+    private const int MaxTurnsPerStage = 4;
 
     public static IReadOnlyList<DesignProblem> Available(
         IReadOnlyList<DesignProblem> profileProblems,
@@ -47,6 +48,39 @@ public static class DesignRoundRules
                 .Max())
             .First();
     }
+
+    // turnStages is the stage of each Turn so far, in order. A stage moves one step at most.
+    public static string NextStage(
+        int durationMinutes,
+        IReadOnlyList<PlanStage> stages,
+        IReadOnlyList<string> turnStages,
+        int activeSeconds)
+    {
+        var current = turnStages[^1];
+        var views = StageViews(durationMinutes, stages).ToList();
+        var index = views.FindIndex(view => view.Key == current);
+        // Summary has no end time, so it never moves on.
+        var done = views[index].EndsAtSecond is { } end
+            && (activeSeconds >= end || turnStages.Count(stage => stage == current) >= MaxTurnsPerStage);
+        return done ? views[index + 1].Key : current;
+    }
+
+    public static bool RoundComplete(IReadOnlyList<string> turnStages, bool lastAnswered) =>
+        lastAnswered && turnStages.Count(stage => stage == DesignStages.Summary) >= MaxTurnsPerStage;
+
+    // Deep dive and failure Turns take the support competencies in turn; the other stages use the lead.
+    public static string CompetencyFor(InterviewPlan plan, string stage, IReadOnlyList<string> turnStages)
+    {
+        if (!IsSupportStage(stage))
+        {
+            return plan.Competencies[0].Key;
+        }
+
+        return plan.Competencies[1 + turnStages.Count(IsSupportStage) % (plan.Competencies.Count - 1)].Key;
+    }
+
+    private static bool IsSupportStage(string stage) =>
+        stage is DesignStages.DeepDive or DesignStages.Failure;
 
     // Each stage ends at its cumulative share of the active time; summary has no end.
     public static IReadOnlyList<DesignStageView> StageViews(int durationMinutes, IReadOnlyList<PlanStage> stages)

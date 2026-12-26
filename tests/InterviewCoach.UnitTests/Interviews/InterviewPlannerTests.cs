@@ -468,7 +468,7 @@ public sealed class InterviewPlannerTests
     [Fact]
     public void The_turn_template_is_prompt_version_seven()
     {
-        Assert.Equal("interview-turn-7", InterviewPlanner.PromptVersion);
+        Assert.Equal("interview-turn-8", InterviewPlanner.PromptVersion);
     }
 
     [Theory]

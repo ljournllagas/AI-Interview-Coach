@@ -68,4 +68,62 @@ public sealed class DesignRoundRulesTests
             [Attempt("a", 1), Attempt("a", 9), Attempt("b", 3), Attempt("c", 5)]).Id);
         Assert.Equal("a", Pick(problems).Id);
     }
+
+    private static readonly PlanStage[] Stages =
+    [
+        new(DesignStages.Requirements, 12),
+        new(DesignStages.HighLevel, 25),
+        new(DesignStages.DeepDive, 33),
+        new(DesignStages.Failure, 20),
+        new(DesignStages.Summary, 10),
+    ];
+
+    private static string[] Turns(int count, string stage) => Enumerable.Repeat(stage, count).ToArray();
+
+    [Theory]
+    [InlineData("requirements", 1, 301, "requirements")]
+    [InlineData("requirements", 1, 302, "high_level")]
+    [InlineData("requirements", 1, 2000, "high_level")]
+    [InlineData("high_level", 3, 400, "high_level")]
+    [InlineData("high_level", 4, 400, "deep_dive")]
+    [InlineData("deep_dive", 1, 1764, "failure")]
+    [InlineData("failure", 1, 2268, "summary")]
+    [InlineData("summary", 1, 9999, "summary")]
+    [InlineData("summary", 4, 9999, "summary")]
+    public void The_stage_moves_one_step_at_its_end_time_or_after_four_turns(
+        string current, int turns, int activeSeconds, string next) =>
+        Assert.Equal(next, DesignRoundRules.NextStage(45, Stages, Turns(turns, current), activeSeconds));
+
+    [Theory]
+    [InlineData(4, true, true)]
+    [InlineData(4, false, false)]
+    [InlineData(3, true, false)]
+    public void The_round_is_complete_after_the_fourth_summary_answer(int turns, bool answered, bool complete) =>
+        Assert.Equal(complete, DesignRoundRules.RoundComplete(["failure", .. Turns(turns, "summary")], answered));
+
+    [Fact]
+    public void Deep_dive_and_failure_turns_rotate_the_supports_and_the_other_stages_use_the_lead()
+    {
+        var plan = Plan("lead", "a", "b");
+        var turnStages = new List<string> { "requirements", "high_level" };
+        var keys = new List<string>();
+        foreach (var stage in new[] { "deep_dive", "deep_dive", "deep_dive", "failure" })
+        {
+            keys.Add(DesignRoundRules.CompetencyFor(plan, stage, turnStages));
+            turnStages.Add(stage);
+        }
+
+        Assert.Equal(["a", "b", "a", "b"], keys);
+        foreach (var stage in new[] { "requirements", "high_level", "summary" })
+        {
+            Assert.Equal("lead", DesignRoundRules.CompetencyFor(plan, stage, turnStages));
+        }
+    }
+
+    private static InterviewPlan Plan(params string[] keys) => new(
+        "profile", 1, "r1", "mid", "mid", 42, 3, 2, InterviewPlanner.PromptVersion, "model",
+        new Dictionary<string, decimal> { ["scenarioDesign"] = 1m },
+        new PlanDifficulty("mid", "mid"),
+        new AdaptationRules(3, 2),
+        keys.Select(key => new PlanCompetency(key, key, 0.5m, 1, 1, "mid", "objective", [])).ToList());
 }
