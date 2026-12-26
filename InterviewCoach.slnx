@@ -5,6 +5,9 @@
     <Project Path="src/InterviewCoach.Domain/InterviewCoach.Domain.csproj" />
     <Project Path="src/InterviewCoach.Infrastructure/InterviewCoach.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/InterviewCoach.GradingCheck/InterviewCoach.GradingCheck.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/InterviewCoach.IntegrationTests/InterviewCoach.IntegrationTests.csproj" />
     <Project Path="tests/InterviewCoach.UnitTests/InterviewCoach.UnitTests.csproj" />
