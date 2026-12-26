@@ -33,10 +33,10 @@ Close the interview gaps that the handoff names, and release them to production.
 - [x] **G1: grading check set, step 1.** Needs W0.
 - [x] **G12: sample report.** Needs W0.
 - [x] **G6: interview date and plan for a job.** Needs W0.
-- [ ] **G2: behavioral round with STAR scoring.** Needs G1.
-- [ ] **G9: real interview record.** Needs G6 and the theme list of G2.
-- [ ] **G11: question a score.** Needs G1. Follows G2 and G12, because all three change `report-view.tsx`.
-- [ ] **G4: interview readiness.** Needs G1 and G2.
+- [x] **G2: behavioral round with STAR scoring.** Needs G1.
+- [x] **G9: real interview record.** Needs G6 and the theme list of G2.
+- [x] **G11: question a score.** Needs G1. Follows G2 and G12, because all three change `report-view.tsx`.
+- [x] **G4: interview readiness.** Needs G1 and G2.
 - [x] **G7a: save the answer coach tries.** Merged before G9 and G11, which were not built yet, so no migration needed regenerating.
 - [ ] **G10 with G3: one-problem design round, design checklist and design board.** Needs G1 and G2.
 - [ ] **Release:** What's New, pull request, CI, merge, deploy, check out `main`.
