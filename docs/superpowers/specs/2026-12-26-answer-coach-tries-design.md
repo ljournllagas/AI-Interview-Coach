@@ -1,6 +1,6 @@
 # G7a: save the answer coach tries
 
-**Tier:** Spec-only · **Status:** reviewed · **Branch:** feat/g7-answer-coach-tries (from feat/interview-gaps)
+**Tier:** Spec-only · **Status:** approved · **Branch:** feat/g7-answer-coach-tries (from feat/interview-gaps)
 
 Part of [the decomposition](./2026-12-26-interview-gap-features-decomposition.md). Design source: [handoff section 7A, G7](../../HANDOFF_INTERVIEW_GAP_FEATURES.md). Where this spec and the handoff disagree, this spec wins. Its migration merges after the one of [G11](./2026-12-26-question-a-score-design.md).
 
