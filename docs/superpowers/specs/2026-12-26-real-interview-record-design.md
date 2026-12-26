@@ -1,6 +1,6 @@
 # G9: real interview record
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/g9-real-interview-record (from feat/interview-gaps)
+**Tier:** Full · **Status:** approved · **Branch:** feat/g9-real-interview-record (from feat/interview-gaps)
 
 Part of [the decomposition](./2026-12-26-interview-gap-features-decomposition.md). Design source: [handoff section 7B, G9](../../HANDOFF_INTERVIEW_GAP_FEATURES.md). Where this spec and the handoff disagree, this spec wins. It builds on [the interview date plan (G6)](./2026-12-26-interview-date-plan-design.md) and on the theme list of [the behavioral round (G2)](./2026-12-26-behavioral-round-design.md). The build starts after both are merged.
 
