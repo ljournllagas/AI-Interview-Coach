@@ -4,6 +4,7 @@ using InterviewCoach.Application.Documents;
 using InterviewCoach.Domain.AnswerCoach;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.Coding;
+using InterviewCoach.Domain.Content;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Drills;
@@ -42,6 +43,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             DELETE FROM answer_coach_evaluations;
             DELETE FROM answer_coach_attempts;
             DELETE FROM review_completions;
+            DELETE FROM content_reports;
             DELETE FROM prep_briefs;
             DELETE FROM skill_assessments;
             DELETE FROM coding_attempts;
@@ -181,6 +183,29 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 Text = "A saved hint.",
                 PromptVersion = "interview-hint-1",
                 ModelId = "test-economy",
+                CreatedAt = seededAt,
+            });
+            db.ScoreChecks.Add(new ScoreCheck
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = interview.Id,
+                TurnId = turnId,
+                Reason = "other",
+                FirstScores = "{}",
+                SecondScores = "{}",
+                FirstModelId = "test-economy",
+                FirstPromptVersion = "prompt",
+                Agreement = "not_comparable",
+                ModelId = "test-economy",
+                PromptVersion = "prompt",
+                CreatedAt = seededAt,
+            });
+            db.ContentReports.Add(new ContentReport
+            {
+                Id = Guid.NewGuid(),
+                ContentType = "glossary_term",
+                ContentId = "term",
+                Reason = "wrong",
                 CreatedAt = seededAt,
             });
 
@@ -499,6 +524,8 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.AnswerCoachEvaluations.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachAttempts.AnyAsync(Ct));
             Assert.False(await db.ReviewCompletions.AnyAsync(Ct));
+            Assert.False(await db.ScoreChecks.AnyAsync(Ct));
+            Assert.False(await db.ContentReports.AnyAsync(Ct));
             var remainingWeakEvidenceCompletions = await db.Database
                 .SqlQuery<string>(
                     $"SELECT source FROM review_completions WHERE source IN ('coding_attempt','practice_drill')")

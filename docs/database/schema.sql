@@ -1463,3 +1463,51 @@ CREATE INDEX ix_rival_challenges_receiver_user_id_status ON rival_challenges (re
 CREATE INDEX ix_rival_challenges_sender_user_id ON rival_challenges (sender_user_id);
 
 CREATE UNIQUE INDEX ux_rival_challenges_once ON rival_challenges (sender_user_id, receiver_user_id, challenge_key);
+
+CREATE TABLE score_checks (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    interview_id uuid NOT NULL,
+    turn_id uuid NOT NULL,
+    reason character varying(20) NOT NULL,
+    first_scores jsonb NOT NULL,
+    second_scores jsonb NOT NULL,
+    first_model_id character varying(120) NOT NULL,
+    first_prompt_version character varying(40) NOT NULL,
+    first_overall numeric(4,2),
+    second_overall numeric(4,2),
+    agreement character varying(20) NOT NULL,
+    model_id character varying(120) NOT NULL,
+    prompt_version character varying(40) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_score_checks PRIMARY KEY (id),
+    CONSTRAINT ck_score_checks_agreement CHECK (agreement IN ('agree', 'differ', 'not_comparable')),
+    CONSTRAINT ck_score_checks_reason CHECK (reason IN ('too_low', 'too_high', 'not_what_i_said', 'other')),
+    CONSTRAINT fk_score_checks_interview_turns_turn_id FOREIGN KEY (turn_id) REFERENCES interview_turns (id) ON DELETE CASCADE,
+    CONSTRAINT fk_score_checks_interviews_interview_id FOREIGN KEY (interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
+    CONSTRAINT fk_score_checks_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE content_reports (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    content_type character varying(30) NOT NULL,
+    content_id character varying(200) NOT NULL,
+    reason character varying(20) NOT NULL,
+    note character varying(500),
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_content_reports PRIMARY KEY (id),
+    CONSTRAINT ck_content_reports_content_type CHECK (content_type IN ('prep_bank', 'interview_drill', 'coding_challenge', 'glossary_term')),
+    CONSTRAINT ck_content_reports_reason CHECK (reason IN ('wrong', 'unclear', 'out_of_date', 'broken_link')),
+    CONSTRAINT fk_content_reports_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_content_reports_user_id ON content_reports (user_id);
+
+CREATE UNIQUE INDEX ix_content_reports_user_id_content_type_content_id ON content_reports (user_id, content_type, content_id);
+
+CREATE INDEX ix_score_checks_interview_id ON score_checks (interview_id);
+
+CREATE UNIQUE INDEX ix_score_checks_turn_id ON score_checks (turn_id);
+
+CREATE INDEX ix_score_checks_user_id ON score_checks (user_id);

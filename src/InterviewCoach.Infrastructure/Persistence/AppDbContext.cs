@@ -7,6 +7,7 @@ using InterviewCoach.Domain.AnswerCoach;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.Coding;
+using InterviewCoach.Domain.Content;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.DeveloperProfiles;
 using InterviewCoach.Domain.Documents;
@@ -42,6 +43,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
         (typeof(AnswerEvaluation), nameof(AnswerEvaluation.TurnId), "interview_turns"),
         (typeof(InterviewTurnHint), nameof(InterviewTurnHint.InterviewId), "interviews"),
         (typeof(InterviewTurnHint), nameof(InterviewTurnHint.TurnId), "interview_turns"),
+        (typeof(ScoreCheck), nameof(ScoreCheck.InterviewId), "interviews"),
+        (typeof(ScoreCheck), nameof(ScoreCheck.TurnId), "interview_turns"),
         (typeof(InterviewReport), nameof(InterviewReport.InterviewId), "interviews"),
         (typeof(PracticeDrill), nameof(PracticeDrill.SourceInterviewId), "interviews"),
         (typeof(PracticeDrill), nameof(PracticeDrill.SourceTurnId), "interview_turns"),
@@ -165,6 +168,10 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<AnswerCoachAttempt> AnswerCoachAttempts => Set<AnswerCoachAttempt>();
 
     public DbSet<InterviewTurnHint> InterviewTurnHints => Set<InterviewTurnHint>();
+
+    public DbSet<ScoreCheck> ScoreChecks => Set<ScoreCheck>();
+
+    public DbSet<ContentReport> ContentReports => Set<ContentReport>();
 
     public DbSet<LearningRecommendation> LearningRecommendations => Set<LearningRecommendation>();
 

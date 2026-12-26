@@ -125,6 +125,12 @@ Use provider usage metadata rather than wall-clock duration alone. Gemini Live m
 - If budget is exhausted, finish the current turn if covered by reservation, persist state, then pause.
 - No alternative provider fallback in MVP.
 
+## 10a. Score check
+
+A learner can have one evaluated answer of a finished report graded a second time (D-164). The call uses `EvaluationPrompts.SystemInstruction`, the same user content that `AnswerEvaluationService` builds for that Turn (mapped skills, target level, competency text, hints, follow-up flag), the evaluation schema, the rubric and the judged level of the stored evaluation, and `TaskAliases.TextReasoning`. It does not send the first scores or the learner's reason. When the first evaluation asked for STAR ratings, this call asks too and drops them.
+
+The result goes to `score_checks` only. It changes no report, evaluation, skill assessment, mastery, Proficiency, trend, readiness, Signal Points, directive or Practice Drill. The operation id is `interview:{interviewId}:score-check:{turnId}:gen:{8 hex}`; the interview's reservation is closed by then, so the call falls under the monthly budget guard. At most one stored score check exists for each Turn.
+
 ## 11. AI answer coach
 
 The explicit-request AI answer coach for Prep Bank saved drafts and optional Interview Drill answers reuses the existing evaluation pipeline unchanged: prompt/schema/validation version `answer-eval-7` (it asks for no STAR rating), rubric snapshot for the resolved profile version, mapped skills, competency description and judged-level expectation (missing or malformed guidance degrades to empty), and the same server normalization (clamp scores, drop unknown/duplicate dimension keys, keep known dimensions with blank evidence as unassessed, return null only when no dimension key maps to the rubric).

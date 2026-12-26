@@ -635,6 +635,10 @@ public sealed class ReportService(
             .Distinct()
             .ToListAsync(ct);
         var hinted = hintedTurnIds.ToHashSet();
+        var checks = await db.ScoreChecks
+            .AsNoTracking()
+            .Where(check => check.InterviewId == interviewId)
+            .ToDictionaryAsync(check => check.TurnId, ct);
 
         return rows
             .Select(row => Map(
@@ -642,7 +646,8 @@ public sealed class ReportService(
                 row.Sequence,
                 row.Question,
                 row.CompetencyKey,
-                hinted.Contains(row.Evaluation.TurnId)))
+                hinted.Contains(row.Evaluation.TurnId),
+                checks.GetValueOrDefault(row.Evaluation.TurnId)))
             .Where(view => view is not null)
             .Select(view => view!)
             .ToList();
@@ -678,9 +683,11 @@ public sealed class ReportService(
         int sequence,
         string question,
         string competencyKey,
-        bool isHinted)
+        bool isHinted,
+        ScoreCheck? check)
     {
         var view = EvaluationView(evaluation, competencyKey);
+        var scoreCheck = check is null ? null : ScoreCheckService.View(check);
         return view is null
             ? null
             : new ReportEvaluationView(
@@ -695,7 +702,9 @@ public sealed class ReportService(
                 view.ImprovedAnswer,
                 view.Directive,
                 isHinted,
-                view.Star);
+                view.Star,
+                scoreCheck,
+                scoreCheck?.FirstCheckOutdated ?? false);
     }
 
     private static EvaluationView? EvaluationView(AnswerEvaluation evaluation, string competencyKey)

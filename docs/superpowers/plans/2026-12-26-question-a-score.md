@@ -67,12 +67,14 @@ public sealed class ContentReport : IUserOwned
 
 `score_checks`: unique index on `turn_id`; `interview_id` FK to `interviews` and `turn_id` FK to `interview_turns`, both `ON DELETE CASCADE`; `first_scores`, `second_scores` jsonb; overall columns `numeric(4,2)`; check constraints on `reason` (`too_low`, `too_high`, `not_what_i_said`, `other`) and `agreement` (`agree`, `differ`, `not_comparable`). `content_reports`: unique index on `(user_id, content_type, content_id)`; `content_id` varchar 200; `note` varchar 500; check constraints on `content_type` (`prep_bank`, `interview_drill`, `coding_challenge`, `glossary_term`) and `reason` (`wrong`, `unclear`, `out_of_date`, `broken_link`). The `user_id` FK and query filter come from `IUserOwned` in `AppDbContext`; confirm the FK cascades. Add `(ScoreCheck, InterviewId, "interviews")` and `(ScoreCheck, TurnId, "interview_turns")` to `ParentRelations` in `AppDbContext`, so a row cannot point at another user's Interview or Turn; test that such an insert fails.
 
-- [ ] **Step 1:** Write failing tests: seed one row of each table for two users, then assert: export of user A holds A's two rows and none of B's; `DeleteInterviewAsync` removes the score check and keeps the content report; `DeleteAllAsync` removes both of A and keeps B's; account deletion removes both; the test reset leaves both tables empty; the replay script's "all" SQL holds `DELETE FROM content_reports WHERE user_id` (score checks cascade from `DELETE FROM interviews`).
+- [x] **Step 1:** Write failing tests: seed one row of each table for two users, then assert: export of user A holds A's two rows and none of B's; `DeleteInterviewAsync` removes the score check and keeps the content report; `DeleteAllAsync` removes both of A and keeps B's; account deletion removes both; the test reset leaves both tables empty; the replay script's "all" SQL holds `DELETE FROM content_reports WHERE user_id` (score checks cascade from `DELETE FROM interviews`).
 In `ScoreCheckMigrationTests`, follow `Persistence/CodingAttemptRatingMigrationTests.cs`: migrate down to the migration before this one, assert both tables are gone, migrate up, assert both exist.
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ScoreCheckDataTests" -v:q` — fails to compile.
-- [ ] **Step 3:** Implement. Create the migration with `dotnet ef migrations add AddScoreChecksAndContentReports --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`.
-- [ ] **Step 4:** Run the five C# classes, `node --test scripts/replay-tombstones.test.mjs`, then `dotnet test -v:q` once (other tests assert export keys and table lists). All pass.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ScoreCheckDataTests" -v:q` — fails to compile.
+- [x] **Step 3:** Implement. Create the migration with `dotnet ef migrations add AddScoreChecksAndContentReports --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`.
+- [x] **Step 4:** Run the five C# classes, `node --test scripts/replay-tombstones.test.mjs`, then `dotnet test -v:q` once (other tests assert export keys and table lists). All pass.
+
+**Ruling:** the full `dotnet test` run of Step 4 moved to the end of the build — parallel worktrees made it run past the 30-minute limit; the listed classes passed.
 
 ### Task 2: Comparison rules and tolerance
 
@@ -98,7 +100,7 @@ public static class ScoreCheckRules
 
 A common dimension has `Assessed` true and a `Score` in both lists. A key without a weight in `weights` is not common.
 
-- [ ] **Step 1:** Write failing tests.
+- [x] **Step 1:** Write failing tests.
 
 ```csharp
 // weights a=0.5 b=0.5; first a=7 b=7; second a=7 b=8 -> (7.00, 7.50, agree)
@@ -114,9 +116,9 @@ A common dimension has `Assessed` true and a `Score` in both lists. A key withou
 
 The tolerance test loads results the way the G1 gate test in `tests/InterviewCoach.UnitTests/GradingChecks/` does. It fails when no accepted Baseline exists.
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*ScoreCheckRulesTests" -v:q` — fails to compile.
-- [ ] **Step 3:** Implement. Round each overall with `Math.Round(value, 2, MidpointRounding.AwayFromZero)`, then compare the rounded values.
-- [ ] **Step 4:** Run again. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*ScoreCheckRulesTests" -v:q` — fails to compile.
+- [x] **Step 3:** Implement. Round each overall with `Math.Round(value, 2, MidpointRounding.AwayFromZero)`, then compare the rounded values.
+- [x] **Step 4:** Run again. PASS.
 
 ### Task 3: Score check route and report fields
 
@@ -156,7 +158,7 @@ G2's STAR flag (`AskStar`) is set inside this method, so both callers send it.
 
 `ReportService.LoadEvaluationViewsAsync` joins the rows of `db.ScoreChecks` by turn id; `FirstCheckOutdated` = `FirstPromptVersion != PromptVersion || FirstModelId != ModelId`, all four from the score check row (R11).
 
-- [ ] **Step 1:** Write failing tests in `ScoreCheckTests` (use the fake AI provider and the ended-interview helpers of `InterviewTestBase`):
+- [x] **Step 1:** Write failing tests in `ScoreCheckTests` (use the fake AI provider and the ended-interview helpers of `InterviewTestBase`):
 
 ```csharp
 // happy path: 200; First dimensions equal the stored evaluation; agreement per the two fake scores; one row
@@ -175,9 +177,11 @@ G2's STAR flag (`AskStar`) is set inside this method, so both callers send it.
 // evaluation prompt_version set to "old" BEFORE the check -> firstCheckOutdated true
 ```
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ScoreCheckTests" -v:q` — fails to compile.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run `*ScoreCheckTests`, `*EvaluationTests`, `*ReportTests`. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ScoreCheckTests" -v:q` — fails to compile.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run `*ScoreCheckTests`, `*EvaluationTests`, `*ReportTests`. PASS.
+
+**Ruling:** `ScoreCheckView` also carries `FirstCheckOutdated` — the page does not reload after the POST, so without it R15 stays silent until the next load.
 
 ### Task 4: Content report route
 
@@ -195,7 +199,7 @@ G2's STAR flag (`AskStar`) is set inside this method, so both callers send it.
 
 Item checks: `prep_bank` → `PrepBankQueries.GetAsync(profileKey)` has an item with `questionId`; `interview_drill` → `InterviewDrillCatalog.Find(profileKey, drillId)`; `coding_challenge` → `CodingChallengeCatalog.Find(key)`; `glossary_term` → `GlossaryQueries.ListAsync` holds the term id. Split `profileKey:questionId` at the first `:`. A blank note is stored as null. Limit: in one transaction take the advisory lock, count rows of the user with `created_at` on the current UTC day whose `(content_type, content_id)` is not the requested one; 20 or more → 429; else insert or replace.
 
-- [ ] **Step 1:** Write failing tests. The integration tests share one database and these rows do not cascade from Interviews, so the class clears `content_reports` first.
+- [x] **Step 1:** Write failing tests. The integration tests share one database and these rows do not cascade from Interviews, so the class clears `content_reports` first.
 
 ```csharp
 // each of the four types with a real id -> 204 and one row
@@ -208,9 +212,11 @@ Item checks: `prep_bank` → `PrepBankQueries.GetAsync(profileKey)` has an item 
 // signed out -> 401; missing antiforgery token -> 400; no provider call in any case
 ```
 
-- [ ] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ContentReportTests" -v:q` — fails.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run again. PASS.
+- [x] **Step 2:** `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*ContentReportTests" -v:q` — fails.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run again. PASS.
+
+**Ruling:** `ContentReportService` is registered in `Program.cs`, not `DependencyInjection.cs` — the `PrepBankQueries` and `GlossaryQueries` it needs are registered there. `CodingChallengeCatalog` is in `InterviewCoach.Application/Coding`.
 
 ### Task 5: Score check in the web app
 
@@ -235,7 +241,7 @@ export function ScoreCheckSection(props: { interviewId: string; turnId: string; 
 
 The action is a quiet button that opens a labelled radio group and a "Send" button. A new result replaces the action in component state; no reload. The table has the headers "Dimension", "First check", "Second check" and uses the dimension display names; a dimension only one side assessed shows "Not assessed" on the other. `report-view.tsx` renders the section inside each question, only when `!sample`, the report is completed and the evaluation has dimensions; it renders the R16 line once under the Per-question review heading, also for the sample. Errors use the same alert style and `userMessage`, with a "Try again" button; the chosen reason stays. Without a key, the button is disabled and `AiUnavailableNotice` (`compact`, `feature="score-check"`, not "report", which adds a sample report link) shows.
 
-- [ ] **Step 1:** Write failing tests:
+- [x] **Step 1:** Write failing tests:
 
 ```tsx
 // no scoreCheck: button "Check this score again"; click -> four radios with the exact labels; Send without a choice does nothing
@@ -248,9 +254,11 @@ The action is a quiet button that opens a labelled radio group and a "Send" butt
 // sample view: "An AI gives these scores. It can be wrong." present, no "Check this score again"
 ```
 
-- [ ] **Step 2:** `cd web && npx vitest run src/components/interviews/score-check.test.tsx` — fails.
-- [ ] **Step 3:** Implement. Follow DESIGN.md tokens already used in `report-view.tsx`; the action is hidden in print.
-- [ ] **Step 4:** Run the three test files, `npm run lint`. PASS.
+- [x] **Step 2:** `cd web && npx vitest run src/components/interviews/score-check.test.tsx` — fails.
+- [x] **Step 3:** Implement. Follow DESIGN.md tokens already used in `report-view.tsx`; the action is hidden in print.
+- [x] **Step 4:** Run the three test files, `npm run lint`. PASS.
+
+**Ruling:** `ScoreCheck` in `types.ts` also has `firstCheckOutdated` (see the Task 3 Ruling).
 
 ### Task 6: "Report a problem" in the web app
 
@@ -272,10 +280,10 @@ A quiet "Report a problem" button opens an inline form: a labelled reason select
 
 Placement: the revealed answer of the Prep Bank question and of the drill; the shown challenge in `coding-lab.tsx`; each term in `glossary-browser.tsx` (in the term's `<article>` card, outside the `<details>`, so every term has it).
 
-- [ ] **Step 1:** Write failing tests for `ReportProblem`: opens; shows the owner sentence; sends `{contentType, contentId, reason, note}` with PUT; confirms; keeps input after a rejected fetch. Add one assertion to each of the four parents' tests: the button is present for the shown item (and absent before reveal for the two drill kinds).
-- [ ] **Step 2:** `cd web && npx vitest run src/components/content` — fails.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. PASS (the known local CRLF failure `generated_css_matches_committed` excepted).
+- [x] **Step 1:** Write failing tests for `ReportProblem`: opens; shows the owner sentence; sends `{contentType, contentId, reason, note}` with PUT; confirms; keeps input after a rejected fetch. Add one assertion to each of the four parents' tests: the button is present for the shown item (and absent before reveal for the two drill kinds).
+- [x] **Step 2:** `cd web && npx vitest run src/components/content` — fails.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. PASS (the known local CRLF failure `generated_css_matches_committed` excepted).
 
 ### Task 7: Runbook and documents
 
@@ -285,7 +293,7 @@ Placement: the revealed answer of the Prep Bank question and of the drill; the s
 - Create: `docs/runbooks/content-reports.md`
 - Modify: `docs/DECISION_LOG.md` (D-164), `docs/API_SPEC.md`, `docs/PRODUCT_SPEC.md`, `docs/AI_INTEGRATION.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `docs/SECURITY_PRIVACY.md`, `GLOSSARY.md`
 
-- [ ] **Step 1:** Write the runbook with this query, and say that it must run with a read-only connection:
+- [x] **Step 1:** Write the runbook with this query, and say that it must run with a read-only connection:
 
 ```sql
 BEGIN READ ONLY;
@@ -296,5 +304,6 @@ LIMIT 200;
 ROLLBACK;
 ```
 
-- [ ] **Step 2:** Update the documents: the two routes with their errors, the two tables (also in `schema.sql`), the second AI call and that it changes nothing, the privacy of notes, and the glossary entries **Score check** and **Content report**.
-- [ ] **Step 3:** `dotnet test --project tests/InterviewCoach.UnitTests -v:q`. PASS.
+- [x] **Step 2:** Update the documents: the two routes with their errors, the two tables (also in `schema.sql`), the second AI call and that it changes nothing, the privacy of notes, and the glossary entries **Score check** and **Content report**.
+- [x] **Step 3:** `dotnet test --project tests/InterviewCoach.UnitTests -v:q`. PASS.
+

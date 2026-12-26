@@ -17,7 +17,9 @@ public sealed record ReportEvaluationView(
     string ImprovedAnswer,
     EvaluationDirective Directive,
     bool IsHinted,
-    StarView? Star = null);
+    StarView? Star = null,
+    ScoreCheckView? ScoreCheck = null,
+    bool FirstCheckOutdated = false);
 
 public sealed record ReportView(
     Guid Id,

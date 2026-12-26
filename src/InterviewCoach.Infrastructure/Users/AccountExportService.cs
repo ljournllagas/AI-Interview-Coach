@@ -359,6 +359,8 @@ public sealed class AccountExportService(
             .ThenBy(row => row.EvaluatedAt)
             .ThenBy(row => row.Id)
             .ToList();
+        var scoreChecks = await db.ScoreChecks.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var contentReports = await db.ContentReports.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
         var auditEvents = await db.AuditEvents.AsNoTracking()
             .Where(row => row.UserId == userId)
             .OrderBy(row => row.CreatedAt)
@@ -424,6 +426,8 @@ public sealed class AccountExportService(
             rivalChallenges,
             usageLedger,
             answerCoachAttempts,
+            scoreChecks,
+            contentReports,
             auditEvents,
         };
 

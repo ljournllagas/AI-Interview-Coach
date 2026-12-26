@@ -196,6 +196,25 @@ export type ReportEvaluation = {
   directive: { type: string; competencyKey: string | null; note: string | null };
   isHinted: boolean;
   star?: Star | null;
+  scoreCheck?: ScoreCheck | null;
+  firstCheckOutdated?: boolean;
+};
+
+export type ScoreCheckSide = {
+  dimensions: ReportEvaluation["dimensions"];
+  strengths: string[];
+  weaknesses: string[];
+  overall: number | null;
+};
+
+export type ScoreCheck = {
+  turnId: string;
+  reason: string;
+  first: ScoreCheckSide;
+  second: ScoreCheckSide;
+  agreement: "agree" | "differ" | "not_comparable";
+  createdAt: string;
+  firstCheckOutdated: boolean;
 };
 
 /** The stored report document; the server computes overall, coverage and improved answers. */

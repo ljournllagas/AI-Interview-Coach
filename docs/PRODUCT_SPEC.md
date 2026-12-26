@@ -152,6 +152,8 @@ Expectations scale with target level. Store rubric version, prompt version, mode
 - Voice observations only when supported by available audio/transcript evidence.
 - Recommended next activities: explanations, official documentation, quizzes, coding exercises, real-world scenarios, and focused mock interviews.
 - Comparison with prior comparable sessions, with sample-size and rubric caveats.
+- A report with scores says `An AI gives these scores. It can be wrong.` Each evaluated question offers `Check this score again` with a reason (for `This is not what I said`, the stored answer is shown and a second click sends). The answer is graded once more and one table shows both scores for each dimension, the new strengths and weaknesses, and whether the two checks agree. A score check changes no report or progress and can be made once for each question. The sample report offers none.
+- A learner can use `Report a problem` on a revealed Prep Bank or Interview Drill answer, a Coding Lab challenge and a Glossary term. Only the app owner reads these reports.
 
 ### Skill progress
 - Skill progress is scoped to a career profile; the same underlying skill may be mapped to more than one profile.

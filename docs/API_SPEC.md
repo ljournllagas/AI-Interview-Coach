@@ -151,6 +151,7 @@ Upload intents reject a type other than PDF/DOCX (or an extension that does not 
 | POST | `/interviews/{id}/heartbeat` | Keep the interview active; `204`, or `200` when it ends at the Duration limit |
 | POST | `/interviews/{id}/answers` | Save the answer to the newest unanswered Turn and generate the next Turn (idempotent by `answerId`) |
 | POST | `/interviews/{id}/turns/{turnId}/evaluate` | Run or re-run the hidden evaluation for an answered Turn; scores only after Ended |
+| POST | `/interviews/{id}/turns/{turnId}/score-checks` | Grade one evaluated answer of a finished report a second time; changes nothing else (below) |
 | POST | `/interviews/{id}/turns/{turnId}/hints` | Request the next tiered Learning Hint for the current unanswered text Learning Mode Turn (idempotent by `hintId`) |
 | POST | `/interviews/{id}/live-token` | Issue a locked one-use Live token for an active voice interview (§8) |
 | POST | `/interviews/{id}/transcript-segments` | Persist ordered Live transcript segments and materialize Turns (§8) |
@@ -171,6 +172,16 @@ The evaluation route keys on the Turn id, not the body `answerId`.
 A Turn of the behavioral round has a `competencyKey` that starts with `behavioral.`: `behavioral.introduction`, `behavioral.your-questions` or a theme (`behavioral.conflict`, `.failure`, `.ownership`, `.influence`, `.pressure`, `.ambiguity`, `.feedback`, `.achievement`), with `questionType` `behavioral`. Its display names are `Introduction`, `Your questions` and `Behavioral: <word>`. The answer to the closing question ends the Interview, as the Duration limit does: no further Turn, and the report starts.
 
 Each evaluation in the report response, the Practice Drill `evaluation` and `original.evaluation`, and the Ended evaluate response has `star`: `null`, or `{ situation, task, action, result, ownership, measurableResult, completeness }`. Each part is `{ rating: "missing"|"weak"|"clear", evidence }`; `ownership` is `own`, `mixed`, `team` or `null`; `measurableResult` is a boolean or `null`; `completeness` is clear parts + 0.5 × weak parts (0 to 4).
+
+### Score checks
+
+`POST /interviews/{id}/turns/{turnId}/score-checks` takes `{ reason }` (`too_low`, `too_high`, `not_what_i_said` or `other`), needs sign-in and the antiforgery token, and returns `200` with `{ turnId, reason, first, second, agreement, createdAt, firstCheckOutdated }`. `first` and `second` are `{ dimensions, strengths, weaknesses, overall }`; `overall` is the rubric-weighted mean of the dimensions that both checks assessed (2 places, midpoints away from zero). `agreement` is `agree` when the two values differ by less than 1.0 and no common dimension differs by 2 or more, `differ` otherwise, and `not_comparable` (both `overall` null) with no common dimension. `firstCheckOutdated` is true when the prompt version or model of the two checks differs.
+
+A Turn has one score check: a repeat returns the stored one without an AI call, whatever its `reason`. Parallel first requests can each make a call; one result is stored and both get it.
+
+Errors: `404 INTERVIEW_NOT_FOUND` / `404 TURN_NOT_FOUND` (unknown or another user's); `400` with `errors.reason`; `409 SCORE_CHECK_UNAVAILABLE` when the Interview is not ended, the latest report is not completed or the Turn has no scored evaluation; the usual consent, key, budget, quota and provider errors of the AI routes; `502 AI_OUTPUT_INVALID`. A failed call stores nothing.
+
+Each evaluation in the report response also has `scoreCheck` (the shape above, or `null`) and `firstCheckOutdated`.
 
 ### Interview creation request contract
 
@@ -526,6 +537,16 @@ Display names resolve once per request from current published Career Profiles an
 `GET /api/v1/glossary-progress` returns `200` with `Cache-Control: no-store` and a bare JSON array of the current user's stored rows ordered by `termId` ordinal (`[]` for a new user), ignoring any query string. Each row is `{ termId, rating, ratedAt, saved, updatedAt, nextReviewAt }`; stale stored `termId` values remain returned defensively (clients ignore unknown ids; review derivation filters them). No writes occur.
 
 `PUT /api/v1/glossary-progress/{termId}` is a full-replacement endpoint accepting a nullable JSON body `{ rating, saved, rated? }` (`rating` is `null`, `"needs-practice"` or `"got-it"`; `saved` null is treated as `false`; JSON `null` body clears to `{ rating: null, saved: false }`; malformed/non-object JSON returns framework 400). Validation order: route `termId` is trimmed and must exactly match a curated Glossary catalog id; blank/unknown/stale terms return `404 GLOSSARY_TERM_NOT_FOUND` "Glossary term not found." before any rating check; then `rating` is trimmed and must be null/blank or exactly case-sensitive `needs-practice`/`got-it`, otherwise `400` validation `rating` with `"Choose a glossary rating."`. Success returns `200` with `Cache-Control: no-store` and the current view `{ termId, rating, ratedAt, saved, updatedAt, nextReviewAt }`. Rating semantics: a non-null rating keeps the existing `ratedAt` only when the existing rating equals it and `ratedAt` is present; a new or changed rating stamps `ratedAt = now`; `rated: true` (the learner rated just now; optional, omitted by bookmark saves) stamps `ratedAt = now` for a non-null rating even when unchanged, and always writes; clearing `rating` to null clears `ratedAt`; a bookmark/saved-only change preserves `ratedAt`. Without `rated: true`, identical rating + saved + valid rated timestamp replays return the existing view without a write or `updatedAt` bump; any change updates `updatedAt = now`. All-cleared rows (`rating: null, saved: false`) stay stored with null timestamps. Concurrent first inserts converge to one `(user_id, term_id)` row through unique-key recovery and both return 200. Users only read/write their own rows; another user's rows are invisible and cross-user terms remain independently writable. Lifecycle: raw entity rows export as `glossaryTermProgress`; `DELETE /data`, account deletion cascade, test reset and all-data backup replay remove them in the order documented above.
+
+## 12a. Content reports
+
+`PUT /api/v1/content-reports` takes `{ contentType, contentId, reason, note }`, needs sign-in and the antiforgery token, makes no AI call and returns `204`. It works without a Gemini key or AI consent.
+
+- `contentType`: `prep_bank` (`contentId` = `{profileKey}:{questionId}`), `interview_drill` (`{profileKey}:{drillId}`), `coding_challenge` (the challenge key) or `glossary_term` (the term id).
+- `reason`: `wrong`, `unclear`, `out_of_date` or `broken_link`. `note`: optional, at most 500 characters.
+- A second report for the same item replaces `reason`, `note` and the report time.
+
+Errors: `400` with `errors.contentType`, `errors.reason` or `errors.note`; `404 CONTENT_NOT_FOUND` for an item that does not exist; `429 CONTENT_REPORT_LIMIT` when the request would make more than 20 reported items on the current UTC day.
 
 ## 13. Health endpoints
 
