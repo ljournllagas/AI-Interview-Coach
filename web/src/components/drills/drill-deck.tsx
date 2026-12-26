@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ReportProblem } from "@/components/content/report-problem";
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
 import { RevealRow, SkipToAnswer } from "@/components/drills/answer-first";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
@@ -1631,6 +1632,8 @@ export function DrillDeck({
                         </ul>
                       </section>
                     )}
+
+                    <ReportProblem key={currentKey} contentType="interview_drill" contentId={currentKey} />
 
                     {currentDrill.followUp && (
                       <section aria-label="Follow-up probe" className="flex flex-col gap-1">

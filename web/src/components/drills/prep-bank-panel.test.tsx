@@ -303,7 +303,9 @@ describe("PrepBankPanel", () => {
     ).toBeTruthy();
     expect(screen.queryByText("Explain how tokens shape model behaviour.")).toBeNull();
 
+    expect(screen.queryByRole("button", { name: "Report a problem" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+    expect(screen.getByRole("button", { name: "Report a problem" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Model answer" }).textContent).toContain(
       "Measure input, history, tools and output against the limit.",
     );

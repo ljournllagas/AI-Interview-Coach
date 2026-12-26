@@ -280,10 +280,10 @@ A quiet "Report a problem" button opens an inline form: a labelled reason select
 
 Placement: the revealed answer of the Prep Bank question and of the drill; the shown challenge in `coding-lab.tsx`; each term in `glossary-browser.tsx` (in the term's `<article>` card, outside the `<details>`, so every term has it).
 
-- [ ] **Step 1:** Write failing tests for `ReportProblem`: opens; shows the owner sentence; sends `{contentType, contentId, reason, note}` with PUT; confirms; keeps input after a rejected fetch. Add one assertion to each of the four parents' tests: the button is present for the shown item (and absent before reveal for the two drill kinds).
-- [ ] **Step 2:** `cd web && npx vitest run src/components/content` — fails.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. PASS (the known local CRLF failure `generated_css_matches_committed` excepted).
+- [x] **Step 1:** Write failing tests for `ReportProblem`: opens; shows the owner sentence; sends `{contentType, contentId, reason, note}` with PUT; confirms; keeps input after a rejected fetch. Add one assertion to each of the four parents' tests: the button is present for the shown item (and absent before reveal for the two drill kinds).
+- [x] **Step 2:** `cd web && npx vitest run src/components/content` — fails.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. PASS (the known local CRLF failure `generated_css_matches_committed` excepted).
 
 ### Task 7: Runbook and documents
 

@@ -3,6 +3,7 @@
 import { Bookmark, BookmarkCheck, ChevronRight, ExternalLink, Lightbulb } from "lucide-react";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
+import { ReportProblem } from "@/components/content/report-problem";
 import { AnswerCoachPanel } from "@/components/answer-coach/answer-coach-panel";
 import { RevealRow, SkipToAnswer } from "@/components/drills/answer-first";
 import {
@@ -1347,6 +1348,12 @@ export function PrepBankPanel({
                         </a>
                         <p className="text-xs text-text-muted">{selected.source.publisher}</p>
                       </section>
+
+                      <ReportProblem
+                        key={`${bank.profileKey}:${selected.id}`}
+                        contentType="prep_bank"
+                        contentId={`${bank.profileKey}:${selected.id}`}
+                      />
 
                       <div>
                         <Button

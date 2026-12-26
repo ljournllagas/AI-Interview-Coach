@@ -530,6 +530,7 @@ describe("CodingLab", () => {
     render(<CodingLab challenges={[hardChallenge]} />);
 
     const link = screen.getByRole("link", { name: "Skip to editor" });
+    expect(screen.getByRole("button", { name: "Report a problem" })).toBeTruthy();
     expect(link.className).toContain("xl:hidden");
     fireEvent.click(link);
 

@@ -509,7 +509,9 @@ describe("DrillDeck", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Accessible name and keyboard focus for an icon button/ }),
     );
+    expect(screen.queryByRole("button", { name: "Report a problem" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    expect(screen.getByRole("button", { name: "Report a problem" })).toBeTruthy();
     const keyPoints = screen.getByRole("region", { name: "Key points" });
     expect(within(keyPoints).getByText("aria-label").tagName).toBe("CODE");
     expect(keyPoints.textContent).not.toContain("`");

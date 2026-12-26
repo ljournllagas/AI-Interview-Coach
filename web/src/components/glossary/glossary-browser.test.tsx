@@ -114,6 +114,7 @@ describe("GlossaryBrowser rendering and filters", () => {
     );
 
     expect(screen.getByRole("status").textContent).toBe("Showing 2 of 2 terms.");
+    expect(screen.getAllByRole("button", { name: "Report a problem" })).toHaveLength(2);
     const headings = screen.getAllByRole("heading", { level: 2 });
     expect(headings.map((heading) => [heading.id, heading.textContent])).toEqual([
       ["glossary-letter-A", "A"],

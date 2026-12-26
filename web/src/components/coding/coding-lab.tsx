@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { ReportProblem } from "@/components/content/report-problem";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { CodeEditor } from "@/components/interviews/code-editor";
@@ -900,6 +901,11 @@ export function CodingLab({
                       [activeChallenge.key]: (current[activeChallenge.key] ?? 0) + 1,
                     }))
                   }
+                />
+                <ReportProblem
+                  key={activeChallenge.key}
+                  contentType="coding_challenge"
+                  contentId={activeChallenge.key}
                 />
               </div>
               <div className="flex min-w-0 flex-col gap-4">
