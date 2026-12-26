@@ -225,9 +225,10 @@ public sealed class GradingRunnerTests : IDisposable
     [Fact]
     public async Task Reaching_the_cost_limit_stops_the_run_and_sends_no_more_calls()
     {
-        var provider = Provider(outputTokens: 1000);
+        // The limit sits between one call's cost without thinking tokens and with them.
+        var provider = Provider();
 
-        var outcome = await Run(provider, maxUsd: 0.001m);
+        var outcome = await Run(provider, maxUsd: 0.00025m);
 
         Assert.Single(provider.Requests);
         Assert.Null(outcome.Result);
