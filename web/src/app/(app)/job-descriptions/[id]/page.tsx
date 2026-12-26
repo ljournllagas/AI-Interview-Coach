@@ -20,11 +20,15 @@ import type { CareerProfileSummary } from "@/lib/progress/types";
 
 export default async function JobDescriptionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ profile?: string }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/job-descriptions";
   const { id } = await params;
+  // An interview date plan links here with its Career Profile.
+  const requested = (await searchParams)?.profile;
   let job: Detail;
   let catalogue: CatalogueSkill[];
   let bootstrap: Bootstrap;
@@ -85,7 +89,11 @@ export default async function JobDescriptionPage({
       aiConsentState={bootstrap.aiConsentState}
       profiles={profiles}
       resumes={resumes}
-      primaryCareerProfileKey={bootstrap.primaryCareerProfileKey ?? null}
+      primaryCareerProfileKey={
+        profiles.some((profile) => profile.key === requested)
+          ? requested
+          : (bootstrap.primaryCareerProfileKey ?? null)
+      }
     />
   );
 }

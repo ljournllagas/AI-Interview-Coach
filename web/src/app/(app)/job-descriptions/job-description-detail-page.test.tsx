@@ -192,6 +192,30 @@ describe("JobDescriptionPage", () => {
     );
   });
 
+  it("preselects_the_career_profile_of_an_interview_date_plan_link", async () => {
+    setupApi();
+    const read = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) =>
+      path === "/api/v1/career-profiles"
+        ? ([...profiles, { ...profiles[0], key: "data-engineer", displayName: "Data Engineer" }] as never)
+        : read(path),
+    );
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Prep brief not found.", "PREP_BRIEF_NOT_FOUND"),
+    );
+
+    render(
+      await JobDescriptionPage({
+        params: Promise.resolve({ id: "job-1" }),
+        searchParams: Promise.resolve({ profile: "data-engineer" }),
+      }),
+    );
+
+    expect((screen.getByLabelText("Career Profile") as HTMLSelectElement).value).toBe(
+      "data-engineer",
+    );
+  });
+
   it("tolerates_profile_resume_and_default_profile_fetch_failures", async () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       switch (path) {
