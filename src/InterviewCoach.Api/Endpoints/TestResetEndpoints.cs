@@ -31,7 +31,7 @@ public static class TestResetEndpoints
                 coding_attempts, skill_assessments, learning_recommendation_sources,
                 learning_recommendations, learning_plan_items, interview_transcript_segments,
                 answer_evaluations, interview_reports, interview_turn_hints, interview_turns, interviews,
-                job_description_versions, job_descriptions, resume_versions, resumes,
+                job_interviews, job_description_versions, job_descriptions, resume_versions, resumes,
                 document_analysis_cache, ai_usage_ledger, user_gemini_api_keys,
                 user_career_profiles, app_settings, developer_profile, users
             CASCADE

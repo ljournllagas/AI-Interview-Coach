@@ -756,6 +756,25 @@ CREATE TABLE interview_drill_drafts (
 );
 
 
+CREATE TABLE job_interviews (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    job_description_id uuid,
+    career_profile_key character varying(120) NOT NULL,
+    target_level character varying(20) NOT NULL,
+    label character varying(80) NOT NULL,
+    round_type character varying(20) NOT NULL,
+    interview_date date NOT NULL,
+    hours_per_week integer NOT NULL,
+    status character varying(20) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_job_interviews PRIMARY KEY (id),
+    CONSTRAINT fk_job_interviews_job_descriptions_job_description_id FOREIGN KEY (job_description_id) REFERENCES job_descriptions (id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_interviews_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE interview_drill_progress (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -966,6 +985,15 @@ CREATE UNIQUE INDEX ux_interview_drill_drafts_user_profile_drill ON interview_dr
 
 
 CREATE INDEX ix_interview_drill_progress_user_id ON interview_drill_progress (user_id);
+
+
+CREATE INDEX ix_job_interviews_job_description_id ON job_interviews (job_description_id);
+
+
+CREATE INDEX ix_job_interviews_user_date ON job_interviews (user_id, interview_date);
+
+
+CREATE INDEX ix_job_interviews_user_id ON job_interviews (user_id);
 
 
 CREATE UNIQUE INDEX ux_interview_drill_progress_user_profile_drill ON interview_drill_progress (user_id, profile_key, drill_id);

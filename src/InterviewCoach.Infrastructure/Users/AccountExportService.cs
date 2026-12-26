@@ -257,6 +257,7 @@ public sealed class AccountExportService(
             .ThenBy(row => row.ProfileKey, StringComparer.Ordinal)
             .ThenBy(row => row.SourceItemId, StringComparer.Ordinal)
             .ToList();
+        var jobInterviews = await db.JobInterviews.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
         var reviewCompletions = await db.ReviewCompletions.AsNoTracking().ToListAsync(ct);
         reviewCompletions = reviewCompletions
             .OrderBy(row => row.Source, StringComparer.Ordinal)
@@ -395,6 +396,7 @@ public sealed class AccountExportService(
             interviewDrillProgress,
             interviewDrillDrafts,
             prepBankProgress,
+            jobInterviews,
             glossaryTermProgress,
             answerCoachEvaluations,
             reviewCompletions,

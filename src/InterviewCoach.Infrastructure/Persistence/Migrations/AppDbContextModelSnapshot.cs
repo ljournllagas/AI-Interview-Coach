@@ -2200,6 +2200,83 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.JobInterviews.JobInterview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("CareerProfileKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("career_profile_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("HoursPerWeek")
+                        .HasColumnType("integer")
+                        .HasColumnName("hours_per_week");
+
+                    b.Property<DateOnly>("InterviewDate")
+                        .HasColumnType("date")
+                        .HasColumnName("interview_date");
+
+                    b.Property<Guid?>("JobDescriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_description_id");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("label");
+
+                    b.Property<string>("RoundType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("round_type");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TargetLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("target_level");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_job_interviews");
+
+                    b.HasIndex("JobDescriptionId")
+                        .HasDatabaseName("ix_job_interviews_job_description_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_job_interviews_user_id");
+
+                    b.HasIndex("UserId", "InterviewDate")
+                        .HasDatabaseName("ix_job_interviews_user_date");
+
+                    b.ToTable("job_interviews", (string)null);
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.CodingSolutionOpen", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -4251,6 +4328,22 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interview_transcript_segments_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.JobInterviews.JobInterview", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Documents.JobDescription", null)
+                        .WithMany()
+                        .HasForeignKey("JobDescriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_job_interviews_job_descriptions_job_description_id");
+
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_interviews_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.CodingSolutionOpen", b =>
