@@ -1,6 +1,6 @@
 # G1: grading check set, step 1
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/g1-grading-check-set (from feat/interview-gaps)
+**Tier:** Full · **Status:** approved · **Branch:** feat/g1-grading-check-set (from feat/interview-gaps)
 
 Part of [the decomposition](./2026-12-26-interview-gap-features-decomposition.md). Design source: [handoff section 4](../../HANDOFF_INTERVIEW_GAP_FEATURES.md). Where this spec and the handoff disagree, this spec wins.
 
