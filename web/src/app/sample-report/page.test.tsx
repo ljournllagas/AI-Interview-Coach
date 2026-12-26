@@ -58,7 +58,7 @@ describe("sample report page", () => {
     const rail = within(screen.getByRole("complementary")).getByRole("navigation", {
       name: "Report sections",
     });
-    expect(within(rail).getByRole("link", { name: "Question 9" })).toBeTruthy();
+    expect(within(rail).getByRole("link", { name: "Question 8" })).toBeTruthy();
     expect(within(rail).queryByRole("link", { name: "Transcript" })).toBeNull();
   });
 

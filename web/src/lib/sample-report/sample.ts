@@ -16,7 +16,6 @@ type SampleAnswer = {
   competencyKey: string;
   questionType: string;
   isFollowUp?: boolean;
-  judgedLevel: string;
   question: string;
   answer: string;
   /** Scores and evidence in the order of `rubric`. */
@@ -38,15 +37,11 @@ const rubric = [
 
 const coverage: InterviewCoverage[] = (
   [
-    ["dotnet.async-concurrency", "Async and concurrency", 5],
-    ["dotnet.aspnet-pipeline-di", "ASP.NET Core pipeline, hosting and dependency injection", 3],
-    ["dotnet.consistency-idempotency", "Consistency, idempotency and caching", 5],
-    ["dotnet.efcore-data-access", "EF Core data access", 3],
-    ["dotnet.sql-query-performance", "SQL, indexing and query performance", 4],
-    ["dotnet.api-design-validation", "HTTP API design and validation", 3],
-    ["dotnet.code-quality-review", "Code quality and code review", 3],
-    ["dotnet.secure-coding", "Secure coding", 2],
-    ["dotnet.observability-operations", "Observability and operations", 2],
+    ["dotnet.async-concurrency", "Async and concurrency", 6],
+    ["dotnet.consistency-idempotency", "Consistency, idempotency and caching", 6],
+    ["dotnet.sql-query-performance", "SQL, indexing and query performance", 6],
+    ["dotnet.code-quality-review", "Code quality and code review", 5],
+    ["dotnet.secure-coding", "Secure coding", 4],
   ] as const
 ).map(([competencyKey, displayName, minutes]) => ({
   competencyKey,
@@ -59,7 +54,6 @@ const answers: SampleAnswer[] = [
   {
     competencyKey: "dotnet.async-concurrency",
     questionType: "concept",
-    judgedLevel: "senior",
     question:
       "What happens to the thread when a request reaches `await` on a database call in ASP.NET Core?",
     answer:
@@ -81,7 +75,6 @@ const answers: SampleAnswer[] = [
     competencyKey: "dotnet.async-concurrency",
     questionType: "diagnoseDebug",
     isFollowUp: true,
-    judgedLevel: "senior",
     question:
       "A service calls `.Result` on an async method, and requests queue up under load. What is going on?",
     answer:
@@ -100,11 +93,10 @@ const answers: SampleAnswer[] = [
       "Blocking on .Result holds a pool thread while the continuation needs a pool thread to finish, so under load the pool starves. I would confirm it first: a rising thread pool queue length and thread count with low CPU, and blocked stacks in a dump. Then I would make the chain async up to the controller and run the load test again.",
   },
   {
-    competencyKey: "dotnet.aspnet-pipeline-di",
+    competencyKey: "dotnet.code-quality-review",
     questionType: "diagnoseDebug",
-    judgedLevel: "senior",
     question:
-      "A singleton service takes a scoped `DbContext` in its constructor. What goes wrong, and how do you fix it?",
+      "In a code review you see a singleton service that takes a scoped `DbContext` in its constructor. What goes wrong, and what do you ask for?",
     answer:
       "The singleton keeps one context for the whole life of the app. DbContext is not thread safe, so requests that run together can throw, and the change tracker keeps growing and can return stale data. In Development, scope validation normally rejects this. I would inject IServiceScopeFactory and create a scope for each unit of work, or use a DbContext factory.",
     scores: [8, 7, 8, 7, 8],
@@ -123,7 +115,6 @@ const answers: SampleAnswer[] = [
   {
     competencyKey: "dotnet.consistency-idempotency",
     questionType: "scenarioDesign",
-    judgedLevel: "senior",
     question:
       "A client can retry `POST /orders` after a timeout. How do you design it so that a retry does not create a second order?",
     answer:
@@ -133,7 +124,7 @@ const answers: SampleAnswer[] = [
       "The key, unique constraint and single transaction close the duplicate case.",
       "Covers the changed body, the caller scope and key expiry without being asked.",
       "Follows the request from the client to the database.",
-      "Presents the design as one that they have used.",
+      "Commits to one design and states each rule directly.",
       "Every part can be built as described.",
     ],
     strengths: ["Complete design, including a reused key with a different body."],
@@ -145,7 +136,6 @@ const answers: SampleAnswer[] = [
     competencyKey: "dotnet.consistency-idempotency",
     questionType: "scenarioDesign",
     isFollowUp: true,
-    judgedLevel: "mid",
     question:
       "Two requests with the same key reach two servers at the same moment. What stops both of them from creating an order?",
     answer:
@@ -164,9 +154,8 @@ const answers: SampleAnswer[] = [
       "Both servers insert the key in their own transaction. The database makes the second insert wait for the first. If the first commits, the second gets a unique violation, rolls back and returns the stored response. If the first rolls back, the second insert succeeds and it creates the order. I would also set a command timeout, so a waiting request does not hang.",
   },
   {
-    competencyKey: "dotnet.efcore-data-access",
+    competencyKey: "dotnet.sql-query-performance",
     questionType: "codeReading",
-    judgedLevel: "senior",
     question:
       "A page loads 200 orders, then reads `order.Lines` in a loop with lazy loading on. What does the database see, and what do you change?",
     answer:
@@ -187,7 +176,6 @@ const answers: SampleAnswer[] = [
   {
     competencyKey: "dotnet.sql-query-performance",
     questionType: "diagnoseDebug",
-    judgedLevel: "junior",
     question:
       "A query filters orders on `CustomerId` and sorts by `CreatedAt`. It got slow as the table grew. How do you investigate it?",
     answer:
@@ -209,30 +197,8 @@ const answers: SampleAnswer[] = [
       "First I capture the actual execution plan and the rows read for a slow call. I look for a scan, a sort step and a large gap between estimated and actual rows. Then I add one composite index on CustomerId and then CreatedAt, so the database seeks to one customer and reads the rows already in order. I check that the plan uses it and compare the rows read. If looking up the other columns costs most, I include them in the index, and I weigh the extra cost on every write.",
   },
   {
-    competencyKey: "dotnet.api-design-validation",
-    questionType: "concept",
-    judgedLevel: "mid",
-    question:
-      "Which status codes do you return for invalid input, a missing order, and an update that conflicts with a newer version?",
-    answer:
-      "400 for invalid input, with a problem details body that names the fields. 404 for a missing order. 409 when the update conflicts with a newer version.",
-    scores: [7, 5, 7, 8, 6],
-    evidence: [
-      "All three codes are reasonable.",
-      "Does not say how the server detects the newer version.",
-      "One sentence for each case.",
-      "Answers at once.",
-      "Names problem details, but no version check for the update.",
-    ],
-    strengths: ["Returns a problem details body that names the invalid fields."],
-    weaknesses: ["Does not explain how the client says which version it is updating."],
-    improvedAnswer:
-      "Invalid input gets 400 with validation problem details that name each field. A missing order gets 404. For the update, the client sends the ETag it read in an If-Match header, and a stale value gets 412 Precondition Failed. If the version travels in the body instead, I return 409 Conflict. In both cases the client reads the order again before it retries.",
-  },
-  {
     competencyKey: "dotnet.code-quality-review",
     questionType: "behavioral",
-    judgedLevel: "mid",
     question:
       "Tell me about a time you disagreed with a teammate about a code review comment. What did you do?",
     answer:
@@ -308,7 +274,7 @@ const evaluations: ReportEvaluation[] = answers.map((item, index) => ({
   turnId: sampleTurns[index].id,
   sequence: sampleTurns[index].sequence,
   question: item.question,
-  judgedLevel: item.judgedLevel,
+  judgedLevel: "senior",
   competencyKey: item.competencyKey,
   dimensions: rubric.map(({ key, displayName }, dimension) => ({
     key,
@@ -326,7 +292,7 @@ const evaluations: ReportEvaluation[] = answers.map((item, index) => ({
 
 const reportScores: [number, string][] = [
   [7, "Async, dependency injection and idempotency answers are correct. The query answer is not."],
-  [6, "Goes beyond the question on idempotency, but stops early on SQL and HTTP concurrency."],
+  [6, "Goes beyond the question on idempotency, but stops early on SQL."],
   [8, "Most answers are short, ordered and easy to follow."],
   [7, "Confident on .NET runtime topics and openly unsure on execution plans."],
   [7, "Proposes fixes that work, often without a step to confirm the cause."],
@@ -347,11 +313,11 @@ export const sampleReport: InterviewReportView = {
   interviewId,
   version: 1,
   status: "completed",
-  assessedLevel: "mid",
+  assessedLevel: "senior",
   coveragePartial: true,
   report: {
     overall: 6.9,
-    assessedLevel: "mid",
+    assessedLevel: "senior",
     dimensions,
     strengths: [
       "Explains async I/O, the thread pool and thread starvation correctly.",

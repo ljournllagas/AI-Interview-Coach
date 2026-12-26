@@ -131,4 +131,26 @@ describe("sample report data", () => {
       expect(missedCompetencies).not.toContain(turn.competencyKey);
     }
   });
+
+  it("R8 judges every answer at the starting level, as the API does for a fixed target", () => {
+    expect(sampleInterview.startingLevel).toBe("senior");
+    expect(sampleReport.assessedLevel).toBe(sampleInterview.startingLevel);
+    expect(report.assessedLevel).toBe(sampleInterview.startingLevel);
+    for (const evaluation of sampleReport.evaluations) {
+      expect(evaluation.judgedLevel).toBe(sampleInterview.startingLevel);
+    }
+  });
+
+  // InterviewPlanner: 3 minutes of wrap-up, one competency for each 5 minutes, 2 follow-ups each.
+  it("R8 plans no more than a real 30-minute interview can", () => {
+    const minutes = sampleInterview.coverage.map((item) => item.minutes);
+    expect(sampleInterview.coverage.length).toBeLessThanOrEqual(5);
+    expect(minutes.reduce((sum, value) => sum + value, 0)).toBe(27);
+    for (const { competencyKey } of sampleInterview.coverage) {
+      const followUps = sampleTurns.filter(
+        (turn) => turn.competencyKey === competencyKey && turn.isFollowUp,
+      );
+      expect(followUps.length).toBeLessThanOrEqual(2);
+    }
+  });
 });
