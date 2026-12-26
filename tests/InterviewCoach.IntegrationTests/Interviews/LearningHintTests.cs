@@ -267,6 +267,22 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Equal(0, await CountHintsAsync(started.InterviewId));
     }
 
+    [Fact]
+    public async Task A_hint_on_a_behavioral_turn_uses_the_theme_name()
+    {
+        var ai = DefaultAi();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateInterviewAsync(client, token, "learning", "text");
+        await ActivateAsync(id);
+        var turnId = await SeedTurnAsync(id, 1, "Tell me about a conflict.", "behavioral.conflict");
+
+        var response = await PostHintAsync(client, token, id, turnId, new { hintId = Guid.NewGuid() });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Behavioral: conflict", HintCall(ai, 1).UserContent);
+    }
+
     [Theory]
     [InlineData("interview", "text")]
     [InlineData("learning", "voice")]

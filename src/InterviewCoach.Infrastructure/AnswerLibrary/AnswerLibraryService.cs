@@ -66,7 +66,9 @@ public sealed class AnswerLibraryService(
                 where profileCompetency.CareerProfileVersionId == versionId
                     && competency.CompetencyKey == competencyKey
                 select competency.DisplayName).FirstOrDefaultAsync(ct);
-            var resolved = string.IsNullOrWhiteSpace(displayName) ? competencyKey : displayName;
+            var resolved = string.IsNullOrWhiteSpace(displayName)
+                ? BehavioralThemes.DisplayName(competencyKey) ?? competencyKey
+                : displayName;
             competencies[(versionId, competencyKey)] = resolved;
             return resolved;
         }

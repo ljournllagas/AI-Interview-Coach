@@ -1132,6 +1132,28 @@ public sealed class ExplainerTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_report_item_on_a_behavioral_turn_is_explained()
+    {
+        var ai = new FakeAiProvider();
+        ai.Respond = request => DefaultModel(request);
+        using var host = CreateHost(ai);
+        var (client, token, userId) = await SignedInWithConsentAsync(host, "explainer-behavioral");
+        var (interviewId, turnId, _) = await SeedReportAsync(userId);
+        await WithUserDbAsync(userId, db => db.InterviewTurns
+            .Where(turn => turn.Id == turnId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(turn => turn.CompetencyKey, "behavioral.conflict"), Ct));
+
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            ReportItemPath(interviewId),
+            token,
+            new { mode = "simpler", itemKind = "stronger_answer", turnId });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Report_prompt_contains_only_the_selected_item()
     {
         var ai = new FakeAiProvider();

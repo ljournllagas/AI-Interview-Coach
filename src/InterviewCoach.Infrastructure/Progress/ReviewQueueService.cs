@@ -1,5 +1,6 @@
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.PrepBank;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Application.Study;
@@ -494,7 +495,7 @@ public sealed class ReviewQueueService(
             string? competencyDisplayName;
             if (context is null)
             {
-                competencyDisplayName = entry.CompetencyKey;
+                competencyDisplayName = BehavioralThemes.DisplayName(entry.CompetencyKey) ?? entry.CompetencyKey;
             }
             else
             {
@@ -510,7 +511,7 @@ public sealed class ReviewQueueService(
                     competencyDisplays[cacheKey] = competencyDisplayName;
                 }
 
-                competencyDisplayName ??= entry.CompetencyKey;
+                competencyDisplayName ??= BehavioralThemes.DisplayName(entry.CompetencyKey) ?? entry.CompetencyKey;
             }
 
             candidates.Add(new DrillCandidate(
@@ -1098,7 +1099,7 @@ public sealed class ReviewQueueService(
                         competencyDisplays[cacheKey] = competencyDisplayName;
                     }
 
-                    competencyDisplayName ??= competencyKey;
+                    competencyDisplayName ??= BehavioralThemes.DisplayName(competencyKey) ?? competencyKey;
                 }
             }
 

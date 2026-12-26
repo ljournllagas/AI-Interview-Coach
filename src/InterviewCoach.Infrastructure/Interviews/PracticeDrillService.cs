@@ -457,7 +457,8 @@ public sealed class PracticeDrillService(
                     on profileCompetency.CompetencyId equals competency.Id
                 where profileCompetency.CareerProfileVersionId == drill.CareerProfileVersionId
                     && competency.CompetencyKey == drill.CompetencyKey
-                select competency.DisplayName).FirstOrDefaultAsync(ct) ?? drill.CompetencyKey;
+                select competency.DisplayName).FirstOrDefaultAsync(ct)
+                ?? BehavioralThemes.DisplayName(drill.CompetencyKey) ?? drill.CompetencyKey;
         }
 
         var careerProfileKey = sourceInterview?.CareerProfileKey

@@ -1039,6 +1039,24 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         }
     }
 
+    [Theory]
+    [InlineData("behavioral.conflict", "Behavioral: conflict")]
+    [InlineData("behavioral.introduction", "Introduction")]
+    public async Task A_drill_from_a_behavioral_turn_shows_its_display_name(string competencyKey, string expected)
+    {
+        using var host = Factory.WithDocumentFakes(new FakeAiProvider(), new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db, competencyKeyOverride: competencyKey);
+        }
+
+        var drill = await ReadDrillAsync(client, await CreateDrillAsync(client, token, seeded));
+
+        Assert.Equal(expected, drill.GetProperty("competencyDisplayName").GetString());
+    }
+
     private static EvaluationModel EvalModel() => new(
         [new EvaluationDimensionModel("technical_accuracy", null, 8m, true, "New evidence.")],
         ["Clearer"],

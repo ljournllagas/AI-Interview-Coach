@@ -119,6 +119,12 @@ public sealed class LearningHintService(
             // A missing or malformed stored plan still yields a usable hint without a display name.
         }
 
+        // A behavioral key is not a plan competency.
+        if (competencyDisplayName.Length == 0)
+        {
+            competencyDisplayName = BehavioralThemes.DisplayName(turn.CompetencyKey) ?? string.Empty;
+        }
+
         var competencyRows = await db.ProfileCompetencies
             .AsNoTracking()
             .Where(profileCompetency =>
