@@ -1326,7 +1326,7 @@ CREATE TABLE leaderboard_members (
     name_option character varying(20) NOT NULL,
     generated_name character varying(24) NOT NULL,
     nickname character varying(24),
-    visible boolean NOT NULL DEFAULT TRUE,
+    visible boolean NOT NULL DEFAULT FALSE,
     notice_seen_at timestamp with time zone,
     name_change_count integer NOT NULL,
     name_change_window_start timestamp with time zone,

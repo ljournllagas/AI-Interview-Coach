@@ -18,6 +18,7 @@ const apiFetchMock = vi.mocked(apiFetch);
 const confirmed = (overrides: Partial<LeaderboardMe> = {}) =>
   leaderboardMe({
     noticeSeen: true,
+    visible: true,
     generatedName: "Learner 1234",
     displayName: "Learner 1234",
     profiles: [
@@ -93,12 +94,12 @@ describe("LeaderboardsSection", () => {
     apiFetchMock.mockResolvedValue(confirmed() as never);
     render(<LeaderboardsSection initial={leaderboardMe({ profiles: confirmed().profiles })} />);
 
-    expect(screen.getByText(/Your Leaderboard Name and Signal Points appear on the leaderboards/)).toBeTruthy();
+    expect(screen.getByText(/^Leaderboards are optional\. If you turn this on/)).toBeTruthy();
     expect(screen.queryByRole("switch", { name: ".NET Backend Engineer" })).toBeNull();
     fireEvent.click(button("Continue"));
 
     await waitFor(() => expect(screen.getByRole("switch", { name: ".NET Backend Engineer" })).toBeTruthy());
-    expect(sent()).toEqual([{ visible: true, nameOption: "generated", confirmNotice: true }]);
+    expect(sent()).toEqual([{ visible: false, nameOption: "generated", confirmNotice: true }]);
     expect(refresh).toHaveBeenCalled();
   });
 

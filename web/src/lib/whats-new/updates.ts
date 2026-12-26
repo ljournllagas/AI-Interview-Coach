@@ -11,6 +11,13 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2026-12-leaderboard-opt-in",
+    publishedAt: "2026-12-26T23:55:00Z",
+    title: "Leaderboards are now your choice",
+    body: "You are hidden from leaderboards until you turn them on. If you were on a leaderboard, turn it on again to come back with your name and points.",
+    link: { href: "/settings#leaderboards", label: "Open leaderboard settings" },
+  },
+  {
     id: "2026-12-behavioral-round",
     publishedAt: "2026-12-26T14:49:00Z",
     title: "Behavioral questions with STAR ratings",
@@ -84,7 +91,7 @@ export const updates: readonly Update[] = [
     id: "2026-12-leaderboards",
     publishedAt: "2026-12-24T12:04:00Z",
     title: "Signal Points and leaderboards",
-    body: "Pass Coding Lab challenges and finish interviews to earn Signal Points, and see your rank on each Career Profile leaderboard. You can hide yourself in Settings.",
+    body: "Pass Coding Lab challenges and finish interviews to earn Signal Points, and see your rank on each Career Profile leaderboard. Leaderboards are optional, and you turn them on in Settings.",
     link: { href: "/settings#leaderboards", label: "Open leaderboard settings" },
   },
   {

@@ -591,6 +591,18 @@ public sealed class LeaderboardDataTests(ApiFactory factory) : LeaderboardTestDa
     }
 
     [Fact]
+    public async Task Visible_member_is_off_leaderboards_after_delete_data_until_they_turn_them_on()
+    {
+        var owner = await OwnerAsync();
+        await DeleteAsync(owner, "/api/v1/data");
+        owner = await CompleteOnboardingAsync(owner);
+
+        Assert.False((await GetAsync(owner, "/api/v1/leaderboard/me")).GetProperty("visible").GetBoolean());
+        Assert.False((await SavedAsync(owner, new { confirmNotice = true })).GetProperty("visible").GetBoolean());
+        Assert.True((await SavedAsync(owner, new { visible = true })).GetProperty("visible").GetBoolean());
+    }
+
+    [Fact]
     public async Task After_3_changes_and_delete_data_a_nickname_confirm_succeeds_and_3_changes_remain()
     {
         var owner = await OwnerAsync();

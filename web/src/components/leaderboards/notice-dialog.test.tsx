@@ -22,15 +22,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("LeaderboardNoticeDialog", () => {
-  it("shows the notice with the switch on", () => {
+  it("shows the notice with the switch off", () => {
     render(<LeaderboardNoticeDialog me={leaderboardMe()} />);
 
     expect(
       screen.getByText(
-        "Your Leaderboard Name and Signal Points appear on the leaderboards of your Career Profiles. Other signed-in users can see them. You can hide yourself at any time in Settings.",
+        "Leaderboards are optional. If you turn this on, other signed-in users can see your Leaderboard Name, Career Profiles, points, tier, rank, number of coding passes and interviews, the month you joined and your weekly kudos. Your points can reveal an interview score and its target level. You can turn this off at any time in Settings.",
       ),
     ).toBeTruthy();
-    expect((screen.getByRole("switch", { name: "Show me on leaderboards" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("switch", { name: "Show me on leaderboards" }) as HTMLInputElement).checked).toBe(false);
   });
 
   it("saves nothing when Escape closes it", async () => {
@@ -42,11 +42,14 @@ describe("LeaderboardNoticeDialog", () => {
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
 
-  it("saves the choice on Continue and closes", async () => {
-    apiFetchMock.mockResolvedValue(leaderboardMe({ noticeSeen: true }) as never);
+  it.each([
+    ["stays hidden on Continue when the switch is left alone", false],
+    ["joins on Continue only after the switch is turned on", true],
+  ])("%s", async (_, visible) => {
+    apiFetchMock.mockResolvedValue(leaderboardMe({ noticeSeen: true, visible }) as never);
     render(<LeaderboardNoticeDialog me={leaderboardMe()} />);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Show me on leaderboards" }));
+    if (visible) fireEvent.click(screen.getByRole("switch", { name: "Show me on leaderboards" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -54,7 +57,7 @@ describe("LeaderboardNoticeDialog", () => {
       "/api/v1/leaderboard/me",
       expect.objectContaining({
         method: "PUT",
-        body: JSON.stringify({ visible: false, nameOption: "generated", confirmNotice: true }),
+        body: JSON.stringify({ visible, nameOption: "generated", confirmNotice: true }),
       }),
     );
     expect(refresh).toHaveBeenCalled();

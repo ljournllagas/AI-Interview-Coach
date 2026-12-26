@@ -18,7 +18,7 @@ public sealed class LeaderboardMemberConfiguration : IEntityTypeConfiguration<Le
         builder.Property(member => member.NameOption).HasMaxLength(20);
         builder.Property(member => member.GeneratedName).HasMaxLength(24);
         builder.Property(member => member.Nickname).HasMaxLength(24);
-        builder.Property(member => member.Visible).HasDefaultValue(true).ValueGeneratedNever();
+        builder.Property(member => member.Visible).HasDefaultValue(false).ValueGeneratedNever();
         builder.HasIndex(member => member.PublicId).IsUnique();
         builder.HasIndex(member => member.GeneratedName).IsUnique();
         // The unique index on lower(nickname) is raw SQL in the migration, because EF cannot model it.

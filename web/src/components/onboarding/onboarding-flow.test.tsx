@@ -631,16 +631,20 @@ describe("OnboardingFlow", () => {
   const leaderboardSwitch = () =>
     screen.getByRole("switch", { name: "Show me on leaderboards" }) as HTMLInputElement;
 
-  it("saves the leaderboard choice before AI Consent", async () => {
+  it.each([
+    ["keeps the user off leaderboards unless they turn the switch on", false],
+    ["saves the leaderboard choice before AI Consent", true],
+  ])("%s", async (_, visible) => {
     mockConsent();
     renderFlow(onboardingView("consent"), { initialStep: "consent", leaderboard: leaderboardMe() });
 
-    expect(leaderboardSwitch().checked).toBe(true);
+    expect(leaderboardSwitch().checked).toBe(false);
+    if (visible) fireEvent.click(leaderboardSwitch());
     fireEvent.click(screen.getByRole("button", { name: "Accept and finish" }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/interviews/1"));
     expect(consentCalls()).toEqual([
-      ["/api/v1/leaderboard/me", JSON.stringify({ visible: true, nameOption: "generated", confirmNotice: true })],
+      ["/api/v1/leaderboard/me", JSON.stringify({ visible, nameOption: "generated", confirmNotice: true })],
       ["/api/v1/settings/consent", JSON.stringify({ version: "2026-12-24-leaderboards" })],
     ]);
   });

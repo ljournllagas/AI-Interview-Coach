@@ -4,7 +4,7 @@ import type { LeaderboardBoard, LeaderboardMe, LeaderboardRow } from "./types";
 export function leaderboardMe(overrides: Partial<LeaderboardMe> = {}): LeaderboardMe {
   return {
     noticeSeen: false,
-    visible: true,
+    visible: false,
     nameOption: "generated",
     displayName: null,
     generatedName: null,
