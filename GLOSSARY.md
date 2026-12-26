@@ -38,9 +38,17 @@ _Avoid_: STAR score, story score
 The hidden rubric judgment of one answered Turn: dimension scores with evidence, strengths, weaknesses, an improved answer, and an optional Directive stored on the same Evaluation. A Turn may stay unanswered, and an unanswered Turn has no Evaluation; a re-evaluation replaces the row instead of adding a version.
 _Avoid_: Score, assessment, grading
 
+**Score check**:
+A second grading of one answered Turn of a finished Report that the learner asks for, shown next to the first scores. It is made once for a Turn and changes no Evaluation, Report or progress.
+_Avoid_: Re-grade, appeal, re-evaluation
+
 **Report**:
 The Interview's final scored summary, generated on every path that ends an Interview (including a partial or no-answer ending) and versioned per retry attempt. On screen its Dimensions card holds both the technical dimensions and, as a separate `Language & delivery` part with its own subtotal, the language dimensions, so language never reads as an engineering verdict.
 _Avoid_: Feedback, results, summary
+
+**Content report**:
+A User's note to the app owner that one Prep Bank question, Interview Drill, coding challenge or Glossary term is wrong, unclear, out of date or has a broken link. One for each User and item; it changes no content. It is not a Report.
+_Avoid_: Report, ticket, flag
 
 **Deletion Tombstone**:
 A minimal, user-scoped record (carrying the owning User id) kept after deleting an Interview, Job Description, Resume, all of one User's data or a User account so a restored backup cannot resurrect it; account tombstones delete that User and their rows only.

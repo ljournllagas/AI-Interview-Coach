@@ -293,7 +293,7 @@ Placement: the revealed answer of the Prep Bank question and of the drill; the s
 - Create: `docs/runbooks/content-reports.md`
 - Modify: `docs/DECISION_LOG.md` (D-164), `docs/API_SPEC.md`, `docs/PRODUCT_SPEC.md`, `docs/AI_INTEGRATION.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `docs/SECURITY_PRIVACY.md`, `GLOSSARY.md`
 
-- [ ] **Step 1:** Write the runbook with this query, and say that it must run with a read-only connection:
+- [x] **Step 1:** Write the runbook with this query, and say that it must run with a read-only connection:
 
 ```sql
 BEGIN READ ONLY;
@@ -304,5 +304,6 @@ LIMIT 200;
 ROLLBACK;
 ```
 
-- [ ] **Step 2:** Update the documents: the two routes with their errors, the two tables (also in `schema.sql`), the second AI call and that it changes nothing, the privacy of notes, and the glossary entries **Score check** and **Content report**.
-- [ ] **Step 3:** `dotnet test --project tests/InterviewCoach.UnitTests -v:q`. PASS.
+- [x] **Step 2:** Update the documents: the two routes with their errors, the two tables (also in `schema.sql`), the second AI call and that it changes nothing, the privacy of notes, and the glossary entries **Score check** and **Content report**.
+- [x] **Step 3:** `dotnet test --project tests/InterviewCoach.UnitTests -v:q`. PASS.
+
