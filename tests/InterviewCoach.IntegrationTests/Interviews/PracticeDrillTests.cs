@@ -406,7 +406,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         var row = await checkDb.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
         Assert.Contains("New evidence.", row.Evaluation);
         Assert.Equal("test-economy", row.ModelId);
-        Assert.Equal("answer-eval-6", row.PromptVersion);
+        Assert.Equal("answer-eval-7", row.PromptVersion);
         Assert.Equal(0, await checkDb.SkillAssessments.CountAsync(Ct));
         Assert.Equal(1, await checkDb.AnswerEvaluations.CountAsync(Ct));
         Assert.Equal(1, await checkDb.Interviews.CountAsync(Ct));
@@ -483,7 +483,7 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
             Assert.DoesNotContain("Expected at ", call.UserContent);
             await using var check = Factory.CreateDbContext();
             var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
-            Assert.Equal("answer-eval-6", row.PromptVersion);
+            Assert.Equal("answer-eval-7", row.PromptVersion);
         }
         finally
         {
@@ -984,6 +984,59 @@ public sealed class PracticeDrillTests(ApiFactory factory) : InterviewTestBase(f
         Assert.Equal(1, await check.Interviews.CountAsync(Ct));
         Assert.Equal(1, await check.PracticeDrills.CountAsync(Ct));
         Assert.Equal(0, await check.AiUsageLedger.CountAsync(row => row.TaskAlias == "interview.reservation", Ct));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_behavioral_drill_returns_a_star_unless_the_source_was_a_follow_up(bool isFollowUp)
+    {
+        var ai = new FakeAiProvider();
+        var part = new StarPartModel("clear", "Evidence.");
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => EvalModel() with
+        {
+            Star = new StarModel(part, part, part, part, "own", true),
+        };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        SeededTurn seeded;
+        await using (var db = Factory.CreateDbContext())
+        {
+            seeded = await SeedGradedTurnAsync(db, competencyKeyOverride: "behavioral.conflict");
+            var turn = await db.InterviewTurns.SingleAsync(row => row.Id == seeded.TurnId, Ct);
+            turn.QuestionType = "behavioral";
+            turn.IsFollowUp = isFollowUp;
+            if (!isFollowUp)
+            {
+                var evaluation = await db.AnswerEvaluations.SingleAsync(row => row.TurnId == seeded.TurnId, Ct);
+                evaluation.Scores = evaluation.Scores.Trim()[..^1]
+                    + ""","star":{"situation":{"rating":"weak","evidence":""},"task":{"rating":"weak","evidence":""},"action":{"rating":"weak","evidence":""},"result":{"rating":"weak","evidence":""},"ownership":null,"measurableResult":null,"completeness":2.0}}""";
+            }
+
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var drillId = await CreateDrillAsync(client, token, seeded);
+        var response = await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/v1/practice-drills/{drillId}/answers",
+            token,
+            new { answerId = Guid.NewGuid().ToString(), text = "An example." });
+
+        var body = await ApiClient.ReadJson(response);
+        var star = body.GetProperty("evaluation").GetProperty("star");
+        var original = body.GetProperty("original").GetProperty("evaluation").GetProperty("star");
+        if (isFollowUp)
+        {
+            Assert.Equal(JsonValueKind.Null, star.ValueKind);
+            Assert.Equal(JsonValueKind.Null, original.ValueKind);
+        }
+        else
+        {
+            Assert.Equal(4m, star.GetProperty("completeness").GetDecimal());
+            Assert.Equal(2m, original.GetProperty("completeness").GetDecimal());
+        }
     }
 
     private static EvaluationModel EvalModel() => new(

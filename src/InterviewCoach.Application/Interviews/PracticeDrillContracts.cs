@@ -4,7 +4,8 @@ public sealed record PracticeDrillEvaluationView(
     IReadOnlyList<EvaluationDimension> Dimensions,
     string[] Strengths,
     string[] Weaknesses,
-    string ImprovedAnswer);
+    string ImprovedAnswer,
+    StarView? Star = null);
 
 public sealed record PracticeDrillOriginalView(
     string Answer,

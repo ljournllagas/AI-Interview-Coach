@@ -1393,6 +1393,41 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
         return await db.InterviewTurns.AsNoTracking().SingleAsync(turn => turn.Id == id, Ct);
     }
 
+    private const string StoredStar =
+        """{"situation":{"rating":"clear","evidence":"Late release."},"task":{"rating":"clear","evidence":"Mine."},"action":{"rating":"weak","evidence":""},"result":{"rating":"missing","evidence":""},"ownership":"own","measurableResult":false,"completeness":2.5}""";
+
+    [Fact]
+    public async Task Report_evaluations_return_the_star_and_it_changes_no_score()
+    {
+        var ai = new FakeAiProvider { Respond = _ => Question("Next question?") };
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        async Task<(JsonElement Body, string Scores)> ReportAsync(string? star)
+        {
+            var id = await CreateAsync(client, token);
+            var theme = await SeedTurnAsync(
+                id, 1, "Tell me about a conflict.", answer: "An example.", competencyKey: "behavioral.conflict");
+            var technical = await SeedTurnAsync(id, 2, "A question?", answer: "An answer.");
+            await InsertEvaluationAsync(id, theme, "Better.", star);
+            await InsertEvaluationAsync(id, technical, "Better.");
+            await PostAsync(client, token, id, "complete");
+            var body = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/interviews/{id}/report", Ct));
+            var report = body.GetProperty("report");
+            return (body, report.GetProperty("overall").GetRawText() + report.GetProperty("dimensions").GetRawText());
+        }
+
+        var with = await ReportAsync(StoredStar);
+        var without = await ReportAsync(null);
+
+        var evaluations = with.Body.GetProperty("evaluations");
+        Assert.Equal(2.5m, evaluations[0].GetProperty("star").GetProperty("completeness").GetDecimal());
+        Assert.Equal("clear", evaluations[0].GetProperty("star").GetProperty("situation").GetProperty("rating").GetString());
+        Assert.Equal(JsonValueKind.Null, evaluations[1].GetProperty("star").ValueKind);
+        Assert.Equal(JsonValueKind.Null, without.Body.GetProperty("evaluations")[0].GetProperty("star").ValueKind);
+        Assert.Equal(without.Scores, with.Scores);
+    }
+
     private async Task SetActiveAsync(
         Guid id,
         int activeSeconds = 0,
@@ -1446,7 +1481,8 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
     private async Task InsertEvaluationAsync(
         Guid interviewId,
         Guid turnId,
-        string improvedAnswer)
+        string improvedAnswer,
+        string? star = null)
     {
         await using var db = Factory.CreateDbContext();
         var now = DateTimeOffset.UtcNow;
@@ -1473,6 +1509,7 @@ public sealed class ReportTests(ApiFactory factory) : InterviewTestBase(factory)
                 strengths = Array.Empty<string>(),
                 weaknesses = Array.Empty<string>(),
                 improvedAnswer,
+                star = star is null ? (JsonElement?)null : JsonDocument.Parse(star).RootElement,
             }),
             Directive = """{"type":"none"}""",
             ModelId = "test-economy",

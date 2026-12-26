@@ -694,7 +694,8 @@ public sealed class ReportService(
                 view.Weaknesses,
                 view.ImprovedAnswer,
                 view.Directive,
-                isHinted);
+                isHinted,
+                view.Star);
     }
 
     private static EvaluationView? EvaluationView(AnswerEvaluation evaluation, string competencyKey)
@@ -718,7 +719,8 @@ public sealed class ReportService(
             scores.Strengths ?? [],
             scores.Weaknesses ?? [],
             scores.ImprovedAnswer ?? string.Empty,
-            directive);
+            directive,
+            scores.Star);
     }
 
     private InterviewPlan ParsePlan(string planJson)
@@ -766,5 +768,6 @@ public sealed class ReportService(
         IReadOnlyList<EvaluationDimension>? Dimensions,
         string[]? Strengths,
         string[]? Weaknesses,
-        string? ImprovedAnswer);
+        string? ImprovedAnswer,
+        StarView? Star = null);
 }

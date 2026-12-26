@@ -7,6 +7,12 @@ public static class EvaluationValidation
 {
     private const int MaxEvidenceLength = 2000;
 
+    private const int MaxStarEvidenceLength = 300;
+
+    private static readonly string[] StarRatings = ["missing", "weak", "clear"];
+
+    private static readonly string[] OwnershipLabels = ["own", "mixed", "team"];
+
     private static readonly string[] ProficiencyLabels = ["beginner", "basic", "intermediate", "advanced", "expert"];
 
     private static readonly string[] ConfidenceLabels = ["low", "medium", "high"];
@@ -16,7 +22,8 @@ public static class EvaluationValidation
         RubricSnapshot rubric,
         Guid turnId,
         string competencyKey,
-        string judgedLevel)
+        string judgedLevel,
+        bool askStar = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(rubric);
@@ -60,7 +67,51 @@ public static class EvaluationValidation
             model.Strengths ?? [],
             model.Weaknesses ?? [],
             model.ImprovedAnswer ?? string.Empty,
-            NormalizeDirective(model.Directive, rubric));
+            // A behavioral answer says nothing about which technical topic or difficulty comes next.
+            BehavioralThemes.IsBehavioralKey(competencyKey)
+                ? EvaluationDirective.None
+                : NormalizeDirective(model.Directive, rubric),
+            askStar ? NormalizeStar(model.Star) : null);
+    }
+
+    // One bad part drops the whole STAR view; the rest of the evaluation is unaffected.
+    private static StarView? NormalizeStar(StarModel? star)
+    {
+        var situation = NormalizeStarPart(star?.Situation);
+        var task = NormalizeStarPart(star?.Task);
+        var action = NormalizeStarPart(star?.Action);
+        var result = NormalizeStarPart(star?.Result);
+        if (situation is null || task is null || action is null || result is null)
+        {
+            return null;
+        }
+
+        var ownership = star!.Ownership?.Trim().ToLowerInvariant();
+        var completeness = new[] { situation, task, action, result }
+            .Sum(part => part.Rating == "clear" ? 1m : part.Rating == "weak" ? 0.5m : 0m);
+
+        return new StarView(
+            situation,
+            task,
+            action,
+            result,
+            OwnershipLabels.Contains(ownership) ? ownership : null,
+            star.MeasurableResult,
+            completeness);
+    }
+
+    private static StarPartView? NormalizeStarPart(StarPartModel? part)
+    {
+        var rating = part?.Rating?.Trim().ToLowerInvariant();
+        if (!StarRatings.Contains(rating))
+        {
+            return null;
+        }
+
+        var evidence = part!.Evidence?.Trim() ?? string.Empty;
+        return new StarPartView(
+            rating!,
+            evidence.Length <= MaxStarEvidenceLength ? evidence : evidence[..MaxStarEvidenceLength]);
     }
 
     public static IReadOnlyList<NormalizedSkillAssessment> NormalizeSkillAssessments(

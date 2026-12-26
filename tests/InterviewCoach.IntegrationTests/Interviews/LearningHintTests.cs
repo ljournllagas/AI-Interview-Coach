@@ -1013,7 +1013,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         await using var db = Factory.CreateDbContext();
         var evaluation = await db.AnswerEvaluations.AsNoTracking()
             .SingleAsync(row => row.TurnId == started.TurnId, Ct);
-        Assert.Equal("answer-eval-6", evaluation.PromptVersion);
+        Assert.Equal("answer-eval-7", evaluation.PromptVersion);
         Assert.Equal(1, await CountHintsAsync(started.InterviewId));
     }
 
@@ -1057,7 +1057,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         await using var db = Factory.CreateDbContext();
         var evaluation = await db.AnswerEvaluations.AsNoTracking()
             .SingleAsync(row => row.TurnId == started.TurnId, Ct);
-        Assert.Equal("answer-eval-6", evaluation.PromptVersion);
+        Assert.Equal("answer-eval-7", evaluation.PromptVersion);
     }
 
     [Fact]

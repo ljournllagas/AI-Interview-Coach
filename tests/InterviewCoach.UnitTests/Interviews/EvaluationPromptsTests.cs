@@ -13,6 +13,9 @@ public sealed class EvaluationPromptsTests
 
     private const string EndData = "----- END UNTRUSTED DATA -----";
 
+    // Parsed once: the library refuses to register the same $id twice.
+    private static readonly JsonSchema ParsedSchema = JsonSchema.FromText(EvaluationPrompts.SchemaJson);
+
     [Fact]
     public void Prompt_includes_the_judged_level_and_the_rubric_snapshot()
     {
@@ -82,7 +85,7 @@ public sealed class EvaluationPromptsTests
         var content = EvaluationPrompts.UserContent(Input());
 
         Assert.Contains(PlainLanguageRules.FeedbackRules, content);
-        Assert.Equal("answer-eval-6", EvaluationPrompts.PromptVersion);
+        Assert.Equal("answer-eval-7", EvaluationPrompts.PromptVersion);
     }
 
     [Fact]
@@ -204,6 +207,67 @@ public sealed class EvaluationPromptsTests
     }
 
     [Fact]
+    public void Asking_for_star_names_the_parts_the_ratings_and_the_evidence()
+    {
+        var content = EvaluationPrompts.UserContent(
+            Input(questionType: "behavioral", competencyKey: "behavioral.conflict", askStar: true));
+
+        Assert.Contains("Also return a star object", content);
+        Assert.Contains("situation, task, action and result", content);
+        Assert.Contains("missing, weak or clear from the answer only", content);
+        Assert.Contains("evidence", content);
+        Assert.Contains("Leave star out when the question does not ask for a behavioral example.", content);
+    }
+
+    [Fact]
+    public void Without_asking_the_prompt_does_not_mention_a_star_object()
+    {
+        var concept = EvaluationPrompts.UserContent(Input());
+        var followUp = EvaluationPrompts.UserContent(
+            Input(questionType: "behavioral", competencyKey: "behavioral.conflict"));
+
+        Assert.DoesNotContain("star", concept, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("star object", followUp);
+        Assert.Contains("This is a behavioral interview question.", followUp);
+    }
+
+    [Theory]
+    [InlineData("behavioral.introduction", "relevant to the role and keeps a sensible length")]
+    [InlineData("behavioral.your-questions", "specific and useful")]
+    public void Opening_and_closing_answers_are_not_judged_as_past_examples(string key, string expected)
+    {
+        var content = EvaluationPrompts.UserContent(Input(questionType: "behavioral", competencyKey: key));
+
+        Assert.Contains(expected, content);
+        Assert.DoesNotContain("behavioral interview question", content);
+        Assert.DoesNotContain("STAR", content);
+    }
+
+    [Fact]
+    public void Schema_leaves_the_star_parts_to_the_server()
+    {
+        using var document = JsonDocument.Parse(
+            """
+            {
+              "dimensions": [],
+              "strengths": [],
+              "weaknesses": [],
+              "improvedAnswer": "",
+              "star": { "situation": { "rating": "good" }, "ownership": "we", "measurableResult": false }
+            }
+            """);
+
+        Assert.True(ParsedSchema.Evaluate(document.RootElement).IsValid);
+        var star = JsonNode.Parse(EvaluationPrompts.SchemaJson)!["properties"]!["star"]!;
+        Assert.Null(star["required"]);
+        foreach (var part in new[] { "situation", "task", "action", "result" })
+        {
+            Assert.Null(star["properties"]![part]!["required"]);
+            Assert.Null(star["properties"]![part]!["properties"]!["rating"]!["enum"]);
+        }
+    }
+
+    [Fact]
     public void Prompt_lists_mapped_skills_and_requests_one_assessment_per_skill()
     {
         var content = EvaluationPrompts.UserContent(Input());
@@ -311,7 +375,6 @@ public sealed class EvaluationPromptsTests
     [Fact]
     public void Schema_accepts_a_null_score_and_a_missing_evidence()
     {
-        var schema = JsonSchema.FromText(EvaluationPrompts.SchemaJson);
         using var document = JsonDocument.Parse(
             """
             {
@@ -322,7 +385,7 @@ public sealed class EvaluationPromptsTests
             }
             """);
 
-        Assert.True(schema.Evaluate(document.RootElement).IsValid);
+        Assert.True(ParsedSchema.Evaluate(document.RootElement).IsValid);
     }
 
     private static int Count(string value, string token) =>
@@ -335,11 +398,13 @@ public sealed class EvaluationPromptsTests
         IReadOnlyList<MappedSkill>? mappedSkills = null,
         string description = "",
         string expectation = "",
-        IReadOnlyList<EvaluationPromptHint>? hints = null) =>
+        IReadOnlyList<EvaluationPromptHint>? hints = null,
+        string competencyKey = "dotnet.async-concurrency",
+        bool askStar = false) =>
         new(
             question,
             answer,
-            "dotnet.async-concurrency",
+            competencyKey,
             questionType,
             "senior",
             "mid",
@@ -360,5 +425,6 @@ public sealed class EvaluationPromptsTests
             ],
             description,
             expectation,
-            hints);
+            hints,
+            askStar);
 }
