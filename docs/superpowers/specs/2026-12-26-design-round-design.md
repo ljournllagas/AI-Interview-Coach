@@ -1,6 +1,6 @@
 # G10 with G3: design round, design checklist and design board
 
-**Tier:** Full · **Status:** approved · **Branch:** feat/g10-design-round (from feat/interview-gaps)
+**Tier:** Full · **Status:** built · **Branch:** feat/g10-design-round (from feat/interview-gaps)
 
 Part of [the decomposition](./2026-12-26-interview-gap-features-decomposition.md). Design source: handoff [section 7B, G10](../../HANDOFF_INTERVIEW_GAP_FEATURES.md) and [section 7, G3](../../HANDOFF_INTERVIEW_GAP_FEATURES.md). Where this spec and the handoff disagree, this spec wins. The build starts after [G1](./2026-12-26-grading-check-set-design.md), [G2](./2026-12-26-behavioral-round-design.md), [G6](./2026-12-26-interview-date-plan-design.md), [G11](./2026-12-26-question-a-score-design.md) and [G4](./2026-12-26-interview-readiness-design.md) are merged.
 
