@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { ConsentModal } from "@/components/consent/consent-modal";
+import { SampleReportLink } from "@/components/sample-report/sample-report-link";
 import { interviewDurations } from "@/components/settings/budget-form";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -433,6 +434,7 @@ export function NewInterviewForm({
               Get a Gemini API key
               <ExternalLink aria-hidden className="size-3.5" />
             </a>
+            <SampleReportLink href="/sample-report?from=key" className="text-primary-hover" />
           </div>
         ) : (
           <AiUnavailableNotice feature="interview" />

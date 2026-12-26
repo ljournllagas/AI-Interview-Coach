@@ -581,6 +581,9 @@ describe("NewInterviewForm", () => {
     const addKey = screen.getByRole("link", { name: "Add Gemini API key" });
     expect(addKey.getAttribute("href")).toBe("/settings#gemini-key");
     expect(addKey.className.split(/\s+/)).toContain("bg-primary");
+    expect(screen.getByRole("link", { name: "See a sample report" }).getAttribute("href")).toBe(
+      "/sample-report?from=key",
+    );
     expect(
       screen.getByRole("link", { name: "Open Interview Drills" }).getAttribute("href"),
     ).toBe("/drills?profile=dotnet-backend-engineer");
