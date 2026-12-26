@@ -217,6 +217,16 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+/** Sends the open report form and returns what was named. */
+async function sendReport(button: HTMLElement) {
+  fireEvent.click(button);
+  fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+  await screen.findByText("Report sent.");
+  const [, init] = apiFetchMock.mock.calls.find(([path]) => path === "/api/v1/content-reports")!;
+  const { contentType, contentId } = JSON.parse(String(init?.body));
+  return { contentType, contentId };
+}
+
 describe("CodingLab", () => {
   it("opens one challenge workspace for the default profile and switches profile and challenge", async () => {
     render(<CodingLab challenges={challenges} />);
@@ -537,6 +547,16 @@ describe("CodingLab", () => {
     const editor = document.getElementById(link.getAttribute("href")!.slice(1));
     expect(document.activeElement).toBe(editor);
     expect(editor?.childElementCount).toBeGreaterThan(0);
+  });
+
+  it("R23 reports the open challenge by its key", async () => {
+    installApiMock(() => undefined);
+    render(<CodingLab challenges={[hardChallenge]} />);
+
+    expect(await sendReport(screen.getByRole("button", { name: "Report a problem" }))).toEqual({
+      contentType: "coding_challenge",
+      contentId: hardChallenge.key,
+    });
   });
 
   it("renders hard difficulty labels", async () => {

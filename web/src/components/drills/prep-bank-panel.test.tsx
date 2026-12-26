@@ -251,7 +251,29 @@ function mockWideLayout(wide: boolean) {
   }));
 }
 
+/** Sends the open report form and returns what was named. */
+async function sendReport(button: HTMLElement) {
+  fireEvent.click(button);
+  fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+  await screen.findByText("Report sent.");
+  const [, init] = apiFetchMock.mock.calls.find(([path]) => path === "/api/v1/content-reports")!;
+  const { contentType, contentId } = JSON.parse(String(init?.body));
+  return { contentType, contentId };
+}
+
 describe("PrepBankPanel", () => {
+  it("R23 reports the revealed question by profile and question id", async () => {
+    renderPanel();
+    await waitReady();
+    chooseLevel("mid");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
+
+    expect(await sendReport(screen.getByRole("button", { name: "Report a problem" }))).toEqual({
+      contentType: "prep_bank",
+      contentId: "ai-engineer:ai-engineer:ai.llm-mechanics:mid:1",
+    });
+  });
+
   it("renders every question, filters by level and competency, and reveals answer, rubric and source", async () => {
     renderPanel();
     await waitReady();

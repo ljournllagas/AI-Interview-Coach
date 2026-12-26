@@ -2282,4 +2282,30 @@ describe("score check in the report", () => {
     expect(screen.queryByRole("button", action)).toBeNull();
     expect(screen.queryByText("An AI gives these scores. It can be wrong.")).toBeNull();
   });
+
+  it("R14 R15 shows the stored check of a question, marked when the first one is old", () => {
+    const side = { dimensions: [dimension()], strengths: [], weaknesses: [], overall: 6 };
+    renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            scoreCheck: {
+              turnId: "turn-1",
+              reason: "too_low",
+              first: side,
+              second: side,
+              agreement: "agree",
+              createdAt: "2026-12-26T00:00:00Z",
+              firstCheckOutdated: true,
+            },
+            firstCheckOutdated: true,
+          }),
+        ],
+      }),
+    );
+
+    expect(screen.getByText("Both checks agree.")).toBeTruthy();
+    expect(screen.getByText("The first check used an older version.")).toBeTruthy();
+    expect(screen.queryByRole("button", action)).toBeNull();
+  });
 });

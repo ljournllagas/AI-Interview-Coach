@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { apiFetch } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
 import { loadGlossary } from "@/lib/glossary/client";
 import { loadGlossaryProgress, saveGlossaryProgress } from "@/lib/glossary/progress";
@@ -10,6 +11,7 @@ import type { GlossaryEntryView, GlossaryProgress } from "@/lib/glossary/types";
 
 import { GlossaryBrowser } from "./glossary-browser";
 
+vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
 vi.mock("@/lib/glossary/client", () => ({ loadGlossary: vi.fn() }));
 vi.mock("@/lib/glossary/progress", () => ({
   loadGlossaryProgress: vi.fn(),
@@ -107,7 +109,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Sends the open report form and returns what was named. */
+async function sendReport(button: HTMLElement) {
+  fireEvent.click(button);
+  fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+  await screen.findByText("Report sent.");
+  const [, init] = vi.mocked(apiFetch).mock.calls.find(([path]) => path === "/api/v1/content-reports")!;
+  const { contentType, contentId } = JSON.parse(String(init?.body));
+  return { contentType, contentId };
+}
+
 describe("GlossaryBrowser rendering and filters", () => {
+  it("R23 reports a term by its id", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(undefined);
+    const { container } = render(
+      <GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />,
+    );
+    const second = container.querySelectorAll("article")[1];
+
+    expect(
+      await sendReport(within(second).getByRole("button", { name: "Report a problem" })),
+    ).toEqual({ contentType: "glossary_term", contentId: second.id });
+  });
+
   it("renders grouped letters, entry anchors, aliases, examples and related link groups in API order", () => {
     const { container } = render(
       <GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" />,
