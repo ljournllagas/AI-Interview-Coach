@@ -216,6 +216,8 @@ Route: `POST /api/v1/job-interviews/{id:guid}/questions/{questionId:guid}/practi
 - [ ] **Step 3: Implement.** The creator takes the published version of the row's profile with its current version number, and gives `ProgressErrors.CareerProfileNotFound` when there is none. It does not use the fallback to retired versions of `CreateFromPrepBriefAsync`. The creator runs in a transaction with `pg_advisory_xact_lock(hashtextextended('question-drill:{questionId}', 0))`, so a double click makes one drill. In `ViewAsync` the source kind is `job_interview` when `SourceJobInterviewQuestionId` is set. In `LatestEvaluatedDrills` group by `SourceJobInterviewQuestionId`, and add `drill.SourceJobInterviewQuestionId == null` to the self-only branch. In Today's Review a job drill keeps its competency key except `prep-brief`, which is null with the name "Real interview question". In the drill view, Today's Review and `AnswerLibraryService` alike, a job drill shows "Real interview question" for `prep-brief`, "Behavioral" for the bare `behavioral` key and `BehavioralThemes.DisplayName(key)` for a theme.
 - [ ] **Step 4: See them pass.** Run the classes `*RealQuestionDrillTests`, `*PracticeDrillTests`, `*ReviewQueueTests`, `*AnswerLibraryTests`. Expected: PASS.
 
+**Ruling:** the drill route takes the row lock of the record (`job-interview:{id}`), not `question-drill:{questionId}` — one lock stops a double click and a delete or save that removes the question midway.
+
 ### Task 4: Went-badly questions lead the queue
 
 **Covers:** R16

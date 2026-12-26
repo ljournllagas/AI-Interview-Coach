@@ -129,6 +129,26 @@ public sealed class RealQuestionDrillTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Two_clicks_at_once_make_one_drill()
+    {
+        using var host = Host();
+        var learner = await LearnerAsync(host);
+        var rowId = await CreateRowAsync(learner, Today);
+        var saved = await SaveAsync(learner, rowId, Record(
+            null, [.. Enumerable.Range(0, 5).Select(index => Item($"Question {index}?"))]));
+
+        foreach (var question in Questions(saved))
+        {
+            var questionId = question.GetProperty("id").GetGuid();
+            var ids = await Task.WhenAll(
+                DrillIdAsync(learner, rowId, questionId), DrillIdAsync(learner, rowId, questionId));
+            Assert.Equal(ids[0], ids[1]);
+        }
+
+        Assert.Equal(5, await DrillCountAsync(learner.UserId));
+    }
+
+    [Fact]
     public async Task A_drill_needs_consent_a_published_profile_sign_in_and_the_owner()
     {
         using var host = Host();
@@ -243,7 +263,12 @@ public sealed class RealQuestionDrillTests(ApiFactory factory)
         });
         var drillId = await DrillIdAsync(learner, rowId, Questions(saved)[0].GetProperty("id").GetGuid());
         await AnswerAsync(learner, drillId);
+        // The row belongs to the job of the brief, so a brief that read its rows would show a marker.
         var jobId = await SeedJobVersionAsync(learner.UserId);
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE job_interviews SET job_description_id = {jobId} WHERE id = {rowId}", Ct);
+        }
 
         var brief = await ApiClient.SendAsync(
             learner.Client, HttpMethod.Post, $"/api/v1/job-descriptions/{jobId}/prep-briefs", learner.Token,

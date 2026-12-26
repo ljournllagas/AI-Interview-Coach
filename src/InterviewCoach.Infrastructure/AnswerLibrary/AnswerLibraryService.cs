@@ -334,7 +334,6 @@ public sealed class AnswerLibraryService(
                 {
                     sourceDeepLink = $"/job-descriptions/{jobDescriptionId:D}#prep-brief";
                 }
-
                 else if (row.SourceJobInterviewQuestionId is { } questionId
                     && jobInterviewIds.TryGetValue(questionId, out var jobInterviewId))
                 {

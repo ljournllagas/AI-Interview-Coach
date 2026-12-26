@@ -177,10 +177,9 @@ public sealed class PracticeDrillService(
         Guid questionId,
         CancellationToken ct)
     {
-        // The lock makes two clicks give one drill.
+        // The row lock of the record: two clicks give one drill, and no save or delete removes the question midway.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var lockKey = $"question-drill:{questionId}";
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+        await JobInterviewService.LockRowAsync(db, jobInterviewId, ct);
         var source = await (
             from question in db.JobInterviewQuestions.AsNoTracking()
             join interview in db.JobInterviews.AsNoTracking() on question.JobInterviewId equals interview.Id
@@ -195,7 +194,7 @@ public sealed class PracticeDrillService(
             }).FirstOrDefaultAsync(ct);
         if (source is null)
         {
-            return Failed<PracticeDrillView>((404, "JOB_INTERVIEW_QUESTION_NOT_FOUND", "Question not found."));
+            return Failed<PracticeDrillView>((404, "JOB_INTERVIEW_QUESTION_NOT_FOUND", "This question is no longer in the record. Reload the page."));
         }
 
         if (await settings.GetStateAsync(ct) != AiConsentState.Current)
