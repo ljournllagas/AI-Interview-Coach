@@ -78,6 +78,9 @@ value, the name is blank, or the folder has no `result.json`.
 The test `GradingCheckBaselineTests` fails until there is an accepted result for the current prompt version and the
 `Gemini__ReasoningModelId` of `deploy/cloudrun.env.json`, so a prompt or model change needs a new run.
 
+One exception: the owner waived the `answer-eval-7` run with `gemini-4-hydrogen` (D-155), so the test skips that pair.
+When you commit its result, delete the `WaivedRuns` entry in `GradingCheckBaselineTests`.
+
 ## Exit codes
 
 | Code | Meaning |

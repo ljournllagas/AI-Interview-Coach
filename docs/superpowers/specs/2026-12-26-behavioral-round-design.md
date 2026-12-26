@@ -111,7 +111,7 @@ Technical Career Profiles give no behavioral questions, but real Mid, Senior and
 ## Decisions
 
 - (user) The handoff's design applies.
-- (user, 2026-12-26) R41 is waived: there are no Gemini credits. G2 ships with STAR agreement and the new round's grading not measured. The gate test skips with that reason until an `answer-eval-7` result is committed. Run the check as `tests/grading-checks/README.md` says when credits are back.
+- (user, 2026-12-26) R41 is waived: there are no Gemini credits. G2 ships with `answer-eval-7` not measured, for technical or behavioral answers. The gate test skips with that reason until an `answer-eval-7` result is committed. Run the check as `tests/grading-checks/README.md` says when credits are back.
 - (default) Q2.1: the theme counts of R3.
 - (default) Q2.2: the eight themes of R1. Q2.4: ratings only, no other STAR number on screen.
 - (default) Q2.3: voice is in scope, because real behavioral rounds are spoken.
