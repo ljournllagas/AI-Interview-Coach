@@ -283,3 +283,41 @@ describe("AiUnavailableNotice", () => {
     expect(details?.textContent).toContain("free tier");
   });
 });
+
+describe("sample report link", () => {
+  function renderFeature(feature: string, compact: boolean, access = missingKey, consent: AiConsentStateValue = "current") {
+    return render(
+      <AiAccessProvider initialAiAccess={access} initialAiConsentState={consent}>
+        <AiUnavailableNotice feature={feature} compact={compact} />
+      </AiAccessProvider>,
+    );
+  }
+
+  it.each([
+    ["interview", false],
+    ["report", false],
+    ["report", true],
+  ])("R29 is in the %s notice (compact: %s) when a key is missing", (feature, compact) => {
+    renderFeature(feature, compact);
+
+    expect(screen.getByRole("link", { name: "See a sample report" }).getAttribute("href")).toBe(
+      "/sample-report?from=key",
+    );
+  });
+
+  it.each([
+    ["analysis", false],
+    ["interview", true],
+  ])("R29 is not in the %s notice (compact: %s)", (feature, compact) => {
+    renderFeature(feature, compact);
+
+    expect(screen.queryByRole("link", { name: "See a sample report" })).toBeNull();
+  });
+
+  it.each([false, true])("R29 is not offered when only consent is missing (compact: %s)", (compact) => {
+    renderFeature("report", compact, { ...missingKey, keyState: "active", keySource: "personal" }, "never");
+
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "See a sample report" })).toBeNull();
+  });
+});

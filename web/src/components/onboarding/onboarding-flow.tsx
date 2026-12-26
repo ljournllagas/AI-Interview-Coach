@@ -8,6 +8,7 @@ import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { ThemeToggle } from "@/components/app-shell/header";
 import { choiceFrom, nameUpdate } from "@/components/leaderboards/name-fields";
 import { LeaderboardChoice, leaderboardNotice } from "@/components/leaderboards/notice-dialog";
+import { SampleReportLink } from "@/components/sample-report/sample-report-link";
 import { Button, LinkButton } from "@/components/ui/button";
 import { SignalWave } from "@/components/ui/signal-wave";
 import { GEMINI_KEY_URL, keyUnavailableMessage } from "@/lib/ai/key-state";
@@ -885,6 +886,17 @@ export function OnboardingFlow({
                     AI features use your own Google Gemini Developer API key. The key is verified,
                     encrypted at rest and never shown back.
                   </p>
+                  <SampleReportLink
+                    href={
+                      key.state === "active"
+                        ? "/sample-report"
+                        : editMode
+                          ? "/sample-report?from=key"
+                          : "/sample-report?from=key&step=onboarding"
+                    }
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  />
                 </div>
                 {key.source === "app_managed" && key.state === "active" && (
                   <p className="rounded-field border border-border bg-background px-3 py-2 text-sm text-text-secondary">

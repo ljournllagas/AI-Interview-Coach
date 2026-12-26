@@ -20,6 +20,7 @@ import { ConnectingShell } from "@/components/connecting-shell";
 import { RankCard } from "@/components/leaderboards/rank-card";
 import { drillCompetencyNames, WeakSpot } from "@/components/progress/weak-spot";
 import { ReviewQueueCard } from "@/components/review/review-queue-card";
+import { SampleReportLink } from "@/components/sample-report/sample-report-link";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -399,6 +400,7 @@ export default async function DashboardPage() {
             <ArrowRight aria-hidden className="size-4" />
           </Link>
         )}
+        <SampleReportLink href={blockers.needsKey ? "/sample-report?from=key" : "/sample-report"} />
       </CardContent>
     </Card>
   );

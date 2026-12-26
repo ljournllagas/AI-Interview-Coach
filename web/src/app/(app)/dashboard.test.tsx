@@ -409,6 +409,10 @@ describe("DashboardPage", () => {
     const unlock = screen.getByRole("link", { name: "Add Gemini API key" });
     expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
     expect(unlock.className).toContain("border-white/15");
+    // R30
+    expect(screen.getByRole("link", { name: "See a sample report" }).getAttribute("href")).toBe(
+      "/sample-report?from=key",
+    );
     expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
     expect(document.querySelector("[data-feature='dashboard']")).toBeNull();
     expect(screen.queryByRole("heading", { name: "AI budget" })).toBeNull();
@@ -602,6 +606,10 @@ describe("DashboardPage", () => {
     expect(
       screen.getByText("Drills, study topics and challenges follow this Career Profile."),
     ).toBeTruthy();
+    // R30
+    expect(screen.getByRole("link", { name: "See a sample report" }).getAttribute("href")).toBe(
+      "/sample-report",
+    );
     const trackCard = trackHeading.closest("[data-slot='card']") as HTMLElement;
     expect(trackCard.className).toContain("gap-0");
     expect(trackCard.className).toContain("py-0");

@@ -17,6 +17,7 @@ import type {
   TurnHint,
   TurnView,
 } from "@/lib/interviews/types";
+import { sampleInterview, sampleReport, sampleTurns } from "@/lib/sample-report/sample";
 
 import { ReportView, explainerItemLabel, readableCompetencyKey } from "./report-view";
 
@@ -2114,5 +2115,84 @@ describe("ReportView Signal Points", () => {
     renderReport(report({ signalPoints: null }));
 
     expect(screen.queryByText(/Signal Points|weekly points|You reached/)).toBeNull();
+  });
+});
+
+describe("ReportView sample mode", () => {
+  const studyHubKeys = sampleInterview.coverage.map((item) => item.competencyKey);
+
+  function renderSample(sample: boolean, value: InterviewReportView = sampleReport) {
+    return render(
+      <ReportView
+        sample={sample}
+        interview={sampleInterview}
+        turns={sampleTurns}
+        report={value}
+        error={null}
+        loadFailed={false}
+        hasAnsweredTurn
+        onRetry={vi.fn()}
+        onReload={vi.fn()}
+        onUpdated={vi.fn()}
+        studyHubCompetencyKeys={studyHubKeys}
+      />,
+    );
+  }
+
+  const learnerActions = () => [
+    ...screen.queryAllByRole("button", { name: /^Retry$|Re-answer this question|Explain this/ }),
+    ...screen.queryAllByRole("link", { name: /Start another interview|Study this gap|All interviews/ }),
+    ...screen.queryAllByText(/Explain this|Study this gap|Re-answer this question/),
+  ];
+
+  it("R17 R18 R22 keeps the learner actions out of the DOM in sample mode only", () => {
+    renderSample(false);
+    expect(screen.getByRole("link", { name: "Start another interview" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All interviews" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /Study this gap/ }).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("button", { name: "Re-answer this question", hidden: true }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Explain this/).length).toBeGreaterThan(0);
+    cleanup();
+
+    renderSample(true);
+    expect(learnerActions()).toEqual([]);
+    expect(screen.getByRole("region", { name: "Interview report" }).textContent).not.toMatch(
+      /Explain this|Study this gap|Re-answer this question|Start another interview|All interviews/,
+    );
+  });
+
+  it("R19 does not list Transcript in sample mode", () => {
+    renderSample(false);
+    expect(screen.getByRole("option", { name: "Transcript" })).toBeTruthy();
+    cleanup();
+
+    renderSample(true);
+    expect(screen.queryByRole("option", { name: "Transcript" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Transcript" })).toBeNull();
+  });
+
+  it("R20 keeps the jump links, the weakest answer action, print and the study prompt", () => {
+    renderSample(true);
+
+    const nav = screen.getByRole("navigation", { name: "Report sections" });
+    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Work on your weakest answer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Print report" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy prompt" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to the top of the report" })).toBeTruthy();
+  });
+
+  it("R18 R21 does not poll or retry a pending report in sample mode", async () => {
+    vi.useFakeTimers();
+    renderSample(true, { ...sampleReport, status: "pending", report: null, evaluations: [] });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+    });
+
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 });

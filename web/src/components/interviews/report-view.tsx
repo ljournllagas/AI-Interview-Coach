@@ -195,6 +195,7 @@ export function ReportView({
   competencyGuidance,
   studyHubCompetencyKeys,
   rubric,
+  sample = false,
 }: {
   interview: InterviewDetail;
   turns?: TurnView[];
@@ -209,6 +210,8 @@ export function ReportView({
   competencyGuidance?: StudyCompetencyGuidance[];
   studyHubCompetencyKeys?: readonly string[] | null;
   rubric?: CareerProfileRubricStudy | null;
+  /** The public sample report: no learner actions and no API call. */
+  sample?: boolean;
 }) {
   const router = useRouter();
   const { aiAccess } = useAiAccess();
@@ -230,7 +233,7 @@ export function ReportView({
   const pending = report?.status === "pending";
 
   useEffect(() => {
-    if (interview.status !== "ended" || !pending) return;
+    if (sample || interview.status !== "ended" || !pending) return;
 
     const timer = setInterval(() => {
       if (document.visibilityState !== "visible") return;
@@ -245,7 +248,7 @@ export function ReportView({
     }, pollIntervalMs);
 
     return () => clearInterval(timer);
-  }, [interview.id, interview.status, pending, onUpdated]);
+  }, [interview.id, interview.status, pending, onUpdated, sample]);
 
   // A pending row older than two minutes is retryable before the server notices (R10).
   useEffect(() => {
@@ -260,7 +263,7 @@ export function ReportView({
   if (interview.status !== "ended") return null;
 
   const reportDocument = report?.report ?? null;
-  const canRetry = hasAnsweredTurn && (report?.status === "failed" || (pending && stalePending));
+  const canRetry = !sample && hasAnsweredTurn && (report?.status === "failed" || (pending && stalePending));
   // R9: Learning Mode, AI-assessed and unfinished reports never show comparables.
   const comparables =
     report?.status === "completed" &&
@@ -327,7 +330,7 @@ export function ReportView({
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ??
     readableCompetencyKey(key);
   const studyHubKeys = studyHubCompetencyKeys ? new Set(studyHubCompetencyKeys) : null;
-  const canStudyHub = (key: string) => studyHubKeys?.has(key) ?? false;
+  const canStudyHub = (key: string) => !sample && (studyHubKeys?.has(key) ?? false);
   let weakestEvaluation: { turnId: string; mean: number; sequence: number; index: number } | null =
     null;
   const evaluations = report?.evaluations ?? [];
@@ -440,7 +443,7 @@ export function ReportView({
 
   return (
     <section aria-label="Interview report" className="flex flex-col gap-5">
-      {report?.status === "completed" && <ReportNav />}
+      {report?.status === "completed" && <ReportNav sample={sample} />}
       {canRetry && aiBlocked && <AiUnavailableNotice feature="report" compact />}
       {error !== null && (
         <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
@@ -580,12 +583,14 @@ export function ReportView({
                       Work on your weakest answer
                     </Button>
                   )}
-                  <LinkButton
-                    href="/interviews/new"
-                    variant={weakestEvaluation ? "outline" : "default"}
-                  >
-                    Start another interview
-                  </LinkButton>
+                  {!sample && (
+                    <LinkButton
+                      href="/interviews/new"
+                      variant={weakestEvaluation ? "outline" : "default"}
+                    >
+                      Start another interview
+                    </LinkButton>
+                  )}
                   {!weakestEvaluation &&
                     report?.evaluations.length !== undefined &&
                     report.evaluations.length > 0 && (
@@ -727,7 +732,7 @@ export function ReportView({
                     </li>
                   ))}
                 </ul>
-                {report?.status === "completed" && (
+                {!sample && report?.status === "completed" && (
                   <div className="pt-2">
                     <ReportSectionExplainer
                       key={`${report.id}-priority`}
@@ -923,7 +928,7 @@ export function ReportView({
                                   )}
                                 </>
                               )}
-                              {report?.status === "completed" && (
+                              {!sample && report?.status === "completed" && (
                                 <ReportSectionExplainer
                                   key={`${report.id}-turn-${evaluation.turnId}`}
                                   interviewId={interview.id}
@@ -998,7 +1003,7 @@ export function ReportView({
                                 : "Show guidance for all dimensions"}
                             </button>
                           )}
-                          {report?.status === "completed" && (
+                          {!sample && report?.status === "completed" && (
                             <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
                               {canStudyHub(evaluation.competencyKey) && (
                                 <Link
@@ -1215,7 +1220,7 @@ export function ReportView({
                       : "Show rubric guidance"}
                 </button>
               )}
-              {report?.status === "completed" && (
+              {!sample && report?.status === "completed" && (
                 <div className="pt-2">
                   <ReportSectionExplainer
                     key={`${report.id}-dimensions`}
@@ -1347,12 +1352,14 @@ export function ReportView({
           >
             Back to the top of the report
           </a>
-          <Link
-            href="/interviews"
-            className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
-          >
-            All interviews
-          </Link>
+          {!sample && (
+            <Link
+              href="/interviews"
+              className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+            >
+              All interviews
+            </Link>
+          )}
         </div>
       )}
     </section>

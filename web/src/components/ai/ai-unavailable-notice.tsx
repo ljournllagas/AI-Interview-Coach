@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight, ExternalLink, Info } from "lucide-react";
 import Link from "next/link";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
+import { SampleReportLink } from "@/components/sample-report/sample-report-link";
 import { LinkButton } from "@/components/ui/button";
 import {
   addKeyHref,
@@ -88,6 +89,15 @@ export function AiAccessNotice({
           >
             {consentOnly ? "Review AI consent" : "Add Gemini API key"}
           </Link>
+          {needsKey && feature === "report" && (
+            <>
+              {" · "}
+              <SampleReportLink
+                href="/sample-report?from=key"
+                className="inline min-h-0 text-primary-hover underline hover:text-primary"
+              />
+            </>
+          )}
         </p>
       </div>
     );
@@ -149,6 +159,9 @@ export function AiAccessNotice({
               Get a Gemini API key
               <ExternalLink aria-hidden className="size-3.5" />
             </a>
+          )}
+          {needsKey && (feature === "interview" || feature === "report") && (
+            <SampleReportLink href="/sample-report?from=key" className="text-primary-hover" />
           )}
         </div>
       )}

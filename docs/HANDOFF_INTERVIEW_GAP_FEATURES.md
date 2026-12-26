@@ -1624,6 +1624,8 @@ Web: the page renders, the actions are absent, the label shows, the links exist.
 
 Follow the per-feature workflow in `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` section 4.5: spec, spec review to 0 blockers and 0 should-fix, plan, plan review, one task per commit with tests in the same commit, `fixup!` for review fixes, never `--amend`, a separate code reviewer, and all gates green.
 
+Each change to the report shape, or to what a report shows, must also update the sample report (`web/src/lib/sample-report/sample.ts`, D-165).
+
 Branches (proposed):
 
 | Feature | Branch |
@@ -1727,7 +1729,7 @@ The owner has not answered these questions yet. "Before step" is the build step 
 | 0 | - | Three real Interviews in the app | Not started | | | |
 | 1 | G1 | Grading check set | Not started | | | |
 | 2 | G2 | Behavioral round with STAR scoring | Not started | | | |
-| 3a | G12 | Sample report | Not started | | | |
+| 3a | G12 | Sample report | Built on `feat/g12-sample-report`, not merged | `docs/superpowers/specs/2026-12-26-sample-report-design.md` | `3d793696` to `95d5626d`, then the docs commit | Open: the owner review of the technical content of the sample, and a separate code review |
 | 3b | G11 | Question a score | Not started | | | |
 | 4a | G6 | Interview date and plan for a job | Not started | | | |
 | 4b | G9 | Real interview record | Not started | | | |
