@@ -143,7 +143,7 @@ export function RealInterviewsCard({
                     <DeleteDialog
                       path={`/api/v1/job-interviews/${row.id}`}
                       title="Delete this interview date?"
-                      body="The date and its plan are removed. This cannot be undone."
+                      body="The date, its plan and its record (result, notes, questions and answers) are removed, with every practice drill made from those questions and its feedback. This cannot be undone."
                       onDeleted={reload}
                     />
                   </div>

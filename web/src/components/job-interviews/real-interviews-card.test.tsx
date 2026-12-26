@@ -199,6 +199,11 @@ describe("RealInterviewsCard", () => {
     fireEvent.click(within(await item("Acme technical round")).getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete this interview date?" });
     expect(writes()).toHaveLength(0);
+    expect(
+      within(dialog).getByText(
+        "The date, its plan and its record (result, notes, questions and answers) are removed, with every practice drill made from those questions and its feedback. This cannot be undone.",
+      ),
+    ).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(writes()).toHaveLength(1));
