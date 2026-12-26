@@ -31,7 +31,7 @@ Close the interview gaps that the handoff names, and release them to production.
 
 - [ ] **W0: CI green.** The handoff requires it before any feature.
 - [ ] **G1: grading check set, step 1.** Needs W0.
-- [ ] **G12: sample report.** Needs W0.
+- [x] **G12: sample report.** Needs W0.
 - [ ] **G6: interview date and plan for a job.** Needs W0.
 - [ ] **G2: behavioral round with STAR scoring.** Needs G1.
 - [ ] **G9: real interview record.** Needs G6 and the theme list of G2.
