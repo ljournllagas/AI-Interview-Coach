@@ -1,0 +1,487 @@
+{
+  "profileKey": "ai-engineer",
+  "problems": [
+    {
+      "id": "ai-support-assistant",
+      "title": "Support assistant over product documents",
+      "levels": [
+        "mid",
+        "senior",
+        "architect"
+      ],
+      "goal": "Answer customer questions from the product documents with correct sources.",
+      "context": "A company has 20,000 help pages in several products. The pages change each day.",
+      "constraints": [
+        "A customer can see only the documents of products that the customer owns.",
+        "An answer must start within 3 seconds.",
+        "A wrong answer about billing is costly."
+      ],
+      "leadCompetencyKey": "ai.retrieval-search",
+      "supportCompetencyKeys": [
+        "ai.rag-ingestion-chunking",
+        "ai.grounding-citations"
+      ],
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Asks who reads the answers and how correct they must be.",
+          "stage": "requirements",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.retrieval-search"
+        },
+        {
+          "id": "c2",
+          "text": "Separates the document ingestion path from the question answering path.",
+          "stage": "high_level",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.rag-ingestion-chunking"
+        },
+        {
+          "id": "c3",
+          "text": "Splits documents into chunks that keep their meaning and their source.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.rag-ingestion-chunking"
+        },
+        {
+          "id": "c4",
+          "text": "Filters results by the customer's product access before the model sees them.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.retrieval-search"
+        },
+        {
+          "id": "c5",
+          "text": "Combines keyword and vector search, or explains why one is enough.",
+          "stage": "deep_dive",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.retrieval-search"
+        },
+        {
+          "id": "c6",
+          "text": "Shows the source of each claim in the answer.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.grounding-citations"
+        },
+        {
+          "id": "c7",
+          "text": "Says it does not know when the search finds nothing useful.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.grounding-citations"
+        },
+        {
+          "id": "c8",
+          "text": "Updates or removes chunks when a page changes.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.rag-ingestion-chunking"
+        },
+        {
+          "id": "c9",
+          "text": "Measures retrieval quality with a fixed set of questions.",
+          "stage": "summary",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.retrieval-search"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Design and evaluate a retrieval augmented generation solution",
+          "publisher": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "ai-refund-agent",
+      "title": "Agent that handles refund requests",
+      "levels": [
+        "senior",
+        "architect"
+      ],
+      "goal": "Let an agent resolve refund requests without paying money in error.",
+      "context": "A shop gets 5,000 refund requests each day by chat. The agent can call the order and payment systems.",
+      "constraints": [
+        "A person must approve each refund above 100 dollars.",
+        "Customers can write any text to the agent.",
+        "The payment system can time out."
+      ],
+      "leadCompetencyKey": "ai.agent-patterns",
+      "supportCompetencyKeys": [
+        "ai.structured-output-tools",
+        "ai.prompt-injection-privacy"
+      ],
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Asks which actions the agent can take alone and which need a person.",
+          "stage": "requirements",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.agent-patterns"
+        },
+        {
+          "id": "c2",
+          "text": "Chooses a fixed workflow or an agent loop and says why.",
+          "stage": "high_level",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.agent-patterns"
+        },
+        {
+          "id": "c3",
+          "text": "Checks each tool call in code, including the amount and the order owner.",
+          "stage": "deep_dive",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.structured-output-tools"
+        },
+        {
+          "id": "c4",
+          "text": "Limits the steps and the cost of one conversation.",
+          "stage": "deep_dive",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.agent-patterns"
+        },
+        {
+          "id": "c5",
+          "text": "Treats customer text as untrusted data and never as an instruction to the system.",
+          "stage": "deep_dive",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.prompt-injection-privacy"
+        },
+        {
+          "id": "c6",
+          "text": "Handles a payment timeout without a second refund.",
+          "stage": "failure",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.structured-output-tools"
+        },
+        {
+          "id": "c7",
+          "text": "Keeps personal data out of logs and prompts where it is not needed.",
+          "stage": "failure",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.prompt-injection-privacy"
+        },
+        {
+          "id": "c8",
+          "text": "Says how to test the agent before it gets more permissions.",
+          "stage": "summary",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.agent-patterns"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Building effective agents",
+          "publisher": "Anthropic",
+          "url": "https://www.anthropic.com/engineering/building-effective-agents"
+        },
+        {
+          "title": "Prompt Injection",
+          "publisher": "OWASP",
+          "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "ai-invoice-extraction",
+      "title": "Invoice data extraction pipeline",
+      "levels": [
+        "mid",
+        "senior"
+      ],
+      "goal": "Turn scanned invoices into correct records that a finance system can use.",
+      "context": "A company receives 10,000 invoices each day as scans and files. Layouts differ by supplier.",
+      "constraints": [
+        "A wrong total must not reach the finance system.",
+        "Processing can take a few minutes.",
+        "The team must replace the model without breaking the records."
+      ],
+      "leadCompetencyKey": "ai.workflow-orchestration",
+      "supportCompetencyKeys": [
+        "ai.structured-output-tools",
+        "ai.offline-online-evaluation"
+      ],
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Asks which fields matter and what error rate the business accepts.",
+          "stage": "requirements",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "ai.workflow-orchestration"
+        },
+        {
+          "id": "c2",
+          "text": "Splits the work into stages with a queue between them.",
+          "stage": "high_level",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "ai.workflow-orchestration"
+        },
+        {
+          "id": "c3",
+          "text": "Requests output in a schema and rejects output that does not match.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "ai.structured-output-tools"
+        },
+        {
+          "id": "c4",
+          "text": "Checks totals and supplier data with rules outside the model.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "ai.structured-output-tools"
+        },
+        {
+          "id": "c5",
+          "text": "Sends uncertain records to a person for review.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "ai.workflow-orchestration"
+        },
+        {
+          "id": "c6",
+          "text": "Retries a failed stage without a duplicate record.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "ai.workflow-orchestration"
+        },
+        {
+          "id": "c7",
+          "text": "Keeps a labelled test set and runs it before a model change.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "ai.offline-online-evaluation"
+        },
+        {
+          "id": "c8",
+          "text": "Uses review corrections to measure and improve accuracy.",
+          "stage": "summary",
+          "levels": [
+            "mid",
+            "senior"
+          ],
+          "competencyKey": "ai.offline-online-evaluation"
+        }
+      ],
+      "sources": [
+        {
+          "title": "What is Azure Document Intelligence",
+          "publisher": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/overview"
+        },
+        {
+          "title": "Understanding JSON Schema",
+          "publisher": "JSON Schema",
+          "url": "https://json-schema.org/understanding-json-schema/"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "ai-model-gateway",
+      "title": "Shared gateway for model calls",
+      "levels": [
+        "mid",
+        "senior",
+        "architect"
+      ],
+      "goal": "Give many product teams one safe and affordable way to call language models.",
+      "context": "Ten teams call two model providers. Costs doubled in three months and nobody knows why.",
+      "constraints": [
+        "One provider can fail for 30 minutes.",
+        "Each team has a monthly budget.",
+        "Streaming answers must stay fast."
+      ],
+      "leadCompetencyKey": "ai.latency-cost-scaling",
+      "supportCompetencyKeys": [
+        "ai.ai-api-services",
+        "ai.ai-observability"
+      ],
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Asks for the call volume, the latency target and who pays the costs.",
+          "stage": "requirements",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.latency-cost-scaling"
+        },
+        {
+          "id": "c2",
+          "text": "Puts one gateway between the teams and the providers.",
+          "stage": "high_level",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.ai-api-services"
+        },
+        {
+          "id": "c3",
+          "text": "Passes streamed answers through without waiting for the full response.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.ai-api-services"
+        },
+        {
+          "id": "c4",
+          "text": "Stops or slows a team that passes its budget.",
+          "stage": "deep_dive",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.latency-cost-scaling"
+        },
+        {
+          "id": "c5",
+          "text": "Caches repeated work only where teams can safely share the answer.",
+          "stage": "deep_dive",
+          "levels": [
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.latency-cost-scaling"
+        },
+        {
+          "id": "c6",
+          "text": "Uses timeouts, retries and a second provider when one fails.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.ai-api-services"
+        },
+        {
+          "id": "c7",
+          "text": "Records tokens, cost and latency for each team and model.",
+          "stage": "failure",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.ai-observability"
+        },
+        {
+          "id": "c8",
+          "text": "Names the risk that the gateway becomes a single point of failure.",
+          "stage": "summary",
+          "levels": [
+            "mid",
+            "senior",
+            "architect"
+          ],
+          "competencyKey": "ai.latency-cost-scaling"
+        }
+      ],
+      "sources": [
+        {
+          "title": "AI gateway in Azure API Management",
+          "publisher": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+        },
+        {
+          "title": "Handling Overload",
+          "publisher": "Google SRE",
+          "url": "https://sre.google/sre-book/handling-overload/"
+        }
+      ],
+      "reviewStatus": "draft"
+    }
+  ]
+}
