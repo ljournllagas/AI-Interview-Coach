@@ -826,6 +826,29 @@ CREATE TABLE glossary_term_progress (
 );
 
 
+CREATE TABLE answer_coach_attempts (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    source character varying(30) NOT NULL,
+    profile_key character varying(80) NOT NULL,
+    source_item_id character varying(200) NOT NULL,
+    profile_version integer NOT NULL,
+    target_level character varying(20) NOT NULL,
+    judged_level character varying(20) NOT NULL,
+    answer character varying(2000) NOT NULL,
+    evaluation jsonb NOT NULL,
+    weighted_score numeric(4,2),
+    model_id character varying(120) NOT NULL,
+    prompt_version character varying(40) NOT NULL,
+    evaluated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_answer_coach_attempts PRIMARY KEY (id),
+    CONSTRAINT ck_answer_coach_attempts_judged_level CHECK (judged_level IN ('junior','mid','senior','architect')),
+    CONSTRAINT ck_answer_coach_attempts_source CHECK (source IN ('prep_bank','interview_drill')),
+    CONSTRAINT ck_answer_coach_attempts_target_level CHECK (target_level IN ('junior','mid','senior','architect','ai_assessed')),
+    CONSTRAINT fk_answer_coach_attempts_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE answer_coach_evaluations (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -916,6 +939,12 @@ CREATE INDEX ix_ai_usage_period ON ai_usage_ledger (created_at);
 
 
 CREATE UNIQUE INDEX ux_ai_usage_ledger_user_operation ON ai_usage_ledger (user_id, operation_id);
+
+
+CREATE INDEX ix_answer_coach_attempts_user_id ON answer_coach_attempts (user_id);
+
+
+CREATE INDEX ix_answer_coach_attempts_user_item_evaluated_at ON answer_coach_attempts (user_id, source, profile_key, source_item_id, evaluated_at DESC);
 
 
 CREATE INDEX ix_answer_coach_evaluations_user_id ON answer_coach_evaluations (user_id);

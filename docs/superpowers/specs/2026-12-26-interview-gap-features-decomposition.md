@@ -37,7 +37,7 @@ Close the interview gaps that the handoff names, and release them to production.
 - [ ] **G9: real interview record.** Needs G6 and the theme list of G2.
 - [ ] **G11: question a score.** Needs G1. Follows G2 and G12, because all three change `report-view.tsx`.
 - [ ] **G4: interview readiness.** Needs G1 and G2.
-- [ ] **G7a: save the answer coach tries.** Follows G11 in the migration order.
+- [x] **G7a: save the answer coach tries.** Merged before G9 and G11, which were not built yet, so no migration needed regenerating.
 - [ ] **G10 with G3: one-problem design round, design checklist and design board.** Needs G1 and G2.
 - [ ] **Release:** What's New, pull request, CI, merge, deploy, check out `main`.
 
@@ -50,4 +50,4 @@ Close the interview gaps that the handoff names, and release them to production.
 | 3 | G9, G11, G4, G7a |
 | 4 | G10 |
 
-Migrations merge one at a time, in this order: G6, G9, G11, G7a, G10.
+Migrations merge one at a time, in this order: G6, G7a, G9, G11, G10. G7a moved forward on 2026-12-26, while G2 waited for Gemini billing.

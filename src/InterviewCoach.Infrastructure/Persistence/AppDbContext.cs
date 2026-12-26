@@ -160,6 +160,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<AnswerCoachEvaluation> AnswerCoachEvaluations => Set<AnswerCoachEvaluation>();
 
+    public DbSet<AnswerCoachAttempt> AnswerCoachAttempts => Set<AnswerCoachAttempt>();
+
     public DbSet<InterviewTurnHint> InterviewTurnHints => Set<InterviewTurnHint>();
 
     public DbSet<LearningRecommendation> LearningRecommendations => Set<LearningRecommendation>();
