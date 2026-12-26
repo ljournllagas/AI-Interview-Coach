@@ -1,6 +1,6 @@
 # G9 Real Interview Record Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 
 **Spec:** docs/superpowers/specs/2026-12-26-real-interview-record-design.md
 
