@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { runInNewContext } from "node:vm";
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -141,6 +145,7 @@ function drive(state: LiveSessionSnapshot) {
 }
 
 let trackStop: ReturnType<typeof vi.fn> = vi.fn();
+const addWorkletModule = vi.fn<(url: string) => Promise<void>>(async () => undefined);
 
 class MockWorkletNode {
   static current: MockWorkletNode | null = null;
@@ -181,7 +186,7 @@ class MockAudioContext {
   createScriptProcessor() {
     return { connect: vi.fn(), disconnect: vi.fn(), onaudioprocess: null as null | (() => void) };
   }
-  audioWorklet = { addModule: vi.fn(async () => undefined) };
+  audioWorklet = { addModule: addWorkletModule };
   createGain() {
     return { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
   }
@@ -228,10 +233,6 @@ beforeEach(() => {
   });
   (window as unknown as { AudioContext: unknown }).AudioContext = MockAudioContext;
   (window as unknown as { AudioWorkletNode: unknown }).AudioWorkletNode = MockWorkletNode;
-  Object.assign(URL, {
-    createObjectURL: vi.fn(() => "blob:mock-worklet"),
-    revokeObjectURL: vi.fn(),
-  });
 });
 
 afterEach(cleanup);
@@ -478,6 +479,34 @@ describe("VoiceRoom", () => {
     expect(screen.queryByText("Listening")).toBeNull();
     expect(screen.getByRole("button", { name: "Continue in text" })).toBeTruthy();
     expect(fakeSession.start).not.toHaveBeenCalled();
+  });
+
+  // The production script-src allows 'self' and refuses blob: and data: worklets.
+  it("the_capture_worklet_is_a_file_on_the_app_origin", async () => {
+    render(<VoiceRoom transcript={transcript()} onEnvelope={vi.fn()} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+
+    expect(addWorkletModule).toHaveBeenCalledTimes(1);
+    const url = addWorkletModule.mock.calls[0][0];
+    expect(url).toMatch(/^\/[\w-]+\.js$/);
+
+    const postMessage = vi.fn();
+    const registered: Record<string, new () => { process(inputs: Float32Array[][]): boolean }> = {};
+    runInNewContext(readFileSync(join(process.cwd(), "public", url), "utf8"), {
+      AudioWorkletProcessor: class {
+        port = { postMessage };
+      },
+      registerProcessor: (name: string, processor: (typeof registered)[string]) => {
+        registered[name] = processor;
+      },
+    });
+    const processor = new registered["pcm-capture"]();
+    const frame = Float32Array.from([0.25, -0.5]);
+
+    expect(processor.process([[]])).toBe(true);
+    expect(postMessage).not.toHaveBeenCalled();
+    expect(processor.process([[frame]])).toBe(true);
+    expect(postMessage).toHaveBeenCalledWith(frame);
   });
 
   it("missing_audio_context_reports_text_fallback", async () => {
