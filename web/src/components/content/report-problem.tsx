@@ -123,6 +123,7 @@ export function ReportProblem({
         <Button
           type="button"
           variant="ghost"
+          disabled={busy}
           onClick={() => {
             setCancelled(true);
             setOpen(false);

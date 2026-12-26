@@ -69,6 +69,13 @@ describe("report a problem", () => {
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Search" }));
   });
 
+  it("keeps Cancel off while the report is sending, so the focus has a place to go", () => {
+    apiFetchMock.mockReturnValue(new Promise<void>(() => {}));
+    fill();
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", true);
+  });
+
   it("shows why the note was refused", async () => {
     apiFetchMock.mockRejectedValue(
       new ApiError(400, "One or more validation errors occurred.", undefined, {
