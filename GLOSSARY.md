@@ -22,6 +22,18 @@ _Avoid_: Exchange, round
 The user's submitted text for one Turn.
 _Avoid_: Reply, response
 
+**Behavioral round**:
+The part of one Interview that asks how the candidate has behaved: an opening question, one or two Behavioral themes and a closing question for the candidate's own questions. It is part of an Interview and is not a word for a Turn.
+_Avoid_: Round (for a Turn), HR interview, soft-skills interview
+
+**Behavioral theme**:
+One of eight fixed subjects of a Behavioral round: conflict, failure, ownership, influence, pressure, ambiguity, feedback or achievement. It is the same for each Career Profile, so it is not a Competency and changes no mastery or Proficiency.
+_Avoid_: Behavioral competency, topic
+
+**STAR structure**:
+The rating of a behavioral example answer in four parts, Situation, Task, Action and Result, each missing, weak or clear. It changes no score.
+_Avoid_: STAR score, story score
+
 **Evaluation**:
 The hidden rubric judgment of one answered Turn: dimension scores with evidence, strengths, weaknesses, an improved answer, and an optional Directive stored on the same Evaluation. A Turn may stay unanswered, and an unanswered Turn has no Evaluation; a re-evaluation replaces the row instead of adding a version.
 _Avoid_: Score, assessment, grading
@@ -261,7 +273,7 @@ The read-only, key-free `/answers` page and authenticated `GET /api/v1/answer-li
 _Avoid_: Answer bank, content library, answer history store
 
 **AI Answer Coach**:
-Explicit-request AI feedback on a saved Prep Bank draft or an optional Interview Drill answer, reusing the `answer-eval-6` evaluation pipeline and normalization to store the trimmed question/answer snapshot plus normalized feedback (dimensions, strengths, weaknesses, improved answer) in user-owned `answer_coach_evaluations` keyed by user, source (`prep_bank`/`interview_drill`), profile and source item, with `model_id` and `prompt_version` and one latest row per key (same `answerId` replays, a new `answerId` replaces). It runs only when the learner clicks `Get AI feedback`/`Get new feedback` under current AI consent, the user's key and the monthly budget guard, never logs content, ignores AI failures non-destructively, and is isolated from Interview reports, comparable trends, mastery, Proficiency, Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review scheduling.
+Explicit-request AI feedback on a saved Prep Bank draft or an optional Interview Drill answer, reusing the `answer-eval-7` evaluation pipeline and normalization to store the trimmed question/answer snapshot plus normalized feedback (dimensions, strengths, weaknesses, improved answer) in user-owned `answer_coach_evaluations` keyed by user, source (`prep_bank`/`interview_drill`), profile and source item, with `model_id` and `prompt_version` and one latest row per key (same `answerId` replays, a new `answerId` replaces). It runs only when the learner clicks `Get AI feedback`/`Get new feedback` under current AI consent, the user's key and the monthly budget guard, never logs content, ignores AI failures non-destructively, and is isolated from Interview reports, comparable trends, mastery, Proficiency, Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review scheduling.
 _Avoid_: Practice Drill, general AI tutor, chat tutor
 
 **Grounded Explainer**:
