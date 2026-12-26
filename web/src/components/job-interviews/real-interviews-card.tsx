@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
 import { formatManilaDate } from "@/lib/dates";
 import { planHref } from "@/lib/job-interviews/links";
-import { isPassed, isUpcoming, manilaToday, orderRows } from "@/lib/job-interviews/rows";
+import { isDue, isUpcoming, manilaToday, orderRows } from "@/lib/job-interviews/rows";
 import type { JobInterview, JobInterviewPlan } from "@/lib/job-interviews/types";
 
 import { JobInterviewForm, type ProfileOption } from "./job-interview-form";
@@ -151,9 +151,7 @@ export function RealInterviewsCard({
                 {loaded.current?.id === row.id && (
                   <p className="break-words text-text-primary">{loaded.current.line}</p>
                 )}
-                {isPassed(row, loaded.today) && (
-                  <StatusPrompt interview={row} onSaved={reload} />
-                )}
+                <StatusPrompt interview={row} due={isDue(row, loaded.today)} onSaved={reload} />
                 {editing === row.id && form(row)}
               </li>
             ))}

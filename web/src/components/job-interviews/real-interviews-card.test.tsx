@@ -75,7 +75,7 @@ describe("RealInterviewsCard", () => {
       within(list)
         .getAllByRole("link")
         .map((entry) => entry.textContent),
-    ).toEqual(["Next round", "Passed round", "Closed round"]);
+    ).toEqual(["Next round", "Passed round", "Add the record", "Closed round"]);
     const next = await item("Next round");
     expect(next.textContent).toContain("Jan 12, 2027");
     expect(next.textContent).toContain("Technical");
@@ -243,5 +243,77 @@ describe("RealInterviewsCard", () => {
 
     await screen.findByRole("list", { name: "Interview dates" });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  const dateLocked =
+    "This interview has a record, so its date cannot change. Add the next round instead.";
+  const today = jobInterview({ interviewDate: "2026-12-26" });
+
+  it("asks_about_a_due_row_with_the_record_link_and_skip", async () => {
+    serve([today]);
+    render(<RealInterviewsCard profiles={profiles} />);
+    const row = within(await item("Acme technical round"));
+
+    expect(row.getByRole("heading", { name: "How did it go?" })).toBeTruthy();
+    expect(row.getByRole("link", { name: "Add the record" }).getAttribute("href")).toBe(
+      "/job-interviews/row-1/record",
+    );
+    for (const name of ["Skip", "Change the date", "Mark as cancelled"]) {
+      expect(row.getByRole("button", { name })).toBeTruthy();
+    }
+    expect(row.queryByRole("button", { name: "Mark as done" })).toBeNull();
+  });
+
+  it("skips_with_an_empty_record_and_reads_the_rows_again", async () => {
+    serve([today]);
+    render(<RealInterviewsCard profiles={profiles} />);
+    const skip = await screen.findByRole("button", { name: "Skip" });
+    serve([{ ...today, status: "done", recordedAt: "2026-12-26T04:00:00Z" }]);
+    fireEvent.click(skip);
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Skip" })).toBeNull());
+    const [path, init] = writes()[0];
+    expect(path).toBe("/api/v1/job-interviews/row-1/record");
+    expect(init?.method).toBe("PUT");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      result: null,
+      notes: null,
+      recordedAt: null,
+      questions: [],
+    });
+  });
+
+  it("reads_the_rows_again_and_keeps_the_server_text_when_skip_is_refused", async () => {
+    serve([today]);
+    render(<RealInterviewsCard profiles={profiles} />);
+    const skip = await screen.findByRole("button", { name: "Skip" });
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (init?.method) {
+        throw new ApiError(409, "A record is there already.", "JOB_INTERVIEW_RECORD_CHANGED");
+      }
+      if (path === "/api/v1/job-interviews") {
+        return [{ ...today, status: "done", recordedAt: "2026-12-26T04:00:00Z" }] as never;
+      }
+      return plan as never;
+    });
+    fireEvent.click(skip);
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Skip" })).toBeNull());
+    expect(screen.getByRole("alert").textContent).toBe("A record is there already.");
+  });
+
+  it.each([
+    ["the prompt", "New date", "Change the date"],
+    ["the edit form", "Interview date", "Save"],
+  ])("says_that_a_recorded_date_cannot_change_from_%s", async (from, label, submit) => {
+    serve([today]);
+    render(<RealInterviewsCard profiles={profiles} />);
+    await screen.findByRole("button", { name: "Skip" });
+    if (from === "the edit form") fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    apiFetchMock.mockRejectedValue(new ApiError(409, dateLocked, "JOB_INTERVIEW_RECORDED"));
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "2027-02-01" } });
+    fireEvent.click(screen.getByRole("button", { name: submit }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(dateLocked);
   });
 });

@@ -19,6 +19,18 @@ export function isPassed(row: JobInterview, today: string): boolean {
   return row.status === "planned" && row.interviewDate < today;
 }
 
+/** The date has come and the row holds no record, so the learner is asked how it went. */
+export function isDue(row: JobInterview, today: string): boolean {
+  return row.status !== "cancelled" && !row.recordedAt && row.interviewDate <= today;
+}
+
+/** The newest due row whose job is not archived. */
+export function latestDue(rows: JobInterview[], today: string): JobInterview | undefined {
+  return rows
+    .filter((row) => !row.jobArchived && isDue(row, today))
+    .sort((a, b) => b.interviewDate.localeCompare(a.interviewDate))[0];
+}
+
 /** Upcoming by date, then passed rows, then closed rows, both newest date first. */
 export function orderRows(rows: JobInterview[], today: string): JobInterview[] {
   const rank = (row: JobInterview) => (isUpcoming(row, today) ? 0 : isPassed(row, today) ? 1 : 2);

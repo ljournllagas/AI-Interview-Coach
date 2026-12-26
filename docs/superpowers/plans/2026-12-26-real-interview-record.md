@@ -316,7 +316,7 @@ export function latestDue(rows: JobInterview[], today: string): JobInterview | u
 export async function skipRecord(id: string): Promise<void>;       // PUT record, recordedAt null, questions []
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```tsx
 // isDue: today and past true; future, cancelled and recorded false; status done without a record true
@@ -334,9 +334,9 @@ export async function skipRecord(id: string): Promise<void>;       // PUT record
 // answer library: a job_interview item parses, and its source link reads "Open record"
 ```
 
-- [ ] **Step 2: See them fail.** In `web/`, `npm test`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** `orderRows` keeps `isPassed` for its grouping. The row of today stays in the upcoming group and also gets the prompt.
-- [ ] **Step 4: See them pass.** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** In `web/`, `npm test`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement.** `orderRows` keeps `isPassed` for its grouping. The row of today stays in the upcoming group and also gets the prompt.
+- [x] **Step 4: See them pass.** `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 7: Docs and browser check
 

@@ -34,7 +34,7 @@ export type AnswerLibraryPrepBankItem = {
 
 export type AnswerLibraryPracticeDrillItem = {
   drillId: string;
-  sourceKind: "interview" | "prep_brief";
+  sourceKind: "interview" | "prep_brief" | "job_interview";
   sourceInterviewId: string | null;
   sourcePrepBriefId: string | null;
   profileKey: string;
@@ -171,7 +171,7 @@ export function answerLibraryAnswerCoachSourceLabel(source: AnswerCoachSource): 
 }
 
 const ratingValues = ["needs-practice", "got-it"] as const;
-const drillSourceKinds = ["interview", "prep_brief"] as const;
+const drillSourceKinds = ["interview", "prep_brief", "job_interview"] as const;
 const drillStatuses = ["answered", "evaluated"] as const;
 const interviewStatuses = [
   "ready",

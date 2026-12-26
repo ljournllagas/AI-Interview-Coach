@@ -36,8 +36,13 @@ import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profile
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import type { CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary } from "@/lib/documents/types";
-import { daysUntilText, planHref } from "@/lib/job-interviews/links";
-import { daysBetween, manilaToday, nextInterview } from "@/lib/job-interviews/rows";
+import { daysUntilText, planHref, recordHref } from "@/lib/job-interviews/links";
+import {
+  daysBetween,
+  latestDue,
+  manilaToday,
+  nextInterview,
+} from "@/lib/job-interviews/rows";
 import type { JobInterview } from "@/lib/job-interviews/types";
 import type { LeaderboardBoard } from "@/lib/leaderboards/types";
 import { serverApiJson } from "@/lib/api/server-fetch";
@@ -133,6 +138,7 @@ export default async function DashboardPage() {
   const today = manilaToday();
   // No rows and a failed load look the same here: no line.
   const upcoming = Array.isArray(jobInterviews) ? nextInterview(jobInterviews, today) : undefined;
+  const due = Array.isArray(jobInterviews) ? latestDue(jobInterviews, today) : undefined;
   const profileList = Array.isArray(careerProfiles) ? careerProfiles : [];
   const workspaceList = Array.isArray(studyWorkspaces) ? studyWorkspaces : [];
   const drillProgressRows: unknown[] = Array.isArray(selfRatedSources.drills)
@@ -581,6 +587,18 @@ export default async function DashboardPage() {
                 : ""}{" "}
               {daysUntilText(daysBetween(today, upcoming.interviewDate))}
             </span>
+          </Link>
+        </section>
+      )}
+
+      {due && (
+        <section aria-label="Past interview">
+          <Link
+            href={recordHref(due.id)}
+            className="tap-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            <CalendarDays aria-hidden className="size-4 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">How did it go? {due.label}</span>
           </Link>
         </section>
       )}
