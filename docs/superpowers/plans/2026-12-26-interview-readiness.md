@@ -195,6 +195,8 @@ Row labels: "Assessed Interviews", "Score", "Coverage", "Weak skills", "Behavior
 
 **Ruling:** the card sits below the Career Profile chips and their "Viewing a track" note, above every card below the chips; the Real interviews card already stands above the chips and stays there — moving it is not part of R16.
 
+**Ruling:** the disclaimer is now "Built from your assessed Interviews and drills at this level in the last {windowDays} days. It is not a hiring prediction." (R26 replaces R18) — the card did not say that evidence expires.
+
 ### Task 4: Links win on the new Interview page
 
 **Covers:** R24, R25
