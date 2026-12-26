@@ -103,3 +103,42 @@ test("a saved interview date has a plan and no page overflows", async ({ page })
   expect(await dialog.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
+
+test("a real interview becomes a record and a question becomes a practice drill", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await signIn(page);
+  await page.goto("/progress");
+  await addInterviewDate(page, label, manilaDay(0));
+
+  await expect(page.getByRole("heading", { name: "How did it go?" })).toBeVisible();
+  await page.getByRole("link", { name: "Add the record" }).click();
+  await expect(page).toHaveURL(/\/job-interviews\/[0-9a-f-]{36}\/record$/);
+  const recordPath = new URL(page.url()).pathname;
+
+  // One long word again, so that a question can also widen the page.
+  const badly = "How_would_you_design_an_idempotent_payment_endpoint_behind_a_retrying_client?";
+  await page
+    .getByLabel("Write one question on each line")
+    .fill(`${badly}\nWhat is dependency injection?`);
+  await page.getByRole("button", { name: "Add questions" }).click();
+  const first = page.getByRole("list", { name: "Questions" }).getByRole("listitem").first();
+  await first.getByLabel("Went badly").check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(recordPath);
+      await expect(first.getByRole("button", { name: "Practice this question" })).toBeVisible();
+      await expectNoOverflow(page, `record at ${width}px, ${colorScheme}`);
+    }
+  }
+
+  await first.getByRole("button", { name: "Practice this question" }).click();
+  await expect(page).toHaveURL(/\/practice\/[0-9a-f-]{36}$/);
+  await expect(page.getByText(badly)).toBeVisible();
+  expect(errors).toEqual([]);
+});

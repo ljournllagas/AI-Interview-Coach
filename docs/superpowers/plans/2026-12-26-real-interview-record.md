@@ -340,6 +340,8 @@ export async function skipRecord(id: string): Promise<void>;       // PUT record
 
 ### Task 7: Docs and browser check
 
+**Ruling:** Step 2 (run the e2e test) is left for the coordinator — the dispatch forbids this worker to start the e2e stack. The test is written, type-checked, linted and listed, but not run.
+
 **Covers:** R31, R33
 
 **Files:**
@@ -347,7 +349,7 @@ export async function skipRecord(id: string): Promise<void>;       // PUT record
 
 **Interfaces:** Consumes: all earlier tasks.
 
-- [ ] **Step 1: Write the e2e test** in `web/e2e/job-interviews.spec.ts`: add a row dated today, open "How did it go?", add two question lines, mark one "Went badly", save, start "Practice this question" and see the drill page. At 390 and 1440 pixels in both themes, `document.documentElement.scrollWidth <= clientWidth` on the record page.
+- [x] **Step 1: Write the e2e test** in `web/e2e/job-interviews.spec.ts`: add a row dated today, open "How did it go?", add two question lines, mark one "Went badly", save, start "Practice this question" and see the drill page. At 390 and 1440 pixels in both themes, `document.documentElement.scrollWidth <= clientWidth` on the record page.
 - [ ] **Step 2: Run it** with the stack of `scripts/e2e-up.ps1`: `npx playwright test e2e/job-interviews.spec.ts`. Expected: PASS; if it fails, fix the page, not the assertion.
-- [ ] **Step 3: Write the docs.** API routes, codes and shapes; the data model and the third drill source; export, deletion and privacy lines (including that a question reaches the AI only through drill evaluation and Prep Brief evidence); the record page behaviour; glossary **Real interview record**; D-162. Update `schema.sql` from the migration.
-- [ ] **Step 4: Check.** `rtk grep "job_interview_questions" docs scripts` shows the schema, privacy and replay lines.
+- [x] **Step 3: Write the docs.** API routes, codes and shapes; the data model and the third drill source; export, deletion and privacy lines (including that a question reaches the AI only through drill evaluation and Prep Brief evidence); the record page behaviour; glossary **Real interview record**; D-162. Update `schema.sql` from the migration.
+- [x] **Step 4: Check.** `rtk grep "job_interview_questions" docs scripts` shows the schema, privacy and replay lines.

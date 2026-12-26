@@ -713,6 +713,7 @@ CREATE TABLE practice_drills (
     source_turn_id uuid,
     source_prep_brief_id uuid,
     source_question_index integer,
+    source_job_interview_question_id uuid,
     career_profile_id uuid NOT NULL,
     career_profile_version_id uuid NOT NULL,
     question text NOT NULL,
@@ -732,12 +733,13 @@ CREATE TABLE practice_drills (
     updated_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_practice_drills PRIMARY KEY (id),
     CONSTRAINT ck_practice_drills_judged_level CHECK (judged_level IN ('junior','mid','senior','architect')),
-    CONSTRAINT ck_practice_drills_source CHECK (((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL))),
+    CONSTRAINT ck_practice_drills_source CHECK (((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL AND source_job_interview_question_id IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL AND source_job_interview_question_id IS NULL) OR (source_job_interview_question_id IS NOT NULL AND source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL))),
     CONSTRAINT ck_practice_drills_status CHECK (status IN ('ready','answered','evaluated')),
     CONSTRAINT ck_practice_drills_target_level CHECK (target_level IN ('junior','mid','senior','architect','ai_assessed')),
     CONSTRAINT fk_practice_drills_career_profile_versions_career_profile_vers FOREIGN KEY (career_profile_version_id, career_profile_id) REFERENCES career_profile_versions (id, career_profile_id) ON DELETE RESTRICT,
     CONSTRAINT fk_practice_drills_interview_turns_source_turn_id FOREIGN KEY (source_turn_id) REFERENCES interview_turns (id) ON DELETE CASCADE,
     CONSTRAINT fk_practice_drills_interviews_source_interview_id FOREIGN KEY (source_interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
+    CONSTRAINT fk_practice_drills_job_interview_questions_source_job_intervie FOREIGN KEY (source_job_interview_question_id) REFERENCES job_interview_questions (id) ON DELETE CASCADE,
     CONSTRAINT fk_practice_drills_prep_briefs_source_prep_brief_id FOREIGN KEY (source_prep_brief_id) REFERENCES prep_briefs (id) ON DELETE CASCADE,
     CONSTRAINT fk_practice_drills_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
@@ -767,11 +769,32 @@ CREATE TABLE job_interviews (
     interview_date date NOT NULL,
     hours_per_week integer NOT NULL,
     status character varying(20) NOT NULL,
+    result character varying(20),
+    notes character varying(2000),
+    recorded_at timestamp with time zone,
     created_at timestamp with time zone NOT NULL,
     updated_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_job_interviews PRIMARY KEY (id),
     CONSTRAINT fk_job_interviews_job_descriptions_job_description_id FOREIGN KEY (job_description_id) REFERENCES job_descriptions (id) ON DELETE CASCADE,
     CONSTRAINT fk_job_interviews_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE job_interview_questions (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    job_interview_id uuid NOT NULL,
+    sequence integer NOT NULL,
+    question character varying(1000) NOT NULL,
+    my_answer character varying(2000),
+    self_rating character varying(20),
+    competency_key character varying(120),
+    question_type character varying(40) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_job_interview_questions PRIMARY KEY (id),
+    CONSTRAINT fk_job_interview_questions_job_interviews_job_interview_id FOREIGN KEY (job_interview_id) REFERENCES job_interviews (id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_interview_questions_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 
@@ -1016,6 +1039,12 @@ CREATE UNIQUE INDEX ux_interview_drill_drafts_user_profile_drill ON interview_dr
 CREATE INDEX ix_interview_drill_progress_user_id ON interview_drill_progress (user_id);
 
 
+CREATE INDEX ix_job_interview_questions_job_interview_id_sequence ON job_interview_questions (job_interview_id, sequence);
+
+
+CREATE INDEX ix_job_interview_questions_user_id ON job_interview_questions (user_id);
+
+
 CREATE INDEX ix_job_interviews_job_description_id ON job_interviews (job_description_id);
 
 
@@ -1125,6 +1154,9 @@ CREATE INDEX ix_practice_drills_career_profile_version_id_career_profile_id ON p
 
 
 CREATE INDEX ix_practice_drills_source_interview_id ON practice_drills (source_interview_id);
+
+
+CREATE INDEX ix_practice_drills_source_job_interview_question_id ON practice_drills (source_job_interview_question_id);
 
 
 CREATE INDEX ix_practice_drills_source_prep_brief_id ON practice_drills (source_prep_brief_id);
