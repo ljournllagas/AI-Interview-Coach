@@ -2265,3 +2265,21 @@ describe("ReportView behavioral round", () => {
     expect(details.map((item) => item.open)).toEqual([false, true, false, false]);
   });
 });
+
+describe("score check in the report", () => {
+  const action = { name: "Check this score again" };
+
+  it("R12 R16 offers a second check and says an AI gives the scores", () => {
+    renderReport(report());
+
+    expect(screen.getByRole("button", action)).toBeTruthy();
+    expect(screen.getAllByText("An AI gives these scores. It can be wrong.")).toHaveLength(1);
+  });
+
+  it("R12 offers none for a question without scores", () => {
+    renderReport(report({ evaluations: [evaluation({ dimensions: [] })] }));
+
+    expect(screen.queryByRole("button", action)).toBeNull();
+    expect(screen.queryByText("An AI gives these scores. It can be wrong.")).toBeNull();
+  });
+});

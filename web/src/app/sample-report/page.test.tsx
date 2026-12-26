@@ -69,6 +69,13 @@ describe("sample report page", () => {
     expect(container.textContent).not.toContain("behavioral.");
   });
 
+  it("R16 R18 says an AI gives the scores and offers no second check", async () => {
+    await renderPage();
+
+    expect(screen.getByText("An AI gives these scores. It can be wrong.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Check this score again" })).toBeNull();
+  });
+
   it("R5 labels the report as a sample, on screen and in print", async () => {
     await renderPage();
 

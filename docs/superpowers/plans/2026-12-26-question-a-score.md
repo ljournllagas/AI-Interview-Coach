@@ -241,7 +241,7 @@ export function ScoreCheckSection(props: { interviewId: string; turnId: string; 
 
 The action is a quiet button that opens a labelled radio group and a "Send" button. A new result replaces the action in component state; no reload. The table has the headers "Dimension", "First check", "Second check" and uses the dimension display names; a dimension only one side assessed shows "Not assessed" on the other. `report-view.tsx` renders the section inside each question, only when `!sample`, the report is completed and the evaluation has dimensions; it renders the R16 line once under the Per-question review heading, also for the sample. Errors use the same alert style and `userMessage`, with a "Try again" button; the chosen reason stays. Without a key, the button is disabled and `AiUnavailableNotice` (`compact`, `feature="score-check"`, not "report", which adds a sample report link) shows.
 
-- [ ] **Step 1:** Write failing tests:
+- [x] **Step 1:** Write failing tests:
 
 ```tsx
 // no scoreCheck: button "Check this score again"; click -> four radios with the exact labels; Send without a choice does nothing
@@ -254,9 +254,11 @@ The action is a quiet button that opens a labelled radio group and a "Send" butt
 // sample view: "An AI gives these scores. It can be wrong." present, no "Check this score again"
 ```
 
-- [ ] **Step 2:** `cd web && npx vitest run src/components/interviews/score-check.test.tsx` — fails.
-- [ ] **Step 3:** Implement. Follow DESIGN.md tokens already used in `report-view.tsx`; the action is hidden in print.
-- [ ] **Step 4:** Run the three test files, `npm run lint`. PASS.
+- [x] **Step 2:** `cd web && npx vitest run src/components/interviews/score-check.test.tsx` — fails.
+- [x] **Step 3:** Implement. Follow DESIGN.md tokens already used in `report-view.tsx`; the action is hidden in print.
+- [x] **Step 4:** Run the three test files, `npm run lint`. PASS.
+
+**Ruling:** `ScoreCheck` in `types.ts` also has `firstCheckOutdated` (see the Task 3 Ruling).
 
 ### Task 6: "Report a problem" in the web app
 

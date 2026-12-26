@@ -21,6 +21,7 @@ import { AnswerDiffView } from "./answer-diff";
 import { HintExchange } from "./learning-hints";
 import { ReportSectionExplainer, type ReportExplainerChoice } from "./report-item-explainer";
 import { ReportNav, revealSection } from "./report-nav";
+import { ScoreCheckSection } from "./score-check";
 import { StarRow } from "./star-row";
 import { Fragment, useEffect, useState } from "react";
 
@@ -766,6 +767,9 @@ export function ReportView({
             <Card id="report-questions" className="scroll-mt-12 xl:scroll-mt-4">
               <CardHeader>
                 <CardTitle>Per-question review</CardTitle>
+                {report.evaluations.some((evaluation) => evaluation.dimensions.length > 0) && (
+                  <p className="text-sm text-text-muted">An AI gives these scores. It can be wrong.</p>
+                )}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
                   <span className="text-xs text-text-muted">Jump to</span>
                   {report.evaluations.map((evaluation) => (
@@ -1008,6 +1012,16 @@ export function ReportView({
                                 ? "Hide guidance for other dimensions"
                                 : "Show guidance for all dimensions"}
                             </button>
+                          )}
+                          {!sample && report?.status === "completed" && hasScores && (
+                            <ScoreCheckSection
+                              interviewId={interview.id}
+                              turnId={evaluation.turnId}
+                              answer={answer ?? null}
+                              scoreCheck={evaluation.scoreCheck ?? null}
+                              firstCheckOutdated={evaluation.firstCheckOutdated ?? false}
+                              aiBlocked={aiBlocked}
+                            />
                           )}
                           {!sample && report?.status === "completed" && (
                             <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
