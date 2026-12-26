@@ -113,6 +113,7 @@ export function ScoreCheckSection({
                   onChange={() => {
                     setReason(value);
                     setConfirming(false);
+                    setError(null);
                   }}
                 />
                 {label}

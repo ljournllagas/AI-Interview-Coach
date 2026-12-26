@@ -144,6 +144,22 @@ describe("score check", () => {
     ).toBe(true);
   });
 
+  it("R17 drops the old error when the reason changes, so the confirm step shows", async () => {
+    apiFetchMock.mockRejectedValue(new ApiError(502, "The check failed.", "AI_FAILED"));
+    render(section());
+    open();
+    choose("The score is too high");
+    fireEvent.click(send());
+    await screen.findByRole("alert");
+
+    choose("This is not what I said");
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.getByRole("button", { name: "Confirm and send" })).toBeTruthy();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("R17 disables the action without a key and links to settings", () => {
     render(
       <AiAccessProvider
