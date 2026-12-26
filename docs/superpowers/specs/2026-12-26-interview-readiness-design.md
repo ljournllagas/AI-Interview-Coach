@@ -1,6 +1,6 @@
 # G4: interview readiness
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/g4-interview-readiness (from feat/interview-gaps)
+**Tier:** Full · **Status:** approved · **Branch:** feat/g4-interview-readiness (from feat/interview-gaps)
 
 Part of [the decomposition](./2026-12-26-interview-gap-features-decomposition.md). Design source: [handoff section 6](../../HANDOFF_INTERVIEW_GAP_FEATURES.md). Where this spec and the handoff disagree, this spec wins. The build starts after [G2](./2026-12-26-behavioral-round-design.md) is merged.
 
