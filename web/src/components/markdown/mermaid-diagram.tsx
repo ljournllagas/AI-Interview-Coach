@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 
 import { describeMermaid, diagramAccessibleName, type DiagramText } from "./mermaid-text";
 
-const unsafeSource = /%%\{|^\s*(click|style|classDef|linkStyle)\s|<script|onerror\s*=|javascript:/im;
+export const unsafeSource = /%%\{|^\s*(click|style|classDef|linkStyle)\s|<script|onerror\s*=|javascript:/im;
 
 function sanitizeSvg(svg: string): string | null {
   if (typeof DOMParser === "undefined" || typeof XMLSerializer === "undefined") return null;
@@ -35,7 +35,7 @@ function sanitizeSvg(svg: string): string | null {
 
 let mermaidLoader: Promise<(typeof import("mermaid"))["default"]> | null = null;
 
-async function loadMermaid() {
+export async function loadMermaid() {
   if (!mermaidLoader) {
     mermaidLoader = import("mermaid").then((module) => {
       const mermaid = module.default;

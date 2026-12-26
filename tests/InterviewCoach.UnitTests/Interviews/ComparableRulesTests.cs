@@ -94,8 +94,25 @@ public sealed class ComparableRulesTests
         Assert.Empty(selected);
     }
 
+    [Theory]
+    [InlineData("standard")]
+    [InlineData("design_round")]
+    public void Only_interviews_of_the_same_format_compare(string format)
+    {
+        var standard = Candidate(id: Guid.NewGuid());
+        var design = Candidate(id: Guid.NewGuid(), format: "design_round");
+
+        var selected = ComparableRules.Select(
+            Current, "dotnet-backend-engineer", InterviewTargetLevels.Mid, "1", format, [standard, design]);
+
+        Assert.Equal(
+            format == "standard" ? standard.InterviewId : design.InterviewId,
+            Assert.Single(selected).InterviewId);
+    }
+
     private static IReadOnlyList<ComparableInterview> Select(params ComparableCandidate[] candidates) =>
-        ComparableRules.Select(Current, "dotnet-backend-engineer", InterviewTargetLevels.Mid, "1", candidates);
+        ComparableRules.Select(
+            Current, "dotnet-backend-engineer", InterviewTargetLevels.Mid, "1", InterviewFormats.Standard, candidates);
 
     private static ComparableCandidate Candidate(
         Guid? id = null,
@@ -107,7 +124,8 @@ public sealed class ComparableRulesTests
         string status = ReportStatuses.Completed,
         DateTimeOffset? endedAt = null,
         bool open = false,
-        decimal? overall = 7m) =>
+        decimal? overall = 7m,
+        string format = InterviewFormats.Standard) =>
         new(
             id ?? Guid.NewGuid(),
             profile,
@@ -117,5 +135,6 @@ public sealed class ComparableRulesTests
             version,
             status,
             open ? null : endedAt ?? Now,
-            overall);
+            overall,
+            format);
 }

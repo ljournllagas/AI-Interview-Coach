@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\InterviewCoach.Api\InterviewCoach.Api.csproj" />
     <ProjectReference Include="..\..\src\InterviewCoach.Infrastructure\InterviewCoach.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\tools\InterviewCoach.GradingCheck\InterviewCoach.GradingCheck.csproj" />
   </ItemGroup>
 
   <ItemGroup>

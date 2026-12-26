@@ -24,6 +24,39 @@ Before the session, the backend creates a hidden plan containing:
 
 Do not expose hidden rubric instructions or expected answer keys. Ask one primary question at a time. Do not get stuck on one topic unless the user's answer warrants deeper probing.
 
+### Behavioral round
+
+A behavioral round is part of one Interview. A plan has one when the profile's question mix for the starting level has no `behavioral` share, so `engineering-manager` and `forward-deployed-ai-engineer` keep their own mix and get no round.
+
+| Starting level | Under 30 minutes | 30 minutes | 45 minutes or more |
+|---|---|---|---|
+| junior | 0 themes | 0 | 0 |
+| mid (also `ai_assessed`) | 0 | 1 | 1 |
+| senior, architect | 0 | 1 | 2 |
+
+The themes are `behavioral.conflict`, `behavioral.failure`, `behavioral.ownership`, `behavioral.influence`, `behavioral.pressure`, `behavioral.ambiguity`, `behavioral.feedback` and `behavioral.achievement`. The planner takes the themes that the learner answered least recently, over all their Interviews. The plan keeps its active minutes: 3 minutes for each theme and 2 for the opening question come out of the competency time first.
+
+A plan with themes also has two fixed questions, asked with no AI call in text:
+
+- First, `behavioral.introduction`: "Tell me about yourself and why this role fits you."
+- Last, `behavioral.your-questions`: "What questions do you have for me about the role or the team?" The interviewer does not answer the learner's questions.
+
+**Text.** A theme question is asked when the remaining minutes are at most 3 plus 3 for each theme not yet asked. It is one question about the theme, and a work, project or study example is fine. A theme question can have one follow-up; the opening question has none. In the last 3 minutes the closing question comes next, unless no theme was asked. The Interview ends after the closing answer.
+
+**Voice.** The order is the opening question, then each theme with its fixed voice question, word for word and with no follow-up, then the technical topics, then the closing question. A Turn whose question holds a fixed question gets that behavioral key. A new session first repeats an unanswered question. The app sends no next-topic note while a theme is not asked; only the wrap-up note.
+
+**Accepted limits (voice).** A follow-up that the model asks despite the instruction gets a technical key. A fixed question that the model rewords gets a technical key and no STAR rating. A repeated fixed question adds one Turn with the same key. A skipped or reworded theme stops the next-topic notes for that Interview. A long last answer that passes the Duration limit ends the Interview without the closing question.
+
+### Design round
+
+A design round has one system design problem and five stages: requirements, high-level design, deep dive, failure, and summary. It has no behavioral round, no closing question and no STAR rating.
+
+- The first question shows the problem and asks what the candidate wants to know before they start. It is fixed text.
+- In each stage ask one question that fits the stage. In the deep dive ask about one or two named parts of the candidate's design. In the failure stage ask about scale, a failed part, data loss or operations.
+- Use the candidate's design board when there is one. Ask about one component or link at a time.
+- Answer a question about requirements from the problem constraints. Do not reveal the checklist.
+- Do not propose the design for the candidate.
+
 ## 4. Adaptive behavior
 
 - Increase depth, ambiguity, production context, and trade-off analysis when answers are consistently strong.
@@ -102,6 +135,10 @@ Every score must include:
 
 Skill assessments: for each skill mapped to the Turn's competency, the evaluation also returns a `skillAssessments` item with the mapped `skillKey`, a level-independent `proficiency` label (`beginner`/`basic`/`intermediate`/`advanced`/`expert`), `confidence` (`low`/`medium`/`high`) and answer-specific `evidence`. Rubric scores and skill proficiency stay separate. Low-confidence and Learning Mode assessments are retained as evidence but never change proficiency; only the median of the last 3 qualifying assessments from at least 2 Interviews changes it, and a manual adjustment with a required explanation overrides the displayed label without erasing AI history. If evidence is insufficient, do not guess.
 
+**STAR.** For a behavioral question that is not a follow-up, and is not the opening or closing question, the evaluation also rates Situation, Task, Action and Result as `missing`, `weak` or `clear`, from the answer only, with short evidence. It records whether the answer says what the candidate did (`own`, `mixed` or `team`) and whether the result is measurable. The server computes completeness as clear parts plus half of the weak parts. STAR changes no dimension score and no overall score. The opening answer is judged on relevance and length, and the closing answer on how specific and useful the questions are.
+
+A behavioral theme, opening or closing answer changes no mastery and no Proficiency, gives no directive for later questions, and does not move the judged level of an `ai_assessed` Interview.
+
 ## 9. Voice analysis
 
 Only assess what the pipeline supports:
@@ -124,6 +161,8 @@ For each question:
 7. Improved answer example (not the only valid answer).
 8. Communication/grammar improvement where relevant.
 9. Recommended practice topic.
+10. For a behavioral example, the STAR ratings.
+11. For a design round, the stage and the design board of the answer.
 
 At session level:
 - Career profile name/key and profile version.
@@ -132,6 +171,7 @@ At session level:
 - Highest-priority gaps.
 - Comparable-session trend with caveats.
 - Recommended next activities (`recommendations`, 1–5 items tagged to a planned competency and optional mapped skill, materialized as profile-scoped learning recommendations when the report completes).
+- For a design round, the design checklist: each item of the level as met, partly met or missing, with evidence. It changes no score.
 
 ## 11. Historical integrity
 

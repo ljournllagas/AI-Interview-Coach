@@ -1,5 +1,6 @@
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.PrepBank;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Application.Study;
@@ -494,7 +495,7 @@ public sealed class ReviewQueueService(
             string? competencyDisplayName;
             if (context is null)
             {
-                competencyDisplayName = entry.CompetencyKey;
+                competencyDisplayName = BehavioralThemes.DisplayName(entry.CompetencyKey) ?? entry.CompetencyKey;
             }
             else
             {
@@ -510,7 +511,7 @@ public sealed class ReviewQueueService(
                     competencyDisplays[cacheKey] = competencyDisplayName;
                 }
 
-                competencyDisplayName ??= entry.CompetencyKey;
+                competencyDisplayName ??= BehavioralThemes.DisplayName(entry.CompetencyKey) ?? entry.CompetencyKey;
             }
 
             candidates.Add(new DrillCandidate(
@@ -974,8 +975,11 @@ public sealed class ReviewQueueService(
                                 && inner.SourceTurnId == null
                                 && inner.SourcePrepBriefId == drill.SourcePrepBriefId
                                 && inner.SourceQuestionIndex == drill.SourceQuestionIndex)
+                            || (drill.SourceJobInterviewQuestionId != null
+                                && inner.SourceJobInterviewQuestionId == drill.SourceJobInterviewQuestionId)
                             || (drill.SourceTurnId == null
                                 && drill.SourcePrepBriefId == null
+                                && drill.SourceJobInterviewQuestionId == null
                                 && inner.Id == drill.Id)))
                     .OrderByDescending(inner => inner.EvaluatedAt ?? inner.UpdatedAt)
                     .ThenByDescending(inner => inner.Id)
@@ -996,6 +1000,7 @@ public sealed class ReviewQueueService(
                 drill.SourceTurnId,
                 drill.SourcePrepBriefId,
                 drill.SourceQuestionIndex,
+                drill.SourceJobInterviewQuestionId,
                 drill.CareerProfileId,
                 drill.CareerProfileVersionId,
                 drill.CompetencyKey,
@@ -1076,6 +1081,12 @@ public sealed class ReviewQueueService(
                     jobDescriptionIds[drill.SourcePrepBriefId.Value] = sourceJobDescriptionId;
                 }
             }
+            else if (drill.SourceJobInterviewQuestionId is not null
+                && RealQuestionDrills.KeyName(drill.CompetencyKey) is { } keyName)
+            {
+                competencyKey = drill.CompetencyKey == "prep-brief" ? null : drill.CompetencyKey;
+                competencyDisplayName = keyName;
+            }
             else
             {
                 competencyKey = string.IsNullOrEmpty(drill.CompetencyKey) ? null : drill.CompetencyKey;
@@ -1098,7 +1109,7 @@ public sealed class ReviewQueueService(
                         competencyDisplays[cacheKey] = competencyDisplayName;
                     }
 
-                    competencyDisplayName ??= competencyKey;
+                    competencyDisplayName ??= BehavioralThemes.DisplayName(competencyKey) ?? competencyKey;
                 }
             }
 

@@ -112,6 +112,7 @@ public sealed class AccountExportService(
                 row.RubricVersion,
                 row.Mode,
                 row.Channel,
+                row.Format,
                 row.TargetLevel,
                 row.StartingLevel,
                 row.TargetRoleTitle,
@@ -136,6 +137,8 @@ public sealed class AccountExportService(
                         turn.CompetencyKey,
                         turn.IsFollowUp,
                         turn.QuestionType,
+                        turn.DesignStage,
+                        turn.AnswerBoard,
                         turn.CreatedAt,
                         turn.AnsweredAt,
                         hints = db.InterviewTurnHints.AsNoTracking()
@@ -257,6 +260,11 @@ public sealed class AccountExportService(
             .ThenBy(row => row.ProfileKey, StringComparer.Ordinal)
             .ThenBy(row => row.SourceItemId, StringComparer.Ordinal)
             .ToList();
+        var jobInterviews = await db.JobInterviews.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var jobInterviewQuestions = await db.JobInterviewQuestions.AsNoTracking()
+            .OrderBy(row => row.JobInterviewId)
+            .ThenBy(row => row.Sequence)
+            .ToListAsync(ct);
         var reviewCompletions = await db.ReviewCompletions.AsNoTracking().ToListAsync(ct);
         reviewCompletions = reviewCompletions
             .OrderBy(row => row.Source, StringComparer.Ordinal)
@@ -346,6 +354,16 @@ public sealed class AccountExportService(
             };
         });
         var usageLedger = await db.AiUsageLedger.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var answerCoachAttemptRows = await db.AnswerCoachAttempts.AsNoTracking().ToListAsync(ct);
+        var answerCoachAttempts = answerCoachAttemptRows
+            .OrderBy(row => row.Source, StringComparer.Ordinal)
+            .ThenBy(row => row.ProfileKey, StringComparer.Ordinal)
+            .ThenBy(row => row.SourceItemId, StringComparer.Ordinal)
+            .ThenBy(row => row.EvaluatedAt)
+            .ThenBy(row => row.Id)
+            .ToList();
+        var scoreChecks = await db.ScoreChecks.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
+        var contentReports = await db.ContentReports.AsNoTracking().OrderBy(row => row.CreatedAt).ToListAsync(ct);
         var auditEvents = await db.AuditEvents.AsNoTracking()
             .Where(row => row.UserId == userId)
             .OrderBy(row => row.CreatedAt)
@@ -389,6 +407,8 @@ public sealed class AccountExportService(
             skillAssessments,
             learningRecommendations = recommendations,
             learningPlanItems,
+            jobInterviews,
+            jobInterviewQuestions,
             studyWorkspaces,
             studyQuizAttempts = quizAttempts,
             studyExplainBackAttempts = explainBackAttempts,
@@ -408,6 +428,9 @@ public sealed class AccountExportService(
             leaderboardBlocks,
             rivalChallenges,
             usageLedger,
+            answerCoachAttempts,
+            scoreChecks,
+            contentReports,
             auditEvents,
         };
 

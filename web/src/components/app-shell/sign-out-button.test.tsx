@@ -72,6 +72,7 @@ describe("SignOutButton", () => {
   it("signs_out_and_clears_the_drafts_when_the_reader_discards", async () => {
     writeDraft("settings-profile:ada@example.com", { displayName: "Ada" });
     sessionStorage.setItem("unrelated", "kept");
+    window.localStorage.setItem("interview-board:interview-1:turn-2", "{}");
 
     render(page({ dirty: true }));
 
@@ -82,6 +83,7 @@ describe("SignOutButton", () => {
     expect(invalidateBootstrap).toHaveBeenCalled();
     expect(sessionStorage.getItem("unsaved-draft:settings-profile:ada@example.com")).toBeNull();
     expect(sessionStorage.getItem("unrelated")).toBe("kept");
+    expect(window.localStorage.getItem("interview-board:interview-1:turn-2")).toBeNull();
   });
 
   it("signs_out_directly_when_nothing_is_dirty", async () => {

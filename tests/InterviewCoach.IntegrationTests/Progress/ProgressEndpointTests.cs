@@ -1598,6 +1598,43 @@ public sealed class ProgressEndpointTests(ApiFactory factory) : InterviewTestBas
         return ids.Count;
     }
 
+    [Fact]
+    public async Task An_evaluated_behavioral_turn_changes_no_mastery_plan_or_progress()
+    {
+        var interviewId = await SeedInterviewAsync();
+        var turnId = await SeedTurnAsync(interviewId, competencyKey: "behavioral.conflict");
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => new EvaluationModel(
+            [new EvaluationDimensionModel("technical_accuracy", null, 9m, true, "Evidence.")],
+            [],
+            [],
+            "Better.",
+            null,
+            [new SkillAssessmentModel("async-await", "expert", "high", "A claim.")]);
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+
+        async Task<string> SnapshotAsync()
+        {
+            var plan = await client.GetAsync($"/api/v1/learning-plan?careerProfileKey={Dotnet}", Ct);
+            Assert.Equal(HttpStatusCode.OK, plan.StatusCode);
+            return (await GetOverviewAsync(client, Dotnet)).GetRawText()
+                + (await GetSkillsAsync(client, Dotnet)).GetRawText()
+                + await plan.Content.ReadAsStringAsync(Ct);
+        }
+
+        var before = await SnapshotAsync();
+        var evaluated = await ApiClient.SendAsync(
+            client, HttpMethod.Post, $"/api/v1/interviews/{interviewId}/turns/{turnId}/evaluate", token, null);
+        var after = await SnapshotAsync();
+
+        Assert.Equal(HttpStatusCode.OK, evaluated.StatusCode);
+        Assert.Single(ai.Calls);
+        Assert.Equal(before, after);
+        await using var db = Factory.CreateDbContext();
+        Assert.False(await db.SkillAssessments.AnyAsync(row => row.TurnId == turnId, Ct));
+    }
+
     private async Task<Guid> SeedInterviewAsync(
         string profileKey = Dotnet,
         string status = InterviewStatuses.Ended,

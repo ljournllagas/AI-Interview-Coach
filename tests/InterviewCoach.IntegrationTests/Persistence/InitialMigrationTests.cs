@@ -18,6 +18,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
         Assert.Equal(
             [
                 "ai_usage_ledger",
+                "answer_coach_attempts",
                 "answer_coach_evaluations",
                 "answer_evaluations",
                 "app_settings",
@@ -27,6 +28,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "career_profiles",
                 "coding_attempts",
                 "coding_solution_views",
+                "content_reports",
                 "data_protection_keys",
                 "deletion_tombstones",
                 "developer_profile",
@@ -41,6 +43,8 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "interviews",
                 "job_description_versions",
                 "job_descriptions",
+                "job_interview_questions",
+                "job_interviews",
                 "leaderboard_blocks",
                 "leaderboard_follows",
                 "leaderboard_kudos",
@@ -59,6 +63,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "resumes",
                 "review_completions",
                 "rival_challenges",
+                "score_checks",
                 "score_events",
                 "skill_assessments",
                 "skill_catalog",

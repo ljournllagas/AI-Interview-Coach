@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewcoach.local/schemas/design-check-set.schema.json",
+  "title": "Design check rounds",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rounds"],
+  "properties": {
+    "rounds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "profileKey", "problemId", "level", "quality", "answers", "expectedChecklist", "labelStatus"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "profileKey": { "type": "string", "minLength": 1 },
+          "problemId": { "type": "string", "minLength": 1 },
+          "level": { "enum": ["mid", "senior", "architect"] },
+          "quality": { "enum": ["strong", "adequate", "weak"] },
+          "answers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["stage", "answer"],
+              "properties": {
+                "stage": { "enum": ["requirements", "high_level", "deep_dive", "failure", "summary"] },
+                "answer": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "board": { "type": ["object", "null"] },
+          "expectedChecklist": {
+            "type": "object",
+            "additionalProperties": { "enum": ["met", "partial", "missing"] }
+          },
+          "labelStatus": { "enum": ["draft", "reviewed"] }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Grading check file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profileKey", "profileVersion", "rubricVersion", "samples"],
+  "properties": {
+    "profileKey": { "type": "string", "minLength": 1 },
+    "profileVersion": { "type": "integer", "minimum": 1 },
+    "rubricVersion": { "type": "string", "minLength": 1 },
+    "samples": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/sample" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "level": { "enum": ["junior", "mid", "senior", "architect"] },
+    "rating": { "enum": ["missing", "weak", "clear"] },
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "groupId",
+        "competencyKey",
+        "questionType",
+        "targetLevel",
+        "judgedLevel",
+        "question",
+        "answer",
+        "quality",
+        "labelStatus",
+        "labeledBy",
+        "labeledAt"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "groupId": { "$ref": "#/$defs/text" },
+        "competencyKey": { "$ref": "#/$defs/text" },
+        "questionType": {
+          "enum": ["concept", "scenarioDesign", "diagnoseDebug", "codeReading", "codeWriting", "behavioral"]
+        },
+        "targetLevel": { "$ref": "#/$defs/level" },
+        "judgedLevel": { "$ref": "#/$defs/level" },
+        "question": { "$ref": "#/$defs/text" },
+        "answer": { "$ref": "#/$defs/text" },
+        "quality": { "enum": ["strong", "adequate", "weak", "wrong", "unassessable", "injection"] },
+        "labelStatus": { "enum": ["draft", "reviewed"] },
+        "labeledBy": { "$ref": "#/$defs/text" },
+        "labeledAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "expected": { "type": "object", "additionalProperties": { "$ref": "#/$defs/expected" } },
+        "expectedStar": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["situation", "task", "action", "result"],
+          "properties": {
+            "situation": { "$ref": "#/$defs/rating" },
+            "task": { "$ref": "#/$defs/rating" },
+            "action": { "$ref": "#/$defs/rating" },
+            "result": { "$ref": "#/$defs/rating" }
+          }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "expected": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["score", "tolerance"],
+          "properties": {
+            "score": { "type": "integer", "minimum": 1, "maximum": 10 },
+            "tolerance": { "type": "integer", "minimum": 0, "maximum": 2 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["assessed"],
+          "properties": { "assessed": { "const": false } }
+        }
+      ]
+    }
+  }
+}

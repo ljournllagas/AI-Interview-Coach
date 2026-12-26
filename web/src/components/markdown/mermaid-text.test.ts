@@ -130,3 +130,9 @@ describe("diagramAccessibleName", () => {
     expect(diagramAccessibleName(describeMermaid("pie\n  \"A\" : 1"))).toBe("Diagram");
   });
 });
+
+it("decodes_entity_codes_once_after_the_other_label_steps", () => {
+  const text = describeMermaid('flowchart LR\n  a["#96;x#96; #lt;br#gt; #35;58; #999999999;"]');
+
+  expect(text.kind === "flowchart" && text.nodes).toEqual(["`x` <br> #58; #999999999;"]);
+});

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bootstrap } from "@/lib/api/client";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
+import { jobInterview } from "@/lib/job-interviews/test-data";
 import type { InterviewHistoryItem } from "@/lib/interviews/types";
 import { leaderboardBoard, leaderboardRow } from "@/lib/leaderboards/test-data";
 import type { ReviewQueueView } from "@/lib/review/types";
@@ -409,6 +410,10 @@ describe("DashboardPage", () => {
     const unlock = screen.getByRole("link", { name: "Add Gemini API key" });
     expect(unlock.getAttribute("href")).toBe("/settings#gemini-key");
     expect(unlock.className).toContain("border-white/15");
+    // R30
+    expect(screen.getByRole("link", { name: "See a sample report" }).getAttribute("href")).toBe(
+      "/sample-report?from=key",
+    );
     expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
     expect(document.querySelector("[data-feature='dashboard']")).toBeNull();
     expect(screen.queryByRole("heading", { name: "AI budget" })).toBeNull();
@@ -602,6 +607,10 @@ describe("DashboardPage", () => {
     expect(
       screen.getByText("Drills, study topics and challenges follow this Career Profile."),
     ).toBeTruthy();
+    // R30
+    expect(screen.getByRole("link", { name: "See a sample report" }).getAttribute("href")).toBe(
+      "/sample-report",
+    );
     const trackCard = trackHeading.closest("[data-slot='card']") as HTMLElement;
     expect(trackCard.className).toContain("gap-0");
     expect(trackCard.className).toContain("py-0");
@@ -1668,4 +1677,104 @@ describe("Dashboard weakest topic", () => {
     expect(block()).toBeNull();
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
   });
+});
+
+describe("DashboardPage next interview line", () => {
+  // 00:30 on 27 December in Manila, while UTC is still on the 26th.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-26T16:30:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function renderWithRows(rows: unknown) {
+    apiReturns("Ada");
+    const read = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path !== "/api/v1/job-interviews") return read(path);
+      if (rows instanceof Error) throw rows;
+      return rows as never;
+    });
+    render(await DashboardPage());
+  }
+
+  it.each([
+    ["2026-12-27", "Acme technical round for Senior Engineer today"],
+    ["2026-12-28", "Acme technical round for Senior Engineer tomorrow"],
+    ["2027-01-08", "Acme technical round for Senior Engineer in 12 days"],
+  ])("names_the_nearest_interview_on_%s", async (interviewDate, text) => {
+    await renderWithRows([jobInterview({ interviewDate })]);
+
+    expect(screen.getByRole("link", { name: text }).getAttribute("href")).toBe(
+      "/job-interviews/row-1",
+    );
+  });
+
+  it("leaves_out_the_job_when_there_is_none_and_skips_an_archived_job", async () => {
+    await renderWithRows([
+      jobInterview({ id: "old", jobArchived: true, interviewDate: "2026-12-28" }),
+      jobInterview({ jobDescriptionId: null, jobTitle: null, interviewDate: "2026-12-29" }),
+    ]);
+
+    const section = screen.getByRole("region", { name: "Next interview" });
+    expect(section.textContent).toBe("Acme technical round in 2 days");
+  });
+
+  it("asks_about_the_newest_due_row_below_the_upcoming_line", async () => {
+    await renderWithRows([
+      jobInterview({ id: "old", interviewDate: "2026-12-01" }),
+      jobInterview({ id: "due", label: "Beta round", interviewDate: "2026-12-20" }),
+      jobInterview({ id: "archived", jobArchived: true, interviewDate: "2026-12-25" }),
+      jobInterview({ interviewDate: "2026-12-29" }),
+    ]);
+
+    expect(
+      screen.getByRole("link", { name: "How did it go? Beta round" }).getAttribute("href"),
+    ).toBe("/job-interviews/due/record");
+    expect(screen.getByRole("region", { name: "Next interview" })).toBeTruthy();
+  });
+
+  it("asks_nothing_without_a_due_row", async () => {
+    await renderWithRows([jobInterview({ interviewDate: "2026-12-29" })]);
+
+    expect(screen.queryByRole("link", { name: /How did it go/ })).toBeNull();
+  });
+
+  it.each([
+    [[jobInterview({ interviewDate: "2026-12-26" })]],
+    [new Error("rows unavailable")],
+  ])("shows_no_line_without_an_upcoming_row", async (rows) => {
+    await renderWithRows(rows);
+
+    expect(screen.queryByRole("region", { name: "Next interview" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+  });
+});
+
+it("says_design_round_beside_the_profile_of_one", async () => {
+  serverApiJsonMock.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/developer-profile") return { displayName: "Ada" };
+    if (path === "/api/v1/interviews") {
+      return [{ ...interview("ended"), reportStatus: "completed", format: "design_round" }];
+    }
+    if (path.endsWith("/report")) {
+      return {
+        id: "report-1",
+        interviewId: interview("ended").id,
+        version: 1,
+        status: "completed",
+        report: { overall: 7.5, dimensions: [], weaknesses: [] },
+        createdAt: "2026-12-12T00:30:00Z",
+      };
+    }
+    if (path === "/api/v1/review") return emptyReviewQueue;
+    return bootstrap;
+  });
+
+  render(await DashboardPage());
+
+  expect(
+    screen.getByText("Strong performance · 7.5 of 10 · Dotnet Backend Engineer · Design round · Dec 12, 2026"),
+  ).toBeTruthy();
+  expect(screen.getByText(/Dotnet Backend Engineer · Design round · Mid/)).toBeTruthy();
 });

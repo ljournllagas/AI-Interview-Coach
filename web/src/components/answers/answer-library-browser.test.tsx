@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { loadAnswerLibrary } from "@/lib/answer-library/client";
+import { normalizeAnswerLibrary } from "@/lib/answer-library/types";
 import type { AnswerLibraryData } from "@/lib/answer-library/types";
 import { formatManilaDate } from "@/lib/dates";
 
@@ -257,6 +258,28 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe("AnswerLibraryBrowser real question drill", () => {
+  it("parses_the_item_and_links_its_record", () => {
+    const data = library();
+    data.practiceDrills = [
+      {
+        ...data.practiceDrills[0],
+        sourceKind: "job_interview",
+        sourceInterviewId: null,
+        question: "Real question",
+        sourceDeepLink: "/job-interviews/row-1/record",
+      },
+    ];
+    const parsed = normalizeAnswerLibrary(data)!;
+    expect(parsed.practiceDrills).toHaveLength(1);
+    renderBrowser(parsed);
+
+    const link = screen.getByRole("link", { name: "Open record: Real question" });
+    expect(link.textContent).toBe("Open record");
+    expect(link.getAttribute("href")).toBe("/job-interviews/row-1/record");
+  });
 });
 
 describe("AnswerLibraryBrowser states", () => {

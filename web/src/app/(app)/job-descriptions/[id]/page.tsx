@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { JobDescriptionDetail } from "@/components/documents/job-description-detail";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { RealInterviewsCard } from "@/components/job-interviews/real-interviews-card";
 import type { Bootstrap } from "@/lib/api/client";
 import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
@@ -20,11 +21,15 @@ import type { CareerProfileSummary } from "@/lib/progress/types";
 
 export default async function JobDescriptionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ profile?: string }>;
 }) {
   const path = (await headers()).get("x-pathname") ?? "/job-descriptions";
   const { id } = await params;
+  // An interview date plan links here with its Career Profile.
+  const requested = (await searchParams)?.profile;
   let job: Detail;
   let catalogue: CatalogueSkill[];
   let bootstrap: Bootstrap;
@@ -85,7 +90,21 @@ export default async function JobDescriptionPage({
       aiConsentState={bootstrap.aiConsentState}
       profiles={profiles}
       resumes={resumes}
-      primaryCareerProfileKey={bootstrap.primaryCareerProfileKey ?? null}
-    />
+      primaryCareerProfileKey={
+        profiles.some((profile) => profile.key === requested)
+          ? requested
+          : (bootstrap.primaryCareerProfileKey ?? null)
+      }
+    >
+      <RealInterviewsCard
+        jobDescriptionId={job.id}
+        profiles={profiles.filter(
+          (profile) =>
+            !bootstrap.selectedCareerProfileKeys?.length ||
+            bootstrap.selectedCareerProfileKeys.includes(profile.key),
+        )}
+        defaultProfileKey={bootstrap.primaryCareerProfileKey ?? undefined}
+      />
+    </JobDescriptionDetail>
   );
 }

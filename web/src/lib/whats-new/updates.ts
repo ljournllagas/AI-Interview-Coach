@@ -11,6 +11,41 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2026-12-behavioral-round",
+    publishedAt: "2026-12-26T14:49:00Z",
+    title: "Behavioral questions with STAR ratings",
+    body: "A new interview can open with a question about you, ask behavioral questions and end with a closing question. Each behavioral answer is rated on the four STAR parts.",
+    link: { href: "/interviews/new", label: "Start an interview" },
+  },
+  {
+    id: "2026-12-interview-record",
+    publishedAt: "2026-12-26T14:48:00Z",
+    title: "Record your real interviews",
+    body: "After a real interview, write down the result and the questions you got. Turn a question into a practice drill, and your next plan includes the ones that went badly.",
+    link: { href: "/progress", label: "Open Progress" },
+  },
+  {
+    id: "2026-12-date-plan",
+    publishedAt: "2026-12-26T14:47:00Z",
+    title: "A plan for your interview date",
+    body: "Add the date of an interview for a job and get a daily plan of what to practice until then.",
+    link: { href: "/job-descriptions", label: "Open Job Descriptions" },
+  },
+  {
+    id: "2026-12-score-check",
+    publishedAt: "2026-12-26T14:46:00Z",
+    title: "Question a score or report a problem",
+    body: "Ask for a second check of a score on a finished report. You can also report a problem with a question, challenge or glossary term.",
+    link: { href: "/interviews", label: "Open your interviews" },
+  },
+  {
+    id: "2026-12-sample-report",
+    publishedAt: "2026-12-26T14:45:00Z",
+    title: "See a sample report",
+    body: "Read a full example of an interview report before you start your own.",
+    link: { href: "/sample-report", label: "Open the sample report" },
+  },
+  {
     id: "2026-12-coding-rating",
     publishedAt: "2026-12-25T03:32:00Z",
     title: "Bring solved challenges back",

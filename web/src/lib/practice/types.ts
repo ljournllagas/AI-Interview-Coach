@@ -1,5 +1,6 @@
 // The /api/v1/practice-drills shapes, matching camelCase JSON.
-import type { ReportDimension } from "@/lib/interviews/types";
+import type { DesignBoard } from "@/lib/interviews/design-board";
+import type { ReportDimension, Star } from "@/lib/interviews/types";
 
 export type PracticeDrillStatus = "ready" | "answered" | "evaluated";
 
@@ -13,6 +14,7 @@ export type PracticeDrillEvaluation = {
   strengths: string[];
   weaknesses: string[];
   improvedAnswer: string;
+  star?: Star | null;
 };
 
 export type PracticeDrillOriginal = {
@@ -20,7 +22,7 @@ export type PracticeDrillOriginal = {
   evaluation: PracticeDrillEvaluation;
 };
 
-export type PracticeDrillSourceKind = "interview" | "prep_brief";
+export type PracticeDrillSourceKind = "interview" | "prep_brief" | "job_interview";
 
 export type PracticeDrillView = {
   id: string;
@@ -31,6 +33,8 @@ export type PracticeDrillView = {
   sourcePrepBriefId: string | null;
   sourceQuestionIndex: number | null;
   sourceJobDescriptionId: string | null;
+  sourceJobInterviewId: string | null;
+  sourceJobInterviewQuestionId: string | null;
   sourceInterviewTitle: string;
   careerProfileKey: string;
   careerProfileDisplayName: string;
@@ -49,4 +53,8 @@ export type PracticeDrillView = {
   original: PracticeDrillOriginal | null;
   createdAt: string;
   updatedAt: string;
+  /** Only a drill from a design round Turn. */
+  design?: { title: string; goal: string } | null;
+  /** The design board of the original answer, read-only. */
+  originalBoard?: DesignBoard | null;
 };

@@ -34,6 +34,7 @@ env \
   TestAuth__Enabled=true \
   TestStorage__Enabled=true \
   TestReset__Enabled=true \
+  TestAi__Enabled=true \
   ConnectionStrings__Postgres="$connection" \
   R2__AccountId=test-account \
   R2__AccessKeyId=test-key \
@@ -54,6 +55,8 @@ env \
   Gemini__RateCard__Models__test-reasoning__InputPerMillionUsd=3 \
   Gemini__RateCard__Models__test-reasoning__OutputPerMillionUsd=4 \
   AiBudget__FxPhpPerUsd=58 \
+  Features__InterviewReadiness=true \
+  Features__DraftDesignProblems=true \
   RateLimiting__Auth__PermitLimit=100000 \
   RateLimiting__Fallback__PermitLimit=100000 \
   dotnet run --project src/InterviewCoach.Api --no-launch-profile --urls http://localhost:5080 \

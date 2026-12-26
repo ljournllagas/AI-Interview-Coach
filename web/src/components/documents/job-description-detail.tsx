@@ -42,6 +42,7 @@ export function JobDescriptionDetail({
   profiles = [],
   resumes = [],
   primaryCareerProfileKey = null,
+  children,
 }: {
   initial: Detail;
   catalogue: CatalogueSkill[];
@@ -49,6 +50,8 @@ export function JobDescriptionDetail({
   profiles?: PrepBriefProfileOption[];
   resumes?: PrepBriefResumeOption[];
   primaryCareerProfileKey?: string | null;
+  /** Cards that follow the Prep Brief. */
+  children?: React.ReactNode;
 }) {
   const [job, setJob] = useState(initial);
   const [text, setText] = useState(initial.latestVersion.text);
@@ -250,6 +253,8 @@ export function JobDescriptionDetail({
         primaryCareerProfileKey={primaryCareerProfileKey}
       />
 
+      {children}
+
       <div className="flex flex-col gap-2 rounded-panel border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
         <p className="text-xs font-semibold tracking-wide text-danger uppercase">Danger zone</p>
         <p className="text-sm text-text-secondary">
@@ -261,7 +266,7 @@ export function JobDescriptionDetail({
             title="Delete this job description?"
             triggerLabel="Delete this job description"
             confirmLabel="Delete job description"
-            body="This deletes the job description and its versions. This can't be undone."
+            body="This deletes the job description, its versions and its interview dates. The records of those dates (result, notes, questions and answers) and the practice drills made from them, with their feedback, are deleted too. This can't be undone."
             onDeleted={() => router.push("/job-descriptions")}
           />
         </div>

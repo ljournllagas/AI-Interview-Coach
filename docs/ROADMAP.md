@@ -284,6 +284,10 @@
 - [x] Gave the .NET Coding Lab track a second hard challenge, `idempotency-key-replay` (D-133).
 - [x] Grew the drills from 89 to 178, then to 240, one for each competency (D-130).
 
+## Interview gap features — grading check (Done)
+
+- A check set and a command measure whether grading orders answers correctly, is stable and ignores instructions in an answer. A test blocks an unchecked prompt or model change (D-154). Owner review of the labels and the check sets of the other profiles are open.
+
 ## Later (not MVP)
 
 - Additional advanced challenges and review beyond the current 81-challenge role-grounded library.

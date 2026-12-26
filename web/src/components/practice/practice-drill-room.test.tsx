@@ -6,6 +6,7 @@ import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
+import type { Star } from "@/lib/interviews/types";
 import type {
   PracticeDrillEvaluation,
   PracticeDrillView,
@@ -72,6 +73,8 @@ function drill(overrides: Partial<PracticeDrillView> = {}): PracticeDrillView {
     sourcePrepBriefId: null,
     sourceQuestionIndex: null,
     sourceJobDescriptionId: null,
+    sourceJobInterviewId: null,
+    sourceJobInterviewQuestionId: null,
     sourceInterviewTitle: "Senior .NET Engineer",
     careerProfileKey: "dotnet-backend-engineer",
     careerProfileDisplayName: ".NET Backend Engineer",
@@ -987,4 +990,140 @@ it("ready_state_shows_question_and_hides_original_answer_and_improved_answer", (
       body: JSON.stringify({ questionIndex: 1 }),
     });
   });
+});
+
+describe("PracticeDrillRoom real question drill", () => {
+  const source = {
+    sourceKind: "job_interview" as const,
+    sourceInterviewId: null,
+    sourceTurnId: null,
+    sourceJobInterviewId: "row-1",
+    sourceJobInterviewQuestionId: "q-1",
+    sourceInterviewTitle: "Real interview question",
+    original: null,
+  };
+
+  it("links_back_to_the_interview_record", () => {
+    render(<PracticeDrillRoom initialDrill={drill(source)} />);
+
+    expect(
+      screen.getByRole("link", { name: "Back to interview record" }).getAttribute("href"),
+    ).toBe("/job-interviews/row-1/record");
+    expect(screen.queryByRole("link", { name: "Back to report" })).toBeNull();
+  });
+
+  it("tries_again_with_the_question_route", async () => {
+    const done = evaluatedDrill(source);
+    apiFetchMock.mockResolvedValueOnce({ ...done, id: "drill-2" });
+    render(<PracticeDrillRoom initialDrill={done} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/practice/drill-2"));
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/v1/job-interviews/row-1/questions/q-1/practice-drills",
+      { method: "POST" },
+    );
+  });
+
+  it("points_a_missing_drill_to_the_record", async () => {
+    apiFetchMock.mockRejectedValueOnce(
+      new ApiError(404, "Practice drill not found.", "PRACTICE_DRILL_NOT_FOUND"),
+    );
+    render(<PracticeDrillRoom initialDrill={evaluatedDrill(source)} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect((await screen.findByRole("link", { name: "Interview record" })).getAttribute("href")).toBe(
+      "/job-interviews/row-1/record",
+    );
+    expect(screen.queryByRole("link", { name: "Interview History" })).toBeNull();
+  });
+});
+
+describe("PracticeDrillRoom behavioral drill", () => {
+  const star: Star = {
+    situation: { rating: "clear", evidence: "Named the release week." },
+    task: { rating: "clear", evidence: "Named the goal." },
+    action: { rating: "weak", evidence: "Steps stayed general." },
+    result: { rating: "missing", evidence: "No outcome." },
+    ownership: "mixed",
+    measurableResult: false,
+    completeness: 2.5,
+  };
+
+  it("shows_a_star_row_under_the_new_and_the_original_evaluation", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={evaluatedDrill({
+          evaluation: evaluation({ star }),
+          original: {
+            answer: "Old answer.",
+            evaluation: { ...originalEvaluation(), star: { ...star, ownership: "own" } },
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getAllByRole("heading", { name: "STAR structure" })).toHaveLength(2);
+    expect(screen.getByText("Your own actions: Clear")).toBeTruthy();
+    expect(screen.getByText("Your own actions: Partly. Say what you did yourself.")).toBeTruthy();
+  });
+
+  it("shows_the_star_row_of_the_first_answer_before_the_new_one", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          questionType: "behavioral",
+          original: { answer: "Old answer.", evaluation: { ...originalEvaluation(), star } },
+        })}
+      />,
+    );
+
+    const review = screen.getByText("Your first answer and what to improve").closest("details")!;
+    review.open = true;
+    fireEvent(review, new Event("toggle"));
+
+    expect(screen.getByRole("heading", { name: "STAR structure" })).toBeTruthy();
+  });
+
+  it("warns_against_real_names_on_a_behavioral_drill", () => {
+    render(<PracticeDrillRoom initialDrill={drill({ questionType: "behavioral" })} />);
+
+    expect(screen.getByText("Do not use names of real people or companies.")).toBeTruthy();
+  });
+
+  it("shows_the_board_of_the_original_answer_read_only", () => {
+    render(
+      <PracticeDrillRoom
+        initialDrill={drill({
+          design: { title: "Order service", goal: "Design an order service." },
+          originalBoard: { version: 1, nodes: [{ id: "n1", label: "Order store", kind: "database" }], links: [] },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("list", { name: "Components" }).textContent).toBe("Order store (Database)");
+  });
+
+  it("shows_the_design_problem_above_the_question", () => {
+    render(
+      <PracticeDrillRoom initialDrill={drill({ design: { title: "Order service", goal: "Design an order service." } })} />,
+    );
+
+    const title = screen.getByText("Order service");
+    const question = screen.getByText("How do you prevent deadlocks?");
+    expect(screen.getByText("Design an order service.")).toBeTruthy();
+    expect(title.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+// The opening question of a design round is a title, goal and context on their own lines.
+const runOn = "Order service\n\nDesign an order service.";
+
+it("keeps_the_line_breaks_of_a_question", () => {
+  render(<PracticeDrillRoom initialDrill={drill({ question: runOn })} />);
+
+  const shown = screen.getByText((_, element) => element?.tagName === "P" && element.textContent === runOn);
+  expect(shown.classList.contains("whitespace-pre-line")).toBe(true);
 });

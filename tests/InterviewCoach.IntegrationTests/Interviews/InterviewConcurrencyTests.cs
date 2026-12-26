@@ -263,7 +263,8 @@ public sealed class InterviewConcurrencyTests(ApiFactory factory) : InterviewTes
     private static object Body() => new
     {
         careerProfileKey = "dotnet-backend-engineer",
-        targetLevel = "mid",
+        // Junior plans have no behavioral round, so the provider writes the opening question.
+        targetLevel = "junior",
         mode = "interview",
         channel = "text",
     };

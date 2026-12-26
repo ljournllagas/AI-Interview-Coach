@@ -1,4 +1,5 @@
 using System.Text;
+using InterviewCoach.Infrastructure.DesignProblems;
 
 namespace InterviewCoach.Infrastructure.Interviews;
 
@@ -19,12 +20,13 @@ public sealed record HintPromptInput(
     IReadOnlyList<TurnPromptTurn> PreviousTurns,
     IReadOnlyList<HintPromptTurn> PreviousHints,
     int Level,
-    bool CodeQuestion);
+    bool CodeQuestion,
+    DesignContext? Design = null);
 
 // Builds the one learning hint prompt; candidate and model-derived values are untrusted fenced data.
 public static class HintPrompts
 {
-    public const string PromptVersion = "interview-hint-1";
+    public const string PromptVersion = "interview-hint-2";
 
     public const int MaxHintsPerTurn = 3;
 
@@ -104,6 +106,11 @@ public static class HintPrompts
         builder.AppendLine(
             $"Follow-up question: {(input.IsFollowUp ? "yes" : "no")}; hint tier: {input.Level} ({LevelLabel(input.Level)}).");
         builder.AppendLine(LevelInstruction(input.Level));
+        if (input.Design is { } design)
+        {
+            DesignContexts.Append(builder, design);
+        }
+
         builder.AppendLine();
         builder.AppendLine(BeginData);
         builder.AppendLine($"Question: {Safe(Truncate(input.Question, MaxQuestionCharacters))}");

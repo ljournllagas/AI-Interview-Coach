@@ -1,3 +1,5 @@
+import type { DesignBoard } from "./design-board";
+
 // The /api/v1/interviews shapes, matching the API's camelCase JSON.
 
 export type InterviewStatus =
@@ -12,6 +14,23 @@ export type InterviewStatus =
 export type InterviewMode = "interview" | "learning";
 
 export type InterviewChannel = "text" | "voice";
+
+export type InterviewFormat = "standard" | "design_round";
+
+export type DesignStageView = {
+  key: string;
+  /** Null for the summary stage, which ends with the Interview. */
+  endsAtSecond: number | null;
+};
+
+export type DesignRoundView = {
+  title: string;
+  goal: string;
+  context: string;
+  stages: DesignStageView[];
+};
+
+export type DesignAvailability = { careerProfileKey: string; levels: string[] };
 
 export type InterviewLevel = "junior" | "mid" | "senior" | "architect" | "ai_assessed";
 
@@ -68,6 +87,8 @@ export type InterviewDetail = {
   resumeName: string | null;
   resumeVersionNumber: number | null;
   resumeExpiresAt: string | null;
+  format?: InterviewFormat;
+  designRound?: DesignRoundView | null;
 };
 
 export type InterviewHistoryItem = {
@@ -91,6 +112,7 @@ export type InterviewHistoryItem = {
   resumeName: string | null;
   resumeVersionNumber: number | null;
   resumeExpiresAt: string | null;
+  format?: InterviewFormat;
 };
 
 export type ComparableInterview = {
@@ -120,6 +142,10 @@ export type TurnView = {
   answeredAt: string | null;
   hints: TurnHint[];
   isHinted: boolean;
+  /** The stage of a design round; null or missing in a standard Interview. */
+  stage?: string | null;
+  /** The design board sent with this answer. */
+  board?: DesignBoard | null;
 };
 
 export type TranscriptView = {
@@ -155,6 +181,7 @@ export type CreateInterviewInput = {
   mode: InterviewMode;
   channel: InterviewChannel;
   durationLimitMinutes: number;
+  format?: InterviewFormat;
 };
 
 export type AnswerInput = {
@@ -171,6 +198,18 @@ export type ReportDimension = {
   evidence: string;
 };
 
+export type StarPart = { rating: "missing" | "weak" | "clear"; evidence: string };
+
+export type Star = {
+  situation: StarPart;
+  task: StarPart;
+  action: StarPart;
+  result: StarPart;
+  ownership: "own" | "mixed" | "team" | null;
+  measurableResult: boolean | null;
+  completeness: number;
+};
+
 export type ReportEvaluation = {
   turnId: string;
   sequence: number;
@@ -183,6 +222,38 @@ export type ReportEvaluation = {
   improvedAnswer: string;
   directive: { type: string; competencyKey: string | null; note: string | null };
   isHinted: boolean;
+  star?: Star | null;
+  scoreCheck?: ScoreCheck | null;
+  firstCheckOutdated?: boolean;
+  /** The stage of a design round question. */
+  stage?: string | null;
+  board?: DesignBoard | null;
+};
+
+export type DesignCheckItem = {
+  id: string;
+  text: string;
+  stage: string;
+  competencyKey: string;
+  status: "met" | "partial" | "missing";
+  evidence: string;
+};
+
+export type ScoreCheckSide = {
+  dimensions: ReportEvaluation["dimensions"];
+  strengths: string[];
+  weaknesses: string[];
+  overall: number | null;
+};
+
+export type ScoreCheck = {
+  turnId: string;
+  reason: string;
+  first: ScoreCheckSide;
+  second: ScoreCheckSide;
+  agreement: "agree" | "differ" | "not_comparable";
+  createdAt: string;
+  firstCheckOutdated: boolean;
 };
 
 /** The stored report document; the server computes overall, coverage and improved answers. */
@@ -195,6 +266,8 @@ export type InterviewReportDocument = {
   improvedAnswers: { turnId: string; example: string }[];
   recommendedPractice: string;
   coverage: { coveredCompetencies: string[]; missedCompetencies: string[] };
+  /** Only a design round has one. */
+  designCheck?: { ran: boolean; items: DesignCheckItem[] } | null;
 };
 
 export type InterviewReportView = {
@@ -210,6 +283,7 @@ export type InterviewReportView = {
   createdAt: string;
   updatedAt: string;
   signalPoints?: { earned: number; counted: boolean; newTier?: string | null } | null;
+  format?: InterviewFormat;
 };
 
 /** Only complete returns this shape; the other lifecycle routes keep InterviewEnvelope. */

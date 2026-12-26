@@ -11,7 +11,8 @@ public sealed record CompletedProgressReport(
     string Mode,
     decimal Overall,
     IReadOnlyList<ReportDimensionView> Dimensions,
-    IReadOnlyList<string> Weaknesses);
+    IReadOnlyList<string> Weaknesses,
+    string Format = InterviewFormats.Standard);
 
 public sealed record ProgressOverviewDerived(
     IReadOnlyList<RecentReportView> RecentReports,
@@ -37,8 +38,7 @@ public static class ProgressRules
             .ToList();
 
         var eligible = newestFirst
-            .Where(report => report.Mode == InterviewModes.Interview
-                && report.TargetLevel != InterviewTargetLevels.AiAssessed)
+            .Where(IsTrended)
             .ToList();
         var newestEligible = eligible.FirstOrDefault();
 
@@ -75,7 +75,8 @@ public static class ProgressRules
                 report.RubricVersion,
                 report.Mode,
                 report.Overall,
-                cohortIds.Contains(report.InterviewId)))
+                cohortIds.Contains(report.InterviewId),
+                report.Format))
             .ToList();
 
         return new ProgressOverviewDerived(
@@ -87,6 +88,12 @@ public static class ProgressRules
             dimensions,
             RecurringGaps(newestFirst));
     }
+
+    // Trend, dimension averages and recurring gaps compare standard Interviews only.
+    private static bool IsTrended(CompletedProgressReport report) =>
+        report.Mode == InterviewModes.Interview
+        && report.TargetLevel != InterviewTargetLevels.AiAssessed
+        && report.Format == InterviewFormats.Standard;
 
     private static ComparableReportView ToComparable(CompletedProgressReport report) => new(
         report.InterviewId,
@@ -147,8 +154,7 @@ public static class ProgressRules
         var gaps = new Dictionary<string, Gap>(StringComparer.Ordinal);
         foreach (var report in newestFirst)
         {
-            if (report.Mode != InterviewModes.Interview
-                || report.TargetLevel == InterviewTargetLevels.AiAssessed)
+            if (!IsTrended(report))
             {
                 continue;
             }

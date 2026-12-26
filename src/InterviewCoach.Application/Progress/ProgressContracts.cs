@@ -23,7 +23,8 @@ public sealed record RecentReportView(
     string RubricVersion,
     string Mode,
     decimal Overall,
-    bool Comparable);
+    bool Comparable,
+    string Format);
 
 public sealed record ComparableReportView(
     Guid InterviewId,

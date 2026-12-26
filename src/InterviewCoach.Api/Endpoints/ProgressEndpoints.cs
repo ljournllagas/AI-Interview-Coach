@@ -12,6 +12,7 @@ public static class ProgressEndpoints
         progress.MapGet("/overview", Overview);
         progress.MapGet("/skills", Skills);
         progress.MapGet("/activity", Activity);
+        progress.MapGet("/readiness", Readiness);
         progress.MapPut("/skills/{skillId:guid}/manual-level", SetManualLevel)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
 
@@ -54,6 +55,19 @@ public static class ProgressEndpoints
         context.Response.Headers.CacheControl = "no-store";
         return Results.Ok(await service.ReadAsync(cancellationToken));
     }
+
+    // Read on each request, so the setting turns the route off without a redeploy of the web app.
+    private static async Task<IResult> Readiness(
+        string? careerProfileKey,
+        string? targetLevel,
+        IConfiguration configuration,
+        ReadinessService service,
+        CancellationToken cancellationToken) =>
+        configuration.GetValue<bool>("Features:InterviewReadiness")
+            ? DocumentResults.ToHttp(
+                await service.GetAsync(careerProfileKey, targetLevel, cancellationToken),
+                view => Results.Ok(view))
+            : Results.NotFound();
 
     private static async Task<IResult> SetManualLevel(
         Guid skillId,

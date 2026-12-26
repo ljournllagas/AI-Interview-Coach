@@ -14,9 +14,11 @@ import type {
   InterviewReportView,
   ReportDimension,
   ReportEvaluation,
+  Star,
   TurnHint,
   TurnView,
 } from "@/lib/interviews/types";
+import { sampleInterview, sampleReport, sampleTurns } from "@/lib/sample-report/sample";
 
 import { ReportView, explainerItemLabel, readableCompetencyKey } from "./report-view";
 
@@ -2115,4 +2117,301 @@ describe("ReportView Signal Points", () => {
 
     expect(screen.queryByText(/Signal Points|weekly points|You reached/)).toBeNull();
   });
+});
+
+describe("ReportView sample mode", () => {
+  const studyHubKeys = sampleInterview.coverage.map((item) => item.competencyKey);
+
+  function renderSample(sample: boolean, value: InterviewReportView = sampleReport) {
+    return render(
+      <ReportView
+        sample={sample}
+        interview={sampleInterview}
+        turns={sampleTurns}
+        report={value}
+        error={null}
+        loadFailed={false}
+        hasAnsweredTurn
+        onRetry={vi.fn()}
+        onReload={vi.fn()}
+        onUpdated={vi.fn()}
+        studyHubCompetencyKeys={studyHubKeys}
+      />,
+    );
+  }
+
+  const learnerActions = () => [
+    ...screen.queryAllByRole("button", { name: /^Retry$|Re-answer this question|Explain this/ }),
+    ...screen.queryAllByRole("link", { name: /Start another interview|Study this gap|All interviews/ }),
+    ...screen.queryAllByText(/Explain this|Study this gap|Re-answer this question/),
+  ];
+
+  it("R17 R18 R22 keeps the learner actions out of the DOM in sample mode only", () => {
+    renderSample(false);
+    expect(screen.getByRole("link", { name: "Start another interview" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All interviews" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /Study this gap/ }).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("button", { name: "Re-answer this question", hidden: true }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Explain this/).length).toBeGreaterThan(0);
+    cleanup();
+
+    renderSample(true);
+    expect(learnerActions()).toEqual([]);
+    expect(screen.getByRole("region", { name: "Interview report" }).textContent).not.toMatch(
+      /Explain this|Study this gap|Re-answer this question|Start another interview|All interviews/,
+    );
+  });
+
+  it("R19 does not list Transcript in sample mode", () => {
+    renderSample(false);
+    expect(screen.getByRole("option", { name: "Transcript" })).toBeTruthy();
+    cleanup();
+
+    renderSample(true);
+    expect(screen.queryByRole("option", { name: "Transcript" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Transcript" })).toBeNull();
+  });
+
+  it("R20 keeps the jump links, the weakest answer action, print and the study prompt", () => {
+    renderSample(true);
+
+    const nav = screen.getByRole("navigation", { name: "Report sections" });
+    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Work on your weakest answer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Print report" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy prompt" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to the top of the report" })).toBeTruthy();
+  });
+
+  it("R18 R21 does not poll or retry a pending report in sample mode", async () => {
+    vi.useFakeTimers();
+    renderSample(true, { ...sampleReport, status: "pending", report: null, evaluations: [] });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+    });
+
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+});
+
+describe("ReportView behavioral round", () => {
+  const star: Star = {
+    situation: { rating: "clear", evidence: "Named the release week." },
+    task: { rating: "clear", evidence: "Named the goal." },
+    action: { rating: "weak", evidence: "Steps stayed general." },
+    result: { rating: "missing", evidence: "No outcome." },
+    ownership: "mixed",
+    measurableResult: false,
+    completeness: 2.5,
+  };
+
+  const scored = (turnId: string, sequence: number, competencyKey: string, score: number) =>
+    evaluation({
+      turnId,
+      sequence,
+      competencyKey,
+      dimensions: [dimension({ key: "a", displayName: "A", score })],
+    });
+
+  it("shows_the_star_row_only_for_an_evaluation_with_star", () => {
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          evaluation(),
+          evaluation({
+            turnId: "turn-2",
+            sequence: 2,
+            competencyKey: "behavioral.conflict",
+            star,
+          }),
+        ],
+      }),
+    );
+
+    expect(screen.getAllByRole("heading", { name: "STAR structure" })).toHaveLength(1);
+    expect(container.querySelector("#review-turn-2")?.textContent).toContain("STAR structure");
+  });
+
+  it("names_a_behavioral_key_by_its_display_name", () => {
+    const { container } = renderReport(
+      report({
+        report: document({
+          coverage: { coveredCompetencies: [], missedCompetencies: ["behavioral.conflict"] },
+        }),
+      }),
+    );
+
+    expect(screen.getByText("Behavioral: conflict")).toBeTruthy();
+    expect(container.textContent).not.toContain("behavioral.");
+  });
+
+  it("never_picks_the_opening_or_closing_answer_as_the_weakest", () => {
+    const { container } = renderReport(
+      report({
+        evaluations: [
+          scored("turn-1", 1, "behavioral.introduction", 1),
+          scored("turn-2", 2, "behavioral.conflict", 5),
+          scored("turn-3", 3, "system-design", 8),
+          scored("turn-4", 4, "behavioral.your-questions", 1),
+        ],
+      }),
+    );
+
+    const details = [...container.querySelectorAll<HTMLDetailsElement>("#report-questions details")];
+    expect(details.map((item) => item.open)).toEqual([false, true, false, false]);
+  });
+});
+
+describe("score check in the report", () => {
+  const action = { name: "Check this score again" };
+
+  it("R12 R16 offers a second check and says an AI gives the scores", () => {
+    renderReport(report());
+
+    expect(screen.getByRole("button", action)).toBeTruthy();
+    expect(screen.getAllByText("An AI gives these scores. It can be wrong.")).toHaveLength(1);
+  });
+
+  it("R12 offers none for a question without scores", () => {
+    renderReport(report({ evaluations: [evaluation({ dimensions: [] })] }));
+
+    expect(screen.queryByRole("button", action)).toBeNull();
+    expect(screen.queryByText("An AI gives these scores. It can be wrong.")).toBeNull();
+  });
+
+  it("R14 R15 shows the stored check of a question, marked when the first one is old", () => {
+    const side = { dimensions: [dimension()], strengths: [], weaknesses: [], overall: 6 };
+    renderReport(
+      report({
+        evaluations: [
+          evaluation({
+            scoreCheck: {
+              turnId: "turn-1",
+              reason: "too_low",
+              first: side,
+              second: side,
+              agreement: "agree",
+              createdAt: "2026-12-26T00:00:00Z",
+              firstCheckOutdated: true,
+            },
+            firstCheckOutdated: true,
+          }),
+        ],
+      }),
+    );
+
+    expect(screen.getByText("Both checks agree.")).toBeTruthy();
+    expect(screen.getByText("The first check used an older version.")).toBeTruthy();
+    expect(screen.queryByRole("button", action)).toBeNull();
+  });
+});
+
+it("says_design_round_in_the_report_header_of_one", () => {
+  renderReport(placementReport(), { interview: { format: "design_round" }, profileName: ".NET Backend Engineer" });
+
+  expect(screen.getByText(".NET Backend Engineer · Design round")).toBeTruthy();
+});
+
+describe("ReportView design round", () => {
+  const items = [
+    { id: "a", text: "Names the order states.", status: "met", evidence: "You listed four states." },
+    { id: "b", text: "Plans for a failed payment.", status: "partial", evidence: "You named a retry." },
+    { id: "c", text: "Says how to find a lost order.", status: "missing", evidence: "You ended before this stage." },
+  ].map((item) => ({
+    ...item,
+    status: item.status as "met" | "partial" | "missing",
+    stage: "requirements",
+    competencyKey: "dotnet.async-concurrency",
+  }));
+
+  function renderRound(designCheck?: InterviewReportDocument["designCheck"]) {
+    return renderReport(
+      report({
+        format: "design_round",
+        report: document({ designCheck }),
+        evaluations: [
+          evaluation({ stage: "requirements" }),
+          evaluation({ turnId: "turn-2", sequence: 2, question: "What are the main parts?", stage: "high_level" }),
+          evaluation({ turnId: "turn-3", sequence: 3, question: "Which store holds the orders?", stage: "high_level" }),
+        ],
+      }),
+      { interview: { format: "design_round" }, studyHubCompetencyKeys: ["dotnet.async-concurrency"] },
+    );
+  }
+
+  it("groups_the_questions_under_stage_headings", () => {
+    const { container } = renderRound({ ran: true, items });
+
+    const questions = within(container.querySelector("#report-questions") as HTMLElement);
+    const headings = questions.getAllByRole("heading", { name: /^(Requirements|High-level design)$/ });
+    expect(headings.map((heading) => heading.textContent)).toEqual(["Requirements", "High-level design"]);
+    const [first, second] = [...container.querySelectorAll("#report-questions li[id^='review-']")];
+    expect(first.contains(headings[0])).toBe(true);
+    expect(second.contains(headings[1])).toBe(true);
+  });
+
+  it("shows_the_board_of_a_question_read_only_with_its_list", () => {
+    const { container } = renderReport(
+      report({
+        format: "design_round",
+        evaluations: [
+          evaluation({
+            stage: "high_level",
+            board: { version: 1, nodes: [{ id: "n1", label: "Order store", kind: "database" }], links: [] },
+          }),
+        ],
+      }),
+      { interview: { format: "design_round" } },
+    );
+
+    const questions = within(container.querySelector("#report-questions") as HTMLElement);
+    expect(questions.getByRole("list", { name: "Components", hidden: true }).textContent).toBe("Order store (Database)");
+  });
+
+  it("lists_each_checklist_item_with_its_status_word_and_evidence", () => {
+    const { container } = renderRound({ ran: true, items });
+
+    const checklist = within(container.querySelector("#report-design-checklist") as HTMLElement);
+    expect(checklist.getByText("Design checklist")).toBeTruthy();
+    const rows = checklist.getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows[0]).toContain("Met");
+    expect(rows[0]).toContain("Names the order states.");
+    expect(rows[0]).toContain("You listed four states.");
+    expect(rows[1]).toContain("Partly met");
+    expect(rows[2]).toContain("Missing");
+    expect(rows[2]).toContain("You ended before this stage.");
+
+    const links = checklist.getAllByRole("link", { name: /Study this gap/ });
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/dotnet.async-concurrency",
+    );
+  });
+
+  it("says_that_the_design_check_did_not_run", () => {
+    renderRound({ ran: false, items: [] });
+
+    expect(screen.getByText("The design check did not run.")).toBeTruthy();
+  });
+
+  it("shows_no_checklist_or_stage_heading_for_a_report_without_them", () => {
+    renderReport(report());
+
+    expect(screen.queryByText("Design checklist")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Requirements" })).toBeNull();
+  });
+});
+
+// The opening question of a design round is a title, goal and context on their own lines.
+const runOn = "Order service\n\nDesign an order service.";
+
+it("keeps_the_line_breaks_of_a_question", () => {
+  renderReport(report({ evaluations: [evaluation({ question: runOn })] }));
+
+  const shown = screen.getByText((_, element) => element?.tagName === "SPAN" && element.textContent === runOn);
+  expect(shown.classList.contains("whitespace-pre-line")).toBe(true);
 });

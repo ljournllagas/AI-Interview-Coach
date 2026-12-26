@@ -15,7 +15,8 @@ public sealed record TurnDecision(
     string Question,
     string CompetencyKey,
     bool IsFollowUp,
-    string QuestionType);
+    string QuestionType,
+    string? DesignStage = null);
 
 // R7's bounded correction rules; the provider's schema only types the strings.
 public static class TurnValidation
@@ -33,11 +34,18 @@ public static class TurnValidation
     {
         var question = model.Question?.Trim() ?? string.Empty;
         var questionType = model.QuestionType ?? string.Empty;
+        // A required theme is a primary behavioral question; a theme answer gets at most one follow-up.
+        var themeRequired = BehavioralThemes.Find(requestedCompetency) is not null;
+        var themeAnswered = BehavioralThemes.Find(answeredCompetency) is not null;
         var followUpAllowed = !opening
-            && answeredCompetency is not null
-            && followUpsUsed < plan.FollowUpCapPerCompetency;
+            && !themeRequired
+            && answeredCompetency is not (null or BehavioralThemes.IntroductionKey or BehavioralThemes.ClosingKey)
+            && followUpsUsed < (themeAnswered ? 1 : plan.FollowUpCapPerCompetency);
         var requestedFollowUp = !opening && model.IsFollowUp;
-        var typeValid = plan.QuestionTypeMix.ContainsKey(questionType);
+        var themeFollowUp = requestedFollowUp && themeAnswered && followUpAllowed;
+        var typeValid = themeRequired || themeFollowUp
+            ? questionType == BehavioralThemes.QuestionType
+            : plan.QuestionTypeMix.ContainsKey(questionType);
 
         if (question.Length is 0 or > MaxQuestionLength)
         {
@@ -52,7 +60,10 @@ public static class TurnValidation
         if (!typeValid || (requestedFollowUp && !followUpAllowed))
         {
             return corrected
-                ? Fallback(question, requestedCompetency, plan)
+                ? themeFollowUp
+                    ? new TurnDecision(
+                        TurnDisposition.Fallback, question, answeredCompetency!, true, BehavioralThemes.QuestionType)
+                    : Fallback(question, requestedCompetency, plan)
                 : new TurnDecision(TurnDisposition.Correct, question, requestedCompetency, false, string.Empty);
         }
 
@@ -72,5 +83,7 @@ public static class TurnValidation
             question,
             requestedCompetency,
             false,
-            plan.QuestionTypeMix.Keys.OrderBy(key => key, StringComparer.Ordinal).First());
+            BehavioralThemes.Find(requestedCompetency) is not null
+                ? BehavioralThemes.QuestionType
+                : plan.QuestionTypeMix.Keys.OrderBy(key => key, StringComparer.Ordinal).First());
 }

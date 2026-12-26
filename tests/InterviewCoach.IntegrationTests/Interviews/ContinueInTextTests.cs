@@ -75,6 +75,55 @@ public sealed class ContinueInTextTests(ApiFactory factory) : InterviewTestBase(
         Assert.Equal(1, await db.InterviewTurns.CountAsync(t => t.InterviewId == id, Ct));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Continue_after_the_closing_answer_ends_the_interview(bool laterVoiceTurn)
+    {
+        var ai = TurnAi();
+        var (client, token, id) = await ActiveVoiceAsync(ai);
+        await using (var db = Factory.CreateDbContext())
+        {
+            var now = DateTimeOffset.UtcNow;
+            db.InterviewTurns.Add(new InterviewTurn
+            {
+                Id = Guid.NewGuid(),
+                InterviewId = id,
+                Sequence = 1,
+                CompetencyKey = BehavioralThemes.ClosingKey,
+                QuestionType = "behavioral",
+                Question = BehavioralThemes.ClosingQuestion,
+                Answer = "My questions.",
+                CreatedAt = now,
+                AnsweredAt = now,
+            });
+            if (laterVoiceTurn)
+            {
+                db.InterviewTurns.Add(new InterviewTurn
+                {
+                    Id = Guid.NewGuid(),
+                    InterviewId = id,
+                    Sequence = 2,
+                    CompetencyKey = "dotnet.language-runtime",
+                    QuestionType = "live_voice",
+                    Question = "Thank you.",
+                    CreatedAt = now,
+                });
+            }
+
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var response = await Continue(client, token, id);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await ApiClient.ReadJson(response);
+        Assert.True(body.GetProperty("ended").GetBoolean());
+        Assert.DoesNotContain(ai.Calls, call => call.OperationId.Contains(":turn:"));
+        await using var check = Factory.CreateDbContext();
+        Assert.Equal(laterVoiceTurn ? 2 : 1, await check.InterviewTurns.CountAsync(t => t.InterviewId == id, Ct));
+    }
+
     [Fact]
     public async Task Ai_failure_keeps_voice_and_retry_succeeds()
     {
@@ -257,7 +306,7 @@ public sealed class ContinueInTextTests(ApiFactory factory) : InterviewTestBase(
         var created = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/interviews", token, new
         {
             careerProfileKey = ProfileKey,
-            targetLevel = "mid",
+            targetLevel = "junior",
             mode = "interview",
             channel = "voice",
             durationLimitMinutes = 30,
@@ -277,7 +326,7 @@ public sealed class ContinueInTextTests(ApiFactory factory) : InterviewTestBase(
         var created = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/interviews", token, new
         {
             careerProfileKey = ProfileKey,
-            targetLevel = "mid",
+            targetLevel = "junior",
             mode = "interview",
             channel = "text",
             durationLimitMinutes = 30,

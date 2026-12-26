@@ -267,6 +267,22 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Equal(0, await CountHintsAsync(started.InterviewId));
     }
 
+    [Fact]
+    public async Task A_hint_on_a_behavioral_turn_uses_the_theme_name()
+    {
+        var ai = DefaultAi();
+        using var host = Factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var id = await CreateInterviewAsync(client, token, "learning", "text");
+        await ActivateAsync(id);
+        var turnId = await SeedTurnAsync(id, 1, "Tell me about a conflict.", "behavioral.conflict");
+
+        var response = await PostHintAsync(client, token, id, turnId, new { hintId = Guid.NewGuid() });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Behavioral: conflict", HintCall(ai, 1).UserContent);
+    }
+
     [Theory]
     [InlineData("interview", "text")]
     [InlineData("learning", "voice")]
@@ -1013,7 +1029,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         await using var db = Factory.CreateDbContext();
         var evaluation = await db.AnswerEvaluations.AsNoTracking()
             .SingleAsync(row => row.TurnId == started.TurnId, Ct);
-        Assert.Equal("answer-eval-6", evaluation.PromptVersion);
+        Assert.Equal("answer-eval-8", evaluation.PromptVersion);
         Assert.Equal(1, await CountHintsAsync(started.InterviewId));
     }
 
@@ -1057,7 +1073,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         await using var db = Factory.CreateDbContext();
         var evaluation = await db.AnswerEvaluations.AsNoTracking()
             .SingleAsync(row => row.TurnId == started.TurnId, Ct);
-        Assert.Equal("answer-eval-6", evaluation.PromptVersion);
+        Assert.Equal("answer-eval-8", evaluation.PromptVersion);
     }
 
     [Fact]
@@ -1089,7 +1105,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Empty(report.GetProperty("comparable").EnumerateArray());
         await using var db = Factory.CreateDbContext();
         var reportRow = await db.InterviewReports.AsNoTracking().SingleAsync(Ct);
-        Assert.Equal("report-4", reportRow.PromptVersion);
+        Assert.Equal("report-5", reportRow.PromptVersion);
         Assert.Equal(1, await CountHintsAsync(started.InterviewId));
     }
 
@@ -1125,7 +1141,7 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
         Assert.Equal(hintId, hint.GetProperty("hintId").GetGuid());
         Assert.Equal(1, hint.GetProperty("level").GetInt32());
         Assert.Equal("An exported hint.", hint.GetProperty("text").GetString());
-        Assert.Equal("interview-hint-1", hint.GetProperty("promptVersion").GetString());
+        Assert.Equal("interview-hint-2", hint.GetProperty("promptVersion").GetString());
         Assert.Equal("test-reasoning", hint.GetProperty("modelId").GetString());
         Assert.Equal(JsonValueKind.String, hint.GetProperty("createdAt").ValueKind);
 
@@ -1248,6 +1264,8 @@ public sealed class LearningHintTests(ApiFactory factory) : InterviewTestBase(fa
                 targetLevel,
                 mode,
                 channel,
+                // Under 30 minutes there is no behavioral round, so the provider writes the opening question.
+                durationLimitMinutes = 15,
             });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         return (await ApiClient.ReadJson(created)).GetProperty("interview").GetProperty("id").GetGuid();

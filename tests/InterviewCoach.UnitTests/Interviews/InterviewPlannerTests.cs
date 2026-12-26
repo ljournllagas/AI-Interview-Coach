@@ -50,7 +50,7 @@ public sealed class InterviewPlannerTests
             .Select(index => new PriorTurnEvidence($"c{index}", start.AddHours(index)))
             .ToList();
 
-        var plan = _planner.Build(Input(competencies, priorTurns: priorTurns));
+        var plan = _planner.Build(Input(competencies, targetLevel: "junior", priorTurns: priorTurns));
 
         Assert.Equal(27, plan.ActiveMinutes);
         Assert.Equal(new[] { "c0", "c1", "c2", "c3", "c4" }, plan.Competencies.Select(competency => competency.Key));
@@ -176,7 +176,8 @@ public sealed class InterviewPlannerTests
                 Competency("c0", 0.5m, 0),
                 Competency("c1", 0.3m, 1),
                 Competency("c2", 0.2m, 2),
-            ]));
+            ],
+            targetLevel: "junior"));
 
         Assert.Equal(27, plan.Competencies.Sum(competency => competency.Minutes));
         Assert.Equal(new[] { 13, 8, 6 }, plan.Competencies.Select(competency => competency.Minutes));
@@ -190,7 +191,8 @@ public sealed class InterviewPlannerTests
             [
                 Competency("big", 0.98m, 0),
                 Competency("small", 0.02m, 1),
-            ]));
+            ],
+            targetLevel: "junior"));
 
         Assert.Equal(new[] { 26, 1 }, plan.Competencies.Select(competency => competency.Minutes));
         Assert.Equal(new[] { 9, 1 }, plan.Competencies.Select(competency => competency.TargetTurns));
@@ -251,6 +253,40 @@ public sealed class InterviewPlannerTests
         Assert.Equal(2, root["profileVersion"]!.GetValue<int>());
         Assert.Equal("r1", root["rubricVersion"]!.GetValue<string>());
         Assert.Equal("c0 seed", root["competencies"]![0]!["scenarioSeeds"]![0]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void A_design_round_plan_holds_the_shares_stages_and_problem_id_only()
+    {
+        var problem = new DesignProblem(
+            "order-intake", "Title", ["mid"], "Goal", "Context", ["A secret constraint"], "c1", ["c2", "c0"],
+            [], [], "reviewed");
+        var competencies = new[] { Competency("c0", 0.2m, 0), Competency("c1", 0.1m, 1), Competency("c2", 0.7m, 2) };
+
+        var plan = _planner.BuildDesignRound(Input(competencies, duration: 45), problem);
+
+        Assert.Equal(["c1", "c2", "c0"], plan.Competencies.Select(competency => competency.Key));
+        Assert.Equal([0.5m, 0.25m, 0.25m], plan.Competencies.Select(competency => competency.Weight));
+        Assert.Equal(42, plan.Competencies.Sum(competency => competency.Minutes));
+        Assert.Equal("c1 seed", plan.Competencies[0].ScenarioSeeds[0]);
+        Assert.Equal(new Dictionary<string, decimal> { ["scenarioDesign"] = 1m }, plan.QuestionTypeMix);
+        Assert.Empty(plan.BehavioralThemes);
+        Assert.Equal("design_round", plan.Format);
+        Assert.Equal("order-intake", plan.DesignProblemId);
+        Assert.Equal(
+            [("requirements", 12), ("high_level", 25), ("deep_dive", 33), ("failure", 20), ("summary", 10)],
+            plan.Stages!.Select(stage => (stage.Key, stage.Percent)));
+        Assert.DoesNotContain("secret", _planner.Serialize(plan), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_standard_plan_has_no_design_field()
+    {
+        var root = JsonNode.Parse(_planner.Serialize(_planner.Build(Input([Competency("c0", 1m, 0)]))))!.AsObject();
+
+        Assert.False(root.ContainsKey("format"));
+        Assert.False(root.ContainsKey("designProblemId"));
+        Assert.False(root.ContainsKey("stages"));
     }
 
     [Fact]
@@ -430,9 +466,136 @@ public sealed class InterviewPlannerTests
     }
 
     [Fact]
-    public void The_turn_template_is_prompt_version_six()
+    public void The_turn_template_is_prompt_version_seven()
     {
-        Assert.Equal("interview-turn-6", InterviewPlanner.PromptVersion);
+        Assert.Equal("interview-turn-8", InterviewPlanner.PromptVersion);
+    }
+
+    [Theory]
+    [InlineData("junior", 45, 0)]
+    [InlineData("mid", 15, 0)]
+    [InlineData("mid", 30, 1)]
+    [InlineData("mid", 60, 1)]
+    [InlineData("senior", 30, 1)]
+    [InlineData("senior", 45, 2)]
+    [InlineData("architect", 45, 2)]
+    [InlineData("ai_assessed", 45, 1)]
+    public void The_theme_count_follows_the_starting_level_and_duration(string level, int duration, int expected)
+    {
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)], targetLevel: level, duration: duration));
+
+        Assert.Equal(expected, plan.BehavioralThemes.Count);
+    }
+
+    [Fact]
+    public void A_profile_with_a_behavioral_share_gets_no_themes()
+    {
+        var blueprint = new Dictionary<string, IReadOnlyDictionary<string, decimal>>(StringComparer.Ordinal)
+        {
+            ["mid"] = new Dictionary<string, decimal>(StringComparer.Ordinal) { ["behavioral"] = 1m },
+        };
+
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)], blueprint: blueprint));
+
+        Assert.Empty(plan.BehavioralThemes);
+    }
+
+    [Theory]
+    [InlineData("mid", 30, 4, 22, 27)]
+    [InlineData("senior", 45, 6, 34, 42)]
+    public void Themes_and_the_opening_take_time_from_the_competencies(
+        string level, int duration, int count, int minutes, int activeMinutes)
+    {
+        var competencies = Enumerable.Range(0, 8).Select(index => Competency($"c{index}", 0.1m, index)).ToList();
+
+        var plan = _planner.Build(Input(competencies, targetLevel: level, duration: duration));
+
+        Assert.Equal(count, plan.Competencies.Count);
+        Assert.Equal(minutes, plan.Competencies.Sum(competency => competency.Minutes));
+        Assert.Equal(activeMinutes, plan.ActiveMinutes);
+    }
+
+    [Fact]
+    public void Never_answered_themes_come_first_in_list_order()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var priorTurns = new[]
+        {
+            new PriorTurnEvidence("behavioral.conflict", start),
+            new PriorTurnEvidence("behavioral.failure", start.AddDays(1)),
+        };
+
+        var plan = _planner.Build(Input(
+            [Competency("c0", 1m, 0)], targetLevel: "senior", duration: 45, priorTurns: priorTurns));
+
+        Assert.Equal(["behavioral.ownership", "behavioral.influence"], plan.BehavioralThemes);
+    }
+
+    [Fact]
+    public void The_oldest_answered_theme_comes_back_first()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var priorTurns = BehavioralThemes.All
+            .Select((theme, index) => new PriorTurnEvidence(theme.Key, start.AddDays(index)))
+            .ToList();
+
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)], priorTurns: priorTurns));
+
+        Assert.Equal("behavioral.conflict", plan.BehavioralThemes[0]);
+    }
+
+    [Fact]
+    public void A_stored_plan_without_themes_reads_as_empty_and_themes_round_trip()
+    {
+        var plan = _planner.Build(Input([Competency("c0", 1m, 0)]));
+        var json = _planner.Serialize(plan);
+        var old = JsonNode.Parse(json)!.AsObject();
+        Assert.True(old.Remove("behavioralThemes"));
+
+        Assert.Empty(_planner.Parse(old.ToJsonString()).BehavioralThemes);
+        Assert.Equal(plan.BehavioralThemes, _planner.Parse(json).BehavioralThemes);
+        Assert.Single(plan.BehavioralThemes);
+    }
+
+    [Theory]
+    [InlineData(6, "behavioral.conflict")]
+    [InlineData(7, null)]
+    public void One_theme_is_required_in_the_last_six_minutes(int remaining, string? expected)
+    {
+        Assert.Equal(expected, InterviewPlanner.RequiredTheme(Themed("behavioral.conflict"), [], remaining));
+    }
+
+    [Theory]
+    [InlineData(9, "behavioral.conflict")]
+    [InlineData(10, null)]
+    public void Two_unasked_themes_are_required_three_minutes_earlier(int remaining, string? expected)
+    {
+        var plan = Themed("behavioral.conflict", "behavioral.failure");
+
+        Assert.Equal(expected, InterviewPlanner.RequiredTheme(plan, [], remaining));
+    }
+
+    [Fact]
+    public void An_asked_theme_is_not_required_again()
+    {
+        var turns = new[] { new PlanTurnEvidence("behavioral.conflict", false) };
+
+        Assert.Null(InterviewPlanner.RequiredTheme(Themed("behavioral.conflict"), turns, 1));
+    }
+
+    [Fact]
+    public void The_closing_question_is_due_in_wrap_up_after_a_theme()
+    {
+        var plan = Themed("behavioral.conflict");
+        PlanTurnEvidence[] theme = [new("behavioral.conflict", false)];
+        PlanTurnEvidence[] closed = [.. theme, new("behavioral.your-questions", false)];
+        PlanTurnEvidence[] noTheme = [new("behavioral.introduction", false)];
+
+        Assert.True(InterviewPlanner.ClosingDue(plan, theme, 3));
+        Assert.False(InterviewPlanner.ClosingDue(plan, theme, 4));
+        Assert.False(InterviewPlanner.ClosingDue(plan, noTheme, 3));
+        Assert.False(InterviewPlanner.ClosingDue(plan, closed, 3));
+        Assert.False(InterviewPlanner.ClosingDue(Themed(), theme, 3));
     }
 
     [Fact]
@@ -496,6 +659,9 @@ public sealed class InterviewPlannerTests
         Assert.Equal(baseline.Competencies.Select(c => c.Key), blank.Competencies.Select(c => c.Key));
         Assert.Equal(2, unknown.Competencies.Count);
     }
+
+    private static InterviewPlan Themed(params string[] themes) =>
+        SchedulingPlan(("a", 1m, 1)) with { BehavioralThemes = themes };
 
     private static EvaluationDirective Difficulty() =>
         new(EvaluationDirectiveTypes.Difficulty, null, null);

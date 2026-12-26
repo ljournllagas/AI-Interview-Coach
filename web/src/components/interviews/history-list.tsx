@@ -375,7 +375,8 @@ export function HistoryList({
                         `${levelLabels[item.targetLevel] ?? item.targetLevel} interview · ${formatManilaDate(item.closedAt ?? item.createdAt)}`}
                     </span>
                     <span className="line-clamp-2 text-xs text-text-secondary">
-                      {item.careerProfileDisplayName} ·{" "}
+                      {item.careerProfileDisplayName}
+                      {item.format === "design_round" && " · Design round"} ·{" "}
                       {levelLabels[item.targetLevel] ?? item.targetLevel} ·{" "}
                       {modeLabels[item.mode] ?? item.mode} · {item.durationLimitMinutes} min
                       {rubrics[item.id] && (

@@ -14,6 +14,7 @@ import type {
   LearningRecommendationView,
   ProgressActivityView,
   ProgressOverviewView,
+  ReadinessView,
   SkillsProgressView,
 } from "@/lib/progress/types";
 
@@ -193,6 +194,7 @@ type ProfileData = {
   plan?: LearningPlanView | null;
   rubric?: CareerProfileRubricStudy | null;
   failRubric?: boolean;
+  readiness?: ReadinessView;
 };
 
 function learningPlan(overrides: Partial<LearningPlanView> = {}): LearningPlanView {
@@ -312,6 +314,9 @@ function setupApi(
     }
     const key = url.searchParams.get("careerProfileKey") ?? "";
     const data = key ? byProfile[key] : undefined;
+    if (url.pathname === "/api/v1/progress/readiness" && data?.readiness) {
+      return data.readiness as never;
+    }
     if (url.pathname === "/api/v1/progress/overview" && data) return data.overview as never;
     if (url.pathname === "/api/v1/progress/skills" && data) return data.skills as never;
     if (url.pathname === "/api/v1/learning-recommendations" && data) {
@@ -334,6 +339,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ProgressPage", () => {
+  it("shows_the_real_interviews_card", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: { overview: overview(), skills: skillsOverview(), recommendations: [] },
+    });
+
+    render(await ProgressPage());
+
+    expect(screen.getByRole("heading", { name: "Real interviews" })).toBeTruthy();
+  });
+
   it("lists_signal_points", async () => {
     setupApi([dotnet, ai], {
       [dotnet.key]: { overview: overview(), skills: skillsOverview(), recommendations: [] },
@@ -1727,4 +1742,149 @@ describe("ProgressPage self-rated practice", () => {
     expect(screen.queryByRole("region", { name: "Self-rated practice" })).toBeNull();
     expect(screen.getByRole("heading", { name: "AI Engineer" })).toBeTruthy();
   });
+});
+
+describe("ProgressPage interview readiness", () => {
+  const readiness: ReadinessView = {
+    careerProfileKey: dotnet.key,
+    targetLevel: "mid",
+    rubricVersion: "1",
+    state: "not_enough_evidence",
+    met: 0,
+    total: 4,
+    requirements: [],
+    windowDays: 120,
+    computedAt: "2026-12-26T00:00:00Z",
+    rubricChanged: false,
+  };
+
+  function setup() {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7, "mid") }),
+        skills: skillsOverview(),
+        recommendations: [],
+        plan: learningPlan({ careerProfileKey: dotnet.key, displayName: dotnet.displayName }),
+        readiness,
+      },
+    });
+    // Empty rating sources, so the self-rated practice list renders.
+    const base = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interview-drill-progress") return [] as never;
+      if (path === "/api/v1/prep-bank-progress") return [] as never;
+      if (path === "/api/v1/coding-attempts/results") return [] as never;
+      if (path === "/api/v1/glossary" || path === "/api/v1/glossary-progress") return [] as never;
+      return base(path) as never;
+    });
+  }
+
+  const readinessCalls = () =>
+    serverApiJsonMock.mock.calls
+      .map(([path]) => path)
+      .filter((path) => path.startsWith("/api/v1/progress/readiness"));
+
+  const picked = () =>
+    within(screen.getByRole("navigation", { name: "Readiness level" }))
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "true")
+      .map((link) => link.textContent);
+
+  it("puts_the_card_between_the_profile_chips_and_the_first_other_card", async () => {
+    setup();
+
+    render(await ProgressPage());
+
+    const nav = screen.getByRole("navigation", { name: "Career Profile" });
+    const card = screen.getByRole("region", { name: "Interview readiness" });
+    const practice = screen.getByRole("region", { name: "Self-rated practice" });
+    expect(nav.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.compareDocumentPosition(practice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("asks_for_the_practice_level_by_default", async () => {
+    setup();
+
+    render(await ProgressPage());
+
+    expect(readinessCalls()).toEqual([
+      `/api/v1/progress/readiness?careerProfileKey=${dotnet.key}&targetLevel=mid`,
+    ]);
+    expect(picked()).toEqual(["Mid-level"]);
+  });
+
+  it("asks_for_the_picked_level_and_leaves_the_other_cards", async () => {
+    setup();
+
+    render(await ProgressPage({ searchParams: Promise.resolve({ level: "senior" }) }));
+
+    expect(readinessCalls()).toEqual([
+      `/api/v1/progress/readiness?careerProfileKey=${dotnet.key}&targetLevel=senior`,
+    ]);
+    expect(picked()).toEqual(["Senior"]);
+    // The rest of the page keeps the practice level.
+    expect(screen.getByRole("link", { name: "Practice next" }).getAttribute("href")).toBe(
+      `/interviews/new?profile=${dotnet.key}&level=mid`,
+    );
+    expect(
+      within(screen.getByRole("navigation", { name: "Career Profile" }))
+        .getByRole("link", { name: dotnet.displayName })
+        .getAttribute("href"),
+    ).toBe(`/progress?profile=${dotnet.key}`);
+  });
+
+  it("uses_the_default_for_a_level_it_does_not_know", async () => {
+    setup();
+
+    render(await ProgressPage({ searchParams: Promise.resolve({ level: "principal" }) }));
+
+    expect(readinessCalls()).toEqual([
+      `/api/v1/progress/readiness?careerProfileKey=${dotnet.key}&targetLevel=mid`,
+    ]);
+    expect(picked()).toEqual(["Mid-level"]);
+  });
+
+  it("shows_the_page_without_the_card_when_the_request_fails", async () => {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview({ completedReportCount: 1, latest: comparableReport("i1", 7, "mid") }),
+        skills: skillsOverview(),
+        recommendations: [],
+      },
+    });
+
+    render(await ProgressPage());
+
+    expect(readinessCalls()).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "Interview readiness" })).toBeNull();
+    expect(screen.getByRole("heading", { name: dotnet.displayName })).toBeTruthy();
+  });
+});
+
+it("says_design_round_on_a_recent_report_of_one", async () => {
+  setupApi([dotnet], {
+    [dotnet.key]: {
+      overview: overview({
+        completedReportCount: 1,
+        recentReports: [
+          {
+            interviewId: "i1",
+            endedAt: "2026-12-12T00:30:00Z",
+            targetLevel: "senior",
+            rubricVersion: "1",
+            mode: "interview",
+            overall: 7,
+            comparable: false,
+            format: "design_round",
+          },
+        ],
+      }),
+      skills: skillsOverview(),
+      recommendations: [],
+    },
+  });
+
+  render(await ProgressPage());
+
+  expect(screen.getByRole("link", { name: /Design round/ }).getAttribute("href")).toBe("/interviews/i1");
 });

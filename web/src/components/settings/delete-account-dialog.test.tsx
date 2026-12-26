@@ -57,6 +57,7 @@ describe("DeleteAccountDialog", () => {
       JSON.stringify({ "ai-engineer": { drill: { rating: "solid", updatedAt: "now" } } }),
     );
     window.localStorage.setItem("theme", "dark");
+    window.localStorage.setItem("interview-board:interview-1:turn-2", "{}");
     render(<DeleteAccountDialog email="ada@example.com" />);
 
     await openAndConfirm();
@@ -71,6 +72,7 @@ describe("DeleteAccountDialog", () => {
     expect(window.localStorage.getItem("interview-drills-v1")).toBeNull();
     expect(window.localStorage.getItem("interview-drills-v1:account-a")).toBeNull();
     expect(window.localStorage.getItem("theme")).toBe("dark");
+    expect(window.localStorage.getItem("interview-board:interview-1:turn-2")).toBeNull();
   });
 
   it("names_the_account_in_the_dialog", async () => {

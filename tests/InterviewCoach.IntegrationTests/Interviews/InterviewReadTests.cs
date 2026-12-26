@@ -33,7 +33,7 @@ public sealed class InterviewReadTests(ApiFactory factory) : InterviewTestBase(f
         var item = list.EnumerateArray().Single(entry => entry.GetProperty("id").GetGuid() == createdId);
         Assert.Equal(InterviewStatuses.Ready, item.GetProperty("status").GetString());
         Assert.Equal("dotnet-backend-engineer", item.GetProperty("careerProfileKey").GetString());
-        Assert.Equal("mid", item.GetProperty("targetLevel").GetString());
+        Assert.Equal("junior", item.GetProperty("targetLevel").GetString());
         Assert.Equal("interview", item.GetProperty("mode").GetString());
         Assert.Equal("text", item.GetProperty("channel").GetString());
         Assert.Equal(30, item.GetProperty("durationLimitMinutes").GetInt32());
@@ -54,7 +54,7 @@ public sealed class InterviewReadTests(ApiFactory factory) : InterviewTestBase(f
         var detail = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/interviews/{id}", Ct));
 
         Assert.Equal(id, detail.GetProperty("id").GetGuid());
-        Assert.Equal("mid", detail.GetProperty("startingLevel").GetString());
+        Assert.Equal("junior", detail.GetProperty("startingLevel").GetString());
         Assert.Equal(1.25m, detail.GetProperty("reservationPhp").GetDecimal());
         var coverage = detail.GetProperty("coverage").EnumerateArray().ToList();
         Assert.NotEmpty(coverage);
@@ -142,7 +142,8 @@ public sealed class InterviewReadTests(ApiFactory factory) : InterviewTestBase(f
     private static object Body() => new
     {
         careerProfileKey = "dotnet-backend-engineer",
-        targetLevel = "mid",
+        // Junior plans have no behavioral round, so the provider writes the opening question.
+        targetLevel = "junior",
         mode = "interview",
         channel = "text",
     };

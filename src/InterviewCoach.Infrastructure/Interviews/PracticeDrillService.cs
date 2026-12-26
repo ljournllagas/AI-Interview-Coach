@@ -5,7 +5,9 @@ using InterviewCoach.Application.Interviews;
 using InterviewCoach.Application.PrepBriefs;
 using InterviewCoach.Application.Progress;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.JobInterviews;
 using InterviewCoach.Domain.Settings;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.PrepBriefs;
 using InterviewCoach.Infrastructure.Progress;
@@ -166,6 +168,96 @@ public sealed class PracticeDrillService(
         };
         db.PracticeDrills.Add(drill);
         await db.SaveChangesAsync(ct);
+
+        return Ok(await ViewAsync(drill, ct));
+    }
+
+    // Copies the question only: the learner's own answer and note never reach a drill or a prompt.
+    public async Task<DocumentOutcome<PracticeDrillView>> CreateFromRealQuestionAsync(
+        Guid jobInterviewId,
+        Guid questionId,
+        CancellationToken ct)
+    {
+        // The row lock of the record: two clicks give one drill, and no record save or interview delete removes
+        // the question midway.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await JobInterviewService.LockRowAsync(db, jobInterviewId, ct);
+        var source = await (
+            from question in db.JobInterviewQuestions.AsNoTracking()
+            join interview in db.JobInterviews.AsNoTracking() on question.JobInterviewId equals interview.Id
+            where question.Id == questionId && question.JobInterviewId == jobInterviewId
+            select new
+            {
+                question.Question,
+                question.QuestionType,
+                question.CompetencyKey,
+                interview.CareerProfileKey,
+                interview.TargetLevel,
+            }).FirstOrDefaultAsync(ct);
+        if (source is null)
+        {
+            return Failed<PracticeDrillView>((404, "JOB_INTERVIEW_QUESTION_NOT_FOUND", "This question is no longer in the record. Reload the page."));
+        }
+
+        if (await settings.GetStateAsync(ct) != AiConsentState.Current)
+        {
+            return Failed<PracticeDrillView>(InterviewErrors.ConsentRequired);
+        }
+
+        var competencyKey = source.CompetencyKey ?? "prep-brief";
+        var questionType = source.QuestionType switch
+        {
+            JobInterviewQuestionTypes.Behavioral => BehavioralThemes.QuestionType,
+            JobInterviewQuestionTypes.Design => "scenarioDesign",
+            _ => "concept",
+        };
+
+        var newest = await db.PracticeDrills
+            .AsNoTracking()
+            .Where(row => row.SourceJobInterviewQuestionId == questionId)
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .FirstOrDefaultAsync(ct);
+        if (newest is not null
+            && newest.Status != PracticeDrillStatuses.Evaluated
+            && newest.Question == source.Question
+            && newest.QuestionType == questionType
+            && newest.CompetencyKey == competencyKey)
+        {
+            return Ok(await ViewAsync(newest, ct));
+        }
+
+        var version = await db.CareerProfileVersions
+            .AsNoTracking()
+            .Where(row => row.CareerProfile.ProfileKey == source.CareerProfileKey
+                && row.CareerProfile.CurrentVersionNumber == row.VersionNumber
+                && row.Status == "published")
+            .Select(row => new { row.Id, row.CareerProfileId })
+            .FirstOrDefaultAsync(ct);
+        if (version is null)
+        {
+            return Failed<PracticeDrillView>(ProgressErrors.CareerProfileNotFound);
+        }
+
+        var now = clock.GetUtcNow();
+        var drill = new PracticeDrill
+        {
+            Id = Guid.NewGuid(),
+            SourceJobInterviewQuestionId = questionId,
+            CareerProfileId = version.CareerProfileId,
+            CareerProfileVersionId = version.Id,
+            Question = source.Question,
+            CompetencyKey = competencyKey,
+            QuestionType = questionType,
+            TargetLevel = source.TargetLevel,
+            JudgedLevel = source.TargetLevel,
+            Status = PracticeDrillStatuses.Ready,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.PracticeDrills.Add(drill);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
 
         return Ok(await ViewAsync(drill, ct));
     }
@@ -349,6 +441,17 @@ public sealed class PracticeDrillService(
             }
         }
 
+        // A drill repeats a follow-up only when its source Turn was one; a prep-brief question has no source Turn.
+        var source = drill.SourceTurnId is { } sourceId
+            ? await db.InterviewTurns.AsNoTracking().FirstOrDefaultAsync(turn => turn.Id == sourceId, ct)
+            : null;
+        var isFollowUp = source is { IsFollowUp: true };
+        var design = source is { DesignStage: not null }
+            ? DesignContexts.For(
+                await db.Interviews.AsNoTracking().FirstAsync(row => row.Id == source.InterviewId, ct), source)
+            : null;
+        var askStar = BehavioralThemes.AsksStar(drill.QuestionType, isFollowUp, drill.CompetencyKey);
+
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -368,7 +471,11 @@ public sealed class PracticeDrillService(
                         rubric,
                         mappedSkills,
                         competencyDescription,
-                        levelExpectation)),
+                        levelExpectation,
+                        AskStar: askStar,
+                        Design: design,
+                        BoardText: DesignBoardText.Of(source?.AnswerBoard),
+                        BoardIsOriginal: true)),
                     EvaluationPrompts.SchemaJson,
                     InterviewId: null),
                 ct);
@@ -377,7 +484,8 @@ public sealed class PracticeDrillService(
                 rubric,
                 drill.Id,
                 drill.CompetencyKey,
-                drill.JudgedLevel);
+                drill.JudgedLevel,
+                askStar);
             if (normalized is null)
             {
                 await transaction.RollbackAsync(ct);
@@ -390,7 +498,8 @@ public sealed class PracticeDrillService(
                     normalized.Dimensions,
                     normalized.Strengths,
                     normalized.Weaknesses,
-                    normalized.ImprovedAnswer),
+                    normalized.ImprovedAnswer,
+                    normalized.Star),
                 JsonOptions);
             drill.ModelId = result.ModelId;
             drill.PromptVersion = EvaluationPrompts.PromptVersion;
@@ -410,7 +519,8 @@ public sealed class PracticeDrillService(
 
     private async Task<PracticeDrillView> ViewAsync(PracticeDrill drill, CancellationToken ct)
     {
-        var sourceKind = drill.SourcePrepBriefId is null ? "interview" : "prep_brief";
+        var sourceKind = drill.SourceJobInterviewQuestionId is not null ? RealQuestionDrills.SourceKind
+            : drill.SourcePrepBriefId is null ? "interview" : "prep_brief";
         Interview? sourceInterview = null;
         if (sourceKind == "interview" && drill.SourceInterviewId is { } sourceInterviewId)
         {
@@ -440,17 +550,27 @@ public sealed class PracticeDrillService(
         }
         else
         {
-            sourceInterviewTitle = string.IsNullOrWhiteSpace(sourceInterview?.TargetRoleTitle)
-                ? "Interview"
+            var real = sourceKind == RealQuestionDrills.SourceKind;
+            sourceInterviewTitle = real ? RealQuestionDrills.Title
+                : string.IsNullOrWhiteSpace(sourceInterview?.TargetRoleTitle) ? "Interview"
                 : sourceInterview.TargetRoleTitle;
-            competencyDisplayName = await (
-                from profileCompetency in db.ProfileCompetencies.AsNoTracking()
-                join competency in db.CareerCompetencies.AsNoTracking()
-                    on profileCompetency.CompetencyId equals competency.Id
-                where profileCompetency.CareerProfileVersionId == drill.CareerProfileVersionId
-                    && competency.CompetencyKey == drill.CompetencyKey
-                select competency.DisplayName).FirstOrDefaultAsync(ct) ?? drill.CompetencyKey;
+            competencyDisplayName = (real ? RealQuestionDrills.KeyName(drill.CompetencyKey) : null)
+                ?? await (
+                    from profileCompetency in db.ProfileCompetencies.AsNoTracking()
+                    join competency in db.CareerCompetencies.AsNoTracking()
+                        on profileCompetency.CompetencyId equals competency.Id
+                    where profileCompetency.CareerProfileVersionId == drill.CareerProfileVersionId
+                        && competency.CompetencyKey == drill.CompetencyKey
+                    select competency.DisplayName).FirstOrDefaultAsync(ct)
+                ?? BehavioralThemes.DisplayName(drill.CompetencyKey) ?? drill.CompetencyKey;
         }
+
+        Guid? sourceJobInterviewId = drill.SourceJobInterviewQuestionId is { } sourceQuestionId
+            ? await db.JobInterviewQuestions.AsNoTracking()
+                .Where(row => row.Id == sourceQuestionId)
+                .Select(row => (Guid?)row.JobInterviewId)
+                .FirstOrDefaultAsync(ct)
+            : null;
 
         var careerProfileKey = sourceInterview?.CareerProfileKey
             ?? await db.CareerProfiles
@@ -475,11 +595,18 @@ public sealed class PracticeDrillService(
         // ready drill can be answered with the weaknesses in view. The first evaluation's
         // stronger answer stays withheld until the drill is evaluated, so it can't be copied.
         PracticeDrillOriginalView? original = null;
+        DesignDrillView? design = null;
+        DesignBoard? originalBoard = null;
         if (sourceKind == "interview" && drill.SourceTurnId is { } sourceTurnId)
         {
             var sourceTurn = await db.InterviewTurns
                 .AsNoTracking()
                 .FirstOrDefaultAsync(row => row.Id == sourceTurnId, ct);
+            design = sourceInterview is not null && sourceTurn is not null
+                && DesignContexts.For(sourceInterview, sourceTurn) is { } context
+                    ? new DesignDrillView(context.Title, context.Goal)
+                    : null;
+            originalBoard = DesignBoardRules.Read(sourceTurn?.AnswerBoard);
             var sourceEvaluation = await db.AnswerEvaluations
                 .AsNoTracking()
                 .FirstOrDefaultAsync(row => row.TurnId == sourceTurnId, ct);
@@ -518,7 +645,11 @@ public sealed class PracticeDrillService(
             sourceKind,
             drill.SourcePrepBriefId,
             drill.SourceQuestionIndex,
-            sourceJobDescriptionId);
+            sourceJobDescriptionId,
+            sourceJobInterviewId,
+            drill.SourceJobInterviewQuestionId,
+            design,
+            originalBoard);
     }
 
     internal static PracticeDrillOriginalView? BuildOriginal(
@@ -543,7 +674,8 @@ public sealed class PracticeDrillService(
                 stored.Dimensions ?? [],
                 stored.Strengths ?? [],
                 stored.Weaknesses ?? [],
-                includeImprovedAnswer ? stored.ImprovedAnswer ?? string.Empty : string.Empty));
+                includeImprovedAnswer ? stored.ImprovedAnswer ?? string.Empty : string.Empty,
+                stored.Star));
     }
 
     private static DocumentOutcome<T> Ok<T>(T value) => new DocumentOutcome<T>.Ok(value);
@@ -558,5 +690,6 @@ public sealed class PracticeDrillService(
         IReadOnlyList<EvaluationDimension>? Dimensions,
         string[]? Strengths,
         string[]? Weaknesses,
-        string? ImprovedAnswer);
+        string? ImprovedAnswer,
+        StarView? Star = null);
 }

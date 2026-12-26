@@ -26,12 +26,12 @@ public static class TestResetEndpoints
             TRUNCATE TABLE
                 leaderboard_kudos, leaderboard_follows, leaderboard_blocks, rival_challenges,
                 leaderboard_name_reports, score_events, coding_solution_views, leaderboard_profile_visibility,
-                leaderboard_members, deletion_tombstones, audit_events, study_workspaces, interview_drill_progress, interview_drill_drafts, prep_bank_progress, glossary_term_progress, answer_coach_evaluations, review_completions,
+                leaderboard_members, deletion_tombstones, audit_events, study_workspaces, interview_drill_progress, interview_drill_drafts, prep_bank_progress, glossary_term_progress, answer_coach_evaluations, answer_coach_attempts, review_completions, score_checks, content_reports,
                 prep_briefs, practice_drills,
                 coding_attempts, skill_assessments, learning_recommendation_sources,
                 learning_recommendations, learning_plan_items, interview_transcript_segments,
                 answer_evaluations, interview_reports, interview_turn_hints, interview_turns, interviews,
-                job_description_versions, job_descriptions, resume_versions, resumes,
+                job_interview_questions, job_interviews, job_description_versions, job_descriptions, resume_versions, resumes,
                 document_analysis_cache, ai_usage_ledger, user_gemini_api_keys,
                 user_career_profiles, app_settings, developer_profile, users
             CASCADE

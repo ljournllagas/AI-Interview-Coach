@@ -10,6 +10,7 @@ import {
   toggleChecklist,
   type ChecklistState,
 } from "@/components/drills/key-points-checklist";
+import { ReportProblem } from "@/components/content/report-problem";
 import { MissNote, missNoteText } from "@/components/drills/miss-note";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -1067,6 +1068,7 @@ export function GlossaryBrowser({
                             </div>
                           </details>
                         )}
+                        <ReportProblem contentType="glossary_term" contentId={entry.id} />
                       </div>
                     </article>
                   );

@@ -501,7 +501,36 @@ function solidButtons() {
   );
 }
 
+/** Sends the open report form and returns what was named. */
+async function sendReport(button: HTMLElement) {
+  fireEvent.click(button);
+  fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+  await screen.findByText("Report sent.");
+  const [, init] = apiFetchMock.mock.calls.find(([path]) => path === "/api/v1/content-reports")!;
+  const { contentType, contentId } = JSON.parse(String(init?.body));
+  return { contentType, contentId };
+}
+
 describe("DrillDeck", () => {
+  it("R23 reports the revealed drill by profile and drill id", async () => {
+    overrideApiFetch((path) =>
+      path === "/api/v1/content-reports" ? Promise.resolve(undefined) : undefined,
+    );
+    await renderReadyDeck("full-stack-product-engineer");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Accessible name and keyboard focus for an icon button/ }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const drill = interviewDrills["full-stack-product-engineer"].find((item) =>
+      item.title.startsWith("Accessible name and keyboard focus"),
+    )!;
+
+    expect(await sendReport(screen.getByRole("button", { name: "Report a problem" }))).toEqual({
+      contentType: "interview_drill",
+      contentId: `full-stack-product-engineer:${drill.id}`,
+    });
+  }, 30_000);
+
   it("shows backtick spans in the prompt and key points as inline code", async () => {
     await renderReadyDeck("full-stack-product-engineer");
     expect(screen.getByText("setTimeout").tagName).toBe("CODE");
@@ -509,7 +538,9 @@ describe("DrillDeck", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Accessible name and keyboard focus for an icon button/ }),
     );
+    expect(screen.queryByRole("button", { name: "Report a problem" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    expect(screen.getByRole("button", { name: "Report a problem" })).toBeTruthy();
     const keyPoints = screen.getByRole("region", { name: "Key points" });
     expect(within(keyPoints).getByText("aria-label").tagName).toBe("CODE");
     expect(keyPoints.textContent).not.toContain("`");

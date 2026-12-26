@@ -24,6 +24,8 @@ public sealed class AnswerCoachService(
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    private const int KeptAttempts = 20;
+
     public async Task<DocumentOutcome<IReadOnlyList<AnswerCoachEvaluationView>>> ListAsync(CancellationToken ct)
     {
         var rows = await db.AnswerCoachEvaluations.AsNoTracking().ToListAsync(ct);
@@ -351,7 +353,32 @@ public sealed class AnswerCoachService(
                 db.AnswerCoachEvaluations.Add(row);
             }
 
+            db.AnswerCoachAttempts.Add(new AnswerCoachAttempt
+            {
+                Id = Guid.NewGuid(),
+                Source = row.Source,
+                ProfileKey = row.ProfileKey,
+                SourceItemId = row.SourceItemId,
+                ProfileVersion = row.ProfileVersion,
+                TargetLevel = row.TargetLevel,
+                JudgedLevel = row.JudgedLevel,
+                Answer = row.Answer,
+                Evaluation = row.Evaluation,
+                WeightedScore = AnswerCoachScore.Weighted(feedback.Dimensions, rubric.Dimensions),
+                ModelId = row.ModelId,
+                PromptVersion = row.PromptVersion,
+                EvaluatedAt = now,
+            });
             await db.SaveChangesAsync(ct);
+            // The advisory lock above keeps two checks of one item from trimming at the same time.
+            await db.AnswerCoachAttempts
+                .Where(attempt => attempt.Source == target.Source
+                    && attempt.ProfileKey == target.ProfileKey
+                    && attempt.SourceItemId == target.SourceItemId)
+                .OrderByDescending(attempt => attempt.EvaluatedAt)
+                .ThenByDescending(attempt => attempt.Id)
+                .Skip(KeptAttempts)
+                .ExecuteDeleteAsync(ct);
             await transaction.CommitAsync(ct);
             return new DocumentOutcome<AnswerCoachEvaluationView>.Ok(View(row, feedback));
         }

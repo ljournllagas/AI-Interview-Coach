@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { ConsentModal } from "@/components/consent/consent-modal";
+import { SampleReportLink } from "@/components/sample-report/sample-report-link";
 import { interviewDurations } from "@/components/settings/budget-form";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,7 +36,11 @@ import { ApiError } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { isLearningLevel } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary, ResumeSummary } from "@/lib/documents/types";
-import type { InterviewEnvelope, InterviewHistoryItem } from "@/lib/interviews/types";
+import type {
+  DesignAvailability,
+  InterviewEnvelope,
+  InterviewHistoryItem,
+} from "@/lib/interviews/types";
 import { openInterviewStatuses } from "@/lib/interviews/types";
 import { clearDraft, readDraft, writeDraft } from "@/lib/unsaved-drafts";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
@@ -69,6 +74,13 @@ const channels = [
   { value: "voice", label: "Voice", hint: "Speak with the interviewer. Text stays available either way." },
 ];
 
+const formats = [
+  { value: "standard", label: "Standard", hint: "Questions across the competencies of the profile." },
+  { value: "design_round", label: "Design round", hint: "One system design problem, worked in stages. Text only." },
+];
+const designDurations = [30, 45, 60];
+const designUnavailable = "A design round is not available for this Career Profile and level.";
+
 const levelLabels = Object.fromEntries(targetLevels.map((level) => [level.value, level.label]));
 
 export type InterviewSetupDraft = {
@@ -80,7 +92,14 @@ export type InterviewSetupDraft = {
   targetRoleTitle: string;
   jobDescriptionId: string;
   resumeId: string;
+  format: string;
 };
+
+/** The values a link gave when the draft was written, so a link with other values beats the draft. */
+type LinkValues = Partial<
+  Pick<InterviewSetupDraft, "careerProfileKey" | "targetLevel" | "durationMinutes" | "mode" | "format">
+>;
+type StoredDraft = InterviewSetupDraft & { link?: LinkValues };
 
 type DocumentDetail = { latestVersion: { id: string } };
 
@@ -97,6 +116,8 @@ export function NewInterviewForm({
   resumes,
   initial,
   codingProfileKeys,
+  designAvailability = [],
+  fromPlan = false,
 }: {
   account: string;
   profiles: { key: string; displayName: string; description: string }[];
@@ -110,6 +131,10 @@ export function NewInterviewForm({
   resumes: ResumeSummary[];
   initial?: Partial<InterviewSetupDraft> & { competencyKey?: string };
   codingProfileKeys?: string[] | null;
+  /** The profiles and levels with a design round; empty hides the "Format" choice. */
+  designAvailability?: DesignAvailability[];
+  /** The setup came from an interview date plan link. */
+  fromPlan?: boolean;
 }) {
   // The draft names its account, so another account in the same tab never sees it.
   const draftKey = `new-interview:${account}`;
@@ -119,11 +144,15 @@ export function NewInterviewForm({
   const aiBlocked = !aiAccess.aiAvailable;
   const blockers = aiAccessBlockers(aiAccess, aiConsentState);
   const selectedKeySignature = (developerProfile.selectedCareerProfileKeys ?? []).join("|");
+  const linkedProfileKey = initial?.careerProfileKey;
   const selectableProfiles = useMemo(() => {
     const keys = selectedKeySignature === "" ? [] : selectedKeySignature.split("|");
-    const selected = keys.length > 0 ? profiles.filter((profile) => keys.includes(profile.key)) : profiles;
-    return selected.length > 0 ? selected : profiles;
-  }, [profiles, selectedKeySignature]);
+    const selected = profiles.filter((profile) => keys.includes(profile.key));
+    // A link may name a published profile that the learner has not selected.
+    return selected.length > 0
+      ? profiles.filter((profile) => selected.includes(profile) || profile.key === linkedProfileKey)
+      : profiles;
+  }, [profiles, selectedKeySignature, linkedProfileKey]);
   const initialProfileKey = initial?.careerProfileKey
     && selectableProfiles.some((profile) => profile.key === initial.careerProfileKey)
     ? initial.careerProfileKey
@@ -137,11 +166,17 @@ export function NewInterviewForm({
       ? initial.targetLevel
       : developerProfile.defaultTargetLevel ?? "",
   );
-  const [duration, setDuration] = useState(
-    initial?.durationMinutes !== undefined && durationChoices.includes(initial.durationMinutes)
-      ? initial.durationMinutes
-      : defaultDurationMinutes,
+  const hasDesignRounds = designAvailability.length > 0;
+  const [format, setFormat] = useState(
+    hasDesignRounds && initial?.format === "design_round" ? "design_round" : "standard",
   );
+  const designRound = format === "design_round";
+  const [duration, setDuration] = useState(() => {
+    const linked = initial?.durationMinutes;
+    if (designRound) return linked !== undefined && designDurations.includes(linked) ? linked : 45;
+
+    return linked !== undefined && durationChoices.includes(linked) ? linked : defaultDurationMinutes;
+  });
   const [mode, setMode] = useState(
     initial?.mode && modeValues.includes(initial.mode) ? initial.mode : "interview",
   );
@@ -177,20 +212,38 @@ export function NewInterviewForm({
       targetRoleTitle,
       jobDescriptionId,
       resumeId,
+      format,
     }),
-    [careerProfileKey, targetLevel, duration, mode, channel, targetRoleTitle, jobDescriptionId, resumeId],
+    [careerProfileKey, targetLevel, duration, mode, channel, targetRoleTitle, jobDescriptionId, resumeId, format],
   );
   // The defaults the server rendered, before any draft is restored, are the clean baseline.
   const initialSetup = useRef(setup);
+  // Only the values the link gave and the form accepted; the rest of `setup` holds defaults.
+  const accepted = Object.fromEntries(
+    (["careerProfileKey", "targetLevel", "durationMinutes", "mode"] as const)
+      .filter((key) => initial?.[key] === setup[key])
+      .map((key) => [key, setup[key]]),
+  );
+  const link = useRef<LinkValues>(initial?.format === format ? { ...accepted, format } : accepted);
   const [baseline, setBaseline] = useState<InterviewSetupDraft | null>(null);
+
+  // A plan link fills the form, so a saved draft is neither restored nor removed until a field changes.
+  const keepDraft = useRef(fromPlan);
 
   // History navigation skips the leave guard, so the setup survives in a draft.
   useEffect(() => {
-    const draft = readDraft<InterviewSetupDraft>(draftKey);
-    if (!draft) {
+    const stored = keepDraft.current ? null : readDraft<StoredDraft>(draftKey);
+    if (!stored) {
       setBaseline(initialSetup.current);
       return;
     }
+
+    // A link that asks for something the draft has not seen beats the draft.
+    const linkChanged = Object.entries(link.current).some(
+      ([key, value]) => stored.link?.[key as keyof LinkValues] !== value,
+    );
+    // A link that gives setup values and no format asks for Standard.
+    const draft = linkChanged ? { ...stored, format: "standard", ...link.current } : stored;
 
     const profileKey = selectableProfiles.some((option) => option.key === draft.careerProfileKey)
       ? draft.careerProfileKey
@@ -198,9 +251,15 @@ export function NewInterviewForm({
     const level = targetLevels.some((option) => option.value === draft.targetLevel)
       ? draft.targetLevel
       : initialSetup.current.targetLevel;
-    const minutes = durationChoices.includes(draft.durationMinutes)
-      ? draft.durationMinutes
-      : initialSetup.current.durationMinutes;
+    const draftFormat = hasDesignRounds && draft.format === "design_round" ? "design_round" : "standard";
+    const minutes =
+      draftFormat === "design_round" && !designDurations.includes(draft.durationMinutes)
+        ? 45
+        : durationChoices.includes(draft.durationMinutes)
+          ? draft.durationMinutes
+          : initialSetup.current.durationMinutes;
+
+    setFormat(draftFormat);
 
     setCareerProfileKey(profileKey);
     setTargetLevel(level);
@@ -219,9 +278,10 @@ export function NewInterviewForm({
       targetRoleTitle: draft.targetRoleTitle,
       jobDescriptionId: draft.jobDescriptionId,
       resumeId: draft.resumeId,
+      format: draftFormat,
     });
     setRestored(true);
-  }, [draftKey, selectableProfiles]);
+  }, [draftKey, selectableProfiles, hasDesignRounds]);
 
   const dirty = baseline !== null && JSON.stringify(setup) !== JSON.stringify(baseline);
   useUnsavedChanges(dirty);
@@ -229,11 +289,12 @@ export function NewInterviewForm({
   useEffect(() => {
     if (baseline === null) return;
     if (!dirty) {
-      clearDraft(draftKey);
+      if (!keepDraft.current) clearDraft(draftKey);
       return;
     }
 
-    writeDraft(draftKey, setup);
+    keepDraft.current = false;
+    writeDraft(draftKey, { ...setup, link: link.current });
     // The fields above are the whole setup; comparing their JSON covers every control.
   }, [draftKey, baseline, dirty, setup]);
 
@@ -276,8 +337,9 @@ export function NewInterviewForm({
             careerProfileKey,
             targetLevel,
             mode,
-            channel,
+            channel: effectiveChannel,
             durationLimitMinutes: duration,
+            ...(designRound ? { format } : {}),
             jobDescriptionVersionId,
             resumeVersionId,
             targetRoleTitle: targetRoleTitle.trim() || null,
@@ -290,7 +352,7 @@ export function NewInterviewForm({
 
       if (!envelope) return;
 
-      clearDraft(draftKey);
+      if (!keepDraft.current) clearDraft(draftKey);
       invalidateBootstrap();
       // The review carries the chosen documents so reopening the setup does not lose them.
       const documents = new URLSearchParams();
@@ -339,7 +401,12 @@ export function NewInterviewForm({
     careerProfileKey === "" && "a Career Profile",
     targetLevel === "" && "a target level",
   ].filter((choice): choice is string => Boolean(choice));
-  const disabled = busy || missing.length > 0 || aiBlocked;
+  const effectiveChannel = designRound ? "text" : channel;
+  const availableLevels = designAvailability.find((row) => row.careerProfileKey === careerProfileKey)?.levels;
+  const designBlocked =
+    designRound && (!availableLevels || (targetLevel !== "" && !availableLevels.includes(targetLevel)));
+  const disabled = busy || missing.length > 0 || aiBlocked || designBlocked;
+  const describedBy = designBlocked ? "new-interview-design-unavailable" : undefined;
   const selectedProfileDescription =
     selectableProfiles.find((profile) => profile.key === careerProfileKey)?.description ?? "";
   // While the consent dialog is open, nothing is being submitted yet.
@@ -433,6 +500,7 @@ export function NewInterviewForm({
               Get a Gemini API key
               <ExternalLink aria-hidden className="size-3.5" />
             </a>
+            <SampleReportLink href="/sample-report?from=key" className="text-primary-hover" />
           </div>
         ) : (
           <AiUnavailableNotice feature="interview" />
@@ -495,7 +563,7 @@ export function NewInterviewForm({
               [
                 "3",
                 "Session format",
-                `${duration} min · ${channel === "voice" ? "Voice" : "Text"} · ${
+                `${designRound ? "Design round · " : ""}${duration} min · ${effectiveChannel === "voice" ? "Voice" : "Text"} · ${
                   mode === "learning" ? "Learning" : "Interview"
                 }`,
               ],
@@ -682,10 +750,54 @@ export function NewInterviewForm({
           </div>
 
           <div className="flex flex-col gap-6">
+            {hasDesignRounds && (
+              <fieldset>
+                <legend className="mb-2.5 text-sm font-medium text-text-primary">Format</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {formats.map((option) => {
+                    const selected = format === option.value;
+
+                    return (
+                      <label
+                        key={option.value}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-3 rounded-tile border px-3.5 py-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface",
+                          selected
+                            ? "border-primary bg-primary-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                            : "border-border bg-background/40 hover:border-border-strong hover:bg-background",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="format"
+                          value={option.value}
+                          checked={selected}
+                          onChange={() => {
+                            setFormat(option.value);
+                            if (option.value === "design_round") setDuration(45);
+                          }}
+                          className="radio mt-0.5"
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="text-sm font-medium text-text-primary">{option.label}</span>
+                          <span className="text-sm leading-relaxed text-text-secondary">{option.hint}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {designBlocked && (
+                  <p id="new-interview-design-unavailable" role="status" className="mt-2.5 text-sm text-warning">
+                    {designUnavailable}
+                  </p>
+                )}
+              </fieldset>
+            )}
+
             <fieldset>
               <legend className="mb-2.5 text-sm font-medium text-text-primary">Duration</legend>
               <div className="flex flex-wrap gap-2">
-                {interviewDurations.map((minutes) => {
+                {(designRound ? designDurations : durationChoices).map((minutes) => {
                   const selected = duration === minutes;
 
                   return (
@@ -767,8 +879,8 @@ export function NewInterviewForm({
             <fieldset>
               <legend className="mb-2.5 text-sm font-medium text-text-primary">Channel</legend>
               <div className="grid gap-3 sm:grid-cols-2">
-                {channels.map((option) => {
-                  const selected = channel === option.value;
+                {channels.filter((option) => !designRound || option.value === "text").map((option) => {
+                  const selected = effectiveChannel === option.value;
                   const ChannelIcon = option.value === "voice" ? Mic : Type;
 
                   return (
@@ -931,7 +1043,7 @@ export function NewInterviewForm({
                 Channel
               </dt>
               <dd className="font-medium text-stage-text">
-                {channel === "voice" ? "Voice" : "Text"}
+                {effectiveChannel === "voice" ? "Voice" : "Text"}
               </dd>
             </div>
             <div className="flex flex-col gap-0.5">
@@ -983,7 +1095,7 @@ export function NewInterviewForm({
             disabled={disabled}
             aria-busy={submitting}
             aria-describedby={
-              disabled && missing.length > 0 ? "new-interview-missing" : undefined
+              disabled && missing.length > 0 ? "new-interview-missing" : describedBy
             }
             className="hidden w-full xl:inline-flex"
           >
@@ -1019,7 +1131,7 @@ export function NewInterviewForm({
         <p className="mb-2 text-center text-xs text-text-secondary">
           {selectedProfile?.displayName ?? "Choose a profile"} ·{" "}
           {targetLevel ? (levelLabels[targetLevel] ?? targetLevel) : "Choose a level"} · {duration} min
-          · {channel === "voice" ? "Voice" : "Text"} ·{" "}
+          · {effectiveChannel === "voice" ? "Voice" : "Text"} ·{" "}
           {mode === "learning" ? "Learning" : "Interview"}
         </p>
         {disabled && !busy && missing.length > 0 && (
@@ -1035,7 +1147,7 @@ export function NewInterviewForm({
           disabled={disabled}
           aria-busy={submitting}
           aria-describedby={
-            disabled && missing.length > 0 ? "new-interview-missing-bar" : undefined
+            disabled && missing.length > 0 ? "new-interview-missing-bar" : describedBy
           }
           className="w-full"
         >

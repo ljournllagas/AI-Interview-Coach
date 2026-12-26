@@ -19,6 +19,7 @@ using InterviewCoach.Infrastructure.Audit;
 using InterviewCoach.Infrastructure.Coding;
 using InterviewCoach.Infrastructure.CareerProfiles;
 using InterviewCoach.Infrastructure.Deletion;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.DeveloperProfiles;
 using InterviewCoach.Infrastructure.Drills;
 using InterviewCoach.Infrastructure.Explainer;
@@ -70,6 +71,7 @@ builder.Services.AddScoped<DeveloperProfileService>();
 builder.Services.AddScoped<CareerProfileQueries>();
 builder.Services.AddScoped<PrepBankQueries>();
 builder.Services.AddScoped<GlossaryQueries>();
+builder.Services.AddScoped<InterviewCoach.Infrastructure.Content.ContentReportService>();
 builder.Services.AddScoped<GlossaryProgressService>();
 builder.Services.AddScoped<PrepBankProgressService>();
 builder.Services.AddScoped<InterviewDrillProgressService>();
@@ -104,6 +106,7 @@ builder.Services.AddSingleton(budgetOptions);
 builder.Services.AddScoped<InterviewBudget>();
 builder.Services.AddScoped<IAiBudgetGuard, AiBudgetGuard>();
 builder.Services.AddScoped<InterviewProfileSnapshot>();
+builder.Services.AddScoped<DesignRoundService>();
 builder.Services.AddScoped<InterviewSweep>();
 builder.Services.AddScoped<InterviewService>();
 builder.Services.AddScoped<LearningHintService>();
@@ -126,6 +129,10 @@ builder.Services.AddScoped<DeletionTombstoneWriter>();
 builder.Services.AddScoped<DeletionService>();
 builder.Services.AddScoped<ProgressService>();
 builder.Services.AddScoped<ProgressActivityService>();
+builder.Services.AddScoped<ReadinessService>();
+builder.Services.AddScoped<JobInterviewService>();
+builder.Services.AddScoped<JobInterviewRecordService>();
+builder.Services.AddScoped<JobInterviewPlanService>();
 builder.Services.AddScoped<LearningRecommendationService>();
 builder.Services.AddScoped<LearningPlanService>();
 builder.Services.AddScoped<CompetencyHubService>();
@@ -134,8 +141,19 @@ builder.Services.AddScoped<StudyService>();
 builder.Services.AddScoped<StudyGenerationService>();
 builder.Services.AddScoped<SearchService>();
 
-builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
-    client => client.Timeout = TimeSpan.FromSeconds(60));
+// The design round browser test answers model calls from a fixed provider; no other environment may (TestAi).
+if (builder.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue("TestAi:Enabled", false))
+{
+    builder.Services.AddHttpClient<GeminiProvider>(client => client.Timeout = TimeSpan.FromSeconds(60));
+    builder.Services.AddTransient<IGenerativeAIProvider>(
+        services => new TestAiProvider(services.GetRequiredService<GeminiProvider>()));
+}
+else
+{
+    builder.Services.AddHttpClient<IGenerativeAIProvider, GeminiProvider>(
+        client => client.Timeout = TimeSpan.FromSeconds(60));
+}
+
 builder.Services.AddHttpClient<ILiveTokenIssuer, GeminiLiveTokenIssuer>(
     client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<LiveTokenService>();
@@ -171,6 +189,7 @@ DeveloperProfileEndpoints.Map(app);
 CareerProfileEndpoints.Map(app);
 PrepBankEndpoints.Map(app);
 GlossaryEndpoints.Map(app);
+ContentReportEndpoints.Map(app);
 GlossaryProgressEndpoints.Map(app);
 PrepBankProgressEndpoints.Map(app);
 InterviewDrillProgressEndpoints.Map(app);
@@ -182,6 +201,7 @@ JobDescriptionEndpoints.Map(app);
 ResumeEndpoints.Map(app);
 SkillEndpoints.Map(app);
 InterviewEndpoints.Map(app);
+DesignRoundEndpoints.Map(app);
 PracticeDrillEndpoints.Map(app);
 PrepBriefEndpoints.Map(app);
 StudyEndpoints.Map(app);
@@ -189,6 +209,7 @@ CodingEndpoints.Map(app);
 LeaderboardEndpoints.Map(app);
 RivalChallengeEndpoints.Map(app);
 ProgressEndpoints.Map(app);
+JobInterviewEndpoints.Map(app);
 ReviewEndpoints.Map(app);
 SearchEndpoints.Map(app);
 VoiceDiagnosticsEndpoints.Map(app);

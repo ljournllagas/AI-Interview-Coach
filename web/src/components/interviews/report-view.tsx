@@ -18,9 +18,13 @@ import { ScoreBar } from "@/components/ui/score-bar";
 import { ScoreRing } from "@/components/ui/score-ring";
 
 import { AnswerDiffView } from "./answer-diff";
+import { DesignBoardView } from "./design-board-view";
+import { designStageName } from "./design-stage-bar";
 import { HintExchange } from "./learning-hints";
 import { ReportSectionExplainer, type ReportExplainerChoice } from "./report-item-explainer";
 import { ReportNav, revealSection } from "./report-nav";
+import { ScoreCheckSection } from "./score-check";
+import { StarRow } from "./star-row";
 import { Fragment, useEffect, useState } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
@@ -35,6 +39,7 @@ import { competencyHubHref } from "@/lib/career-profiles/links";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
+import { behavioralName, closingKey, introductionKey } from "@/lib/interviews/behavioral";
 import { explainRubricBand } from "@/lib/interviews/rubric-band";
 import { scoreBand } from "@/lib/interviews/score-band";
 import {
@@ -58,6 +63,12 @@ const levelLabels: Record<string, string> = {
   mid: "Mid-level",
   senior: "Senior",
   architect: "Architect",
+};
+
+const designStatuses = {
+  met: { label: "Met", tone: "border-success/40 text-success" },
+  partial: { label: "Partly met", tone: "border-warning/40 text-warning" },
+  missing: { label: "Missing", tone: "border-danger/40 text-danger" },
 };
 
 function scoreLabel(score: number | null, assessed: boolean): string {
@@ -195,6 +206,7 @@ export function ReportView({
   competencyGuidance,
   studyHubCompetencyKeys,
   rubric,
+  sample = false,
 }: {
   interview: InterviewDetail;
   turns?: TurnView[];
@@ -209,6 +221,8 @@ export function ReportView({
   competencyGuidance?: StudyCompetencyGuidance[];
   studyHubCompetencyKeys?: readonly string[] | null;
   rubric?: CareerProfileRubricStudy | null;
+  /** The public sample report: no learner actions and no API call. */
+  sample?: boolean;
 }) {
   const router = useRouter();
   const { aiAccess } = useAiAccess();
@@ -230,7 +244,7 @@ export function ReportView({
   const pending = report?.status === "pending";
 
   useEffect(() => {
-    if (interview.status !== "ended" || !pending) return;
+    if (sample || interview.status !== "ended" || !pending) return;
 
     const timer = setInterval(() => {
       if (document.visibilityState !== "visible") return;
@@ -245,7 +259,7 @@ export function ReportView({
     }, pollIntervalMs);
 
     return () => clearInterval(timer);
-  }, [interview.id, interview.status, pending, onUpdated]);
+  }, [interview.id, interview.status, pending, onUpdated, sample]);
 
   // A pending row older than two minutes is retryable before the server notices (R10).
   useEffect(() => {
@@ -260,7 +274,7 @@ export function ReportView({
   if (interview.status !== "ended") return null;
 
   const reportDocument = report?.report ?? null;
-  const canRetry = hasAnsweredTurn && (report?.status === "failed" || (pending && stalePending));
+  const canRetry = !sample && hasAnsweredTurn && (report?.status === "failed" || (pending && stalePending));
   // R9: Learning Mode, AI-assessed and unfinished reports never show comparables.
   const comparables =
     report?.status === "completed" &&
@@ -324,15 +338,18 @@ export function ReportView({
     allDimensionGuidance || dimension.key === weakestGuidedDimension?.key;
 
   const competencyName = (key: string) =>
+    behavioralName(key) ??
     interview.coverage.find((item) => item.competencyKey === key)?.displayName ??
     readableCompetencyKey(key);
   const studyHubKeys = studyHubCompetencyKeys ? new Set(studyHubCompetencyKeys) : null;
-  const canStudyHub = (key: string) => studyHubKeys?.has(key) ?? false;
+  const canStudyHub = (key: string) => !sample && (studyHubKeys?.has(key) ?? false);
   let weakestEvaluation: { turnId: string; mean: number; sequence: number; index: number } | null =
     null;
   const evaluations = report?.evaluations ?? [];
   for (let index = 0; index < evaluations.length; index += 1) {
     const evaluation = evaluations[index];
+    // Small talk at the start and end is not an answer worth working on.
+    if ([introductionKey, closingKey].includes(evaluation.competencyKey)) continue;
     const scores = evaluation.dimensions
       .filter((dimension) => dimension.assessed && dimension.score !== null)
       .map((dimension) => dimension.score as number);
@@ -440,7 +457,7 @@ export function ReportView({
 
   return (
     <section aria-label="Interview report" className="flex flex-col gap-5">
-      {report?.status === "completed" && <ReportNav />}
+      {report?.status === "completed" && <ReportNav sample={sample} />}
       {canRetry && aiBlocked && <AiUnavailableNotice feature="report" compact />}
       {error !== null && (
         <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
@@ -532,6 +549,11 @@ export function ReportView({
                     size={120}
                   />
                   <div className="flex min-w-0 flex-col gap-2">
+                    {interview.format === "design_round" && (
+                      <p className="text-sm font-medium text-text-primary">
+                        {`${profileName ?? interview.careerProfileKey} · Design round`}
+                      </p>
+                    )}
                     <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
                       Overall score
                     </p>
@@ -580,12 +602,14 @@ export function ReportView({
                       Work on your weakest answer
                     </Button>
                   )}
-                  <LinkButton
-                    href="/interviews/new"
-                    variant={weakestEvaluation ? "outline" : "default"}
-                  >
-                    Start another interview
-                  </LinkButton>
+                  {!sample && (
+                    <LinkButton
+                      href="/interviews/new"
+                      variant={weakestEvaluation ? "outline" : "default"}
+                    >
+                      Start another interview
+                    </LinkButton>
+                  )}
                   {!weakestEvaluation &&
                     report?.evaluations.length !== undefined &&
                     report.evaluations.length > 0 && (
@@ -727,7 +751,7 @@ export function ReportView({
                     </li>
                   ))}
                 </ul>
-                {report?.status === "completed" && (
+                {!sample && report?.status === "completed" && (
                   <div className="pt-2">
                     <ReportSectionExplainer
                       key={`${report.id}-priority`}
@@ -756,6 +780,9 @@ export function ReportView({
             <Card id="report-questions" className="scroll-mt-12 xl:scroll-mt-4">
               <CardHeader>
                 <CardTitle>Per-question review</CardTitle>
+                {report.evaluations.some((evaluation) => evaluation.dimensions.length > 0) && (
+                  <p className="text-sm text-text-muted">An AI gives these scores. It can be wrong.</p>
+                )}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
                   <span className="text-xs text-text-muted">Jump to</span>
                   {report.evaluations.map((evaluation) => (
@@ -810,6 +837,12 @@ export function ReportView({
                         tabIndex={-1}
                         className="scroll-mt-12 border-t border-border py-4 outline-none first:border-t-0 first:pt-0 last:pb-0 focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:scroll-mt-4"
                       >
+                        {evaluation.stage &&
+                          evaluation.stage !== report.evaluations[index - 1]?.stage && (
+                            <h3 className="mb-2 font-heading text-sm font-semibold text-text-primary">
+                              {designStageName(evaluation.stage)}
+                            </h3>
+                          )}
                         <details open={index === initialOpenQuestionIndex} className="group">
                           <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
                             <span className="flex min-w-0 flex-col gap-1">
@@ -826,7 +859,7 @@ export function ReportView({
                                   </>
                                 )}
                               </span>
-                              <span className="font-medium text-pretty text-text-primary">
+                              <span className="font-medium text-pretty whitespace-pre-line text-text-primary">
                                 {renderInlineCode(evaluation.question)}
                               </span>
                               {hasScores && (
@@ -867,6 +900,8 @@ export function ReportView({
                                   </p>
                                 </blockquote>
                               )}
+                              {evaluation.board && <DesignBoardView board={evaluation.board} />}
+                              {evaluation.star && <StarRow star={evaluation.star} />}
                             </div>
                             <div className="flex flex-col gap-4">
                               {evaluation.strengths.length > 0 && (
@@ -923,7 +958,7 @@ export function ReportView({
                                   )}
                                 </>
                               )}
-                              {report?.status === "completed" && (
+                              {!sample && report?.status === "completed" && (
                                 <ReportSectionExplainer
                                   key={`${report.id}-turn-${evaluation.turnId}`}
                                   interviewId={interview.id}
@@ -998,7 +1033,17 @@ export function ReportView({
                                 : "Show guidance for all dimensions"}
                             </button>
                           )}
-                          {report?.status === "completed" && (
+                          {!sample && report?.status === "completed" && hasScores && (
+                            <ScoreCheckSection
+                              interviewId={interview.id}
+                              turnId={evaluation.turnId}
+                              answer={answer ?? null}
+                              scoreCheck={evaluation.scoreCheck ?? null}
+                              firstCheckOutdated={evaluation.firstCheckOutdated ?? false}
+                              aiBlocked={aiBlocked}
+                            />
+                          )}
+                          {!sample && report?.status === "completed" && (
                             <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
                               {canStudyHub(evaluation.competencyKey) && (
                                 <Link
@@ -1036,6 +1081,49 @@ export function ReportView({
                     );
                   })}
                 </ul>
+              </CardContent>
+            </Card>
+          )}
+
+          {reportDocument.designCheck && (
+            <Card id="report-design-checklist" className="scroll-mt-12 xl:scroll-mt-4">
+              <CardHeader>
+                <CardTitle>Design checklist</CardTitle>
+                {reportDocument.designCheck.ran && (
+                  <p className="text-sm text-text-muted">
+                    An AI marks these items. It can be wrong. They do not change your scores.
+                  </p>
+                )}
+              </CardHeader>
+              <CardContent>
+                {reportDocument.designCheck.ran ? (
+                  <ul className="flex flex-col divide-y divide-border">
+                    {reportDocument.designCheck.items.map((item) => (
+                      <li key={item.id} className="flex flex-col gap-1 py-3 break-words first:pt-0 last:pb-0">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-xs font-medium ${designStatuses[item.status].tone}`}
+                          >
+                            {designStatuses[item.status].label}
+                          </span>
+                          <span className="text-sm font-medium text-text-primary">{item.text}</span>
+                        </span>
+                        <span className="text-sm text-text-secondary">{item.evidence}</span>
+                        {item.status === "missing" && canStudyHub(item.competencyKey) && (
+                          <Link
+                            href={competencyHubHref(interview.careerProfileKey, item.competencyKey)}
+                            aria-label={`Study this gap: ${competencyName(item.competencyKey)}`}
+                            className="tap-link inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden"
+                          >
+                            Study this gap
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-text-secondary">The design check did not run.</p>
+                )}
               </CardContent>
             </Card>
           )}
@@ -1215,7 +1303,7 @@ export function ReportView({
                       : "Show rubric guidance"}
                 </button>
               )}
-              {report?.status === "completed" && (
+              {!sample && report?.status === "completed" && (
                 <div className="pt-2">
                   <ReportSectionExplainer
                     key={`${report.id}-dimensions`}
@@ -1347,12 +1435,14 @@ export function ReportView({
           >
             Back to the top of the report
           </a>
-          <Link
-            href="/interviews"
-            className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
-          >
-            All interviews
-          </Link>
+          {!sample && (
+            <Link
+              href="/interviews"
+              className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+            >
+              All interviews
+            </Link>
+          )}
         </div>
       )}
     </section>

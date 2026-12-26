@@ -132,6 +132,18 @@ function renderFlow(
 }
 
 describe("OnboardingFlow", () => {
+  it.each([
+    ["R28 a missing key", missingKey, false, "/sample-report?from=key&step=onboarding"],
+    ["R37 a missing key in edit mode", missingKey, true, "/sample-report?from=key"],
+    ["R28 an active key", { ...missingKey, state: "active" as const, source: "personal" as const }, false, "/sample-report"],
+  ])("opens the sample report in a new tab for %s", (_, keyMetadata, editMode, href) => {
+    renderFlow(onboardingView("gemini-key"), { keyMetadata, editMode });
+
+    const link = screen.getByRole("link", { name: "See a sample report" });
+    expect(link.getAttribute("href")).toBe(href);
+    expect(link.getAttribute("target")).toBe("_blank");
+  });
+
   it("walks profile -> career profiles -> key limited mode -> consent and navigates to returnUrl", async () => {
     const getQueue = [
       onboardingView("career-profiles"),

@@ -67,6 +67,9 @@ function useReportScoreFocus() {
   }, []);
 }
 
+const sectionsFor = (sample: boolean) =>
+  sample ? reportSections.filter((section) => section.id !== "report-transcript") : reportSections;
+
 function useActiveSection() {
   const [active, setActive] = useState(reportSections[0].id);
 
@@ -102,8 +105,9 @@ function useActiveSection() {
 }
 
 /** The section picker: a select on phones and a horizontal bar on tablet, both sticky. */
-export function ReportNav() {
+export function ReportNav({ sample = false }: { sample?: boolean }) {
   const active = useActiveSection();
+  const sections = sectionsFor(sample);
   useReportScoreFocus();
 
   return (
@@ -121,7 +125,7 @@ export function ReportNav() {
             window.location.hash = event.target.value;
           }}
         >
-          {reportSections.map((section) => (
+          {sections.map((section) => (
             <option key={section.id} value={section.id}>
               {section.label}
             </option>
@@ -132,7 +136,7 @@ export function ReportNav() {
         aria-label="Report sections"
         className="hidden flex-nowrap items-center gap-x-1 overflow-x-auto border-b border-border bg-background/95 px-1 py-1.5 text-xs whitespace-nowrap backdrop-blur [scrollbar-width:none] lg:sticky lg:top-16 lg:z-10 lg:flex xl:hidden [&::-webkit-scrollbar]:hidden"
       >
-        {reportSections.map((section) => (
+        {sections.map((section) => (
           <a
             key={section.id}
             href={`#${section.id}`}
@@ -154,8 +158,15 @@ export function ReportNav() {
 }
 
 /** The same sections as a vertical rail on wide screens, where the page has room for it. */
-export function ReportRailNav({ questions }: { questions: { id: string; label: string }[] }) {
+export function ReportRailNav({
+  questions,
+  sample = false,
+}: {
+  questions: { id: string; label: string }[];
+  sample?: boolean;
+}) {
   const active = useActiveSection();
+  const sections = sectionsFor(sample);
   const current = (id: string) => (active === id ? "location" : undefined);
 
   return (
@@ -164,7 +175,7 @@ export function ReportRailNav({ questions }: { questions: { id: string; label: s
         On this page
       </p>
       <ul className="flex flex-col gap-1 rounded-panel border border-border bg-surface p-2 shadow-[var(--shadow-low)]">
-        {reportSections.map((section) => (
+        {sections.map((section) => (
           <li key={section.id}>
             <a
               href={`#${section.id}`}

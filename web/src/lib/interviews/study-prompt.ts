@@ -5,6 +5,7 @@ import type {
   ReportEvaluation,
   TurnView,
 } from "./types";
+import { behavioralName } from "./behavioral";
 
 export type StudyCompetencyGuidance = {
   competencyKey: string;
@@ -159,7 +160,9 @@ export function buildStudyPrompt({
 }: StudyPromptInput): string {
   const target = targetScoreForLevel(interview.targetLevel);
   const competencyName = (key: string) =>
-    interview.coverage.find((item) => item.competencyKey === key)?.displayName ?? key;
+    behavioralName(key) ??
+    interview.coverage.find((item) => item.competencyKey === key)?.displayName ??
+    key;
 
   const weakDimensions = report.dimensions.filter((dimension) =>
     isBelowTarget(dimension, target),

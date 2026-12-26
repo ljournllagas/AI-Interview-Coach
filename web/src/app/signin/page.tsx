@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { ThemeToggle } from "@/components/app-shell/header";
+import { SampleReportLink } from "@/components/sample-report/sample-report-link";
 import { buttonVariants } from "@/components/ui/button";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { SignalWave } from "@/components/ui/signal-wave";
@@ -265,6 +266,8 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                 </svg>
                 Continue with Google
               </a>
+
+              <SampleReportLink className="self-center" />
 
               <p className="text-sm leading-relaxed text-text-muted">
                 Your content stays private to your account. If you show yourself on leaderboards, other signed-in users see your leaderboard name and results. Read the{" "}

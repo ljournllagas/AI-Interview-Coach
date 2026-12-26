@@ -32,6 +32,12 @@ import {
 
 type LoadState = "ready" | "loading" | "error";
 
+const drillSourceLabels = {
+  interview: "Open report",
+  prep_brief: "Open Prep Brief",
+  job_interview: "Open record",
+};
+
 const actionLinkClass = "min-h-11 w-full justify-center sm:w-auto";
 
 function entryDateLabel(entry: AnswerLibraryEntry): string {
@@ -130,13 +136,9 @@ function EntryCard({ entry }: { entry: AnswerLibraryEntry }) {
                   variant="outline"
                   size="sm"
                   className={actionLinkClass}
-                  aria-label={
-                    entry.item.sourceKind === "interview"
-                      ? `Open report: ${titleText}`
-                      : `Open Prep Brief: ${titleText}`
-                  }
+                  aria-label={`${drillSourceLabels[entry.item.sourceKind]}: ${titleText}`}
                 >
-                  {entry.item.sourceKind === "interview" ? "Open report" : "Open Prep Brief"}
+                  {drillSourceLabels[entry.item.sourceKind]}
                 </LinkButton>
               )}
             </div>

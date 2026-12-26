@@ -376,7 +376,16 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
             ["Add the result"],
             "Situation, Task, Action, Result answer.",
             null,
-            []);
+            [])
+        {
+            Star = new StarModel(
+                new StarPartModel("clear", "Context."),
+                new StarPartModel("clear", "Goal."),
+                new StarPartModel("clear", "Steps."),
+                new StarPartModel("weak", "Outcome."),
+                "own",
+                false),
+        };
         using var host = factory.WithDocumentFakes(ai, new InMemoryDocumentStorage());
         var (client, token) = await ApiClient.SignedInAsync(host);
         SeededBrief seeded;
@@ -408,6 +417,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal("prep_brief", body.GetProperty("sourceKind").GetString());
         Assert.Equal("prep-brief", body.GetProperty("competencyKey").GetString());
         Assert.Equal("Clear example.", body.GetProperty("evaluation").GetProperty("dimensions")[0].GetProperty("evidence").GetString());
+        Assert.Equal(3.5m, body.GetProperty("evaluation").GetProperty("star").GetProperty("completeness").GetDecimal());
         var call = Assert.Single(ai.Calls);
         Assert.Contains("This is a behavioral interview question.", call.UserContent);
         Assert.Contains("Situation, Task, Action, Result (STAR)", call.UserContent);
@@ -416,7 +426,7 @@ public sealed class PrepBriefPracticeTests(ApiFactory factory) : IAsyncLifetime
         Assert.DoesNotContain("Expected at ", call.UserContent);
         await using var check = factory.CreateDbContext();
         var row = await check.PracticeDrills.AsNoTracking().SingleAsync(item => item.Id == drillId, Ct);
-        Assert.Equal("answer-eval-6", row.PromptVersion);
+        Assert.Equal("answer-eval-8", row.PromptVersion);
         Assert.Null(row.SourceInterviewId);
         Assert.Null(row.SourceTurnId);
         Assert.Equal(0, await check.SkillAssessments.CountAsync(Ct));

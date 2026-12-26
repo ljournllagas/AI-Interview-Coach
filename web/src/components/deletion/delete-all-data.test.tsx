@@ -72,6 +72,7 @@ it("clears saved drill progress when deleting all data succeeds", async () => {
     JSON.stringify({ "ai-engineer": { drill: { rating: "solid", updatedAt: "now" } } }),
   );
   window.localStorage.setItem("theme", "dark");
+  window.localStorage.setItem("interview-board:interview-1:turn-2", "{}");
 
   render(<DeleteAllData email="ada@example.com" />);
   fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
@@ -88,6 +89,7 @@ it("clears saved drill progress when deleting all data succeeds", async () => {
   expect(window.localStorage.getItem("interview-drills-v1")).toBeNull();
   expect(window.localStorage.getItem("interview-drills-v1:account-a")).toBeNull();
   expect(window.localStorage.getItem("theme")).toBe("dark");
+  expect(window.localStorage.getItem("interview-board:interview-1:turn-2")).toBeNull();
 });
 
 it("names_the_account_in_the_dialog", async () => {

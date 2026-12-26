@@ -12,10 +12,12 @@ import { redirect } from "next/navigation";
 
 import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
 import { ConnectingShell } from "@/components/connecting-shell";
+import { RealInterviewsCard } from "@/components/job-interviews/real-interviews-card";
 import { LearningActivity } from "@/components/progress/learning-activity";
 import { LearningPlanPanel } from "@/components/progress/learning-plan-panel";
 import { LearningRecommendations } from "@/components/progress/learning-recommendations";
 import { LevelPracticeList } from "@/components/progress/level-practice-list";
+import { ReadinessCard } from "@/components/progress/readiness-card";
 import { SignalPointsList } from "@/components/progress/signal-points-list";
 import { SkillCatalogue } from "@/components/progress/skill-catalogue";
 import { drillCompetencyNames, WeakSpot } from "@/components/progress/weak-spot";
@@ -50,6 +52,7 @@ import type {
   LearningRecommendationView,
   ProgressActivityView,
   ProgressOverviewView,
+  ReadinessView,
   SkillsProgressView,
 } from "@/lib/progress/types";
 import {
@@ -84,11 +87,11 @@ function startInterviewLabel(displayName: string): string {
 
 export default async function ProgressPage(
   props?: {
-    searchParams?: Promise<{ profile?: string | string[] }>;
+    searchParams?: Promise<{ profile?: string | string[]; level?: string | string[] }>;
   },
 ) {
   const path = (await headers()).get("x-pathname") ?? "/progress";
-  const requested = (await props?.searchParams)?.profile;
+  const { profile: requested, level: requestedLevel } = (await props?.searchParams) ?? {};
   const requestedKey = typeof requested === "string" ? requested : null;
 
   let profiles: CareerProfileSummary[] = [];
@@ -253,6 +256,11 @@ export default async function ProgressPage(
   const planLevel: LearningLevel = isLearningLevel(latestLevel)
     ? latestLevel
     : resolveLearningLevel(null, defaultTargetLevel);
+  const readinessLevel = isLearningLevel(requestedLevel) ? requestedLevel : planLevel;
+  // Null when the request fails or the feature is off; the page then has no readiness card.
+  const readiness = await serverApiJson<ReadinessView>(
+    `/api/v1/progress/readiness?careerProfileKey=${encodeURIComponent(selected.key)}&targetLevel=${readinessLevel}`,
+  ).catch(() => null);
   // Null when an input failed; the card and header then keep their plain self-rated content.
   const levelRows = levelPractice(
     selected.key,
@@ -368,6 +376,11 @@ export default async function ProgressPage(
         }
       />
 
+      <RealInterviewsCard
+        profiles={profiles.filter((profile) => learnerKeys.size === 0 || learnerKeys.has(profile.key))}
+        defaultProfileKey={defaultProfileKey ?? undefined}
+      />
+
       {aiBlocked && aiAccess && (
         <section aria-label="AI access status">
           <AiAccessNotice
@@ -409,6 +422,12 @@ export default async function ProgressPage(
               Back to your default profile
             </Link>
           </p>
+        )}
+
+        {readiness && (
+          <section aria-label="Interview readiness">
+            <ReadinessCard view={readiness} level={readinessLevel} />
+          </section>
         )}
 
         {selfRated && (
@@ -831,6 +850,7 @@ export default async function ProgressPage(
                                 {formatManilaDate(report.endedAt)} ·{" "}
                                 {levelLabel(report.targetLevel)} · rubric {report.rubricVersion}
                                 {report.mode === "learning" && " · Learning Mode"}
+                                {report.format === "design_round" && " · Design round"}
                               </span>
                               <span className="flex flex-wrap items-center gap-2">
                                 <StatusPill tone={report.comparable ? "primary" : "neutral"}>

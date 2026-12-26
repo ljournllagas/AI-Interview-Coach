@@ -9,6 +9,12 @@ import SignInPage from "./page";
 afterEach(cleanup);
 
 describe("SignInPage", () => {
+  it("R27 links to the sample report", async () => {
+    render(await SignInPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole("link", { name: "See a sample report" }).getAttribute("href")).toBe("/sample-report");
+  });
+
   it("renders_button_with_return_url", async () => {
     render(await SignInPage({ searchParams: Promise.resolve({ returnUrl: "/settings?x=1" }) }));
 

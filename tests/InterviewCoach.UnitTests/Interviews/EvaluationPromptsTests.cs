@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Infrastructure.CareerProfiles;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Interviews;
 using Json.Schema;
 
@@ -12,6 +13,9 @@ public sealed class EvaluationPromptsTests
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
     private const string EndData = "----- END UNTRUSTED DATA -----";
+
+    // Parsed once: the library refuses to register the same $id twice.
+    private static readonly JsonSchema ParsedSchema = JsonSchema.FromText(EvaluationPrompts.SchemaJson);
 
     [Fact]
     public void Prompt_includes_the_judged_level_and_the_rubric_snapshot()
@@ -25,6 +29,28 @@ public sealed class EvaluationPromptsTests
         Assert.Contains("1-2: Wrong.", content);
         Assert.Contains("A question about async.", content);
         Assert.Contains("An answer about async.", content);
+    }
+
+    [Fact]
+    public void A_design_context_goes_outside_the_fence_and_no_context_leaves_the_text_as_it_was()
+    {
+        var content = EvaluationPrompts.UserContent(Input() with
+        {
+            Design = new DesignContext(
+                "Order service", "Design an order service.", "A shop takes orders.", ["An order is never lost."], "deep_dive"),
+        });
+
+        var fence = content.IndexOf("----- BEGIN UNTRUSTED DATA -----", StringComparison.Ordinal);
+        foreach (var line in new[]
+        {
+            "Design problem: Order service", "Goal: Design an order service.", "Context: A shop takes orders.",
+            "- An order is never lost.", "Design stage: deep_dive", "Judge the answer for this stage of the design.",
+        })
+        {
+            Assert.InRange(content.IndexOf(line, StringComparison.Ordinal), 0, fence);
+        }
+
+        Assert.DoesNotContain("Design problem", EvaluationPrompts.UserContent(Input()));
     }
 
     [Fact]
@@ -82,7 +108,7 @@ public sealed class EvaluationPromptsTests
         var content = EvaluationPrompts.UserContent(Input());
 
         Assert.Contains(PlainLanguageRules.FeedbackRules, content);
-        Assert.Equal("answer-eval-6", EvaluationPrompts.PromptVersion);
+        Assert.Equal("answer-eval-8", EvaluationPrompts.PromptVersion);
     }
 
     [Fact]
@@ -204,6 +230,67 @@ public sealed class EvaluationPromptsTests
     }
 
     [Fact]
+    public void Asking_for_star_names_the_parts_the_ratings_and_the_evidence()
+    {
+        var content = EvaluationPrompts.UserContent(
+            Input(questionType: "behavioral", competencyKey: "behavioral.conflict", askStar: true));
+
+        Assert.Contains("Also return a star object", content);
+        Assert.Contains("situation, task, action and result", content);
+        Assert.Contains("missing, weak or clear from the answer only", content);
+        Assert.Contains("evidence", content);
+        Assert.Contains("Leave star out when the question does not ask for a behavioral example.", content);
+    }
+
+    [Fact]
+    public void Without_asking_the_prompt_does_not_mention_a_star_object()
+    {
+        var concept = EvaluationPrompts.UserContent(Input());
+        var followUp = EvaluationPrompts.UserContent(
+            Input(questionType: "behavioral", competencyKey: "behavioral.conflict"));
+
+        Assert.DoesNotContain("star", concept, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("star object", followUp);
+        Assert.Contains("This is a behavioral interview question.", followUp);
+    }
+
+    [Theory]
+    [InlineData("behavioral.introduction", "relevant to the role and keeps a sensible length")]
+    [InlineData("behavioral.your-questions", "specific and useful")]
+    public void Opening_and_closing_answers_are_not_judged_as_past_examples(string key, string expected)
+    {
+        var content = EvaluationPrompts.UserContent(Input(questionType: "behavioral", competencyKey: key));
+
+        Assert.Contains(expected, content);
+        Assert.DoesNotContain("behavioral interview question", content);
+        Assert.DoesNotContain("STAR", content);
+    }
+
+    [Fact]
+    public void Schema_leaves_the_star_parts_to_the_server()
+    {
+        using var document = JsonDocument.Parse(
+            """
+            {
+              "dimensions": [],
+              "strengths": [],
+              "weaknesses": [],
+              "improvedAnswer": "",
+              "star": { "situation": { "rating": "good" }, "ownership": "we", "measurableResult": false }
+            }
+            """);
+
+        Assert.True(ParsedSchema.Evaluate(document.RootElement).IsValid);
+        var star = JsonNode.Parse(EvaluationPrompts.SchemaJson)!["properties"]!["star"]!;
+        Assert.Null(star["required"]);
+        foreach (var part in new[] { "situation", "task", "action", "result" })
+        {
+            Assert.Null(star["properties"]![part]!["required"]);
+            Assert.Null(star["properties"]![part]!["properties"]!["rating"]!["enum"]);
+        }
+    }
+
+    [Fact]
     public void Prompt_lists_mapped_skills_and_requests_one_assessment_per_skill()
     {
         var content = EvaluationPrompts.UserContent(Input());
@@ -311,7 +398,6 @@ public sealed class EvaluationPromptsTests
     [Fact]
     public void Schema_accepts_a_null_score_and_a_missing_evidence()
     {
-        var schema = JsonSchema.FromText(EvaluationPrompts.SchemaJson);
         using var document = JsonDocument.Parse(
             """
             {
@@ -322,11 +408,36 @@ public sealed class EvaluationPromptsTests
             }
             """);
 
-        Assert.True(schema.Evaluate(document.RootElement).IsValid);
+        Assert.True(ParsedSchema.Evaluate(document.RootElement).IsValid);
     }
 
     private static int Count(string value, string token) =>
         (value.Length - value.Replace(token, string.Empty, StringComparison.Ordinal).Length) / token.Length;
+
+    [Fact]
+    public void The_board_goes_after_the_answer_inside_the_fence()
+    {
+        var content = EvaluationPrompts.UserContent(Input() with { BoardText = "BOARD-TEXT" });
+
+        var answer = content.IndexOf("Answer: An answer about async.", StringComparison.Ordinal);
+        var board = content.IndexOf("BOARD-TEXT", StringComparison.Ordinal);
+        Assert.InRange(board, answer, content.IndexOf("----- END UNTRUSTED DATA -----", StringComparison.Ordinal));
+        Assert.Contains(
+            "The candidate drew the design board. Judge the design from the board and the text together. "
+            + "Name components by their labels in feedback.",
+            content);
+        Assert.DoesNotContain("design board", EvaluationPrompts.UserContent(Input()));
+    }
+
+    [Fact]
+    public void The_board_of_a_drill_source_is_marked_as_the_original_one()
+    {
+        var content = EvaluationPrompts.UserContent(
+            Input() with { BoardText = "BOARD-TEXT", BoardIsOriginal = true });
+
+        Assert.Contains($"Board of the original answer:{Environment.NewLine}BOARD-TEXT", content);
+        Assert.DoesNotContain("The candidate drew the design board.", content);
+    }
 
     private static EvaluationPromptInput Input(
         string question = "A question about async.",
@@ -335,11 +446,13 @@ public sealed class EvaluationPromptsTests
         IReadOnlyList<MappedSkill>? mappedSkills = null,
         string description = "",
         string expectation = "",
-        IReadOnlyList<EvaluationPromptHint>? hints = null) =>
+        IReadOnlyList<EvaluationPromptHint>? hints = null,
+        string competencyKey = "dotnet.async-concurrency",
+        bool askStar = false) =>
         new(
             question,
             answer,
-            "dotnet.async-concurrency",
+            competencyKey,
             questionType,
             "senior",
             "mid",
@@ -360,5 +473,6 @@ public sealed class EvaluationPromptsTests
             ],
             description,
             expectation,
-            hints);
+            hints,
+            askStar);
 }

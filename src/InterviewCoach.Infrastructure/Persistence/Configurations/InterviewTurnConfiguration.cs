@@ -17,6 +17,8 @@ public sealed class InterviewTurnConfiguration : IEntityTypeConfiguration<Interv
         builder.Property(turn => turn.CompetencyKey).HasMaxLength(120);
         builder.Property(turn => turn.IsFollowUp).HasDefaultValue(false);
         builder.Property(turn => turn.QuestionType).HasMaxLength(40);
+        builder.Property(turn => turn.DesignStage).HasMaxLength(20);
+        builder.Property(turn => turn.AnswerBoard).HasColumnType("jsonb");
         builder.HasIndex(turn => new { turn.InterviewId, turn.Sequence }).IsUnique();
         builder.HasIndex(turn => new { turn.InterviewId, turn.AnswerId })
             .IsUnique()

@@ -22,13 +22,33 @@ _Avoid_: Exchange, round
 The user's submitted text for one Turn.
 _Avoid_: Reply, response
 
+**Behavioral round**:
+The part of one Interview that asks how the candidate has behaved: an opening question, one or two Behavioral themes and a closing question for the candidate's own questions. It is part of an Interview and is not a word for a Turn.
+_Avoid_: Round (for a Turn), HR interview, soft-skills interview
+
+**Behavioral theme**:
+One of eight fixed subjects of a Behavioral round: conflict, failure, ownership, influence, pressure, ambiguity, feedback or achievement. It is the same for each Career Profile, so it is not a Competency and changes no mastery or Proficiency.
+_Avoid_: Behavioral competency, topic
+
+**STAR structure**:
+The rating of a behavioral example answer in four parts, Situation, Task, Action and Result, each missing, weak or clear. It changes no score.
+_Avoid_: STAR score, story score
+
 **Evaluation**:
 The hidden rubric judgment of one answered Turn: dimension scores with evidence, strengths, weaknesses, an improved answer, and an optional Directive stored on the same Evaluation. A Turn may stay unanswered, and an unanswered Turn has no Evaluation; a re-evaluation replaces the row instead of adding a version.
 _Avoid_: Score, assessment, grading
 
+**Score check**:
+A second grading of one answered Turn of a finished Report that the learner asks for, shown next to the first scores. It is made once for a Turn and changes no Evaluation, Report or progress.
+_Avoid_: Re-grade, appeal, re-evaluation
+
 **Report**:
 The Interview's final scored summary, generated on every path that ends an Interview (including a partial or no-answer ending) and versioned per retry attempt. On screen its Dimensions card holds both the technical dimensions and, as a separate `Language & delivery` part with its own subtotal, the language dimensions, so language never reads as an engineering verdict.
 _Avoid_: Feedback, results, summary
+
+**Content report**:
+A User's note to the app owner that one Prep Bank question, Interview Drill, coding challenge or Glossary term is wrong, unclear, out of date or has a broken link. One for each User and item; it changes no content. It is not a Report.
+_Avoid_: Report, ticket, flag
 
 **Deletion Tombstone**:
 A minimal, user-scoped record (carrying the owning User id) kept after deleting an Interview, Job Description, Resume, all of one User's data or a User account so a restored backup cannot resurrect it; account tombstones delete that User and their rows only.
@@ -144,6 +164,10 @@ _Avoid_: Learning Map, study schedule
 A computed competency state (`not_started`, `developing` or `proficient`) from interview, Practice Drill and Coding Lab evidence plus review timing; not a hiring prediction or Proficiency.
 _Avoid_: Proficiency, readiness score
 
+**Interview readiness**:
+The list of requirements a learner meets or still has open for one Career Profile and level, computed on read from assessed Interviews and drills of the last 120 days. It has no overall score and is not a hiring prediction.
+_Avoid_: Readiness score, Mastery, Proficiency
+
 **Competency**:
 A stable, profile-specific unit of interview coverage with a coverage weight, level expectations, skills and scenario seeds; grouped under one of the profile's weighted competency groups.
 _Avoid_: Topic, area
@@ -193,8 +217,20 @@ A per-skill assessment from an Interview Mode Interview with medium or high conf
 _Avoid_: Valid assessment
 
 **Comparable Interviews**:
-Interview Mode Interviews with the same Career Profile, Target Level and Rubric version; only these are trended against each other.
+Interview Mode Interviews with the same Career Profile, Target Level, Rubric version and format (standard or Design round); only these are trended against each other.
 _Avoid_: Similar sessions, matching interviews
+
+**Design round**:
+An Interview in the design round format: one system design problem, in text, in five stages (requirements, high-level design, deep dive, failure, summary). Its report adds the Design checklist, and it is compared only with other design rounds.
+_Avoid_: System design mode, whiteboard interview
+
+**Design board**:
+The components and links of the learner's design, sent with an answer in a Design round, edited as a list or as a Mermaid flowchart. It is part of the answer and has no score of its own.
+_Avoid_: Diagram, whiteboard, canvas
+
+**Design checklist**:
+The fixed points a good design of one problem covers at one Target Level. The report of a Design round marks each as met, partly met or missing; the mark changes no score.
+_Avoid_: Rubric, answer key
 
 **Practice Drill**:
 One targeted re-attempt of a graded question from an ended Interview or a likely question from a Prep Brief, evaluated with the same Rubric and prompts and kept separate from Interview reports, comparable trends and Proficiency evidence.
@@ -261,8 +297,12 @@ The read-only, key-free `/answers` page and authenticated `GET /api/v1/answer-li
 _Avoid_: Answer bank, content library, answer history store
 
 **AI Answer Coach**:
-Explicit-request AI feedback on a saved Prep Bank draft or an optional Interview Drill answer, reusing the `answer-eval-6` evaluation pipeline and normalization to store the trimmed question/answer snapshot plus normalized feedback (dimensions, strengths, weaknesses, improved answer) in user-owned `answer_coach_evaluations` keyed by user, source (`prep_bank`/`interview_drill`), profile and source item, with `model_id` and `prompt_version` and one latest row per key (same `answerId` replays, a new `answerId` replaces). It runs only when the learner clicks `Get AI feedback`/`Get new feedback` under current AI consent, the user's key and the monthly budget guard, never logs content, ignores AI failures non-destructively, and is isolated from Interview reports, comparable trends, mastery, Proficiency, Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review scheduling.
+Explicit-request AI feedback on a saved Prep Bank draft or an optional Interview Drill answer, reusing the `answer-eval-8` evaluation pipeline and normalization to store the trimmed question/answer snapshot plus normalized feedback (dimensions, strengths, weaknesses, improved answer) in user-owned `answer_coach_evaluations` keyed by user, source (`prep_bank`/`interview_drill`), profile and source item, with `model_id` and `prompt_version` and one latest row per key (same `answerId` replays, a new `answerId` replaces). It runs only when the learner clicks `Get AI feedback`/`Get new feedback` under current AI consent, the user's key and the monthly budget guard, never logs content, ignores AI failures non-destructively, and is isolated from Interview reports, comparable trends, mastery, Proficiency, Learning Plan evidence, Prep Briefs, Practice Drills and Today's Review scheduling.
 _Avoid_: Practice Drill, general AI tutor, chat tutor
+
+**Answer coach history**:
+The newest 20 successful AI Answer Coach checks of one user, source, profile and item (`answer_coach_attempts`, D-159): each try keeps the trimmed answer, the normalized feedback, the weighted score (null when no dimension is assessed, and on tries copied from before the history) and the model and prompt version. It is saved and exported, and no screen shows it yet. It is not mastery or Proficiency evidence.
+_Avoid_: Answer history store, answer versions
 
 **Grounded Explainer**:
 An explicit-request, one-response plain-language explanation of one server-resolved Guided Study lesson (whole or one validated section), reference document, revealed Prep Bank question model answer/rubric signal or one item of the learner's own completed interview report, using one of three fixed modes (`simpler`, `example`, `why`), grounded only in the supplied content with at least one validated citation to the supplied source, plain text only (no Markdown/HTML/links), and no chat input, history, follow-ups, outside sources, model memory or chain-of-thought. Nothing is saved beyond the existing `ai_usage_ledger` row; it never changes mastery, Proficiency, Learning Plan, Prep Brief, review, answer-coach, Prep Bank progress or study records. It is distinct from the Inline Term Explainer and from a general chat tutor.
@@ -304,6 +344,30 @@ _Avoid_: streak, learning score, mastery summary, activity goal
 The Asia/Manila fixed UTC+8 calendar week, Monday 00:00 inclusive to the next Monday 00:00 exclusive, used for the weekly Learning activity counts.
 _Avoid_: local browser week, rolling 7 days
 
+**Job Interview**:
+A real interview that the learner saved: label, round type, date, weekly hours and status (`planned`, `done` or `cancelled`), for one Career Profile and Target Level, with an optional Job Description. It is not an **Interview**, which is a practice interview in this app.
+_Avoid_: Interview, appointment, event
+
+**Upcoming row**:
+A `planned` Job Interview with a date of today (Asia/Manila) or later.
+_Avoid_: Active interview, next interview
+
+**Interview Date Plan**:
+The suggestion, computed on read and never stored, of what to study and practise before a Job Interview. Its **plan weeks** or **days** are what the learner must still do; its **past weeks** are what the learner did before the current week. It is not a hiring prediction.
+_Avoid_: Interview Plan, Learning Plan, schedule, readiness
+
+**Weekly count**:
+The number of competencies the Interview Date Plan gives each week: 2 for 1 to 3 hours each week, 3 for 4 to 8, and 4 for 9 or more.
+_Avoid_: Quota, target
+
+**Real interview record**:
+What a learner writes down after a Job Interview: the result, the notes and the questions that were asked, each with how it went. It is private, it is not a practice Interview, and it changes no mastery or Proficiency.
+_Avoid_: Interview log, debrief, journal, real interview report
+
+**Study days**:
+In the short plan, all days from today to the interview date except the last 2 (the last day before the interview, and the interview day). When only 1 day is before the interview, that day is the study day.
+_Avoid_: Working days
+
 **Inline Term Explainer**:
 The glossary-backed dotted-underline term button in Markdown content that opens a short plain-text definition, optional example and canonical glossary link on hover, focus or tap with keyboard, screen-reader and touch support; it never wraps code, links, raw HTML, headings or tables, leaves unknown terms and missing/failed glossary data unchanged, renders plain React text only without nested interactive elements, and never changes mastery, Proficiency or evidence or requires an AI key.
 _Avoid_: Tooltip library, AI tutor, chat definition
@@ -311,6 +375,14 @@ _Avoid_: Tooltip library, AI tutor, chat definition
 **Discovered Skill**:
 A skill the AI identified from an answer or document that wasn't in the Career Profile's catalog; added automatically and mergeable or hideable by the user.
 _Avoid_: AI skill, custom skill
+
+**Grading check set**:
+Fixed answers of known quality for one Career Profile, used to measure the grading prompt and model before a change merges.
+_Avoid_: Benchmark, golden set, eval suite
+
+**Noise limit**:
+The mean change of a score between repeated grading calls on the same answer. A later result must be worse by more than this to count as less stable.
+_Avoid_: Margin of error, jitter
 
 ### Documents
 

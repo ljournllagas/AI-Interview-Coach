@@ -66,7 +66,9 @@ public sealed class AnswerLibraryService(
                 where profileCompetency.CareerProfileVersionId == versionId
                     && competency.CompetencyKey == competencyKey
                 select competency.DisplayName).FirstOrDefaultAsync(ct);
-            var resolved = string.IsNullOrWhiteSpace(displayName) ? competencyKey : displayName;
+            var resolved = string.IsNullOrWhiteSpace(displayName)
+                ? BehavioralThemes.DisplayName(competencyKey) ?? competencyKey
+                : displayName;
             competencies[(versionId, competencyKey)] = resolved;
             return resolved;
         }
@@ -209,6 +211,7 @@ public sealed class AnswerLibraryService(
                     row.SourceInterviewId,
                     row.SourceTurnId,
                     row.SourcePrepBriefId,
+                    row.SourceJobInterviewQuestionId,
                     row.CareerProfileId,
                     row.CareerProfileVersionId,
                     row.Question,
@@ -257,10 +260,19 @@ public sealed class AnswerLibraryService(
                 }
             }
 
+            var questionIds = qualifying
+                .Where(row => row.SourceJobInterviewQuestionId is not null)
+                .Select(row => row.SourceJobInterviewQuestionId!.Value)
+                .ToList();
+            var jobInterviewIds = await db.JobInterviewQuestions.AsNoTracking()
+                .Where(row => questionIds.Contains(row.Id))
+                .ToDictionaryAsync(row => row.Id, row => row.JobInterviewId, ct);
+
             var items = new List<AnswerLibraryPracticeDrillItemView>(qualifying.Count);
             foreach (var row in qualifying)
             {
-                var sourceKind = row.SourcePrepBriefId is null ? "interview" : "prep_brief";
+                var sourceKind = row.SourceJobInterviewQuestionId is not null ? RealQuestionDrills.SourceKind
+                    : row.SourcePrepBriefId is null ? "interview" : "prep_brief";
                 var profileKey = sourceKind == "interview" && row.SourceInterviewId is { } sourceInterviewId
                     ? await InterviewProfileKeyAsync(sourceInterviewId)
                     : null;
@@ -270,9 +282,11 @@ public sealed class AnswerLibraryService(
                 }
 
                 var context = await ProfileAsync(profileKey);
-                var competencyDisplayName = string.Equals(row.CompetencyKey, "prep-brief", StringComparison.Ordinal)
-                    ? "Prep brief question"
-                    : await CompetencyAsync(row.CareerProfileVersionId, row.CompetencyKey);
+                var competencyDisplayName =
+                    (sourceKind == RealQuestionDrills.SourceKind ? RealQuestionDrills.KeyName(row.CompetencyKey) : null)
+                    ?? (string.Equals(row.CompetencyKey, "prep-brief", StringComparison.Ordinal)
+                        ? "Prep brief question"
+                        : await CompetencyAsync(row.CareerProfileVersionId, row.CompetencyKey));
 
                 string? originalAnswer = null;
                 if (sourceKind == "interview"
@@ -319,6 +333,11 @@ public sealed class AnswerLibraryService(
                     && await BriefJobDescriptionIdAsync(briefId) is { } jobDescriptionId)
                 {
                     sourceDeepLink = $"/job-descriptions/{jobDescriptionId:D}#prep-brief";
+                }
+                else if (row.SourceJobInterviewQuestionId is { } questionId
+                    && jobInterviewIds.TryGetValue(questionId, out var jobInterviewId))
+                {
+                    sourceDeepLink = $"/job-interviews/{jobInterviewId:D}/record";
                 }
 
                 items.Add(new AnswerLibraryPracticeDrillItemView(

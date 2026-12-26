@@ -1,5 +1,6 @@
 using InterviewCoach.Application.Interviews;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Infrastructure.DesignProblems;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,8 @@ internal static class InterviewDetailReader
         CancellationToken ct)
     {
         var documents = await DocumentsAsync(db, interview, ct);
-        return InterviewViews.Detail(interview, reservationPhp, documents.JobDescription, documents.Resume);
+        return InterviewViews.Detail(
+            interview, reservationPhp, documents.JobDescription, documents.Resume, Problem(interview));
     }
 
     public static async Task<InterviewEnvelope> EnvelopeAsync(
@@ -35,8 +37,15 @@ internal static class InterviewDetailReader
             reservationPhp,
             documents.JobDescription,
             documents.Resume,
-            latestHints);
+            latestHints,
+            Problem(interview));
     }
+
+    // Loaded by id, so a retired problem still reads.
+    private static DesignProblem? Problem(Interview interview) =>
+        interview.Format == InterviewFormats.DesignRound
+            ? DesignProblemCatalog.Find(new InterviewPlanner().Parse(interview.Plan).DesignProblemId)
+            : null;
 
     public static async Task<IReadOnlyList<TurnHintView>> HintsForTurnAsync(
         AppDbContext db,

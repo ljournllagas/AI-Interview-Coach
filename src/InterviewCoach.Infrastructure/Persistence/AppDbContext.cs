@@ -7,12 +7,14 @@ using InterviewCoach.Domain.AnswerCoach;
 using InterviewCoach.Domain.Audit;
 using InterviewCoach.Domain.CareerProfiles;
 using InterviewCoach.Domain.Coding;
+using InterviewCoach.Domain.Content;
 using InterviewCoach.Domain.Deletion;
 using InterviewCoach.Domain.DeveloperProfiles;
 using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.JobInterviews;
 using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
@@ -41,10 +43,13 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
         (typeof(AnswerEvaluation), nameof(AnswerEvaluation.TurnId), "interview_turns"),
         (typeof(InterviewTurnHint), nameof(InterviewTurnHint.InterviewId), "interviews"),
         (typeof(InterviewTurnHint), nameof(InterviewTurnHint.TurnId), "interview_turns"),
+        (typeof(ScoreCheck), nameof(ScoreCheck.InterviewId), "interviews"),
+        (typeof(ScoreCheck), nameof(ScoreCheck.TurnId), "interview_turns"),
         (typeof(InterviewReport), nameof(InterviewReport.InterviewId), "interviews"),
         (typeof(PracticeDrill), nameof(PracticeDrill.SourceInterviewId), "interviews"),
         (typeof(PracticeDrill), nameof(PracticeDrill.SourceTurnId), "interview_turns"),
         (typeof(PracticeDrill), nameof(PracticeDrill.SourcePrepBriefId), "prep_briefs"),
+        (typeof(PracticeDrill), nameof(PracticeDrill.SourceJobInterviewQuestionId), "job_interview_questions"),
         (typeof(PrepBrief), nameof(PrepBrief.JobDescriptionVersionId), "job_description_versions"),
         (typeof(PrepBrief), nameof(PrepBrief.ResumeVersionId), "resume_versions"),
         (typeof(LearningRecommendation), nameof(LearningRecommendation.SourceInterviewId), "interviews"),
@@ -61,6 +66,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
         (typeof(StudyQuizAttempt), nameof(StudyQuizAttempt.StudyLessonId), "study_lessons"),
         (typeof(StudyExplainBackAttempt), nameof(StudyExplainBackAttempt.StudyLessonId), "study_lessons"),
         (typeof(ScoreEvent), nameof(ScoreEvent.InterviewId), "interviews"),
+        (typeof(JobInterview), nameof(JobInterview.JobDescriptionId), "job_descriptions"),
+        (typeof(JobInterviewQuestion), nameof(JobInterviewQuestion.JobInterviewId), "job_interviews"),
     ];
 
     private readonly ICurrentUser currentUser;
@@ -158,7 +165,13 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<AnswerCoachEvaluation> AnswerCoachEvaluations => Set<AnswerCoachEvaluation>();
 
+    public DbSet<AnswerCoachAttempt> AnswerCoachAttempts => Set<AnswerCoachAttempt>();
+
     public DbSet<InterviewTurnHint> InterviewTurnHints => Set<InterviewTurnHint>();
+
+    public DbSet<ScoreCheck> ScoreChecks => Set<ScoreCheck>();
+
+    public DbSet<ContentReport> ContentReports => Set<ContentReport>();
 
     public DbSet<LearningRecommendation> LearningRecommendations => Set<LearningRecommendation>();
 
@@ -195,6 +208,10 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<LeaderboardBlock> LeaderboardBlocks => Set<LeaderboardBlock>();
 
     public DbSet<RivalChallenge> RivalChallenges => Set<RivalChallenge>();
+
+    public DbSet<JobInterview> JobInterviews => Set<JobInterview>();
+
+    public DbSet<JobInterviewQuestion> JobInterviewQuestions => Set<JobInterviewQuestion>();
 
     public override int SaveChanges()
     {

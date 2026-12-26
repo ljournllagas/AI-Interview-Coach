@@ -37,6 +37,8 @@ public static class InterviewEndpoints
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/turns/{turnId:guid}/evaluate", Evaluate)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
+        group.MapPost("/{id:guid}/turns/{turnId:guid}/score-checks", CreateScoreCheck)
+            .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/turns/{turnId:guid}/hints", Hint)
             .AddEndpointFilter<AntiforgerySetup.Filter>();
         group.MapPost("/{id:guid}/report/retry", RetryReport)
@@ -150,6 +152,16 @@ public static class InterviewEndpoints
         DocumentResults.ToHttp(
             await service.EvaluateAsync(id, turnId, cancellationToken),
             evaluation => Results.Ok(evaluation));
+
+    private static async Task<IResult> CreateScoreCheck(
+        Guid id,
+        Guid turnId,
+        ScoreCheckInput? input,
+        ScoreCheckService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.CreateAsync(id, turnId, input, cancellationToken),
+            check => Results.Ok(check));
 
     private static async Task<IResult> Hint(
         Guid id,

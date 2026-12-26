@@ -71,7 +71,9 @@ public sealed class InterviewProfileSnapshot(AppDbContext db)
         await (
             from turn in db.InterviewTurns
             join interview in db.Interviews on turn.InterviewId equals interview.Id
-            where interview.CareerProfileKey == profileKey
+            // Theme history spans every profile; behavioral keys match no competency of another profile.
+            where (interview.CareerProfileKey == profileKey
+                    || turn.CompetencyKey.StartsWith(BehavioralThemes.Prefix))
                 && (interview.Status == InterviewStatuses.Ended
                     || interview.Status == InterviewStatuses.Abandoned
                     || interview.Status == InterviewStatuses.Expired)
@@ -87,8 +89,10 @@ public sealed class InterviewProfileSnapshot(AppDbContext db)
         int durationLimitMinutes,
         string reasoningModelId,
         string channel,
-        string? targetCompetencyKey = null) =>
-        planner.Build(new PlanInput(
+        string? targetCompetencyKey = null,
+        DesignProblem? problem = null)
+    {
+        var input = new PlanInput(
             snapshot.Profile.ProfileKey,
             snapshot.Version.VersionNumber,
             snapshot.Version.RubricVersion,
@@ -100,7 +104,9 @@ public sealed class InterviewProfileSnapshot(AppDbContext db)
             reasoningModelId,
             snapshot.QuestionBlueprint,
             channel,
-            targetCompetencyKey));
+            targetCompetencyKey);
+        return problem is null ? planner.Build(input) : planner.BuildDesignRound(input, problem);
+    }
 
     public string Serialize(InterviewPlan plan) => planner.Serialize(plan);
 

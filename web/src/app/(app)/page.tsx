@@ -20,6 +20,7 @@ import { ConnectingShell } from "@/components/connecting-shell";
 import { RankCard } from "@/components/leaderboards/rank-card";
 import { drillCompetencyNames, WeakSpot } from "@/components/progress/weak-spot";
 import { ReviewQueueCard } from "@/components/review/review-queue-card";
+import { SampleReportLink } from "@/components/sample-report/sample-report-link";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -35,6 +36,14 @@ import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profile
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import type { CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary } from "@/lib/documents/types";
+import { daysUntilText, planHref, recordHref } from "@/lib/job-interviews/links";
+import {
+  daysBetween,
+  latestDue,
+  manilaToday,
+  nextInterview,
+} from "@/lib/job-interviews/rows";
+import type { JobInterview } from "@/lib/job-interviews/types";
 import type { LeaderboardBoard } from "@/lib/leaderboards/types";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { formatManilaDate } from "@/lib/dates";
@@ -112,6 +121,7 @@ export default async function DashboardPage() {
     reviewQueue,
     selfRatedSources,
     board,
+    jobInterviews,
   ] = await Promise.all([
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
       serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
@@ -123,7 +133,12 @@ export default async function DashboardPage() {
             `/api/v1/leaderboards/${encodeURIComponent(primaryKey)}?window=week&level=all`,
           ).catch(() => null)
         : null,
+      serverApiJson<JobInterview[]>("/api/v1/job-interviews").catch(() => null),
     ]);
+  const today = manilaToday();
+  // No rows and a failed load look the same here: no line.
+  const upcoming = Array.isArray(jobInterviews) ? nextInterview(jobInterviews, today) : undefined;
+  const due = Array.isArray(jobInterviews) ? latestDue(jobInterviews, today) : undefined;
   const profileList = Array.isArray(careerProfiles) ? careerProfiles : [];
   const workspaceList = Array.isArray(studyWorkspaces) ? studyWorkspaces : [];
   const drillProgressRows: unknown[] = Array.isArray(selfRatedSources.drills)
@@ -295,6 +310,7 @@ export default async function DashboardPage() {
         latestOverall === null ? null : scoreBand(latestOverall).label,
         latestOverall === null ? null : `${latestOverall.toFixed(1)} of 10`,
         latestInterview?.careerProfileDisplayName ?? "Profile",
+        latestInterview?.format === "design_round" ? "Design round" : null,
         latestReportDate,
       ]
         .filter(Boolean)
@@ -399,6 +415,7 @@ export default async function DashboardPage() {
             <ArrowRight aria-hidden className="size-4" />
           </Link>
         )}
+        <SampleReportLink href={blockers.needsKey ? "/sample-report?from=key" : "/sample-report"} />
       </CardContent>
     </Card>
   );
@@ -556,6 +573,36 @@ export default async function DashboardPage() {
           className="pointer-events-none absolute -top-10 -right-12 w-48 opacity-35 sm:opacity-45 lg:hidden"
         />
       </section>
+
+      {upcoming && (
+        <section aria-label="Next interview">
+          <Link
+            href={planHref(upcoming.id)}
+            className="tap-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            <CalendarDays aria-hidden className="size-4 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">
+              {upcoming.label}
+              {upcoming.jobDescriptionId
+                ? ` for ${upcoming.jobTitle?.trim() || "Untitled job description"}`
+                : ""}{" "}
+              {daysUntilText(daysBetween(today, upcoming.interviewDate))}
+            </span>
+          </Link>
+        </section>
+      )}
+
+      {due && (
+        <section aria-label="Past interview">
+          <Link
+            href={recordHref(due.id)}
+            className="tap-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            <CalendarDays aria-hidden className="size-4 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">How did it go? {due.label}</span>
+          </Link>
+        </section>
+      )}
 
       {learningProfile && weakSpot && (
         <section aria-label="Weakest topic">
@@ -746,6 +793,7 @@ export default async function DashboardPage() {
                 </StatusPill>
                 <span className="text-sm font-medium text-text-primary">
                   {openInterview.careerProfileDisplayName}
+                  {openInterview.format === "design_round" && " · Design round"}
                 </span>
               </div>
               <p className="text-sm text-text-secondary">
@@ -862,7 +910,8 @@ export default async function DashboardPage() {
                               {titles[interview.id] ?? interview.careerProfileDisplayName}
                             </span>
                             <span className="text-xs leading-relaxed text-text-secondary">
-                              {interview.careerProfileDisplayName} ·{" "}
+                              {interview.careerProfileDisplayName}
+                              {interview.format === "design_round" && " · Design round"} ·{" "}
                               {levelLabels[interview.targetLevel] ?? interview.targetLevel} ·{" "}
                               {interview.mode === "learning" ? "Learning" : "Interview"} ·{" "}
                               {interview.durationLimitMinutes} min

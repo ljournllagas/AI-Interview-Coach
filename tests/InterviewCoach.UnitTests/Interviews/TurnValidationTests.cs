@@ -88,6 +88,65 @@ public sealed class TurnValidationTests
         Assert.False(decision.IsFollowUp);
     }
 
+    private const string Theme = "behavioral.conflict";
+
+    [Fact]
+    public void A_required_theme_accepts_only_a_primary_behavioral_question()
+    {
+        Assert.Equal(
+            TurnDisposition.Correct,
+            Decide(Turn(type: "concept"), Theme, Answered).Disposition);
+        Assert.Equal(
+            TurnDisposition.Correct,
+            Decide(Turn(isFollowUp: true, type: "behavioral"), Theme, Answered).Disposition);
+
+        var accepted = Decide(Turn(type: "behavioral"), Theme, Answered);
+        Assert.Equal(TurnDisposition.Accept, accepted.Disposition);
+
+        var fallback = Decide(Turn(type: "concept"), Theme, Answered, corrected: true);
+        Assert.Equal(TurnDisposition.Fallback, fallback.Disposition);
+        Assert.Equal(Theme, fallback.CompetencyKey);
+        Assert.Equal("behavioral", fallback.QuestionType);
+        Assert.False(fallback.IsFollowUp);
+    }
+
+    [Fact]
+    public void A_theme_answer_allows_one_behavioral_follow_up()
+    {
+        var accepted = Decide(Turn(isFollowUp: true, type: "behavioral"), Requested, Theme);
+        Assert.Equal(TurnDisposition.Accept, accepted.Disposition);
+        Assert.Equal(Theme, accepted.CompetencyKey);
+        Assert.True(accepted.IsFollowUp);
+
+        Assert.Equal(
+            TurnDisposition.Correct,
+            Decide(Turn(isFollowUp: true, type: "concept"), Requested, Theme).Disposition);
+        var fallback = Decide(Turn(isFollowUp: true, type: "concept"), Requested, Theme, corrected: true);
+        Assert.Equal(TurnDisposition.Fallback, fallback.Disposition);
+        Assert.Equal(Theme, fallback.CompetencyKey);
+        Assert.Equal("behavioral", fallback.QuestionType);
+        Assert.True(fallback.IsFollowUp);
+
+        var second = Decide(
+            Turn(isFollowUp: true, type: "behavioral"), Requested, Theme, followUpsUsed: 1, corrected: true);
+        Assert.Equal(Requested, second.CompetencyKey);
+        Assert.False(second.IsFollowUp);
+    }
+
+    [Theory]
+    [InlineData("behavioral.introduction")]
+    [InlineData("behavioral.your-questions")]
+    public void The_opening_and_closing_answers_get_no_follow_up(string answered)
+    {
+        Assert.Equal(
+            TurnDisposition.Correct,
+            Decide(Turn(isFollowUp: true), Requested, answered).Disposition);
+    }
+
+    private static TurnDecision Decide(
+        TurnModel model, string requested, string answered, int followUpsUsed = 0, bool corrected = false) =>
+        TurnValidation.Decide(model, Plan(), requested, answered, followUpsUsed, opening: false, corrected);
+
     private static TurnDecision Decide(TurnModel model, bool corrected, int followUpsUsed = 0) =>
         TurnValidation.Decide(model, Plan(), Requested, Answered, followUpsUsed, opening: false, corrected);
 

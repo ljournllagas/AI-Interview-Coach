@@ -26,6 +26,8 @@ import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { ApiError, userMessage } from "@/lib/api/errors";
+import { boardDraftPrefix, boardLimits, clearBoardDrafts, type DesignBoard } from "@/lib/interviews/design-board";
+import { applyMermaidText, draftFromBoard, emptyDraft, type BoardDraft } from "@/lib/interviews/mermaid-board";
 import { planShares } from "@/lib/interviews/plan-shares";
 import type { StudyCompetencyGuidance } from "@/lib/interviews/study-prompt";
 import type {
@@ -38,6 +40,9 @@ import type {
 
 import { AnswerForm } from "./answer-form";
 import { CodeAnswerForm } from "./code-answer-form";
+import { DesignBoardEditor } from "./design-board";
+import { DesignBoardView } from "./design-board-view";
+import { DesignStageBar } from "./design-stage-bar";
 import { HintExchange, LearningHintPanel } from "./learning-hints";
 import { VoiceRoom } from "./voice/voice-room";
 import { useConsentGate } from "./consent-gate";
@@ -136,6 +141,40 @@ export function InterviewRoom({
   const id = interview.id;
   const currentTurnId = turns.length > 0 ? turns[turns.length - 1].id : "new";
   const draftKey = `interview-draft:${id}:${currentTurnId}`;
+  const boardKey = `${boardDraftPrefix}${id}:${currentTurnId}`;
+  const [boardEdit, setBoardEdit] = useState<{ key: string; draft: BoardDraft } | null>(null);
+  const [boardError, setBoardError] = useState<string | null>(null);
+  const boardErrorRef = useRef<HTMLParagraphElement>(null);
+  const stage = turns.at(-1)?.stage;
+  const showBoard = Boolean(stage) && stage !== "requirements";
+  // A Turn with no draft starts with the board of the previous one, so no read has to land first.
+  const boardDraft =
+    boardEdit?.key === boardKey
+      ? boardEdit.draft
+      : draftFromBoard(turns.at(-1)?.board ?? turns.at(-2)?.board ?? null);
+
+  const changeBoard = (next: BoardDraft) => {
+    setBoardEdit({ key: boardKey, draft: next });
+    try {
+      window.localStorage.setItem(boardKey, JSON.stringify(next));
+    } catch {
+      // A full or blocked store only costs the draft, never the answer.
+    }
+  };
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(boardKey);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (stored) setBoardEdit({ key: boardKey, draft: { ...emptyDraft, ...(JSON.parse(stored) as BoardDraft) } });
+    } catch {
+      // A damaged draft is dropped; the Turn starts with the previous board.
+    }
+  }, [boardKey]);
+
+  useEffect(() => {
+    if (boardError) boardErrorRef.current?.focus();
+  }, [boardError]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -268,8 +307,26 @@ export function InterviewRoom({
   const send = async (answerId: string, text?: string) => {
     if (aiBlocked) return;
     setError(null);
+    setBoardError(null);
+    let sent = showBoard ? boardDraft : null;
 
     try {
+      // A retry posts no text: the server already holds that answer and its board.
+      let board: DesignBoard | undefined;
+      if (sent && text !== undefined) {
+        setBusy("answer"); // Locks the answer and the board while pending Mermaid text is read.
+        const read = await applyMermaidText(sent);
+        sent = read.draft;
+        changeBoard(sent);
+        // Text made from a large board can pass the server limit; the board is complete without it.
+        const current =
+          !sent.textIsOld &&
+          !read.error &&
+          sent.mermaidText !== null &&
+          sent.mermaidText.length <= boardLimits.mermaidText;
+        board = sent.board ? { ...sent.board, ...(current && { mermaidText: sent.mermaidText }) } : undefined;
+      }
+
       // Busy only while the request runs, so the button the consent dialog returns to stays enabled.
       const envelope = await run(async () => {
         setBusy("answer");
@@ -277,7 +334,7 @@ export function InterviewRoom({
           return await apiFetch<InterviewEnvelope>(`/api/v1/interviews/${id}/answers`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(text === undefined ? { answerId } : { answerId, text }),
+            body: JSON.stringify(text === undefined ? { answerId } : { answerId, text, board }),
           });
         } finally {
           setBusy(null);
@@ -293,14 +350,27 @@ export function InterviewRoom({
       }
 
       invalidateBootstrap();
+      clearBoardDrafts(id); // The server holds the sent board now.
       setPendingAnswerId(null);
       setDraft("");
+      const nextTurnId = envelope.latestTurn?.id;
+      if (sent && nextTurnId && nextTurnId !== currentTurnId) {
+        setBoardEdit({ key: `${boardDraftPrefix}${id}:${nextTurnId}`, draft: sent });
+      }
       applyResponse(envelope);
       await refresh();
     } catch (caught) {
       // The answer was saved before the AI call, so the reload makes it visible.
       await refresh();
       if (isKeyStateError(caught)) void refreshAiAccess();
+      const boardMessage =
+        caught instanceof ApiError && caught.status === 400 ? caught.fieldErrors?.board?.[0] : undefined;
+      if (boardMessage) {
+        // Nothing was saved: keep the answer and the board editable for the next send.
+        setPendingAnswerId(null);
+        setBoardError(boardMessage);
+        return;
+      }
       setPendingAnswerId(caught instanceof ApiError && caught.status === 409 ? null : answerId);
       setError(
         caught instanceof ApiError && caught.code && !/^Request failed with status/.test(caught.message)
@@ -588,7 +658,7 @@ export function InterviewRoom({
                   <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                     Question {turn.sequence}
                   </p>
-                  <p className="text-text-primary">{turn.question}</p>
+                  <p className="whitespace-pre-line text-text-primary">{turn.question}</p>
                   {turn.answer !== null ? (
                     <p className="border-l-2 border-border-strong pl-3 text-sm text-text-secondary">
                       {turn.answer}
@@ -598,6 +668,7 @@ export function InterviewRoom({
                       Unanswered — the session ended before this question was answered.
                     </p>
                   )}
+                  {turn.board && <DesignBoardView board={turn.board} />}
                   {turn.hints.length > 0 && (
                     <div className="flex flex-col gap-2 border-l-2 border-border-strong pl-3">
                       {turn.answer !== null && (
@@ -625,7 +696,7 @@ export function InterviewRoom({
                   <p className="text-xs font-medium tracking-[0.12em] text-text-muted uppercase">
                     Question {turn.sequence}
                   </p>
-                  <p className="text-text-primary">{turn.question}</p>
+                  <p className="whitespace-pre-line text-text-primary">{turn.question}</p>
                   {turn.answer !== null ? (
                     <p className="border-l-2 border-border-strong pl-3 text-sm text-text-secondary">
                       {turn.answer}
@@ -633,6 +704,7 @@ export function InterviewRoom({
                   ) : (
                     <p className="text-sm font-medium text-text-muted">No answer was recorded.</p>
                   )}
+                  {turn.board && <DesignBoardView board={turn.board} />}
                   {turn.hints.length > 0 && (
                     <div className="flex flex-col gap-2 border-l-2 border-border-strong pl-3">
                       {turn.answer !== null && (
@@ -678,7 +750,7 @@ export function InterviewRoom({
                   </span>
                 )}
               </div>
-              <p className="font-heading text-2xl leading-[1.12] font-semibold text-balance text-text-primary sm:text-3xl">
+              <p className="font-heading text-2xl leading-[1.12] font-semibold text-balance whitespace-pre-line text-text-primary sm:text-3xl">
                 {newest.question}
               </p>
               <div className="h-7 w-full sm:hidden">
@@ -751,8 +823,25 @@ export function InterviewRoom({
                 }}
                 busy={busy === "answer"}
                 savedAt={draftSavedAt}
+                nameWarning={newest.questionType === "behavioral"}
               />
             )}
+          </div>
+        )}
+
+        {answering && !voiceActive && showBoard && (
+          <div className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-4">
+            {boardError && (
+              <p ref={boardErrorRef} tabIndex={-1} role="alert" className="text-sm font-medium text-danger">
+                {boardError}
+              </p>
+            )}
+            <DesignBoardEditor
+              key={currentTurnId}
+              value={boardDraft}
+              onChange={changeBoard}
+              disabled={pendingAnswerId !== null || aiBlocked || busy !== null}
+            />
           </div>
         )}
 
@@ -806,7 +895,26 @@ export function InterviewRoom({
           </dl>
         </div>
 
-        {!closedStatuses.includes(interview.status) && (
+        {!closedStatuses.includes(interview.status) && interview.designRound && (
+          <div className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-4 text-sm break-words">
+            <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+              Design round
+            </p>
+            <h2 className="font-heading text-lg leading-snug font-semibold text-text-primary">
+              {interview.designRound.title}
+            </h2>
+            <p className="text-text-primary">{interview.designRound.goal}</p>
+            <p className="text-text-secondary">{interview.designRound.context}</p>
+            <DesignStageBar
+              stages={interview.designRound.stages}
+              current={newest?.stage ?? null}
+              activeSeconds={interview.activeSeconds}
+              durationMinutes={interview.durationLimitMinutes}
+            />
+          </div>
+        )}
+
+        {!closedStatuses.includes(interview.status) && !interview.designRound && (
         <div className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-4 text-sm">
           <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
             Plan coverage
@@ -851,7 +959,10 @@ export function InterviewRoom({
               body="This deletes the transcript, evaluations and report. This can't be undone."
               triggerLabel="Delete this interview"
               confirmLabel="Delete interview"
-              onDeleted={() => router.push("/interviews")}
+              onDeleted={() => {
+                clearBoardDrafts(id);
+                router.push("/interviews");
+              }}
             />
           </div>
         </div>

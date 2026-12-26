@@ -460,6 +460,7 @@ CREATE TABLE interviews (
     resume_version_id uuid,
     mode character varying(20) NOT NULL,
     channel character varying(20) NOT NULL,
+    format character varying(20) NOT NULL DEFAULT 'standard',
     target_level character varying(20) NOT NULL,
     starting_level character varying(20) NOT NULL,
     target_role_title character varying(200) NOT NULL,
@@ -483,6 +484,7 @@ CREATE TABLE interviews (
     CONSTRAINT pk_interviews PRIMARY KEY (id),
     CONSTRAINT ck_interviews_active_seconds CHECK (active_seconds >= 0),
     CONSTRAINT ck_interviews_channel CHECK (channel IN ('text','voice')),
+    CONSTRAINT ck_interviews_format CHECK (format IN ('standard','design_round')),
     CONSTRAINT ck_interviews_duration_limit_minutes CHECK (duration_limit_minutes IN (15,30,45,60,90,120)),
     CONSTRAINT ck_interviews_mode CHECK (mode IN ('interview','learning')),
     CONSTRAINT ck_interviews_paused_reason CHECK (paused_reason IN ('budget')),
@@ -600,6 +602,8 @@ CREATE TABLE interview_turns (
     answer_id uuid,
     created_at timestamp with time zone NOT NULL,
     answered_at timestamp with time zone,
+    design_stage character varying(20),
+    answer_board jsonb,
     CONSTRAINT pk_interview_turns PRIMARY KEY (id),
     CONSTRAINT fk_interview_turns_interviews_interview_id FOREIGN KEY (interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
     CONSTRAINT fk_interview_turns_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
@@ -713,6 +717,7 @@ CREATE TABLE practice_drills (
     source_turn_id uuid,
     source_prep_brief_id uuid,
     source_question_index integer,
+    source_job_interview_question_id uuid,
     career_profile_id uuid NOT NULL,
     career_profile_version_id uuid NOT NULL,
     question text NOT NULL,
@@ -732,12 +737,13 @@ CREATE TABLE practice_drills (
     updated_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_practice_drills PRIMARY KEY (id),
     CONSTRAINT ck_practice_drills_judged_level CHECK (judged_level IN ('junior','mid','senior','architect')),
-    CONSTRAINT ck_practice_drills_source CHECK (((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL))),
+    CONSTRAINT ck_practice_drills_source CHECK (((source_interview_id IS NOT NULL AND source_turn_id IS NOT NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL AND source_job_interview_question_id IS NULL) OR (source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NOT NULL AND source_question_index IS NOT NULL AND source_job_interview_question_id IS NULL) OR (source_job_interview_question_id IS NOT NULL AND source_interview_id IS NULL AND source_turn_id IS NULL AND source_prep_brief_id IS NULL AND source_question_index IS NULL))),
     CONSTRAINT ck_practice_drills_status CHECK (status IN ('ready','answered','evaluated')),
     CONSTRAINT ck_practice_drills_target_level CHECK (target_level IN ('junior','mid','senior','architect','ai_assessed')),
     CONSTRAINT fk_practice_drills_career_profile_versions_career_profile_vers FOREIGN KEY (career_profile_version_id, career_profile_id) REFERENCES career_profile_versions (id, career_profile_id) ON DELETE RESTRICT,
     CONSTRAINT fk_practice_drills_interview_turns_source_turn_id FOREIGN KEY (source_turn_id) REFERENCES interview_turns (id) ON DELETE CASCADE,
     CONSTRAINT fk_practice_drills_interviews_source_interview_id FOREIGN KEY (source_interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
+    CONSTRAINT fk_practice_drills_job_interview_questions_source_job_intervie FOREIGN KEY (source_job_interview_question_id) REFERENCES job_interview_questions (id) ON DELETE CASCADE,
     CONSTRAINT fk_practice_drills_prep_briefs_source_prep_brief_id FOREIGN KEY (source_prep_brief_id) REFERENCES prep_briefs (id) ON DELETE CASCADE,
     CONSTRAINT fk_practice_drills_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
@@ -753,6 +759,46 @@ CREATE TABLE interview_drill_drafts (
     updated_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_interview_drill_drafts PRIMARY KEY (id),
     CONSTRAINT fk_interview_drill_drafts_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE job_interviews (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    job_description_id uuid,
+    career_profile_key character varying(120) NOT NULL,
+    target_level character varying(20) NOT NULL,
+    label character varying(80) NOT NULL,
+    round_type character varying(20) NOT NULL,
+    interview_date date NOT NULL,
+    hours_per_week integer NOT NULL,
+    status character varying(20) NOT NULL,
+    result character varying(20),
+    notes character varying(2000),
+    recorded_at timestamp with time zone,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_job_interviews PRIMARY KEY (id),
+    CONSTRAINT fk_job_interviews_job_descriptions_job_description_id FOREIGN KEY (job_description_id) REFERENCES job_descriptions (id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_interviews_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE job_interview_questions (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    job_interview_id uuid NOT NULL,
+    sequence integer NOT NULL,
+    question character varying(1000) NOT NULL,
+    my_answer character varying(2000),
+    self_rating character varying(20),
+    competency_key character varying(120),
+    question_type character varying(40) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_job_interview_questions PRIMARY KEY (id),
+    CONSTRAINT fk_job_interview_questions_job_interviews_job_interview_id FOREIGN KEY (job_interview_id) REFERENCES job_interviews (id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_interview_questions_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 
@@ -804,6 +850,29 @@ CREATE TABLE glossary_term_progress (
     CONSTRAINT ck_glossary_term_progress_rating CHECK (rating IS NULL OR rating IN ('needs-practice','got-it')),
     CONSTRAINT ck_glossary_term_progress_rating_timestamp CHECK ((rating IS NULL) = (rated_at IS NULL)),
     CONSTRAINT fk_glossary_term_progress_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE answer_coach_attempts (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    source character varying(30) NOT NULL,
+    profile_key character varying(80) NOT NULL,
+    source_item_id character varying(200) NOT NULL,
+    profile_version integer NOT NULL,
+    target_level character varying(20) NOT NULL,
+    judged_level character varying(20) NOT NULL,
+    answer character varying(2000) NOT NULL,
+    evaluation jsonb NOT NULL,
+    weighted_score numeric(4,2),
+    model_id character varying(120) NOT NULL,
+    prompt_version character varying(40) NOT NULL,
+    evaluated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_answer_coach_attempts PRIMARY KEY (id),
+    CONSTRAINT ck_answer_coach_attempts_judged_level CHECK (judged_level IN ('junior','mid','senior','architect')),
+    CONSTRAINT ck_answer_coach_attempts_source CHECK (source IN ('prep_bank','interview_drill')),
+    CONSTRAINT ck_answer_coach_attempts_target_level CHECK (target_level IN ('junior','mid','senior','architect','ai_assessed')),
+    CONSTRAINT fk_answer_coach_attempts_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 
@@ -899,6 +968,12 @@ CREATE INDEX ix_ai_usage_period ON ai_usage_ledger (created_at);
 CREATE UNIQUE INDEX ux_ai_usage_ledger_user_operation ON ai_usage_ledger (user_id, operation_id);
 
 
+CREATE INDEX ix_answer_coach_attempts_user_id ON answer_coach_attempts (user_id);
+
+
+CREATE INDEX ix_answer_coach_attempts_user_item_evaluated_at ON answer_coach_attempts (user_id, source, profile_key, source_item_id, evaluated_at DESC);
+
+
 CREATE INDEX ix_answer_coach_evaluations_user_id ON answer_coach_evaluations (user_id);
 
 
@@ -966,6 +1041,21 @@ CREATE UNIQUE INDEX ux_interview_drill_drafts_user_profile_drill ON interview_dr
 
 
 CREATE INDEX ix_interview_drill_progress_user_id ON interview_drill_progress (user_id);
+
+
+CREATE INDEX ix_job_interview_questions_job_interview_id_sequence ON job_interview_questions (job_interview_id, sequence);
+
+
+CREATE INDEX ix_job_interview_questions_user_id ON job_interview_questions (user_id);
+
+
+CREATE INDEX ix_job_interviews_job_description_id ON job_interviews (job_description_id);
+
+
+CREATE INDEX ix_job_interviews_user_date ON job_interviews (user_id, interview_date);
+
+
+CREATE INDEX ix_job_interviews_user_id ON job_interviews (user_id);
 
 
 CREATE UNIQUE INDEX ux_interview_drill_progress_user_profile_drill ON interview_drill_progress (user_id, profile_key, drill_id);
@@ -1068,6 +1158,9 @@ CREATE INDEX ix_practice_drills_career_profile_version_id_career_profile_id ON p
 
 
 CREATE INDEX ix_practice_drills_source_interview_id ON practice_drills (source_interview_id);
+
+
+CREATE INDEX ix_practice_drills_source_job_interview_question_id ON practice_drills (source_job_interview_question_id);
 
 
 CREATE INDEX ix_practice_drills_source_prep_brief_id ON practice_drills (source_prep_brief_id);
@@ -1374,3 +1467,51 @@ CREATE INDEX ix_rival_challenges_receiver_user_id_status ON rival_challenges (re
 CREATE INDEX ix_rival_challenges_sender_user_id ON rival_challenges (sender_user_id);
 
 CREATE UNIQUE INDEX ux_rival_challenges_once ON rival_challenges (sender_user_id, receiver_user_id, challenge_key);
+
+CREATE TABLE score_checks (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    interview_id uuid NOT NULL,
+    turn_id uuid NOT NULL,
+    reason character varying(20) NOT NULL,
+    first_scores jsonb NOT NULL,
+    second_scores jsonb NOT NULL,
+    first_model_id character varying(120) NOT NULL,
+    first_prompt_version character varying(40) NOT NULL,
+    first_overall numeric(4,2),
+    second_overall numeric(4,2),
+    agreement character varying(20) NOT NULL,
+    model_id character varying(120) NOT NULL,
+    prompt_version character varying(40) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_score_checks PRIMARY KEY (id),
+    CONSTRAINT ck_score_checks_agreement CHECK (agreement IN ('agree', 'differ', 'not_comparable')),
+    CONSTRAINT ck_score_checks_reason CHECK (reason IN ('too_low', 'too_high', 'not_what_i_said', 'other')),
+    CONSTRAINT fk_score_checks_interview_turns_turn_id FOREIGN KEY (turn_id) REFERENCES interview_turns (id) ON DELETE CASCADE,
+    CONSTRAINT fk_score_checks_interviews_interview_id FOREIGN KEY (interview_id) REFERENCES interviews (id) ON DELETE CASCADE,
+    CONSTRAINT fk_score_checks_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE content_reports (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    content_type character varying(30) NOT NULL,
+    content_id character varying(200) NOT NULL,
+    reason character varying(20) NOT NULL,
+    note character varying(500),
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_content_reports PRIMARY KEY (id),
+    CONSTRAINT ck_content_reports_content_type CHECK (content_type IN ('prep_bank', 'interview_drill', 'coding_challenge', 'glossary_term')),
+    CONSTRAINT ck_content_reports_reason CHECK (reason IN ('wrong', 'unclear', 'out_of_date', 'broken_link')),
+    CONSTRAINT fk_content_reports_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_content_reports_user_id ON content_reports (user_id);
+
+CREATE UNIQUE INDEX ix_content_reports_user_id_content_type_content_id ON content_reports (user_id, content_type, content_id);
+
+CREATE INDEX ix_score_checks_interview_id ON score_checks (interview_id);
+
+CREATE UNIQUE INDEX ix_score_checks_turn_id ON score_checks (turn_id);
+
+CREATE INDEX ix_score_checks_user_id ON score_checks (user_id);

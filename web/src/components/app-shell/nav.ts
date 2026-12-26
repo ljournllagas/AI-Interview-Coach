@@ -238,6 +238,7 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
   { match: (pathname) => pathname.startsWith("/interviews"), title: "Interview History" },
   { match: (pathname) => pathname === "/job-descriptions/new", title: "New Job Description" },
   { match: (pathname) => pathname.startsWith("/job-descriptions"), title: "Job Descriptions" },
+  { match: (pathname) => pathname.startsWith("/job-interviews/"), title: "Interview plan" },
   { match: (pathname) => pathname.startsWith("/resumes"), title: "Resume" },
   { match: (pathname) => pathname.startsWith("/coding"), title: "Coding Lab" },
   { match: (pathname) => pathname.startsWith("/drills"), title: "Interview Drills" },
@@ -266,6 +267,7 @@ export function pageShortTitle(pathname: string): string {
   if (pathname.startsWith("/interviews/")) return "Interview";
   if (pathname.startsWith("/interviews")) return "History";
   if (pathname.startsWith("/job-descriptions")) return "Jobs";
+  if (pathname.startsWith("/job-interviews/")) return "Plan";
   if (pathname.startsWith("/drills")) return "Drills";
   if (pathname.startsWith("/practice/")) return "Practice";
   if (pathname.startsWith("/progress")) return "Progress";

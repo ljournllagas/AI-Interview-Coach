@@ -11,6 +11,7 @@ import { glossaryAliasesRepeatingTerm } from "./glossary-rules.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
 const prepDir = path.join(repoRoot, "content/interview-prep");
+const designDir = path.join(repoRoot, "content/design-problems");
 const glossaryPath = path.join(repoRoot, "content/glossary/glossary.json");
 const glossaryDelimiters = ["*", "_", "~", "`", "[", "]", "(", ")", "<", ">", "|", "#", "\\"];
 const glossaryPlaceholderPatterns = ["{{", "}}", "${", "<%", "%>", "example.com"];
@@ -530,6 +531,60 @@ async function loadPrepBankItems() {
   return items;
 }
 
+// The R2 rules for content/design-problems; tests/InterviewCoach.UnitTests checks them too.
+async function validateDesignProblems() {
+  const errors = [];
+  const levels = ["mid", "senior", "architect"];
+  const stages = ["requirements", "high_level", "deep_dive", "failure", "summary"];
+  const profiles = await loadLatestCareerProfiles();
+  const ids = new Set();
+  let count = 0;
+  for (const file of (await readdir(designDir)).filter((name) => name.endsWith(".json")).sort()) {
+    const bank = JSON.parse(await readFile(path.join(designDir, file), "utf8"));
+    const keys = new Set((profiles.get(bank.profileKey)?.competencies ?? []).map((competency) => competency.key));
+    for (const level of levels) {
+      if (bank.problems.filter((problem) => problem.levels.includes(level)).length < 2) {
+        errors.push(`${file}: fewer than 2 problems for ${level}`);
+      }
+    }
+    for (const problem of bank.problems) {
+      count += 1;
+      const label = `design:${problem.id}`;
+      if (ids.has(problem.id)) errors.push(`${label}: duplicate id`);
+      ids.add(problem.id);
+      if (!["draft", "reviewed"].includes(problem.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
+      const own = [problem.leadCompetencyKey, ...problem.supportCompetencyKeys];
+      if (problem.supportCompetencyKeys.length < 1) errors.push(`${label}: needs a support competency`);
+      for (const key of own) if (!keys.has(key)) errors.push(`${label}: unknown competency '${key}'`);
+      for (const level of problem.levels) {
+        if (!levels.includes(level)) errors.push(`${label}: unknown level '${level}'`);
+        const items = problem.checklist.filter((item) => item.levels.includes(level)).length;
+        if (items < 6 || items > 10) errors.push(`${label}: ${items} checklist items for ${level} (6 to 10)`);
+      }
+      const itemIds = new Set(problem.checklist.map((item) => item.id));
+      if (itemIds.size !== problem.checklist.length) errors.push(`${label}: duplicate checklist item id`);
+      for (const item of problem.checklist) {
+        if (!stages.includes(item.stage)) errors.push(`${label} ${item.id}: unknown stage '${item.stage}'`);
+        if (item.levels.some((level) => !problem.levels.includes(level))) errors.push(`${label} ${item.id}: level outside the problem`);
+        if (!own.includes(item.competencyKey)) errors.push(`${label} ${item.id}: competency is not the lead or a support`);
+      }
+      if (!problem.sources?.length) errors.push(`${label}: needs a source`);
+      for (const source of problem.sources ?? []) {
+        if (!/^https:\/\//.test(source.url ?? "")) errors.push(`${label}: source URL must be https`);
+      }
+      const prose = [problem.goal, problem.context, ...problem.constraints, ...problem.checklist.map((item) => item.text)];
+      for (const text of prose) {
+        for (const pattern of banned) if (pattern.test(text)) errors.push(`${label}: banned word or phrase '${text.match(pattern)?.[0]}'`);
+        for (const sentence of splitSentences(text)) {
+          if (wordCount(sentence) > 20) errors.push(`${label}: sentence has more than 20 words: "${sentence.slice(0, 80)}"`);
+        }
+        checkReadability(label, text, errors, { checkAcronyms: false });
+      }
+    }
+  }
+  return { count, errors };
+}
+
 async function validateGlossary() {
   const errors = [];
   const warnings = [];
@@ -833,6 +888,13 @@ if (validateDrills) {
   errorCount += errors.length;
   warningCount += warnings.length;
   console.log(`drills: ${drills.length} drills, ${errors.length} errors, ${warnings.length} warnings`);
+}
+
+if (requested.length === 0 || requested.includes("design-problems")) {
+  const design = await validateDesignProblems();
+  for (const message of design.errors) console.error(`ERROR ${message}`);
+  errorCount += design.errors.length;
+  console.log(`design problems: ${design.count} problems, ${design.errors.length} errors`);
 }
 
 const validateGlossaryFile = requested.length === 0 || requested.includes("glossary");

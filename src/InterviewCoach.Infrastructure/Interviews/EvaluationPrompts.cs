@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using InterviewCoach.Application.Interviews;
+using InterviewCoach.Infrastructure.DesignProblems;
 
 namespace InterviewCoach.Infrastructure.Interviews;
 
@@ -17,12 +18,17 @@ public sealed record EvaluationPromptInput(
     IReadOnlyList<MappedSkill> MappedSkills,
     string CompetencyDescription = "",
     string LevelExpectation = "",
-    IReadOnlyList<EvaluationPromptHint>? Hints = null);
+    IReadOnlyList<EvaluationPromptHint>? Hints = null,
+    bool AskStar = false,
+    DesignContext? Design = null,
+    string? BoardText = null,
+    // A drill sends the board of the answer it repeats, not one drawn for this answer.
+    bool BoardIsOriginal = false);
 
 // Builds the one evaluation prompt; the question and answer are untrusted data and never logged (R2, R12).
 public static class EvaluationPrompts
 {
-    public const string PromptVersion = "answer-eval-6";
+    public const string PromptVersion = "answer-eval-8";
 
     private const string BeginData = "----- BEGIN UNTRUSTED DATA -----";
 
@@ -109,7 +115,19 @@ public static class EvaluationPrompts
                 + "maintainability and language conventions. Never claim that code compiles, runs or passes tests, and never invent execution results.");
         }
 
-        if (string.Equals(input.QuestionType?.Trim(), "behavioral", StringComparison.Ordinal))
+        if (input.CompetencyKey == BehavioralThemes.IntroductionKey)
+        {
+            builder.AppendLine(
+                "This is the candidate's opening self-introduction. Judge whether the answer is relevant to the role "
+                + "and keeps a sensible length. Do not ask for a past example.");
+        }
+        else if (input.CompetencyKey == BehavioralThemes.ClosingKey)
+        {
+            builder.AppendLine(
+                "This is the closing part, where the candidate asks their own questions. Judge whether the questions "
+                + "are specific and useful. Do not ask for a past example.");
+        }
+        else if (string.Equals(input.QuestionType?.Trim(), "behavioral", StringComparison.Ordinal))
         {
             builder.AppendLine(
                 "This is a behavioral interview question. Judge whether the answer gives a specific, believable example "
@@ -117,10 +135,36 @@ public static class EvaluationPrompts
                 + "Action, Result (STAR) structure.");
         }
 
+        if (input.AskStar)
+        {
+            builder.AppendLine(
+                "Also return a star object with the parts situation, task, action and result. Rate each part "
+                + "missing, weak or clear from the answer only, and put a short quote or paraphrase of the answer in "
+                + "evidence. Set ownership to own when the answer says what the candidate did, team when it only says "
+                + "what the group did, and mixed when it does both. Set measurableResult to true only when the result "
+                + "has a number or a concrete outcome. Leave star out when the question does not ask for a behavioral "
+                + "example.");
+        }
+
+        if (input.Design is { } design)
+        {
+            DesignContexts.Append(builder, design);
+        }
+
         builder.AppendLine();
         builder.AppendLine(BeginData);
         builder.AppendLine($"Question: {Safe(input.Question)}");
         builder.AppendLine($"Answer: {Safe(input.Answer)}");
+        if (input.BoardText is not null)
+        {
+            if (input.BoardIsOriginal)
+            {
+                builder.AppendLine("Board of the original answer:");
+            }
+
+            builder.AppendLine(Safe(input.BoardText));
+        }
+
         if (input.Hints is { Count: > 0 })
         {
             builder.AppendLine("Hints provided before this answer:");
@@ -138,6 +182,13 @@ public static class EvaluationPrompts
             builder.AppendLine(
                 "The candidate received the hints above before answering. Evaluate only the evidence in the candidate's answer; "
                 + "do not credit hint content as the candidate's own knowledge; keep the same rubric and scoring rules.");
+        }
+
+        if (input.BoardText is not null && !input.BoardIsOriginal)
+        {
+            builder.AppendLine(
+                "The candidate drew the design board. Judge the design from the board and the text together. "
+                + "Name components by their labels in feedback.");
         }
 
         builder.AppendLine("Score only dimensions this answer has evidence for; leave the rest out.");

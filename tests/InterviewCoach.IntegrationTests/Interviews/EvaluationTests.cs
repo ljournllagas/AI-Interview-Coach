@@ -31,7 +31,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Equal(interviewId, row.InterviewId);
         Assert.Equal("mid", row.JudgedLevel);
         Assert.Equal(interview.RubricVersion, row.RubricVersion);
-        Assert.Equal("answer-eval-6", row.PromptVersion);
+        Assert.Equal("answer-eval-8", row.PromptVersion);
         Assert.Equal("test-economy", row.ModelId);
 
         using var directive = JsonDocument.Parse(row.Directive!);
@@ -121,7 +121,7 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
             Assert.DoesNotContain("Expected at mid:", call.UserContent);
             await using var checkDb = Factory.CreateDbContext();
             var row = await checkDb.AnswerEvaluations.AsNoTracking().SingleAsync(item => item.TurnId == turnId, Ct);
-            Assert.Equal("answer-eval-6", row.PromptVersion);
+            Assert.Equal("answer-eval-8", row.PromptVersion);
         }
         finally
         {
@@ -647,6 +647,125 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Assert.Equal("mid", await EvaluateNextAsync("voice", "mid", 9));
     }
 
+    [Fact]
+    public async Task A_theme_turn_stores_the_star_and_no_directive()
+    {
+        var ai = StarEval(new EvaluationDirectiveModel(EvaluationDirectiveTypes.Difficulty, null, "harder"));
+        var (interviewId, turnId) = await SeedBehavioralAsync("behavioral.conflict");
+
+        var outcome = await EvaluateAsync(ai, interviewId, turnId);
+
+        var evaluation = Assert.IsType<DocumentOutcome<TurnEvaluationResponse>.Ok>(outcome).Value.Evaluation!;
+        Assert.Equal(2.5m, evaluation.Star!.Completeness);
+        Assert.Equal("weak", evaluation.Star.Action.Rating);
+        Assert.Equal(EvaluationDirective.None, evaluation.Directive);
+        Assert.Contains("Also return a star object", Assert.Single(ai.Calls).UserContent);
+
+        await using var db = Factory.CreateDbContext();
+        var row = await db.AnswerEvaluations.AsNoTracking().SingleAsync(item => item.TurnId == turnId, Ct);
+        using var scores = JsonDocument.Parse(row.Scores);
+        var star = scores.RootElement.GetProperty("star");
+        Assert.Equal(2.5m, star.GetProperty("completeness").GetDecimal());
+        Assert.Equal("Late release.", star.GetProperty("situation").GetProperty("evidence").GetString());
+        using var directive = JsonDocument.Parse(row.Directive!);
+        Assert.Equal("none", directive.RootElement.GetProperty("type").GetString());
+        Assert.Equal(2.5m, (await GetAsync(turnId))!.Star!.Completeness);
+    }
+
+    [Theory]
+    [InlineData("dotnet.async-concurrency", "concept", false)]
+    [InlineData("behavioral.introduction", "behavioral", false)]
+    [InlineData("behavioral.your-questions", "behavioral", false)]
+    [InlineData("behavioral.conflict", "behavioral", true)]
+    public async Task Other_turns_store_no_star_even_when_the_model_sends_one(
+        string competencyKey,
+        string questionType,
+        bool isFollowUp)
+    {
+        var ai = StarEval();
+        var (interviewId, turnId) = await SeedBehavioralAsync(competencyKey, questionType, isFollowUp);
+
+        await EvaluateAsync(ai, interviewId, turnId);
+
+        Assert.Null((await GetAsync(turnId))!.Star);
+        Assert.DoesNotContain("Also return a star object", Assert.Single(ai.Calls).UserContent);
+    }
+
+    [Fact]
+    public async Task Ai_assessed_level_ignores_behavioral_evaluations()
+    {
+        Guid interviewId;
+        Guid nextTurnId;
+        await using (var db = Factory.CreateDbContext())
+        {
+            var interview = await SeedInterviewAsync(db, InterviewStatuses.Ended);
+            interviewId = interview.Id;
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE interviews SET target_level = 'ai_assessed', channel = 'text' WHERE id = {interviewId}",
+                Ct);
+            var technical = await SeedTurnAsync(db, interviewId, 1, "First question?", "First answer.");
+            var behavioral = await SeedTurnAsync(
+                db, interviewId, 2, "Tell me about a conflict.", "An example.", "behavioral.conflict", "behavioral");
+            foreach (var (turnId, score) in new[] { (technical, 6), (behavioral, 10) })
+            {
+                db.AnswerEvaluations.Add(new AnswerEvaluation
+                {
+                    Id = Guid.NewGuid(),
+                    InterviewId = interviewId,
+                    TurnId = turnId,
+                    JudgedLevel = "mid",
+                    RubricVersion = interview.RubricVersion,
+                    // No star member: a row stored before STAR existed reads the same way.
+                    Scores = $$"""{"dimensions":[{"key":"technical_accuracy","displayName":"Technical Accuracy","score":{{score}},"assessed":true,"evidence":"prior"}],"strengths":[],"weaknesses":[],"improvedAnswer":""}""",
+                    ModelId = "test-economy",
+                    PromptVersion = "answer-eval-6",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow,
+                });
+            }
+
+            await db.SaveChangesAsync(Ct);
+            nextTurnId = await SeedTurnAsync(db, interviewId, 3, "Third question?", "Third answer.");
+        }
+
+        await EvaluateAsync(Eval(), interviewId, nextTurnId);
+
+        await using var check = Factory.CreateDbContext();
+        var row = await check.AnswerEvaluations.AsNoTracking().SingleAsync(item => item.TurnId == nextTurnId, Ct);
+        Assert.Equal("mid", row.JudgedLevel);
+        var behavioralTurn = await check.InterviewTurns.AsNoTracking()
+            .SingleAsync(turn => turn.InterviewId == interviewId && turn.Sequence == 2, Ct);
+        Assert.Null((await GetAsync(behavioralTurn.Id))!.Star);
+    }
+
+    private async Task<(Guid InterviewId, Guid TurnId)> SeedBehavioralAsync(
+        string competencyKey,
+        string questionType = "behavioral",
+        bool isFollowUp = false)
+    {
+        await using var db = Factory.CreateDbContext();
+        var interview = await SeedInterviewAsync(db, InterviewStatuses.Ended);
+        var turnId = await SeedTurnAsync(
+            db, interview.Id, 1, "Tell me about a conflict.", "An example.", competencyKey, questionType, isFollowUp);
+        return (interview.Id, turnId);
+    }
+
+    private static FakeAiProvider StarEval(EvaluationDirectiveModel? directive = null)
+    {
+        var ai = new FakeAiProvider();
+        ai.RespondByOperation[FakeAiProvider.Operations.Eval] = _ => Model(directive: directive) with
+        {
+            Star = new StarModel(
+                new StarPartModel("clear", "Late release."),
+                new StarPartModel("clear", "I owned the fix."),
+                new StarPartModel("weak", "We split the work."),
+                new StarPartModel("missing", null),
+                "mixed",
+                false),
+        };
+        return ai;
+    }
+
     private async Task<(Guid InterviewId, Guid TurnId)> SeedAsync(
         string status = InterviewStatuses.Active,
         string? answer = "An answer about async.",
@@ -673,7 +792,10 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
         Guid interviewId,
         int sequence,
         string question,
-        string? answer)
+        string? answer,
+        string? competencyKey = null,
+        string questionType = "concept",
+        bool isFollowUp = false)
     {
         var now = DateTimeOffset.UtcNow;
         var turn = new InterviewTurn
@@ -683,8 +805,9 @@ public sealed class EvaluationTests(ApiFactory factory) : InterviewTestBase(fact
             Sequence = sequence,
             Question = question,
             Answer = answer,
-            CompetencyKey = sequence == 1 ? "dotnet.async-concurrency" : "dotnet.csharp-type-system",
-            QuestionType = "concept",
+            CompetencyKey = competencyKey ?? (sequence == 1 ? "dotnet.async-concurrency" : "dotnet.csharp-type-system"),
+            QuestionType = questionType,
+            IsFollowUp = isFollowUp,
             CreatedAt = now,
             AnsweredAt = answer is null ? null : now,
         };

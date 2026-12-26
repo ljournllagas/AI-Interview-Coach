@@ -136,6 +136,24 @@ public sealed class InterviewPointsTests(ApiFactory factory) : InterviewTestBase
     }
 
     [Fact]
+    public async Task A_finished_design_round_earns_points_as_a_standard_interview_does()
+    {
+        var (host, session) = await StartAsync();
+        using var _ = host;
+        Scores(session, ("practical_application", 7m));
+        var id = await CreateAsync(session);
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.Interviews.IgnoreQueryFilters().Where(row => row.Id == id)
+                .ExecuteUpdateAsync(rows => rows.SetProperty(row => row.Format, InterviewFormats.DesignRound), Ct);
+        }
+
+        Assert.Equal("completed", await CompleteAsync(session, id));
+
+        Assert.Equal(70, Assert.Single(await EventsAsync()).Points);
+    }
+
+    [Fact]
     public async Task Two_answered_turns_earn_nothing()
     {
         var (host, session) = await StartAsync();

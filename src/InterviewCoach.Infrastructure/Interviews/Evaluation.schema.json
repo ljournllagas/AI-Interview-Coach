@@ -34,6 +34,17 @@
         "note": { "type": "string" }
       }
     },
+    "star": {
+      "type": "object",
+      "properties": {
+        "situation": { "type": "object", "properties": { "rating": { "type": "string" }, "evidence": { "type": "string" } } },
+        "task": { "type": "object", "properties": { "rating": { "type": "string" }, "evidence": { "type": "string" } } },
+        "action": { "type": "object", "properties": { "rating": { "type": "string" }, "evidence": { "type": "string" } } },
+        "result": { "type": "object", "properties": { "rating": { "type": "string" }, "evidence": { "type": "string" } } },
+        "ownership": { "type": "string" },
+        "measurableResult": { "type": "boolean" }
+      }
+    },
     "skillAssessments": {
       "type": "array",
       "items": {
