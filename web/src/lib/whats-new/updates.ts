@@ -11,6 +11,13 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2026-12-privacy-page",
+    publishedAt: "2026-12-27T00:30:00Z",
+    title: "Who runs the app, and your rights",
+    body: "The privacy page now says who runs the app and how to reach them, how long your data is kept, and how to export, correct or delete it.",
+    link: { href: "/privacy", label: "Open the privacy page" },
+  },
+  {
     id: "2026-12-leaderboard-opt-in",
     publishedAt: "2026-12-26T23:55:00Z",
     title: "Leaderboards are now your choice",

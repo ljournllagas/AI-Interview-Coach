@@ -21,9 +21,9 @@ describe("updates file", () => {
     for (const { link } of updates) if (link) expect(link.href).toMatch(/^\/(?!\/)/);
   });
 
-  it("starts_with_the_leaderboard_opt_in_update", () => {
-    expect(updates[0].id).toBe("2026-12-leaderboard-opt-in");
-    expect(updates[0].link).toEqual({ href: "/settings#leaderboards", label: "Open leaderboard settings" });
+  it("starts_with_the_privacy_page_update", () => {
+    expect(updates[0].id).toBe("2026-12-privacy-page");
+    expect(updates[0].link).toEqual({ href: "/privacy", label: "Open the privacy page" });
   });
 
   it("has_at_least_four_updates", () => {

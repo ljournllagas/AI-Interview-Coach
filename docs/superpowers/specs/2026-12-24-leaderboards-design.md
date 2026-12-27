@@ -285,7 +285,7 @@ Existing responses change additively: the coding attempt response gains `signalP
 
 ## Open items for review
 
-- **Privacy law:** checked on 2026-12-27 against the Philippine Data Privacy Act and the issuances of the National Privacy Commission (research, not legal advice). It led to the off default (D-166). Still open: the `/privacy` page does not name who runs the app, a contact, the retention period or the user's rights; the app does not ask for age; and it is unclear whether AI interview scoring is profiling that needs registration with the Commission.
+- **Privacy law:** checked on 2026-12-27 against the Philippine Data Privacy Act and the issuances of the National Privacy Commission (research, not legal advice). It led to the off default (D-166). D-167 added who runs the app, a contact, retention and rights to the `/privacy` page. Still open: the app does not ask for age; and it is unclear whether AI interview scoring is profiling that needs registration with the Commission.
 - **Point values and tiers:** 10 for a pass, 10 to 100 for an Interview, 5 for a Rival Challenge bonus, and the tier thresholds in R29e. As a guide, Gold needs about 8 Interviews that score 7.5, over at least 3 weeks. These need a check after the first weeks of real data.
 
 ## Out of scope
