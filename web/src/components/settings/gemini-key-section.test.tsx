@@ -125,6 +125,7 @@ describe("GeminiKeySection", () => {
     expect(help.getAttribute("target")).toBe("_blank");
     expect(help.getAttribute("rel")).toBe("noreferrer noopener");
     expect(help.className).toContain("min-h-11");
+    expect(screen.getByRole("region", { name: "How to get a key" })).toBeTruthy();
   });
 
   it("focuses the key input when landing on or navigating to #gemini-key", async () => {

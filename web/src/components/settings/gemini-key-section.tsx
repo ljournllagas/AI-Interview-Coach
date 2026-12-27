@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { GeminiKeySteps } from "@/components/ai/gemini-key-steps";
 import { GeminiTierDisclosure } from "@/components/ai/gemini-tier-disclosure";
 import { Button } from "@/components/ui/button";
 import { GEMINI_KEY_URL } from "@/lib/ai/key-state";
@@ -123,6 +124,7 @@ export function GeminiKeySection({
           Career Profiles, available Coding Lab challenges and Interview Drills stay available.
         </p>
       )}
+      {metadata.state !== "active" && <GeminiKeySteps submitLabel="Add API key" inSettings />}
       <label className="flex flex-col gap-1 text-sm font-medium text-text-primary">
         {metadata.state === "active" && metadata.source === "personal" ? "Replace Gemini API key" : "Gemini API key"}
         <input
@@ -135,18 +137,20 @@ export function GeminiKeySection({
           onChange={(event) => setApiKey(event.target.value)}
         />
       </label>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-text-secondary">
-        <a
-          href={GEMINI_KEY_URL}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="tap-link inline-flex min-h-11 items-center gap-1 font-medium text-primary underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-        >
-          Get a Gemini API key
-          <ExternalLink aria-hidden className="size-3.5" />
-        </a>
-        <span>from Google AI Studio.</span>
-      </div>
+      {metadata.state === "active" && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-text-secondary">
+          <a
+            href={GEMINI_KEY_URL}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="tap-link inline-flex min-h-11 items-center gap-1 font-medium text-primary underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+          >
+            Get a Gemini API key
+            <ExternalLink aria-hidden className="size-3.5" />
+          </a>
+          <span>from Google AI Studio.</span>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy || apiKey.trim() === ""} onClick={save}>
           {busy ? "Saving…" : metadata.state === "active" && metadata.source === "personal" ? "Replace key" : "Add API key"}

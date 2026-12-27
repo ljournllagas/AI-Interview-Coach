@@ -3,6 +3,7 @@
 import { Check, ChevronRight, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { GeminiKeySteps } from "@/components/ai/gemini-key-steps";
 import { GeminiTierDisclosure } from "@/components/ai/gemini-tier-disclosure";
 import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { ThemeToggle } from "@/components/app-shell/header";
@@ -11,7 +12,7 @@ import { LeaderboardChoice, leaderboardNotice } from "@/components/leaderboards/
 import { SampleReportLink } from "@/components/sample-report/sample-report-link";
 import { Button, LinkButton } from "@/components/ui/button";
 import { SignalWave } from "@/components/ui/signal-wave";
-import { GEMINI_KEY_URL, keyUnavailableMessage } from "@/lib/ai/key-state";
+import { keyUnavailableMessage } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
@@ -372,6 +373,7 @@ export function OnboardingFlow({
 
   const keyForm = (
     <div className="flex flex-col gap-3">
+      <GeminiKeySteps submitLabel="Add & verify key" />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="onboarding-gemini-key" className="field-label">
           Gemini API key
@@ -381,25 +383,13 @@ export function OnboardingFlow({
           className="field-input"
           type="password"
           autoComplete="off"
-          placeholder="AIza…"
           value={apiKey}
           onChange={(event) => setApiKey(event.target.value)}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <p className="text-sm leading-relaxed text-text-secondary">
-          Your key is verified with Google, stored encrypted at rest and never shown back.
-        </p>
-        <a
-          href={GEMINI_KEY_URL}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="tap-link inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-        >
-          Get a Gemini API key
-          <ExternalLink aria-hidden className="size-3.5" />
-        </a>
-      </div>
+      <p className="text-sm leading-relaxed text-text-secondary">
+        Your key is verified with Google, stored encrypted at rest and never shown back.
+      </p>
       <div>
         <Button type="button" disabled={busy || !apiKey.trim()} onClick={() => void saveKey()}>
           {busy ? "Verifying…" : "Add & verify key"}
@@ -883,8 +873,8 @@ export function OnboardingFlow({
                     Your Gemini API key
                   </h2>
                   <p className="text-sm leading-relaxed text-text-secondary">
-                    AI features use your own Google Gemini Developer API key. The key is verified,
-                    encrypted at rest and never shown back.
+                    AI interviews need a key from Google. Most people can get one for free. You can
+                    also continue without a key and add it later.
                   </p>
                   <SampleReportLink
                     href={
@@ -945,8 +935,8 @@ export function OnboardingFlow({
                               Use my Gemini API key
                             </span>
                             <span className="leading-relaxed text-text-secondary">
-                              Turn on AI interviews, lesson generation and reports with your own
-                              key.
+                              Turn on AI interviews, lesson generation and reports. Google&apos;s
+                              free tier needs no card.
                             </span>
                           </span>
                         </label>

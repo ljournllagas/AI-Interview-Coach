@@ -502,6 +502,11 @@ describe("OnboardingFlow", () => {
     expect(help.getAttribute("href")).toBe("https://aistudio.google.com/apikey");
     expect(help.getAttribute("rel")).toBe("noreferrer noopener");
     expect(help.getAttribute("target")).toBe("_blank");
+    const steps = screen.getByRole("region", { name: "How to get a key" });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(4);
+    expect(steps.textContent).toContain("Google's free tier needs no card");
+    // Google changed the key format, so an example prefix would make a good key look wrong.
+    expect(screen.getByLabelText("Gemini API key").getAttribute("placeholder")).toBeNull();
     expect(
       screen.getByText(
         /Study workspaces, Career Profiles, available Coding Lab challenges and key-free Interview Drills stay available/,
