@@ -2825,7 +2825,7 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("Visible")
                         .HasColumnType("boolean")
-                        .HasDefaultValue(true)
+                        .HasDefaultValue(false)
                         .HasColumnName("visible");
 
                     b.HasKey("UserId")

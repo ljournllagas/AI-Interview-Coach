@@ -202,7 +202,7 @@ describe("AppLayout", () => {
 
     render(await AppLayout({ children: null }));
 
-    expect(screen.queryByRole("dialog", { name: "Leaderboards are here" }) !== null).toBe(shown);
+    expect(screen.queryByRole("dialog", { name: "Choose if you want to be on leaderboards" }) !== null).toBe(shown);
     expect(tourAutoStart).toHaveBeenLastCalledWith(complete && !shown);
   });
 

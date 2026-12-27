@@ -31,7 +31,7 @@ async function apiJson<T>(page: Page, path: string, init?: { method?: string; da
 /**
  * Completes the mandatory onboarding steps through the API for a signed-in account.
  * It also marks the tour as seen, because the tour covers the page. Pass `tourSeen: false` to keep it.
- * It confirms the leaderboard notice for the same reason. Pass `leaderboardNotice: false` to skip that.
+ * It turns leaderboards on for the same reason: the notice covers the page until it is confirmed. Pass `leaderboardNotice: false` to skip that.
  */
 export async function completeOnboardingViaApi(
   page: Page,
@@ -79,7 +79,7 @@ async function completeSteps(
   }
   // Before consent, as the app does it. Without it the notice dialog covers the first page.
   if (leaderboardNotice) {
-    await apiJson(page, "/api/v1/leaderboard/me", { method: "PUT", data: { confirmNotice: true } });
+    await apiJson(page, "/api/v1/leaderboard/me", { method: "PUT", data: { visible: true, confirmNotice: true } });
   }
   if (!onboarding.steps.consent.complete) {
     await apiJson(page, "/api/v1/settings/consent", {

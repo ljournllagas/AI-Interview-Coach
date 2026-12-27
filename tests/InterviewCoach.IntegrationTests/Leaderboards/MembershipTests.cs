@@ -86,7 +86,7 @@ public sealed class MembershipTests(ApiFactory factory) : InterviewTestBase(fact
         var view = await ReadAsync(member);
 
         Assert.False(Flag(view, "noticeSeen"));
-        Assert.True(Flag(view, "visible"));
+        Assert.False(Flag(view, "visible"));
         Assert.Equal("generated", Text(view, "nameOption"));
         Assert.Null(Text(view, "generatedName"));
         Assert.Null(Text(view, "displayName"));
@@ -116,14 +116,24 @@ public sealed class MembershipTests(ApiFactory factory) : InterviewTestBase(fact
     }
 
     [Fact]
-    public async Task Confirm_creates_row()
+    public async Task Confirm_with_the_switch_on_shows_the_member()
+    {
+        var member = await SignInAsync();
+
+        Assert.True(Flag(await SaveAsync(member, new { visible = true, confirmNotice = true }), "visible"));
+        // A later save that does not send the switch keeps it.
+        Assert.True(Flag(await SaveAsync(member, Nickname("Still Here")), "visible"));
+    }
+
+    [Fact]
+    public async Task Confirm_creates_a_hidden_row()
     {
         var member = await SignInAsync();
 
         var view = await SaveAsync(member, new { confirmNotice = true });
 
         Assert.True(Flag(view, "noticeSeen"));
-        Assert.True(Flag(view, "visible"));
+        Assert.False(Flag(view, "visible"));
         Assert.Matches(@"^Learner \d{4}$", Text(view, "generatedName"));
         Assert.Equal(Text(view, "generatedName"), Text(view, "displayName"));
         Assert.NotNull((await RowAsync(member.UserId))!.NoticeSeenAt);
@@ -359,7 +369,7 @@ public sealed class MembershipTests(ApiFactory factory) : InterviewTestBase(fact
         var view = await ReadAsync(second);
 
         Assert.False(Flag(view, "noticeSeen"));
-        Assert.True(Flag(view, "visible"));
+        Assert.False(Flag(view, "visible"));
         Assert.Null(Text(view, "nickname"));
         Assert.Equal(second.Email, Text(view, "email"));
     }

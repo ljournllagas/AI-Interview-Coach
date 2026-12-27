@@ -12,7 +12,7 @@ import type { LeaderboardMe, NameChoice } from "@/lib/leaderboards/types";
 import { choiceFrom, LeaderboardNameFields, nameUpdate } from "./name-fields";
 
 export const leaderboardNotice =
-  "Your Leaderboard Name and Signal Points appear on the leaderboards of your Career Profiles. Other signed-in users can see them. You can hide yourself at any time in Settings.";
+  "Leaderboards are optional. If you turn this on, other signed-in users can see your Leaderboard Name, Career Profiles, points, tier, rank, number of coding passes and interviews, the month you joined and your weekly kudos. Your points can reveal an interview score and its target level. You can turn this off at any time in Settings.";
 
 type ChoiceProps = {
   me: LeaderboardMe;
@@ -40,7 +40,7 @@ export function LeaderboardChoice({ me, value, onChange, onPendingChange }: Choi
   );
 }
 
-/** Shown once to a user who finished onboarding before leaderboards (R23). Closing it saves nothing. */
+/** Shown to an onboarded user until they confirm a choice (R23). The switch starts off, and closing it saves nothing. */
 export function LeaderboardNoticeDialog({ me }: { me: LeaderboardMe }) {
   const router = useRouter();
   const [open, setOpen] = useState(true);
@@ -66,7 +66,7 @@ export function LeaderboardNoticeDialog({ me }: { me: LeaderboardMe }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
-        <DialogTitle>Leaderboards are here</DialogTitle>
+        <DialogTitle>Choose if you want to be on leaderboards</DialogTitle>
         <DialogDescription>{leaderboardNotice}</DialogDescription>
         <LeaderboardChoice me={me} value={value} onChange={setValue} onPendingChange={setPending} />
         {error && (

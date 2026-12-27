@@ -1,6 +1,6 @@
 # Database Design
 
-**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.17 | **Application spec:** 2.1.0
+**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.18 | **Application spec:** 2.1.0
 
 ## 1. Design rules
 
@@ -132,7 +132,7 @@ All five tables cascade from `users`. Other users' rows are read only for boards
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `leaderboard_members` | `user_id` PK, `public_id` unique, `name_option` checked `generated`/`nickname`/`google_name`/`email`, `generated_name varchar(24)` unique, `nickname varchar(24)`, `visible` (default true), `notice_seen_at`, `name_change_count`, `name_change_window_start`, `blocked_nicknames text[]`, `google_name_blocked`, `email_blocked`, `name_reset_pending`, timestamps | One row for each user who confirmed the notice |
+| `leaderboard_members` | `user_id` PK, `public_id` unique, `name_option` checked `generated`/`nickname`/`google_name`/`email`, `generated_name varchar(24)` unique, `nickname varchar(24)`, `visible` (default false since `LeaderboardOptIn`), `notice_seen_at`, `name_change_count`, `name_change_window_start`, `blocked_nicknames text[]`, `google_name_blocked`, `email_blocked`, `name_reset_pending`, timestamps | One row for each user who confirmed the notice |
 | `leaderboard_profile_visibility` | `(user_id, career_profile_key)` PK, `visible` | A missing row means visible |
 | `score_events` | `id`, `user_id`, `career_profile_key`, `source` checked `coding_pass`/`interview_report`/`rival_bonus`, `source_key`, `interview_id`, `target_level`, `points` (checked > 0), `week_start`, `earned_at` | `interview_id` and `target_level` are set only for `interview_report`; `interview_id` cascades from `interviews`. Whether an event counts is computed on read, never stored |
 | `coding_solution_views` | `(user_id, career_profile_key, challenge_key)` PK, `first_viewed_at` | A reference solution opened before a pass; kept by `DELETE /data` |
@@ -141,6 +141,8 @@ All five tables cascade from `users`. Other users' rows are read only for boards
 `users` gains nullable `google_name varchar(100)`, written at each verified Google sign-in.
 
 `DELETE /data` deletes `score_events` and the reports the user made, adds a `coding_solution_views` row for each passed challenge, keeps the solution views, the profile switches and the member row (generated name replaced, nickname, notice and change counters cleared). The all-data tombstone replay does the same, but keeps the generated name. Account deletion and interview deletion rely on the cascades. Test reset truncates all five tables.
+
+Migration `LeaderboardOptIn` (schema 2.18, D-166) sets the default of `leaderboard_members.visible` to false. For each row with `visible = TRUE` it sets `visible = FALSE` and clears `notice_seen_at`, and it sets each open row of `rival_challenges` to `expired`. No row is deleted. `Down` restores only the column default: the earlier choices are not stored, so the members stay hidden.
 
 ### Kudos, follows, blocks and Rival Challenges (`AddLeaderboardSocial`)
 

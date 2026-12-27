@@ -45,19 +45,22 @@ test("an existing user sees the leaderboard notice until they confirm it", async
   await completeOnboardingViaApi(page, undefined, { leaderboardNotice: false });
   await page.goto("/");
 
-  const notice = page.getByRole("dialog", { name: "Leaderboards are here" });
+  const notice = page.getByRole("dialog", { name: "Choose if you want to be on leaderboards" });
   await expect(notice).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(notice).toBeHidden();
 
   await page.reload();
   await expect(notice).toBeVisible();
+  await expect(notice.getByRole("switch", { name: "Show me on leaderboards" })).not.toBeChecked();
   await notice.getByRole("button", { name: "Continue" }).click();
   await expect(notice).toBeHidden();
 
   await page.reload();
   await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible();
   await expect(notice).toHaveCount(0);
+  await page.goto(board);
+  await expect(page.getByText("You are hidden from leaderboards.")).toBeVisible();
 });
 
 test("a Coding Lab pass earns Signal Points that show on the board and the Dashboard", async ({ page }) => {

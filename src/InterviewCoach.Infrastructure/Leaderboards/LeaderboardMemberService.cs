@@ -32,7 +32,7 @@ public sealed class LeaderboardMemberService(AppDbContext db, LeaderboardReadSer
 
         return new LeaderboardMeView(
             member?.NoticeSeenAt is not null,
-            member?.Visible ?? true,
+            member is { NoticeSeenAt: not null, Visible: true },
             option,
             member is null
                 ? null
@@ -91,7 +91,7 @@ public sealed class LeaderboardMemberService(AppDbContext db, LeaderboardReadSer
                 PublicId = Guid.NewGuid(),
                 NameOption = "generated",
                 GeneratedName = await NewGeneratedNameAsync(ct),
-                Visible = true,
+                Visible = false,
                 CreatedAt = now,
             };
             db.LeaderboardMembers.Add(member);
@@ -153,7 +153,8 @@ public sealed class LeaderboardMemberService(AppDbContext db, LeaderboardReadSer
 
         member.NameOption = option;
         member.Nickname = nickname;
-        member.Visible = input.Visible ?? member.Visible;
+        // Off until the member turns it on: the save that confirms the notice does not take over a stored switch (R21).
+        member.Visible = input.Visible ?? (!confirming && member.Visible);
         member.NoticeSeenAt ??= now;
         member.UpdatedAt = now;
         if (input.DismissNameReset == true)

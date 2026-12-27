@@ -58,12 +58,13 @@ export default function PrivacyPage() {
           .
         </p>
         <p>
-          Other signed-in users can see these details of a leaderboard member: Leaderboard Name,
-          the Career Profiles where you are visible, points, tier and rank, counts of counted coding
+          Leaderboards are optional, and nobody sees you there until you turn them on. Other
+          signed-in users can see these details of a leaderboard member: Leaderboard Name, the
+          Career Profiles where you are visible, points, tier and rank, counts of counted coding
           passes and interviews, the month you joined, and the number of kudos you received this
-          week. They see your email or Google name only if you choose it as your Leaderboard Name. A
-          member that you challenge sees your Leaderboard Name and the challenge. You can hide
-          yourself in Settings.
+          week. Your points can reveal an interview score and its target level. They see your email
+          or Google name only if you choose it as your Leaderboard Name. A member that you challenge
+          sees your Leaderboard Name and the challenge. You can hide yourself in Settings.
         </p>
       </div>
 
