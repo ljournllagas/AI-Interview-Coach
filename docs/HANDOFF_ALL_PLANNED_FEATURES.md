@@ -2,6 +2,7 @@
 
 **Created:** 2026-12-27.
 **Baseline:** `main` at `0cf47690d50d5a27682d420cb55929f9ed767eb3` (merge of pull request #21).
+**Updated:** 2026-12-27, on `main` at `ba3daa8669f0cf0af12bdfc644213a5fbef22ee6` (merge of pull request #22, documents only): F11, F12 and F13 for new graduates.
 **Status:** Handoff only. This file changes no code, schema, content, prompt or consent. No feature in the build list (section 1) is built.
 **Writing style:** Simplified Technical English (ASD-STE100 style) where practical, the same as the older handoffs.
 **Purpose:** One place to build from. A developer or a coding agent does not need the older handoffs for the features in this file.
@@ -18,7 +19,7 @@
 
 The learning handoffs (`HANDOFF_TOP_10_LEARNING_FEATURES.md`, its round 2, and `HANDOFF_LEARNING_FEATURES_ROUND_3.md`) have no unbuilt feature. Section 4.5 of round 3 is still the workflow to follow.
 
-**New in this file:** certificates (F9), a timed practice round that needs no key (F10), and a line that shows how much of a free key is used today (E2).
+**New in this file:** certificates (F9), a timed practice round that needs no key (F10), a line that shows how much of a free key is used today (E2), and three features for new graduates: a guided project (F11), a short ready check (F12) and more junior drills (F13).
 
 ---
 
@@ -26,10 +27,11 @@ The learning handoffs (`HANDOFF_TOP_10_LEARNING_FEATURES.md`, its round 2, and `
 
 The size limit from the owner is **10 to 50 users in total**. Each feature must give its full value to one person who is alone in the app. The second rule: it must work with **no Gemini key**, or cost few enough calls for a **free key**.
 
-The owner decided two things on 2026-12-27:
+The owner decided three things on 2026-12-27:
 
 1. **The order:** repair first, then a small feature, then stop and watch people.
 2. **No AI credits to build.** A feature that needs a paid AI run before it can go live is set aside. A test that fits a free key is fine.
+3. **Close the gap for new graduates.** F11, F12 and F13 are added for that. Their place in the order is a suggestion, and the owner has not answered it yet (ALL-Q2).
 
 **Now**
 
@@ -38,28 +40,31 @@ The owner decided two things on 2026-12-27:
 | 0 | none | The owner's checks (section 2.1) | about 45 in total, on a free key | No | none |
 | 1 | E1 | An interview that does not stop half way, and a true message when the free limit is used | 0 more | not needed | S |
 | 2 | H1.3 | The small faults that are still open (fix 3 is content work and waits) | 0 | Yes | S |
-| 3 | F9 step A | A certificate for passing a full Coding Lab track | 0 | Yes | M |
-| 4 | none | **The pause.** Watch five people. Repair what stops them. (section 1.2) | none | none | none |
+| 3 | F11 step A | A project that a new graduate builds in their own GitHub, and ten questions about it | 0 | Yes | M, and a test with one person first (F11.3) |
+| 4 | F12 | Five short questions that say if the app fits, or a free course fits better | 0 | Yes | S |
+| 5 | F9 step A | A certificate for passing a full Coding Lab track | 0 | Yes | M |
+| 6 | none | **The pause.** Watch five people. Repair what stops them. (section 1.2) | none | none | none |
 
-Step 1 repairs a fault, although it has a feature ID. Steps 1 to 3 need no paid key at any point.
+Step 1 repairs a fault, although it has a feature ID. Steps 1 to 5 need no paid key at any point. Steps 3 to 5 do not depend on each other. Step 3 starts with a test of the brief, and that test waits for a person. Build step 4 or 5 in that time.
 
-**Waiting, in the suggested order.** W1 to W9 need no AI to build and none to use. W10 to W12 use the learner's key, and each needs a small test before you build it. Do that test on a free key. If it does not fit, move the feature to the next list.
+**Waiting, in the suggested order.** W1 to W10 need no AI to build and none to use. W11 to W13 use the learner's key, and each needs a small test before you build it. Do that test on a free key. If it does not fit, move the feature to the next list.
 
 | Step | ID | What the user gets | AI calls for one use | Works with no key | Size |
 |---|---|---|---|---|---|
-| W1 | F3 | Where each topic got hard, in the report | 0 | Yes, on a saved report | S |
-| W2 | H1.2 | A Help page | 0 | Yes | S |
-| W3 | E2 | "You used 12 AI calls today. This interview needs about 17." | 0 | not needed | S |
-| W4 | F2 | Try one question with no sign-in | 0 | Yes | S |
-| W5 | F10 step A | A timed round of five questions | 0 | Yes | M |
-| W6 | F1 | A Learning Map that shows your state | 0 | Yes | M |
-| W7 | F8 step A | One page for each job, with one next step | 0 | Yes | M |
-| W8 | F10 steps B and C | Hear your own answers, and a question sheet for a friend | 0 | Yes | S |
-| W9 | F4 | Your tries on one question | 0 | Yes | S to M |
-| W10 | F7 step A | Beat the machine: work in a small codebase with an AI helper that can be wrong | 4 | The work and the facts yes. The three questions no. | L |
-| W11 | F5 | Defend your own code | 4 | No | M |
-| W12 | F8 step B | Practice for the offer talk | 1 | No | S to M |
-| Last | F9 step C, G8, G5, F7 step B | See each section | see each | see each | S to L |
+| W1 | F13 part 1 | A junior case for each of the 13 .NET topics that have none | 0 | Yes | S, content and review |
+| W2 | F3 | Where each topic got hard, in the report | 0 | Yes, on a saved report | S |
+| W3 | H1.2 | A Help page | 0 | Yes | S |
+| W4 | E2 | "You used 12 AI calls today. This interview needs about 17." | 0 | not needed | S |
+| W5 | F2 | Try one question with no sign-in | 0 | Yes | S |
+| W6 | F10 step A | A timed round of five questions | 0 | Yes | M |
+| W7 | F1 | A Learning Map that shows your state | 0 | Yes | M |
+| W8 | F8 step A | One page for each job, with one next step | 0 | Yes | M |
+| W9 | F10 steps B and C | Hear your own answers, and a question sheet for a friend | 0 | Yes | S |
+| W10 | F4 | Your tries on one question | 0 | Yes | S to M |
+| W11 | F7 step A | Beat the machine: work in a small codebase with an AI helper that can be wrong | 4 | The work and the facts yes. The three questions no. | L |
+| W12 | F5 | Defend your own code | 4 | No | M |
+| W13 | F8 step B | Practice for the offer talk | 1 | No | S to M |
+| Last | F9 step C, F11 step B, F13 part 2, G8, G5, F7 step B | See each section | see each | see each | S to L |
 
 **Set aside: these need AI credits**
 
@@ -75,14 +80,17 @@ S is one or two short pull requests, M is two or three, and L is more than three
 
 **If time is short:** steps 0 to 2 only. They repair what exists.
 
-**What is special.** In public pages read on 2026-12-27, no other site described the two main parts of F6: positions that the learner can work out again, and a second answer that moves a position on the same page. F3 looked rare too. Certificates are not rare: two mock interview products advertise "verifiable" ones (section 14). The other ideas exist elsewhere in some form. Nobody signed up to those products, so a hidden feature can prove this wrong.
+**What is special.** In public pages read on 2026-12-27, no other site described the two main parts of F6: positions that the learner can work out again, and a second answer that moves a position on the same page. F3 looked rare too. Certificates are not rare: two mock interview products advertise "verifiable" ones (section 14). The other ideas exist elsewhere in some form. Nobody signed up to those products, so a hidden feature can prove this wrong. F11, F12 and F13 are not new ideas: course sites have projects and placement tests. They are here because this app has none.
 
 ### 1.1 Why this order
 
 - **Repair comes first.** An interview that stops half way (E1) is worse than a missing feature. The goal is that people use the app without help, and each new feature adds something to explain.
+- **F11 comes before the certificate.** A new graduate needs something to show. In the survey of F11.1, 38% of the leaders named projects and 4% named credential programs. An employer can open a project. A certificate from a small app says little to them.
+- **F12 is small** and stops the worst first hour: a person who cannot code yet, in an app that expects it.
 - **F9 step A** gives a finish line. The owner asked for a certificate, this one needs no AI, no key and no grading run, and the data exists today.
 - **The rest waits,** because nobody has seen yet what the users of this app miss.
-- **F3 is first in the waiting list.** It is small, it adds no page, it uses stored results, and it looked rare on other sites. It shows scores that the report shows already, so it adds no new claim about them.
+- **F13 is first in the waiting list,** because it completes the work for new graduates. It is not urgent: every topic has a junior question in the Prep Bank today.
+- **F3 comes next.** It is small, it adds no page, it uses stored results, and it looked rare on other sites. It shows scores that the report shows already, so it adds no new claim about them.
 - F7 comes before F5. Both ask questions about exact lines of code. F7 uses code that the app owns and a person reviewed, so the shared part (section CQ) can be tested on fixed files with no privacy risk.
 - F7 and F5 come late, because each needs a test with a key and the most work.
 - F4 is late because nobody knows yet if users repeat an item. One query answers that (F4.1).
@@ -91,9 +99,9 @@ Each step ships alone. No step needs a later step.
 
 ### 1.2 The pause
 
-1. Ask five people to use the app one time each, for a real reason of their own. At least two of them have no key, and at least two do an interview.
+1. Ask five people to use the app one time each, for a real reason of their own. At least two of them have no key, at least two do an interview, and at least one is a new graduate. For F12, ask one more person who is new to programming (F12.8).
 2. Watch and do not help. Write down where each person stops, what they ask, and what they never open. Write no names in the repository.
-3. Repair what stopped two or more people. A question that two people ask is a missing word on the screen first, and a Help page (W2) second.
+3. Repair what stopped two or more people. A question that two people ask is a missing word on the screen first, and a Help page (W3) second.
 4. Then choose from the waiting list. Take a feature only when it answers something that was seen. The order of the list decides only between equals.
 5. Remove from the list what nobody missed. A shorter list is a good result.
 
@@ -104,7 +112,12 @@ Each step ships alone. No step needs a later step.
 | `web/src/components/interviews/report-view.tsx` | F3, F1 (one link), and later F6 A, F9 B (one line) | One after the other |
 | `web/src/components/practice/practice-drill-room.tsx` | F6 A (one link), CQ, F5 | CQ first, then F5 |
 | `practice_drills` and its source check | CQ, F5 | One migration, in CQ |
-| `web/src/components/coding/coding-lab.tsx` | F9 A, F7 (one card) | Any order |
+| `web/src/components/coding/coding-lab.tsx` | F9 A, F11 (one line), F7 (one card) | Any order |
+| `web/src/components/career-profiles/career-profile-explorer.tsx` and its `page.tsx` | F11 (one card), F12 (one line), F1 | F11 and F12 in any order. F1 changes the page most, so it comes after them and keeps both. |
+| `web/src/components/onboarding/onboarding-flow.tsx` | H1.3 (fixes 2 and 6), F12 (one line) | H1.3 first |
+| `KeyPointsChecklist` | F11 and F2 (the same optional prop) | The first one adds it, the second one uses it |
+| `web/src/components/career-profiles/guided-path.tsx` | F13 (which drill opens), G8 | Any order |
+| The export, deletion, restore and schema files (section 3, rule 5) | F11, F9 A, and each later feature with a table | One migration at a time |
 | `web/src/components/drills/prep-bank-panel.tsx`, `drill-deck.tsx` | F4, F10 (one entry) | Any order |
 | `web/src/app/(app)/job-descriptions/[id]/page.tsx` | F8 A | Alone |
 | `web/src/app/(app)/progress/page.tsx` | F9 | Alone |
@@ -283,6 +296,15 @@ Put the results of 1 and 3 in `docs/design/` as a short file without answer text
 - Every data route of the API needs a sign-in. The global rate limit has no limit for a request with no user (`RateLimitSetup.cs`).
 - The product is called "AI Interview Coach" on every page.
 
+### 4.14 What a new graduate gets today
+
+- **Prep Bank:** one junior question for each competency of every profile. For .NET that is 19. The first one asks about boxing and generics.
+- **Interview Drills:** 80 of 240 suit a junior level (`web/src/lib/drills/drill-levels.ts`), and 9 of them are only junior. For .NET it is 6 of 19. F13.2 has the number for each profile.
+- **Coding Lab:** 20 of 81 challenges are easy, two in each track. Each asks for a complete function.
+- **"Practice for Junior level"** on the Career Profiles page joins the drills and the Prep Bank questions of that level. So no topic is empty for a junior.
+- **Level from the role:** `inferTargetLevel` reads "graduate", "intern" or "junior" in the typed role and suggests Junior.
+- **Missing:** no project, no check of the starting level before a profile is chosen, and no link to a beginner course. `docs/PRODUCT_SPEC.md` leaves out a "Full learning-content library".
+
 ---
 
 ## 5. What each run costs
@@ -293,7 +315,7 @@ Each user brings their own Gemini key. Prices are the paid prices of 2026-12-27:
 |---|---|---|---|
 | One answer evaluation (exists today) | 1 | US$0.044, about ₱2.8 | Measured, but with `answer-eval-6` (US$3.44 for 78 calls) |
 | One text interview of 30 minutes (exists today) | 17 to 19 | about ₱40 | Calculated: 9 answers |
-| E2, H1, F1, F2, F3, F4, F10, G8 | 0 | ₱0 | Certain: stored data or reviewed content |
+| E2, H1, F1, F2, F3, F4, F10, F11, F12, F13, G8 | 0 | ₱0 | Certain: stored data or reviewed content |
 | F9 certificates | 0 | ₱0 | Certain: they read stored results |
 | F6 verdict, short version | 0 | ₱0 | Certain: it uses stored data |
 | F6 conversation | 1 | about US$0.05, or ₱3.4. High case ₱7 | Estimate: 7,000 tokens in, 5,700 out with thinking |
@@ -326,20 +348,26 @@ The answers are the active minutes divided by 3 (`InterviewPlanner`). A real int
 | 0c | Checks 3 and 4 | none | No | No | No | 0b |
 | 1 | E1 parts 2 and 3 | S to M | No | No | No | 0a |
 | 2 | H1.3, without fix 3 | S | No | No | No (fix 6 asks the owner: H1-Q1) | none |
-| 3 | F9 step A | M | Yes, one table | No | No | none |
-| 4 | The pause (1.2) | none | No | No | No | Steps 0 to 3 |
-| W1 | F3 | S | No | No | No | none |
-| W2 | H1.2, the Help page | S | No | No | No | The pause |
-| W3 | E2 | S | No | No | No | The pause |
-| W4 | F2 | S | No | No | No | F2-Q1 |
-| W5 | F10 step A | M | No | No | No | none |
-| W6 | F1 | M | No | No | No | none |
-| W7 | F8 step A | M | No | No | No | none (the list of weak spots leaves out F6) |
-| W8 | F10 steps B and C | S | No | No | No | F10 step A |
-| W9 | F4 | S to M | No | No | No | The query in F4.1 |
-| W10 | CQ and F7 step A | L | Yes | Yes, `code-questions-1` | No (F7-Q4) | Gate F7.3 |
-| W11 | F5 | M | No, CQ has it | No, CQ has it | No (F5-Q2) | CQ, gate F5.3 |
-| W12 | F8 step B | S to M | No | Yes, `offer-talk-1` | No (F8-Q3) | F8 step A, F8-Q4 |
+| 3a | F11 gate (F11.3): the brief, one test build, one new graduate | none in the app | No | No | No | none |
+| 3b | F11 step A | M | Yes, one table | No | No | 3a, F11-Q1 to Q4 |
+| 4 | F12 | S | No | No | No | F12-Q1, F12-Q2 |
+| 5 | F9 step A | M | Yes, one table | No | No | none |
+| 6 | The pause (1.2) | none | No | No | No | Steps 0 to 5 |
+| W1 | F13 part 1 | S, content | No | No | No | F13-Q1 |
+| W2 | F3 | S | No | No | No | none |
+| W3 | H1.2, the Help page | S | No | No | No | The pause |
+| W4 | E2 | S | No | No | No | The pause |
+| W5 | F2 | S | No | No | No | F2-Q1 |
+| W6 | F10 step A | M | No | No | No | none |
+| W7 | F1 | M | No | No | No | none |
+| W8 | F8 step A | M | No | No | No | none (the list of weak spots leaves out F6) |
+| W9 | F10 steps B and C | S | No | No | No | F10 step A |
+| W10 | F4 | S to M | No | No | No | The query in F4.1 |
+| W11 | CQ and F7 step A | L | Yes | Yes, `code-questions-1` | No (F7-Q4) | Gate F7.3 |
+| W12 | F5 | M | No, CQ has it | No, CQ has it | No (F5-Q2) | CQ, gate F5.3 |
+| W13 | F8 step B | S to M | No | Yes, `offer-talk-1` | No (F8-Q3) | F8 step A, F8-Q4 |
+| Last | F11 step B | S to M, content | No | No | No | One person finished the first project, a reviewer for the role |
+| Last | F13 part 2 | S to M, content | No | No | No | Part 1 is used, a reviewer for each role |
 | Last | F9 step C | M | Yes, one column | No | Notice on the page | 3 certificates exist |
 | Last | G8, G5 | S, M | Yes, one table each | No | G5 only | See each |
 | Last | F7 step B | L | No | No | Check | F7 step A |
@@ -368,6 +396,12 @@ Only the owner can reverse a decision. Each conflict has a question in section 1
 | F9 step C | The leaderboard spec has no "public pages that people who are not signed in can see". The product spec excludes sharing between users. | A check page is public | It is a later step, off for each certificate until its owner turns it on, and it shows one certificate and nothing else (F9-Q4). |
 | F9 | `docs/SECURITY_PRIVACY.md`: every deletion route needs a sign-in from the last 15 minutes and writes a tombstone | A certificate can be deleted alone | Keeps the rule, with a new tombstone type (F9-Q7). |
 | F9 | The ambitious handoff left out a "skill passport", because "No employer checks a proof that 50 people hold" | A certificate looks like a passport | It is for the learner first. The file promises no value to an employer. |
+| F11, F13 | `docs/PRODUCT_SPEC.md` excludes a "Full learning-content library or automatic generation of large courses" | A guided project and more drills are learning content | One reviewed project and 13 drills are not a library, and nothing is generated. F11 is a guide and teaches no programming. Still, the owner must agree (F11-Q1, F13-Q1). |
+| F11 | `docs/PRODUCT_SPEC.md` excludes "Predictive hiring claims" | "A project you can show" can sound like a promise | The page says that the app does not look at the code. It promises no job (F11.7). |
+| F11 | `GLOSSARY.md`: Learning Activity is "not persisted goals, streaks or notifications" | The app stores ticks of a long project | The ticks belong to the project only. They do not count as Learning Activity. |
+| F11 | `docs/SECURITY_PRIVACY.md`: every deletion route needs a sign-in from the last 15 minutes and writes a tombstone | An answer about the project can be cleared | There is no deletion route. Clearing saves an empty text, as drill drafts do (F11.8). |
+| F13 | D-130: "one curated drill for each competency" | Some topics get two | D-130 is a default that was chosen without the owner. A new decision replaces it for .NET (F13-Q1). D-143 changes too (F13.5). |
+| F12 | `docs/DESIGN_SYSTEM.md`: "not a gamified quiz". The gap handoff: "Do not add more drill types, quiz types or social features from this file" | Five questions with answers to choose | It is one short check and not practice. No points, clock or percent, and nothing is saved. It is still an addition (F12-Q1). |
 | F10 | The gap handoff: "Do not add more drill types, quiz types or social features from this file" | A round is a new way to practise | It uses questions that exist and saves the ratings that exist. It is still an addition, so the owner must agree (F10-Q1). |
 | F10 step B | `docs/PRODUCT_SPEC.md` excludes "Audio recording storage or downloadable audio" | The learner hears a recording | The sound stays in the open tab. It is never sent, saved or offered as a file (F10-Q2). |
 | F10 step C | The product spec excludes "friend sharing" | A friend gets a sheet | The learner prints a page. No link, no account and no data of another user. |
@@ -548,6 +582,7 @@ From the two ease-of-use reviews of 2026-12-27 and `docs/design/2026-12-25-ui-ux
 | Can I trust the score? | An AI gives it, and it can be wrong. You can ask for one more check. It does not say if a company will hire you. |
 | What do these words mean? | Competency: one topic of a role. Rubric: the list that the AI scores with. Band: a range of scores with a description. Evidence: a result that the app scored. Limited mode: using the app with no key. |
 | `#certificates` How do I earn a certificate, and what does it say? (add it with F9) | The full rules of F9.3, and of F9.4 when step B is on: what counts, what does not, that a re-answered question counts for a topic, and the text of the box. |
+| I am new to programming. Where do I start? (add it with F12) | This app practises interviews and does not teach programming from the start. Link to `/ready`. |
 | Something is wrong or missing | The contact on `/privacy`. Link to it and do not print the address again. |
 
 Tests: the page has no call to `/api`; each link target exists; the page works at 320 px. No setting. Rollback: remove the page and its links.
@@ -631,7 +666,7 @@ After sign-in and onboarding, the user is on that drill in `/drills`. There they
 
 ### F2.4 Data
 
-New file `web/src/lib/try/starter-drills.ts`: a map from profile key to drill id. The page reads the drill on the server with `drillsForProfile` and passes **one** drill to the client component as props. `{total}` is the length of `drillsForProfile(profileKey)`, because each competency has one drill.
+New file `web/src/lib/try/starter-drills.ts`: a map from profile key to drill id. The page reads the drill on the server with `drillsForProfile` and passes **one** drill to the client component as props. `{total}` is the number of different competencies in `drillsForProfile(profileKey)`. Do not count the drills, because F13 gives some topics two.
 
 Suggested starters (F2-Q1). Each has 5 key points and suits a junior or mid level. The questions for cloud, ML, data science and forward deployed are longer. Read them against "About three minutes" and choose another drill if one does not fit:
 
@@ -965,6 +1000,504 @@ After two months run it again. Step A works when more people pass 4 or more chal
 - **The AI is wrong.** This is why step B waits for the grading run and starts with one profile.
 - **A hard end.** Eight challenges with two hard ones are many hours of work. If people stop at 5 or 6, do not lower the rule. Show the next challenge more clearly.
 - **An old browser tab.** The state can be old. The server checks again, and the page then shows the reason.
+
+---
+
+## F11. Guided project
+
+New in this file. The owner asked for features that close the gap for new graduates.
+
+Mockup: `mockup-12-guided-project.png`.
+
+### F11.1 Why add it
+
+**Problem.** A new graduate who can write code learns a lot in this app, but has nothing to show at the end. The app has questions, short challenges and practice interviews. A search of the code and the handoffs found no project, no capstone and no portfolio feature. In a first job interview, such a person has nothing of their own to talk about.
+
+**Evidence.**
+
+- CodePath asked more than 200 engineering leaders which signals matter most outside the interview (reported in December 2025). Side projects or portfolios: 38%. Internships: 35%. Public code such as GitHub: 34%. A degree: 23%. Credential programs: 4%. CodePath sells training to students, and the article does not say from which countries the leaders are. So read it as a sign.
+- The same numbers are the reason to put this before the certificate (F9).
+
+**What it gives.** One real project with a clear end, that the learner builds in their own GitHub, and ten fixed questions that an interviewer can ask about it.
+
+**Why it works at 10 to 50 users.** One learner builds it alone. Nobody else is needed.
+
+**Overlap.** Coding Lab checks one short function. F7 gives a small codebase that the app owns. F5 asks an AI about any pasted file, and needs a key. F11 is the only one that ends with something to show, and it needs no key. When F5 exists, the last step of the project links to it.
+
+**Cost.** No AI call. The content is one reviewed file.
+
+**What would show that it works.** See F11.13.
+
+### F11.2 What is smaller than the idea
+
+- **One project, for .NET Backend Engineer only.** The owner can review that role. A second project needs a person who knows its role (step B).
+- **The app does not look at the code.** It does not read GitHub, run the project or give a score. The learner ticks what is done. So the app never says "verified" or "passed", and there is no certificate for it.
+- **It is a guide and not a course.** Each step says what to build and when it is done. It does not teach programming from zero. For that, F12 links to free courses.
+- **No upload, no repository address.** The app does not ask for the link to the repository. The learner puts it on their CV.
+
+### F11.3 The gate before you build the page
+
+The brief is the feature. The page only shows it. So test the brief first, with no code in the app.
+
+1. Write the full brief of F11.4 to F11.6 as one Markdown file.
+2. A second developer or an AI agent builds the project from an empty folder and uses only the brief. Each place where they must guess is a fault in the brief. Keep that solution out of this public repository, because learners would copy it (F11-Q3).
+3. The owner reads the brief and the ten questions.
+4. One new graduate, who can already write a function, does steps 1 to 3 with only the brief. Watch where they stop, and write down the hours.
+
+Pass when they finish step 3 and can answer questions 2 and 3 of F11.6 in their own words. If they stop, change the brief and ask one more person. If the second person stops at the same place, make the project smaller before you build the page.
+
+This gate needs no Gemini key and no paid AI call. While you wait for a person, build F12 or F9 step A.
+
+### F11.4 The project: a loan desk
+
+**The story.** A school lends laptops to students from one desk. Today the list is on paper, and last week two students got a slip for the same laptop. Build the API that the desk uses.
+
+The learner may change the place and the things: sports gear, costumes, tools, books. They keep the rules. Say this in step 1, because it is one way to make 20 projects look different. Step 8 has the other way.
+
+**The rules.**
+
+1. Each device is one real thing: "Laptop 1", "Laptop 2".
+2. A device can have only one open loan.
+3. A borrower can have at most 2 open loans.
+4. A loan is due after 7 days.
+5. Everybody can see which devices are free. Only staff can lend and take back.
+
+**The tools.** .NET 10, ASP.NET Core, EF Core with SQLite, xUnit and GitHub Actions. All are free, and all but the last run on a normal laptop with no Docker, no cloud account and no card. GitHub Actions is free for public repositories on the standard runners.
+
+**Why this project.** It is small, a person outside IT understands it in one sentence, and it has one hard problem that interviewers like: two people want the last laptop at the same moment.
+
+**What was tried.** For this file, the core of steps 2 to 6 was built one time in a scratch folder with .NET 10, EF Core 10 and SQLite: about 60 lines for the API, one migration and seven tests. Five requests for the same device were sent at the same time.
+
+- With a check in the code only, 2 to 5 of the 5 loans went through, in each of seven runs. Three of those runs had a short pause in the code to make it easier to see.
+- With the rule in the database, one loan went through and four got 409, ten times in a row.
+- The tokens of step 6 gave 201 for staff, 403 for a borrower and 401 with no token.
+
+So the hard step shows its fault on a normal computer. Steps 1, 7 and 8, and the time that a learner needs, were not tried.
+
+### F11.5 The steps
+
+Each step has an id that never changes (`s1` to `s8`), a title, two sentences on what to build, the "Done when" checks, one "Read first" link and a hint that is closed at the start. "Read first" opens the junior Prep Bank question of that competency, which exists for all 19. It is the background and not the solution. For `s5` the mid-level question of `dotnet.relational-modeling` shows the same kind of index, so offer it after the last tick and not before.
+
+| Step | Build | Done when (each line is one tick) | Read first |
+|---|---|---|---|
+| `s1` **An empty API that runs** | A public repository in your own GitHub, with a solution, one API project and one test project. Choose your own place and things to lend. | `GET /health` answers 200 · The README says in one sentence who uses it and for what · No `bin` folder, no database file and no password is in the repository | `dotnet.aspnet-pipeline-di` |
+| `s2` **Devices and loans in a database** | Two tables, `Device` and `Loan`, with EF Core and SQLite. Every device is its own row. Add three devices as sample data. | A loan points to its device with a foreign key · A migration creates the tables and the three devices · When you delete the database file and run the migration again, the tables come back | `dotnet.relational-modeling`, `dotnet.efcore-data-access` |
+| `s3` **List, lend and take back** | `GET /devices?available=true`, `POST /loans` and `POST /loans/{id}/return`, with rules 2, 3 and 4. | A new loan answers 201 and shows the date when it is due · An unknown device answers 404, and a device that is out answers 409 · A third open loan for one borrower answers 409 · An empty borrower answers 400 with Problem Details · Taking back the same loan twice does no harm | `dotnet.api-design-validation` |
+| `s4` **The rules in one place** | Move rule 3 and rule 4 to a class that knows nothing about HTTP or the database. Test it. | Tests cover 1 and 2 open loans · A test checks the due date with a fixed clock · The tests run with no database | `dotnet.service-architecture`, `dotnet.automated-testing` |
+| `s5` **The last laptop** | Write a test that sends five loans for one device at the same time. See it fail. Then let the database hold rule 2. | You saw the test fail before the fix · One request answers 201 and four answer 409 · The test passes ten times in a row | `dotnet.consistency-idempotency` |
+| `s6` **Who may lend** | Protect the two POST routes. Make test tokens with `dotnet user-jwts`. | No token answers 401 · A borrower answers 403 · Staff can lend · No token and no key is in the repository | `dotnet.authn-authz` |
+| `s7` **Somebody else can trust it** | A GitHub Actions workflow that builds and tests each push. One log line for each loan. | The workflow is green · You broke a test one time and saw it go red · The log line has the loan id and not the name of the borrower | `dotnet.cloud-deployment`, `dotnet.observability-operations` |
+| `s8` **Explain it** | Finish the README. Add one extra of your own: a waiting list, a page of overdue loans, a container image, or PostgreSQL in place of SQLite. | Another person started it with only the README · It names three decisions and the reason for each · It says what is missing · It says where an AI tool helped · Your extra has a test | `dotnet.code-quality-review` |
+
+**Hints that must be in the content.** The scratch build or the review of this section met each of them:
+
+- `s2`: `HasData` puts the sample devices in the migration. Store times as `DateTime` in UTC. The SQLite provider cannot compare or sort `DateTimeOffset` in SQL, so a list of overdue loans throws an error. A `DateTime` that you read back has no time zone mark, so treat it as UTC everywhere.
+- `s3`: in .NET 10, a Minimal API checks `[Required]` only after `builder.Services.AddValidation()`.
+- `s5`: the fix is a unique index with a filter, "one row for each device where the return date is empty". Then turn that one database error into a 409, and no other error. Use a database file in the test and not one shared connection in memory, because the requests must really run side by side. Show the idea in the hint, and link to the page of Microsoft Learn on indexes. Do not show the finished line. If the test does not fail at first, send more requests at the same time.
+- `s6`: your older tests now answer 401. In the tests, replace the sign-in with a small test authentication handler that takes the role from a header. Use the tokens of `dotnet user-jwts` only by hand: their signing key stays on your computer, so they do not work in GitHub Actions. That is also why `s7` can be green with no key in the repository.
+- `s6`: build again after the first `dotnet user-jwts create`, because the command changes the project file.
+- `s8`: rule 3 has the same fault as the last laptop. Two loans for one borrower at the same moment can give that person 3, and the index does not stop it. Name it in "what is missing", or repair it as your extra.
+
+**AI tools.** Say this above the steps: "You may use an AI tool. Interviewers expect it. But you must be able to explain every line, because question 10 asks about it."
+
+**Safety.** Say this in step 1: "The repository is public. Use invented names. Do not use code or data from a job or a school."
+
+### F11.6 Ten questions about the project
+
+They open after the last tick of `s5`, because questions 1 to 6 can be answered then. Questions 7 to 10 say which step they need. They are fixed, so they need no AI.
+
+For each one: the question, "Say it out loud first", a text box that can stay empty, then "Show what a strong answer covers" with three points to tick. The answer text is saved. The ticks are not.
+
+| # | Step | Question | A strong answer covers |
+|---|---|---|---|
+| 1 | all | In two minutes: what does your project do, who uses it, and what was the hardest part? | One sentence for a person outside IT · One real problem, and not a list of tools · What you did about it, and how you know that it works |
+| 2 | `s2` | Why is each laptop its own row, and not a number such as "3 laptops"? | You must know which one is out · The rule "one open loan" needs a row to hold on to · When a count is better, for example for 5,000 equal cables |
+| 3 | `s3` | A device is already out. Why does your API answer 409, and not 400 or 500? | The request is correct, but the state does not allow it · 400 is for a request with a fault, 500 is a fault of the server · What the caller can do next |
+| 4 | `s3` | A staff member presses "Return" twice because the network is slow. What happens? | The second call changes nothing · The first return date stays · The general idea: a repeated call is safe |
+| 5 | `s4` | Why are the rules in their own class? | They are tested with no database and no HTTP · A change is made in one place · The cost: one more file, which a tiny API may not need |
+| 6 | `s5` | Two staff members lend the last laptop at the same moment. Walk me through what happens. | Both requests see that it is free, because the check and the save are two steps · The database refuses the second row, and the API answers 409 · A lock in the app does not help when two copies of the app run |
+| 7 | `s6` | What is the difference between your 401 and your 403? | 401: the API does not know who you are · 403: it knows you, and you may not do this · What is missing for real use: a real sign-in in place of test tokens |
+| 8 | `s7` | A loan failed yesterday at 3 PM. How do you find out why? | The log line of that time, by device or loan id · What is not in the log, and why · What you would add next, for example one id for the whole request |
+| 9 | `s8` | You get one more week, or 10,000 loans a day. What do you change first? | One real limit of the project, for example that SQLite has one writer at a time · How you would measure it before you change it · What you would leave as it is |
+| 10 | `s8` | Which part did an AI tool write, and how did you check it? | An honest and exact part · How you tested it · One thing that it got wrong or that you changed. When you used none, say how you got unstuck. |
+
+These points are a first draft. The gate (F11.3) and the owner's review change them.
+
+### F11.7 Screen and words
+
+- Page: `/career-profiles/{profileKey}/project`, in the `(app)` group, next to the competency pages. No menu item.
+- Entry 1: one card on the Career Profiles page, under "Practice for {level}", when the profile has a project and the level is Junior or Mid-level. Its button is `outline`, so the page keeps one solid button.
+- Entry 2: one line on the Coding Lab page for the same profile: "Ready for something bigger? Build a real project." It shows under the same conditions as the card: a reviewed project for the profile, and the setting on.
+
+| Place | Text |
+|---|---|
+| Card title | Build a project you can show |
+| Card line, not started | Eight steps in your own GitHub. No AI key needed. |
+| Card line, started | {n} of 8 steps done. Next: {step title}. |
+| Card line, all done | You built it. Can you explain it? |
+| Card button | See the project · Continue · Practise the questions (all done) |
+| Page title | Build a loan desk API |
+| Page line | You build it on your own computer and keep it in your own GitHub. This page keeps your place. |
+| Under the line | The app does not look at your code. You tick what is done. |
+| Step, closed | Step {n} · {title} · {done} of {total} |
+| Step, all ticked | Step {n} · {title} · Done |
+| Hint | I am stuck, show me a hint |
+| Read first | Read first: {competency name} |
+| Questions, locked | These open when step 5 is done. You need something to talk about first. |
+| Questions, open | Explain your project. Ten questions that an interviewer can ask. |
+| Answer help | Say it out loud first. You can write notes here. Only you can see them. |
+| Points | Tick each point your answer covered. |
+| Result | You covered {n} of 3. (All three: You covered all three. Now say it again without your notes.) |
+| End | You built it, and you can explain it. Put the link on your CV. |
+| Copy button | Copy a line for your CV |
+| Copied line | {Project name}, .NET 10 API with EF Core, tests and GitHub Actions. {link to your repository} |
+
+The title of the page and the copied line come from the content file, so a second project needs no code. The copied line keeps the two brackets, so the learner fills them in. The words of F9.5 that never appear are also not used here, and "verified" and "completed course" are not used.
+
+**A step is done** when all its checks are ticked. Steps are not locked: a learner may skip one or go back. "Next" is the first step that is not done.
+
+### F11.8 Data and API
+
+The content is one file, `content/projects/dotnet-backend-engineer.json`, in the pattern of `content/design-problems`: embedded in `InterviewCoach.Infrastructure`, read by a new `ProjectCatalog`, with `reviewStatus` `draft` or `reviewed`. Only `reviewed` is offered, unless `Features:DraftProjects` is on. This is the pattern of `Features:DraftDesignProblems`: on in development and in the e2e scripts, off in production. It has `profileKey`, `projectKey` (`dotnet-loan-desk`), `version`, the texts, the steps with their checks and hints, the links and the ten questions.
+
+New table `project_progress_items` (the next free schema version):
+
+| Column | Type | Notes |
+|---|---|---|
+| `id`, `user_id` | `uuid` | The usual owner columns and filter. Cascades with the user. |
+| `project_key` | `varchar(80)` | |
+| `item_id` | `varchar(40)` | A check, for example `s3-2`, or a question, for example `q6` |
+| `kind` | `varchar(10)` | `check` or `answer`, with a check constraint |
+| `answer_text` | `varchar(2000)` null | Only for `answer`, with a check constraint. The limit of `InterviewDrillDraftRules`. |
+| `created_at`, `updated_at` | `timestamptz` | |
+
+Unique on `(user_id, project_key, item_id)`. One row for each tick, so two open tabs cannot overwrite each other.
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/api/v1/career-profiles/{profileKey}/project` | The reviewed content, the ticked ids and the answers. 404 `PROJECT_NOT_FOUND` when there is none or the setting is off. |
+| PUT | `/api/v1/projects/{projectKey}/checks/{itemId}` | `{ done }`. Adds or removes the row. 400 for an id that is not in the content. |
+| PUT | `/api/v1/projects/{projectKey}/answers/{itemId}` | `{ answer }`. Empty text removes the row, as a drill draft does today. |
+
+- All need sign-in, and the writes need the antiforgery filter. `Cache-Control: no-store`. A second insert at the same moment uses the retry of `InterviewDrillProgressService`.
+- There is no DELETE route. Clearing an answer is a PUT, so no new tombstone type is needed. A restored backup can bring back a cleared answer, as with drill drafts today.
+- Add the table to the files of rule 5 in section 3, with an explicit delete in "Delete all my data" and in `buildAllResetSql`.
+- When a new content version removes an item, its rows stay and are not shown. Never use an id again for another meaning.
+- A tick or an answer never changes mastery, readiness, Learning Activity, Signal Points or a certificate.
+
+### F11.9 Accessibility and privacy
+
+- Steps are a list of `<details>` with a heading each. Each check is a real checkbox with its text as the label. "{done} of {total}" is text and not only a bar.
+- A saved tick says "Saved" in a status line. A failed save puts the tick back and says why.
+- The page works at 320 px. The learner builds on a computer, but reads the step on a phone.
+- Links to other sites open in a new tab and say so.
+- The answers can hold personal text. Never log them. Add one line to the data list of `/privacy` and of `docs/SECURITY_PRIVACY.md`. Nothing goes to Gemini, so the AI consent version stays the same.
+
+### F11.10 Acceptance criteria
+
+1. With no key and no AI consent, a learner can read all steps, tick them and answer the questions. The network log shows no AI route.
+2. A tick is there after a reload and on another device.
+3. Two tabs that tick different checks at the same time keep both.
+4. A step shows "Done" only when all its checks are ticked, and removing one tick opens it again.
+5. The questions are locked until all checks of `s5` are ticked. An answer that was saved before stays readable if a tick is removed later.
+6. A project with `draft` is not offered in production, and its card does not show.
+7. No page, button or copied text says that the app checked the code.
+8. An unknown item id gives 400 and writes nothing.
+9. User A cannot read or change the rows of user B.
+10. "Delete all my data" leaves no row, and the export has all rows.
+11. Each "Read first" link opens a junior question that exists.
+12. The Career Profiles page has one solid button, with and without the card.
+
+### F11.11 Tests, files, setting, rollout
+
+- **Unit:** the catalog (unique ids, 8 steps, 2 to 5 checks each, 10 questions with 3 points, each competency key exists, each step of a question exists), "done" and "next" rules, the text limits.
+- **Content:** `web/scripts/validate-content.mjs` and `web/scripts/check-citations.mjs` do not read this folder today. Extend both.
+- **Integration:** each criterion above, the migration up and down, export, deletion, `node --test scripts/replay-tombstones.test.mjs`.
+- **Web:** the locked questions, a failed save, the card in its three states, the word list.
+- **e2e:** tick one step, reload, open the questions with seeded ticks, write one answer. Add the page to `accessibility-responsive.spec.ts`.
+- **New files:** `content/projects/dotnet-backend-engineer.json`; `src/InterviewCoach.Application/Projects/`, `src/InterviewCoach.Domain/Projects/ProjectProgressItem.cs`, `src/InterviewCoach.Infrastructure/Projects/` (catalog, service), the configuration and the migration, `ProjectEndpoints.cs`; `web/src/app/(app)/career-profiles/[profileKey]/project/page.tsx`, `web/src/components/projects/`, `web/src/lib/projects/`.
+- **Changed files:** `InterviewCoach.Infrastructure.csproj` (the embedded file), `career-profile-explorer.tsx` and its page (the card), `coding-lab.tsx` (one line), `KeyPointsChecklist` (the optional `summary` prop of F2.5, because its text speaks of a rating), the files of rule 5.
+- **Settings:** `Features:DraftProjects` (F11.8) and `Features:GuidedProject`. When `Features:GuidedProject` is off, the page and the writes are 404, and the card and the line are hidden. Export and "Delete all" still work.
+- **Rollout:** the gate, then a build with `draft`, then the owner walks through it on a local build, then `reviewed` and the setting.
+- **Rollback:** turn the setting off and deploy. The table can stay.
+
+### F11.12 Later steps
+
+- **Step B: a second project.** Only when one person has finished the first one, and a person who knows the role reviews the new brief. Full-Stack or Data Engineer first, because both suit a first job. The page and the table are ready for it, so step B is content only.
+- **A link to F5**, when F5 exists: "Have a Gemini key? Paste one file of your project and get three questions about its lines."
+
+### F11.13 How to see if it works, and the risks
+
+```sql
+BEGIN READ ONLY;
+SELECT count(DISTINCT user_id) FILTER (WHERE item_id LIKE 's1-%') AS started,
+       count(DISTINCT user_id) FILTER (WHERE item_id LIKE 's3-%') AS reached_step_3,
+       count(DISTINCT user_id) FILTER (WHERE item_id LIKE 's5-%') AS reached_step_5,
+       count(DISTINCT user_id) FILTER (WHERE item_id LIKE 's8-%') AS reached_step_8
+FROM project_progress_items
+WHERE project_key = 'dotnet-loan-desk';
+ROLLBACK;
+```
+
+It counts ticks and not work. So also ask each person who started. Look after three months. It works when at least 3 people started and 1 finished and used it in an application. If 3 started and nobody passed step 3, do not write a second project. Ask them what stopped them, and make steps 1 to 3 smaller.
+
+- **It is too long.** This is the largest risk. Many people start a project and stop. The steps give something that runs from the first day, and the gate measures the hours.
+- **All projects look the same.** With 10 to 50 users this is small. The own place, the own extra and question 1 help.
+- **An AI tool writes all of it.** The app cannot see it. The ten questions are the protection: a person who cannot explain the code learns that here and not in the interview.
+- **It looks like a promise of a job.** The page never says so. A project helps a person to be asked, and it does not replace an internship or many applications.
+- **The tools change.** A new .NET version can break a step. Build the project again from the brief at each new long-term version, and write the version on the page.
+
+---
+
+## F12. Are you ready? A short check before a Career Profile
+
+New in this file.
+
+Mockup: `mockup-13-ready-check.png`.
+
+### F12.1 Why add it
+
+**Problem.** The app starts above the level of a person who is new to programming. The first junior question for .NET asks about boxing and generics, and the easiest coding challenge asks for a complete function. Nothing says so before they choose a profile. Such a person chooses a profile, understands little, and may think that they are the problem.
+
+**What it gives.** Two or three minutes, five short pieces of code to read, and an honest next step: start here, or start with one of these free courses.
+
+**Evidence.** In a study of a first programming exam, students who could follow code by hand ("tracing") were also better at writing it. This is a relation in one course. It does not prove that five questions can place a person. So the result is a suggestion and closes nothing.
+
+**What it does not do.** It teaches nothing, gives no level and does not choose a Career Profile. Teaching programming from zero stays out of this app, because free courses do it well (section 9).
+
+**Overlap.** F2 asks one interview question, for people who may be interested. F12 asks if the app fits at all. Interview levels and mastery do not change.
+
+**Cost.** No AI call, no API call, no table.
+
+### F12.2 Flow
+
+1. The page is `/ready`, outside the `(app)` group. It works with no sign-in. Copy the header of `/sample-report`, because its links do not load the app in the background (`prefetch={false}`).
+2. "Which language do you know best?" C#, Python or JavaScript. A fourth choice, "None of them yet", goes directly to the courses.
+3. Five questions, one at a time. Each shows a few lines of code and four answers, and also "I am not sure". There is no clock and no right or wrong mark until the end.
+4. The result (F12.4), then the five questions with the right answer and one line that says why.
+5. One main button and one link. Nothing is locked, also after 0 of 5.
+
+**Entries.** One line in the second onboarding step, "Choose your Career Profiles": "New to programming? Try five short questions first." It opens in a new tab, because the choices of that step are not saved until the learner presses the button. The same line stands under the profile picker on the Career Profiles page when the level is Junior, or when the learner saved no level. A role such as "Student" names no level, and the page then takes Mid-level. When they exist, the Help page (H1.2) and the end of `/try` (F2) link to it. Not on `/signin`, which already has enough links. The page needs no sign-in, so the owner can also send its address to a person who asks if the app is for them.
+
+### F12.3 The five questions
+
+These are drafts. Each was run in C#, Python and JavaScript on 2026-12-27, and the three gave the same result. They need no library and no trick of one language. Here they stand in C#; write the others in the normal style of their language, for example a dictionary in Python and an object in JavaScript for question 4.
+
+```csharp
+// 1. What is printed?                       Answer: 5
+int a = 5;
+int b = a;
+a = 8;
+Console.WriteLine(b);
+
+// 2. What is printed?                       Answer: 17
+int total = 0;
+foreach (int n in new[] { 4, 7, 10, 3 })
+{
+    if (n > 5)
+    {
+        total = total + n;
+    }
+}
+Console.WriteLine(total);
+
+// 3. What is printed?                       Answer: 30
+int Fee(int days)
+{
+    if (days <= 0)
+    {
+        return 0;
+    }
+    return days * 10;
+}
+Console.WriteLine(Fee(3) + Fee(0));
+
+// 4. Who is in the list "names" at the end? Answer: Ben and Cy
+//    people: Ana is 17, Ben is 21, Cy is 30
+var names = new List<string>();
+foreach (var p in people)
+{
+    if (p.Age >= 18)
+    {
+        names.Add(p.Name);
+    }
+}
+
+// 5. This must return the largest number. For which input is it wrong?
+//    Answer: -5, -2 (it returns 0)
+int Largest(int[] numbers)
+{
+    int result = 0;
+    foreach (int n in numbers)
+    {
+        if (n > result)
+        {
+            result = n;
+        }
+    }
+    return result;
+}
+```
+
+| # | It checks | Wrong answers to offer | Why, in one line |
+|---|---|---|---|
+| 1 | A variable keeps a value | 8 · 13 · An error | `b` got the value 5 before `a` changed. |
+| 2 | A loop with a condition | 24 · 10 · 7 | Only 7 and 10 are greater than 5. |
+| 3 | A function with two ways out | 0 · 40 · 33 | `Fee(3)` gives 30 and `Fee(0)` gives 0. |
+| 4 | A list of records | Ana, Ben and Cy · Only Cy · Nobody | Ben and Cy are 18 or older. |
+| 5 | Finding a fault | 3, 9, 2 · 7 · 4, 4 | It starts at 0, and all the numbers are below 0. |
+
+Five is a suggestion (F12-Q1). Fewer than four says too little, and more than seven is an exam.
+
+### F12.4 The result
+
+| Right answers | Title | Text | Main button | Link |
+|---|---|---|---|---|
+| 4 or 5 | You can read basic code | That is enough to start. Junior questions will still be new to you, and that is normal. | Choose a Career Profile | See free courses |
+| 2 or 3 | You know the basics, with some gaps | Two good ways: start here at Junior level and look things up, or finish a free course first and come back. | See free courses | Start in the app anyway |
+| 0 or 1, or "None of them yet" | Start with a free course | This app practises interviews. It does not teach programming from the start. These free courses do, and they are good. Come back when you can write a small function on your own. | See free courses | Look around the app anyway |
+
+- Below the text: "Five questions cannot measure you. This is only a suggestion." and "This page saved nothing."
+- "I am not sure" counts as not right, and the page thanks nobody and blames nobody. No percent, no red, no "failed", no "beginner" as a label for a person.
+- "Choose a Career Profile", "Start in the app anyway" and "Look around the app anyway" open `/career-profiles`. The app sends a person with no session to sign-in and a person with open setup steps to that step, and then back.
+- Under the button: "Came here from the setup? Close this tab to go back to it." The first tab still has the choices that were not saved.
+- "See free courses" moves to the list on the same page: first the course of the chosen language, then CS50x. After "None of them yet" CS50x stands first, then the other three.
+
+### F12.5 The free courses
+
+Each was opened in a browser on 2026-12-27, and its own page says that it is free. The learner needs an account at the course site to save progress there.
+
+| Language | Course | Address |
+|---|---|---|
+| C# | Foundational C# with Microsoft, freeCodeCamp | https://www.freecodecamp.org/learn/foundational-c-sharp-with-microsoft/ |
+| Python | Python Programming Fundamentals, freeCodeCamp | https://www.freecodecamp.org/learn/python-programming-fundamentals/ |
+| JavaScript | Web Design with HTML, CSS, and JavaScript, freeCodeCamp | https://www.freecodecamp.org/learn/html-css-javascript/ |
+| Not sure yet | CS50x, Introduction to Computer Science, Harvard | https://cs50.harvard.edu/x/ |
+
+Left out on purpose: the Python course of the University of Helsinki, because its page says that it is open only until the end of 2026, and the older JavaScript course of freeCodeCamp, because its page says that it is not updated any more. CS50x is broad and hard, and its verified certificate costs money. Say "The course is free. The certificate from edX is not."
+
+Next to the links: "These sites are not part of this app." Add the addresses to `web/scripts/check-citations.mjs`, which reads only the Prep Bank and the drills today. A course can close or start to cost money, and that script sees only a dead link. So a person opens the four pages two times a year.
+
+### F12.6 Accessibility and privacy
+
+- The code is text in a `<pre>` with a label, and it wraps or scrolls at 320 px. No picture of code.
+- Each question is a `fieldset` with radio buttons. Focus moves to the heading of the next question and of the result.
+- The answers stay in the page state. No storage, no request, no log. So there is no change to the consent, the privacy page or the database.
+
+### F12.7 Acceptance criteria
+
+1. `/ready` works with no cookies, and the network log shows no call to `/api` or `/auth`.
+2. Each language shows five questions. A test runs the code of all three languages with a few extra lines that print the result, and compares it with the right answer. `web/scripts/verify-snippets.mjs` shows how to run code, but it reads only the Prep Bank and the drills and has no JavaScript. So this is a test of its own.
+3. "None of them yet" shows the courses with no question.
+4. After 0 right answers, the learner can still open the app with one press.
+5. No text has a percent, "failed", "beginner" for a person, or a promise about a job.
+6. After a reload, no answer is left.
+7. The choices in the onboarding step are still there after the learner comes back from the new tab.
+8. The four course links open in a new tab and say so.
+
+### F12.8 Files, tests, rollout, risks
+
+- Files: `web/src/app/ready/page.tsx`, `web/src/components/ready-check/`, `web/src/lib/ready-check/questions.ts` and `result.ts`, `onboarding-flow.tsx` (one line), `career-profile-explorer.tsx` (one line).
+- Tests: the result for 0 to 5, "I am not sure", the three languages have the same five answers, each entry, one e2e run with no session at 320 px.
+- No setting. Rollout: put the page live with no link, let the owner read it, then add the lines. Rollback: remove the lines and the page.
+- **It can send away a person who would do well.** That is why it closes nothing, and why "Start in the app anyway" is always there.
+- **People look up the answers.** Then the check says nothing. It harms nobody, because nothing depends on it.
+- **It is one more thing before the start.** It is a link and never a step. If the people of the pause (1.2) ask what it is for, change the line or remove it.
+
+**What would show that it works.** In the pause, also ask one person who is new to programming to open `/ready`. This is a sixth person, and only for this page. It works when they can say in their own words what to do next.
+
+---
+
+## F13. More junior drills
+
+New in this file. Content only.
+
+### F13.1 Why add it
+
+**Problem.** Each competency has one Interview Drill, and only 80 of the 240 suit a junior level. For .NET it is 6 of 19. A junior who opens Interview Drills sees a short list, and then only questions for people with experience.
+
+**Why it is not urgent.** The gap is smaller than the number looks. The Prep Bank has a junior question for every competency of every profile, and "Practice for Junior" shows both. So a junior has one item for each topic today. F13 adds a second one of another kind: a small case and not an explanation. That is why it waits until after the pause.
+
+**What it gives.** Each .NET topic has a case that a new graduate can solve.
+
+**Cost.** No AI call for the learner. No Gemini key and no paid run to build. The work is writing and review.
+
+### F13.2 What is missing
+
+| Profile | Drills | Suit junior | No junior drill |
+|---|---|---|---|
+| `dotnet-backend-engineer` | 19 | 6 | 13 |
+| `full-stack-product-engineer` | 22 | 11 | 11 |
+| `data-scientist` | 22 | 11 | 11 |
+| `ai-engineer` | 22 | 9 | 13 |
+| `data-engineer` | 22 | 7 | 15 |
+| `ml-platform-engineer` | 22 | 7 | 15 |
+| `platform-sre-engineer` | 22 | 7 | 15 |
+| `forward-deployed-ai-engineer` | 22 | 6 | 16 |
+| `security-engineer` | 22 | 6 | 16 |
+| `engineering-manager` | 23 | 6 | 17 |
+| `cloud-solutions-architect` | 22 | 4 | 18 |
+| **All** | **240** | **80** | **160** |
+
+Do not fill all of them. **Part 1** is the 13 for .NET, because the owner can review them. **Part 2** is Full-Stack and the two data roles, with a person who knows the role. The other profiles usually ask for years of work, so a junior drill there helps few people. Leave them until a user asks.
+
+### F13.3 Part 1: the 13 .NET topics
+
+Each case is an idea and not the finished drill. The ideas were compared with the junior and mid Prep Bank questions of the same topic. Two touch a drill that exists: the empty `catch` is one of several faults in `dotnet-review-exchange-rate-cache`, and files next to the app come up in `dotnet-container-apps-port-and-user`. Keep the junior case to that one fault, or choose another idea.
+
+| Competency | Idea for a junior case |
+|---|---|
+| `dotnet.async-concurrency` | A page calls three services one after the other and takes 900 ms. When can you call them at the same time, and when not? |
+| `dotnet.efcore-data-access` | A PUT answers 204, but the change is not in the database. The entity came from a no-tracking query. |
+| `dotnet.consistency-idempotency` | A shop shows yesterday's price for ten minutes after a change. Where does the old value live, and what are the choices? |
+| `dotnet.memory-gc` | A report builder joins 50,000 lines with `+=` and gets slower with each line. |
+| `dotnet.api-design-validation` | A client sends only a new phone number, and the update clears the name. |
+| `dotnet.relational-modeling` | Someone deletes a customer, and all old invoices are gone too. Which delete rule fits, and what does the foreign key do? |
+| `dotnet.messaging-async-workflows` | A handler marks a message as done and then saves the order. The save fails, and the order is gone. |
+| `dotnet.service-architecture` | The same discount rule stands in three endpoints, and one of them was not changed. |
+| `dotnet.secure-coding` | A download route takes the file name from the address, and someone asks for `../appsettings.json`. |
+| `dotnet.code-quality-review` | A `catch` block hides every error and returns an empty list. |
+| `dotnet.cloud-deployment` | It works on your computer, but the test server uses your local database address. |
+| `dotnet.observability-operations` | A customer says "it failed at 10:05". The log has 4,000 lines for that minute. |
+| `dotnet.azure-services` | An app on App Service saves uploads to a folder next to the code, and a file is missing after a new deployment. |
+
+### F13.4 Rules
+
+- Follow `docs/CONTENT_VALIDATION.md`: one writer, a separate reviewer who opens each source again, 2 or more sources, 3 to 5 key points, and a C# and a Python block together.
+- The level is `["junior"]` or `["junior", "mid"]`. The answer must be possible for a person with no job experience. Read the junior expectation of the competency in the profile file first.
+- One idea for each drill. If the answer needs a second system, it is not junior.
+- Never change the id or the meaning of a drill that exists, because ratings hang on it.
+
+### F13.5 What changes when a topic has two drills
+
+The app allows it, but some places were written for one:
+
+| Place | Today | Change |
+|---|---|---|
+| `web/src/lib/drills/interview-drills.test.ts` and `InterviewDrillCatalogTests.cs` | Both expect exactly 240 drills | New number, in the same pull request |
+| `InterviewDrillCatalog.cs` | A second list on the server, with ids, competency keys and titles | Add each drill there too, in the same order. A test compares the two lists. |
+| `web/src/lib/drills/drill-levels.ts` | The levels of each drill | Add each drill. A test fails for a drill with no level. |
+| `web/src/lib/review/plan-drills.ts` | Today's review takes the weakest drill of the topic, then one that was never rated. It does not look at the level (D-143). | Prefer a drill that suits the learner's level. Without this, a Senior gets the new junior case, and a new Junior can get the old senior one. It changes D-143, so write a new decision. |
+| `findDrill` in `web/src/components/review/review-recall-card.tsx` | With no assignment it takes the first drill of the topic | The same preference |
+| `guided-path.tsx` | Opens `hub.drills[0]`, the first drill of the topic | Choose the first one that suits the chosen level, with `levelsForDrill`, and else the first |
+| F2.4, `{total}` topics | The length of `drillsForProfile` | Count different competencies and not drills. F2.4 says so already. |
+| `levelPractice`, the topic page, search | Already work with more than one | Add a test with two drills for one competency |
+
+The file with all drills has about 1.3 MB. 13 more add about 5%. Measure `/career-profiles` before and after, because of the CPU limit in F1.12.
+
+### F13.6 Acceptance criteria, tests, rollout
+
+1. At Junior level, all 19 .NET topics have a drill, and no drill that exists changed.
+2. Each new drill passes `node web/scripts/validate-content.mjs` and `node web/scripts/verify-snippets.mjs`, and each source opens.
+3. "Start here" on a topic, and Today's review, open the junior drill for Junior and the older one for Senior.
+4. A saved rating of an older drill is still there.
+5. The owner has read all 13 (F13-Q1).
+
+Ship them in two or three small pull requests, 4 to 7 drills each, so that the review stays careful. No setting. Rollback: a drill with ratings is not removed. Correct it.
+
+**What would show that it works.** Two months later, count the learners at Junior level who rated 10 or more .NET drills. If nobody rates the new ones, do not write part 2.
+
+**Risk.** More content is more to keep right. Each drill is a promise that a person checked it. If nobody has the time to review, write fewer.
 
 ---
 
@@ -2524,6 +3057,9 @@ A cheap step first: some of the 240 drills already ask how to lead an incident. 
 | Badges, days in a row, levels, a wall of awards | They reward visits and not skill, and the leaderboard decision left them out. Two certificates are enough. | Not planned |
 | A certificate for one good interview | One score can be wrong. | Not planned |
 | A button that posts the certificate to LinkedIn | People can add it by hand. A public address must exist first. | After F9 step C |
+| Teaching programming from zero | Free courses do it well, and it would be a different product. F12 links to them. | Not planned |
+| A score or an AI review of the learner's whole project | It needs access to GitHub, many AI calls and rules for private code. F5 gives three questions about one file. | After F5 |
+| A certificate for the guided project | The app cannot see the code, so it could only repeat what the learner ticked. | Not planned |
 | Shared real interview questions, without names | A learner finds their company only with many hundreds of entries. It also needs sharing rules and moderation. | More than 300 active users |
 | Skill passport that employers accept | An employer must trust it first. European rules treat AI that judges candidates as high-risk, so it needs legal advice. | An employer asks for it |
 | A friend as a fourth interviewer in the app | It breaks the "no sharing between users" rule and shows private answers. F10 step C gives the useful part on paper. | After F6 |
@@ -2551,7 +3087,7 @@ A cheap step first: some of the 240 drills already ask how to lead an incident. 
 
 Follow the workflow in `docs/HANDOFF_LEARNING_FEATURES_ROUND_3.md` section 4.5: spec, spec review, plan, one task for each commit with its tests, a separate code reviewer, all gates green.
 
-Suggested branches: `fix/interview-reservation`, `feat/e2-calls-today`, `feat/h1-help-page`, `feat/f2-try-one-question`, `feat/f9-coding-certificate`, `feat/f6-verdict`, `feat/f3-question-path`, `feat/f9-interview-certificate`, `feat/f10-timed-round`, `feat/f1-learning-map-state`, `feat/f6-conversation`, `feat/f8-job-file`, `feat/f7-casefiles`, `feat/f5-own-code`, `feat/f8-offer-talk`, `feat/f4-your-tries`.
+Suggested branches: `fix/interview-reservation`, `feat/e2-calls-today`, `feat/h1-help-page`, `feat/f2-try-one-question`, `feat/f11-guided-project`, `feat/f12-ready-check`, `content/f13-junior-drills-dotnet`, `feat/f9-coding-certificate`, `feat/f6-verdict`, `feat/f3-question-path`, `feat/f9-interview-certificate`, `feat/f10-timed-round`, `feat/f1-learning-map-state`, `feat/f6-conversation`, `feat/f8-job-file`, `feat/f7-casefiles`, `feat/f5-own-code`, `feat/f8-offer-talk`, `feat/f4-your-tries`.
 
 Each change to the report shape, or to what a report shows, must also update the sample report (`web/src/lib/sample-report/sample.ts`, D-165).
 
@@ -2561,8 +3097,8 @@ Do not merge or deploy without the owner's approval.
 
 - `dotnet test -v:q`
 - In `web/`: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`
-- `node web/scripts/validate-content.mjs` when content changes
-- `node --test scripts/replay-tombstones.test.mjs` when the schema changes (F9, F6 step B, F7, F5, G5, G8)
+- `node web/scripts/validate-content.mjs` when content changes, and `verify-snippets.mjs` and `check-citations.mjs` in the same folder for F13. F11 and F12 must extend these scripts or bring their own test (F11.11, F12.7).
+- `node --test scripts/replay-tombstones.test.mjs` when the schema changes (F11, F9, F6 step B, F7, F5, G5, G8)
 - Playwright e2e for the changed flows
 - A grading run when the text of the evaluation prompt or the reasoning model changes. No feature in this file changes that text. E1.2 step 2 changes the model of the question writing only, and that is not graded.
 - `debrief-1`, `code-questions-1` and `offer-talk-1` do not grade with the rubric. Their gates are F6.4, F7.3 with F5.3, and F8-Q4.
@@ -2584,6 +3120,9 @@ Each feature needs its row in `docs/DECISION_LOG.md` and an entry in What's New 
 | F8 | `GLOSSARY.md` (**Job file**), `docs/API_SPEC.md`, `docs/DESIGN_SYSTEM.md`, and for step B `docs/AI_INTEGRATION.md`, `docs/SECURITY_PRIVACY.md` |
 | F9 | `GLOSSARY.md` (**Certificate of practice**, _Avoid_: certification, badge, award, credential), `docs/PRODUCT_SPEC.md`, `docs/API_SPEC.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `docs/DESIGN_SYSTEM.md`, `docs/SECURITY_PRIVACY.md`, the privacy page |
 | F10 | `GLOSSARY.md` (**Timed round**), `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, and for step B `docs/SECURITY_PRIVACY.md` |
+| F11 | `GLOSSARY.md` (**Guided project**, _Avoid_: capstone, course, portfolio check), `docs/PRODUCT_SPEC.md`, `docs/API_SPEC.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `docs/DESIGN_SYSTEM.md`, `docs/CONTENT_VALIDATION.md`, `docs/SECURITY_PRIVACY.md`, the privacy page |
+| F12 | `GLOSSARY.md` (**Ready check**, _Avoid_: test, exam, placement), `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md` (`/ready`, onboarding) |
+| F13 | `docs/CONTENT_VALIDATION.md` (the counts), `docs/PRODUCT_SPEC.md` when it names the number of drills |
 
 ---
 
@@ -2598,19 +3137,30 @@ Each feature needs its row in `docs/DECISION_LOG.md` and an entry in What's New 
 - F8: the recruiter lines and the first five checks.
 - F9: the text of both certificates, the 75% rule, the profiles that step B offers, and before step C the public page.
 - F10: 20 rubric signals on the printed sheet.
+- F11: the brief, the hints, the ten questions with their points, and the test with one new graduate.
+- F12: the five questions, the words of the three results, and the four course links two times a year.
+- F13: each new drill.
 - Each migration, each prompt and each consent answer.
 
 ---
 
 ## 12. Decisions for the owner
 
-Only ALL-Q1 is answered. For the others, the suggested answer applies only after the owner agrees. **Steps 1 to 3 need** E1-Q1, E1-Q2, H1-Q1, F9-Q1, F9-Q2, F9-Q6 and F9-Q7. The others wait with their feature.
+Only ALL-Q1 is answered. For the others, the suggested answer applies only after the owner agrees. **Answer ALL-Q2 first.** Steps 1 to 5 also need E1-Q1, E1-Q2, H1-Q1, F11-Q1 to F11-Q4, F12-Q1, F12-Q2, F9-Q1, F9-Q2, F9-Q6 and F9-Q7. The others wait with their feature.
 
 | ID | Question | Suggested answer | Before |
 |---|---|---|---|
-| ALL-Q1 | Is the order in section 1 right? | **Answered on 2026-12-27:** repair first, then F9 step A, then the pause. No feature may need AI credits to build. | Step 0 |
+| ALL-Q1 | Is the order in section 1 right? | **Answered on 2026-12-27:** repair first, then F9 step A, then the pause. No feature may need AI credits to build. ALL-Q2 asks about the features that came later. | Step 0 |
+| ALL-Q2 | Put the guided project (F11) and the ready check (F12) after the repairs and before the certificate, and the junior drills (F13) after the pause? | Yes. The cost is a later pause: three features and not one come before it. If you want to watch people sooner, build only F12 before the pause and test the F11 brief during it. | Step 3 |
 | E1-Q1 | Raise the reservation for 30 minutes from about ₱12 to about ₱43 for text, and from about ₱26 to about ₱55 for voice? | Yes, after the first practice interview shows the pause. | E1 part 1 |
 | E1-Q2 | What does AI Studio show as the daily limit of your own key? | Look it up. At about 20, test the cheaper model for question writing. | E1 part 2 |
+| F11-Q1 | Is the loan desk the right first project, for .NET only? | Yes. You can review it, it needs no paid tool, and its hard step shows a real fault. | F11 gate |
+| F11-Q2 | Who is the new graduate that tries steps 1 to 3 of the brief? | One person who can write a function and has no job yet. Not a colleague. | F11 gate |
+| F11-Q3 | Where does the finished solution live? | In a private repository of yours. In this public one, learners would copy it. | F11 gate |
+| F11-Q4 | May the app store the ticks and the notes on the account? | Yes. The project takes weeks, and people read on a phone and build on a computer. | F11 step A |
+| F12-Q1 | Add the ready check with five questions, although the gap handoff says to add no quiz types? | Yes, five. It is a link and never a step, and it closes nothing. | F12 |
+| F12-Q2 | Are the four free courses the right ones? | Yes for now. Open each one yourself before the page goes live. | F12 |
+| F13-Q1 | Do you have the time to read 13 new .NET drills? | Say yes only if you do. If not, write the five heaviest topics first: async, messaging, consistency, architecture and Azure services. | F13 part 1 |
 | F9-Q1 | Build two certificates and no badges, points or streaks? | Yes. | F9 step A |
 | F9-Q2 | Is "Certificate of practice" the right heading, with the box "What this does not say"? | Yes. It keeps the rule against hiring predictions. | F9 step A |
 | F9-Q3 | Offer the interview certificate only for profiles whose grading was measured? | Yes. .NET first, after S1 and S2. S1 needs AI credits, so step B is set aside. | F9 step B |
@@ -2663,6 +3213,11 @@ Only ALL-Q1 is answered. For the others, the suggested answer applies only after
 - The designs of F1 to F8 and E1 come from the two handoffs of 2026-12-27. Each was checked against the code by a separate reviewer on that day. In this file their text is the same, except for the corrections in section 2.4, the shared part CQ, and the new names of sections and questions.
 - A separate reviewer compared this file with the code and with the older files, with the most time on the new parts. The reviewer found 21 points, and all were corrected. The largest were in the certificate rules, the restore script and the rating route of F10. Nobody reviewed the corrections again.
 - The build order was changed after that review, on the owner's decisions. F6 and F9 step B were set aside, because the owner wants no AI credits spent to build. The designs did not change.
+- **For F11 to F13, on `ba3daa8`:** the counts of drills, questions and challenges, by a script on the content files. The places that expect one drill for each topic, by reading the code. A search for a project, a capstone or a starting check, which found none.
+- The core of steps 2 to 6 of the guided project was built one time in a scratch folder (.NET 10, EF Core 10.0.16, SQLite), with a migration and seven tests. The tests passed ten times in a row. Without the rule in the database, the test of step 5 failed in each of seven runs.
+- The five ready questions were run in C#, Python and JavaScript, with the same results.
+- The four course pages were opened in a browser. Each says that the course is free.
+- A separate reviewer compared F11 to F13 with the code. The reviewer found 21 points, and all were corrected. The largest: tests that break when step 6 of the project adds sign-in, Today's review with two drills for one topic, and the target of the ready check's button. Nobody reviewed the corrections again.
 
 **Not checked:**
 
@@ -2674,6 +3229,9 @@ Only ALL-Q1 is answered. For the others, the suggested answer applies only after
 - The list of open pull requests and issues on GitHub could not be opened. The branches were compared with `main`: only `fix/backup-failure-alert` has finished work that is not merged. `wip/ui-ux-round-4-cancelled` is marked as cancelled, and the two `fix/ui-ux-audit` branches are from December 19 and 20 and look replaced by later work.
 - The backup runs.
 - The certificate rules were not tried with a real person. The 75% line and the 6 answers are choices and not measurements.
+- The guided project and the ready check were not tried with a real learner. The hours, the limits of the result (4 and 2 right answers) and the number of questions are choices. Steps 1, 7 and 8 of the project were not built.
+- The courses were not taken. Only their first pages were read.
+- The survey in F11.1 was read in a news article and not in the original.
 - Competitors were read on public pages only.
 - The cost of the new AI calls is an estimate until each gate runs.
 - The mockups are drawings with sample data, not screenshots. Where a mockup and the text differ, follow the text. Mockups 1 to 8 are from the older files, and some of them name a section of the older file.
@@ -2688,6 +3246,16 @@ Only ALL-Q1 is answered. For the others, the suggested answer applies only after
 - 779 students in free online courses, certificates and completion (abstract only): https://digitalcommons.memphis.edu/facpubs/10752
 - Mockli, certificate after a test, as described by a directory: https://www.toolmage.com/en/tool/mockli/
 - MockExperts, "verifiable certifications", on its launch page: https://www.producthunt.com/p/mockexperts-2-0
+
+**New graduates (F11, F12)**
+
+- What more than 200 engineering leaders look at outside the interview, a CodePath survey reported on 18 December 2025: https://fortune.com/2025/12/18/tech-hiring-slow-but-not-fully-stalled-exclusive-codepath-data-new-secret-to-land-tech-role/
+- Reading, following and writing code in a first course (Lopez and others, 2008): https://opus.lib.uts.edu.au/handle/10453/10806
+- EF Core indexes, unique and with a filter: https://learn.microsoft.com/en-us/ef/core/modeling/indexes
+- EF Core with SQLite, limits of `DateTimeOffset`: https://learn.microsoft.com/en-us/ef/core/providers/sqlite/limitations
+- Test tokens with `dotnet user-jwts`: https://learn.microsoft.com/en-us/aspnet/core/security/authentication/jwt-authn?view=aspnetcore-10.0
+- GitHub Actions is free for public repositories on standard runners: https://docs.github.com/en/billing/concepts/product-billing/github-actions
+- The four free courses: section F12.5
 
 **Free key and prices (E1, E2)**
 
@@ -2729,21 +3297,24 @@ Product pages and articles show what is sold and written. They do not show what 
 | 0 | none | The owner's checks (2.1) | Not started | | | |
 | 1 | E1 | A key that lasts one interview | Not started |  |  |  |
 | 2 | H1.3 | Small fixes | Not started |  |  |  |
-| 3 | F9 step A | Coding Lab certificate | Not started |  |  |  |
-| 4 | none | The pause (1.2) | Not started | | | |
-| W1 | F3 | Where it got hard | Waiting |  |  |  |
-| W2 | H1.2 | Help page | Waiting |  |  |  |
-| W3 | E2 | Calls used today | Waiting |  |  |  |
-| W4 | F2 | Try one question | Waiting |  |  |  |
-| W5 | F10 step A | Timed round | Waiting |  |  |  |
-| W6 | F1 | Learning Map that shows your state | Waiting |  |  |  |
-| W7 | F8 step A | The job file | Waiting |  |  |  |
-| W8 | F10 steps B and C | Hear yourself, sheet for a friend | Waiting |  |  |  |
-| W9 | F4 | Your tries | Waiting |  |  |  |
-| W10 | CQ, F7 step A | Beat the machine, one casefile | Waiting, test on a free key first |  |  |  |
-| W11 | F5 | Defend your own code | Waiting, test on a free key first |  |  |  |
-| W12 | F8 step B | Offer talk | Waiting, test on a free key first | | | |
-| Last | F9 step C, G8, G5, F7 step B | Check page, guided path on the account, story bank, more casefiles | Waiting | | | |
+| 3 | F11 step A | Guided project, .NET | Not started, the gate comes first |  |  |  |
+| 4 | F12 | Ready check | Not started |  |  |  |
+| 5 | F9 step A | Coding Lab certificate | Not started |  |  |  |
+| 6 | none | The pause (1.2) | Not started | | | |
+| W1 | F13 part 1 | Junior drills, .NET | Waiting |  |  |  |
+| W2 | F3 | Where it got hard | Waiting |  |  |  |
+| W3 | H1.2 | Help page | Waiting |  |  |  |
+| W4 | E2 | Calls used today | Waiting |  |  |  |
+| W5 | F2 | Try one question | Waiting |  |  |  |
+| W6 | F10 step A | Timed round | Waiting |  |  |  |
+| W7 | F1 | Learning Map that shows your state | Waiting |  |  |  |
+| W8 | F8 step A | The job file | Waiting |  |  |  |
+| W9 | F10 steps B and C | Hear yourself, sheet for a friend | Waiting |  |  |  |
+| W10 | F4 | Your tries | Waiting |  |  |  |
+| W11 | CQ, F7 step A | Beat the machine, one casefile | Waiting, test on a free key first |  |  |  |
+| W12 | F5 | Defend your own code | Waiting, test on a free key first |  |  |  |
+| W13 | F8 step B | Offer talk | Waiting, test on a free key first | | | |
+| Last | F9 step C, F11 step B, F13 part 2, G8, G5, F7 step B | Check page, second project, more junior drills, guided path on the account, story bank, more casefiles | Waiting | | | |
 | none | F6, all steps | The verdict | Set aside, needs AI credits | | | |
 | none | F9 step B | Practice interview certificate | Set aside, needs AI credits | | | |
 | none | F7 step C, 8.1 | Questions during the work, outage round | Set aside, needs AI credits | | | |
