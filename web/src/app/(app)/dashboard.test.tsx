@@ -430,7 +430,7 @@ describe("DashboardPage", () => {
       .closest("[data-slot='card']") as HTMLElement;
     expect(
       within(firstWeek).getByRole("link", { name: "Study one competency" }).getAttribute("href"),
-    ).toBe("/study");
+    ).toBe("/career-profiles?profile=dotnet-backend-engineer&level=senior");
     expect(
       within(firstWeek).getByRole("link", { name: "Try a Coding Lab challenge" }).getAttribute("href"),
     ).toBe("/coding");
@@ -621,7 +621,7 @@ describe("DashboardPage", () => {
       .closest("[data-slot='card']") as HTMLElement;
     expect(
       within(firstWeek).getByRole("link", { name: "Study one competency" }).getAttribute("href"),
-    ).toBe("/study");
+    ).toBe("/career-profiles?profile=dotnet-backend-engineer&level=senior");
     expect(
       within(firstWeek).getByRole("link", { name: "Try a Coding Lab challenge" }).getAttribute("href"),
     ).toBe("/coding");
@@ -650,7 +650,7 @@ describe("DashboardPage", () => {
     expect(firstTitle.className).not.toContain("min-h-11");
     expect(
       within(firstItem)
-        .getByText("Start from your Career Profile learning map and write what you learned.")
+        .getByText("Pick a topic on your learning map and follow its short steps.")
         .className,
     ).toContain("pl-9");
     expect(screen.queryByRole("heading", { name: "Focus next" })).toBeNull();
@@ -1030,7 +1030,7 @@ describe("DashboardPage", () => {
     expect(within(steps[0]).getByText("Done")).toBeTruthy();
     expect(
       within(steps[1]).getByRole("link", { name: "Study one competency" }).getAttribute("href"),
-    ).toBe("/study");
+    ).toBe("/career-profiles?profile=dotnet-backend-engineer&level=mid");
     expect(within(steps[1]).getByText("Done")).toBeTruthy();
     expect(within(steps[2]).getByRole("link", { name: "Explore your learning map" })).toBeTruthy();
     expect(within(steps[2]).queryByText("Done")).toBeNull();
@@ -1038,6 +1038,51 @@ describe("DashboardPage", () => {
       within(steps[3]).getByRole("link", { name: "Run a learning interview" }).getAttribute("href"),
     ).toBe("/settings#gemini-key");
     expect(within(steps[3]).getByText("Done")).toBeTruthy();
+  });
+
+  it.each([
+    ["full-stack-product-engineer", "csharp", "Write C# against real tests, for the server side of this role. No AI key required."],
+    ["data-engineer", "python", "Write Python against real tests, with no AI key required."],
+  ])("opens the first topic's guided path and names the right language for %s", async (key, language, copy) => {
+    serverApiJsonMock.mockImplementation(async (path) => {
+      if (path === "/api/v1/developer-profile") {
+        return { displayName: "Ada", defaultTargetLevel: "mid" };
+      }
+      if (path === "/api/v1/interviews" || path === "/api/v1/study-workspaces") return [];
+      if (path === "/api/v1/career-profiles") {
+        return [{ key, displayName: "Role", description: "Role.", currentVersion: 1 }];
+      }
+      if (path === `/api/v1/career-profiles/${key}/competencies`) {
+        return {
+          competencies: [
+            { key: "topic.light", displayName: "Light topic", coverageWeight: 0.02 },
+            { key: "topic.heavy", displayName: "Heavy topic", coverageWeight: 0.2 },
+          ],
+        };
+      }
+      if (path === "/api/v1/coding-challenges") {
+        return [
+          { careerProfileKey: key, language },
+          { careerProfileKey: "another-profile", language: language === "python" ? "csharp" : "python" },
+        ];
+      }
+      if (path === "/api/v1/prep-bank-progress") return [{ questionId: "q1", rating: "got-it" }];
+      if (path === "/api/v1/review") return emptyReviewQueue;
+      if (path.startsWith("/api/v1/learning-plan")) return { items: [], suggested: [] };
+      return { ...bootstrap, primaryCareerProfileKey: key, profileComplete: true };
+    });
+
+    render(await DashboardPage());
+
+    const step = screen.getByRole("link", { name: "Study one competency" });
+    expect(step.getAttribute("href")).toBe(`/career-profiles/${key}/competencies/topic.heavy`);
+    const item = step.closest("li") as HTMLElement;
+    expect(
+      within(item).getByText("Start with Heavy topic: short steps for 10, 20 or 30 minutes."),
+    ).toBeTruthy();
+    // A rated Prep Bank answer is the end of the guided path, so the step is done without a workspace.
+    expect(within(item).getByText("Done")).toBeTruthy();
+    expect(screen.getByText(copy)).toBeTruthy();
   });
 
   it("shows no Done status for the drill step when the drill progress call fails", async () => {

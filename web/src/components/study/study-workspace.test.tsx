@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AiAccessProvider } from "@/components/ai/ai-access-provider";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { requestFirstLesson } from "@/lib/study/first-lesson";
 import type { StudyWorkspaceView } from "@/lib/study/types";
 
 import { StudyWorkspace } from "./study-workspace";
@@ -764,6 +766,53 @@ describe("StudyWorkspace", () => {
     expect(
       document.getElementById(budgetLesson.getAttribute("aria-describedby") ?? "")?.textContent,
     ).toContain("Monthly AI budget is used up.");
+  });
+
+  describe("first lesson from a topic button", () => {
+    const generateCalls = () =>
+      apiFetchMock.mock.calls.filter(([path]) => String(path).endsWith("/lessons/generate"));
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+    afterEach(() => window.sessionStorage.clear());
+
+    it("writes the lesson once, without another press, and opens it", async () => {
+      requestFirstLesson("ws-1");
+      apiFetchMock.mockResolvedValueOnce(workspace().lessons[0]).mockResolvedValueOnce(workspace());
+      render(
+        <StrictMode>
+          <StudyWorkspace
+            initial={workspace({ lessons: [] })}
+            aiConsentState="current"
+            budgetExhausted={false}
+          />
+        </StrictMode>,
+      );
+
+      const heading = await screen.findByRole("heading", { name: "Lesson 1: Delivery semantics" });
+      expect((heading.closest("details") as HTMLDetailsElement).open).toBe(true);
+      await settle();
+      expect(generateCalls()).toHaveLength(1);
+    });
+
+    it.each([
+      ["nothing asked for it", null, workspace({ lessons: [] })],
+      ["another workspace asked for it", "ws-2", workspace({ lessons: [] })],
+      ["the workspace has a lesson", "ws-1", workspace()],
+    ])("writes nothing when %s", async (_reason, requestedId, initial) => {
+      if (requestedId) requestFirstLesson(requestedId);
+      render(<StudyWorkspace initial={initial} aiConsentState="current" budgetExhausted={false} />);
+      await settle();
+      expect(generateCalls()).toHaveLength(0);
+    });
+
+    it("writes nothing when the budget is used up", async () => {
+      requestFirstLesson("ws-1");
+      render(
+        <StudyWorkspace initial={workspace({ lessons: [] })} aiConsentState="current" budgetExhausted />,
+      );
+      await settle();
+      expect(generateCalls()).toHaveLength(0);
+    });
   });
 
   it("generates a lesson explicitly with busy state and reloads the workspace", async () => {

@@ -213,7 +213,7 @@ export function GuidedPath({
                         </p>
                       )}
                       <p className="max-w-prose text-sm leading-relaxed text-text-muted">
-                        Study opens a prefilled workspace form; nothing is created until you submit.
+                        Study opens with this topic ready. Nothing is created until you choose to start.
                         Interview practice needs a Gemini API key and current AI consent.
                       </p>
                     </div>

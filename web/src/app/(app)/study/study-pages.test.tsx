@@ -174,7 +174,7 @@ describe("StudyPage", () => {
     expect(screen.getByRole("heading", { name: "Study" })).toBeTruthy();
     expect(
       screen.getByText(
-        "Build a source-grounded study workspace from your own resources; generate lessons, retrieval quizzes and references with a Gemini key, and keep learning records.",
+        "Pick a topic to get a short lesson with a quiz. Your lessons, sources and notes stay in one workspace.",
       ),
     ).toBeTruthy();
     expect(
@@ -248,7 +248,7 @@ describe("StudyPage", () => {
       "dotnet-backend-engineer",
     );
   });
-  it("offers the first non-proficient learning plan items as prefilled study topics", async () => {
+  it("offers the first non-proficient learning plan items as one-press study topics", async () => {
     const planItems = [
       { id: "p1", competencyKey: "plan.proficient", competencyDisplayName: "Proficient topic", mastery: "proficient" },
       { id: "p2", competencyKey: "plan.one", competencyDisplayName: "First weak topic", mastery: "developing" },
@@ -325,17 +325,7 @@ describe("StudyPage", () => {
     expect(screen.queryByRole("button", { name: "Fourth weak topic" })).toBeNull();
     expect(screen.queryByLabelText("Topic")).toBeNull();
 
-    fireEvent.click(within(topics).getByRole("button", { name: "Second weak topic" }));
-
-    expect((screen.getByLabelText("Career Profile (optional)") as HTMLSelectElement).value).toBe(
-      "dotnet-backend-engineer",
-    );
-    expect((screen.getByLabelText("Competency (optional)") as HTMLSelectElement).value).toBe(
-      "plan.two",
-    );
-    expect((screen.getByLabelText("Topic") as HTMLInputElement).placeholder).toBe(
-      "Second weak topic (default)",
-    );
+    expect(screen.getByRole("heading", { name: "Start a lesson" })).toBeTruthy();
   });
 
   it("falls_back_to_the_highest_weight_competencies_when_the_plan_has_none", async () => {
@@ -416,15 +406,75 @@ describe("StudyPage", () => {
         .map((button) => button.textContent),
     ).toEqual(["Highest weight", "Second weight", "Middle weight"]);
     expect(screen.queryByRole("button", { name: "Lowest weight" })).toBeNull();
+  });
 
-    fireEvent.click(within(topics).getByRole("button", { name: "Highest weight" }));
+  describe("topic from a link", () => {
+    const openStudy = async (overrides: Partial<Bootstrap>, workspaces: unknown[] = []) => {
+      serverApiJsonMock.mockImplementation(async (path) => {
+        if (path === "/api/v1/study-workspaces") return workspaces;
+        if (path === "/api/v1/career-profiles") {
+          return [{ key: "data-engineer", displayName: "Data Engineer", description: "", currentVersion: 1 }];
+        }
+        if (path === "/api/v1/bootstrap") return { ...bootstrap, ...overrides };
+        if (path.endsWith("/competencies")) {
+          return {
+            competencies: [
+              { key: "data.modeling", displayName: "Data modeling", coverageWeight: 0.1 },
+              { key: "data.quality", displayName: "Data quality", coverageWeight: 0.2 },
+            ],
+          };
+        }
+        throw new Error(`unexpected path ${path}`);
+      });
+      render(
+        await StudyPage({
+          searchParams: Promise.resolve({ profile: "data-engineer", competency: "data.modeling" }),
+        }),
+      );
+    };
 
-    expect((screen.getByLabelText("Career Profile (optional)") as HTMLSelectElement).value).toBe(
-      "dotnet-backend-engineer",
-    );
-    expect((screen.getByLabelText("Competency (optional)") as HTMLSelectElement).value).toBe(
-      "weight.high",
-    );
+    it("offers only the linked topic, with the form closed", async () => {
+      await openStudy({});
+      const topics = screen.getByRole("list", { name: "Suggested study topics" });
+      expect(within(topics).getAllByRole("button").map((button) => button.textContent)).toEqual([
+        "Data modeling",
+      ]);
+      expect(screen.queryByLabelText("Topic")).toBeNull();
+    });
+
+    it.each([
+      ["AI is not available", { aiAccess: { ...bootstrap.aiAccess, aiAvailable: false } }],
+      ["consent is not current", { aiConsentState: "outdated" as const }],
+      ["the budget is used up", { budget: { ...bootstrap.budget, remainingPhp: 0 } }],
+    ])("keeps the prefilled form when %s", async (_reason, overrides) => {
+      await openStudy(overrides);
+      expect(screen.queryByRole("list", { name: "Suggested study topics" })).toBeNull();
+      expect((screen.getByLabelText("Competency (optional)") as HTMLSelectElement).value).toBe(
+        "data.modeling",
+      );
+    });
+
+    it("points at the existing workspace instead of starting the same topic twice", async () => {
+      await openStudy({}, [
+        {
+          id: "ws-9",
+          topic: "Data modeling",
+          careerProfileKey: "data-engineer",
+          careerProfileDisplayName: "Data Engineer",
+          competencyKey: "data.modeling",
+          resourceCount: 1,
+          lessonCount: 1,
+          referenceDocCount: 0,
+          learningRecordCount: 0,
+          createdAt: "2026-12-19T00:00:00Z",
+          updatedAt: "2026-12-19T00:00:00Z",
+        },
+      ]);
+      expect(screen.queryByRole("list", { name: "Suggested study topics" })).toBeNull();
+      expect(
+        screen.getByRole("link", { name: "Open existing workspace: Data modeling" }).getAttribute("href"),
+      ).toBe("/study/ws-9");
+    });
   });
 
   it("keeps_the_current_empty_state_without_a_primary_profile", async () => {

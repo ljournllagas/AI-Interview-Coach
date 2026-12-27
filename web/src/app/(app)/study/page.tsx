@@ -12,37 +12,12 @@ import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import type { CareerProfileCompetencies, CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { LearningPlanView } from "@/lib/progress/types";
+import { suggestedStudyTopics, type SuggestedStudyTopic } from "@/lib/study/suggested-topics";
 import type {
   StudyCompetencyOption,
   StudyProfileOption,
   StudyWorkspaceSummary,
 } from "@/lib/study/types";
-
-type SuggestedStudyTopic = { competencyKey: string; displayName: string };
-
-function suggestedTopicsFromPlan(plan: LearningPlanView | null): SuggestedStudyTopic[] {
-  if (!plan) return [];
-  return plan.items
-    .filter((item) => item.mastery !== "proficient")
-    .slice(0, 3)
-    .map((item) => ({
-      competencyKey: item.competencyKey,
-      displayName: item.competencyDisplayName,
-    }));
-}
-
-function suggestedTopicsFromCompetencies(
-  competencies: CareerProfileCompetencies | null | undefined,
-): SuggestedStudyTopic[] {
-  if (!competencies) return [];
-  return [...competencies.competencies]
-    .sort((left, right) => right.coverageWeight - left.coverageWeight)
-    .slice(0, 3)
-    .map((competency) => ({
-      competencyKey: competency.key,
-      displayName: competency.displayName,
-    }));
-}
 
 export default async function StudyPage(props?: {
   searchParams?: Promise<{ profile?: string | string[]; competency?: string | string[] }>;
@@ -58,6 +33,7 @@ export default async function StudyPage(props?: {
   let competenciesByProfile: Record<string, StudyCompetencyOption[]> = {};
   let defaultProfileKey: string | null = null;
   let suggestedTopics: SuggestedStudyTopic[] = [];
+  let lessonsReady = false;
 
   try {
     const [loadedWorkspaces, loadedProfiles, bootstrap] = await Promise.all([
@@ -67,6 +43,11 @@ export default async function StudyPage(props?: {
     ]);
     workspaces = Array.isArray(loadedWorkspaces) ? loadedWorkspaces : [];
     defaultProfileKey = bootstrap?.primaryCareerProfileKey ?? null;
+    lessonsReady =
+      bootstrap !== null &&
+      bootstrap.aiAccess.aiAvailable &&
+      bootstrap.aiConsentState === "current" &&
+      bootstrap.budget.remainingPhp > 0;
     const profileRows = Array.isArray(loadedProfiles) ? loadedProfiles : [];
     profiles = profileRows.map((profile) => ({
       key: profile.key,
@@ -90,18 +71,34 @@ export default async function StudyPage(props?: {
       },
       {},
     );
+    const requestedOption =
+      requestedProfile !== null
+        ? competenciesByProfile[requestedProfile]?.find(
+            (competency) => competency.key === requestedCompetency,
+          )
+        : undefined;
     const primaryIndex =
       defaultProfileKey !== null
         ? profileRows.findIndex((profile) => profile.key === defaultProfileKey)
         : -1;
-    if (workspaces.length === 0 && primaryIndex >= 0 && defaultProfileKey !== null) {
+    if (requestedProfile !== null || requestedCompetency !== null) {
+      // A link that names a topic offers that one topic, unless it already has a workspace. Without
+      // AI the prefilled form stays: the topic's own page is where this link comes from.
+      const alreadyStudied = workspaces.some(
+        (workspace) =>
+          workspace.careerProfileKey === requestedProfile &&
+          workspace.competencyKey === requestedCompetency,
+      );
+      if (requestedOption && lessonsReady && !alreadyStudied) {
+        suggestedTopics = [
+          { competencyKey: requestedOption.key, displayName: requestedOption.displayName },
+        ];
+      }
+    } else if (workspaces.length === 0 && primaryIndex >= 0 && defaultProfileKey !== null) {
       const plan = await serverApiJson<LearningPlanView>(
         `/api/v1/learning-plan?careerProfileKey=${encodeURIComponent(defaultProfileKey)}`,
       ).catch(() => null);
-      suggestedTopics = suggestedTopicsFromPlan(plan);
-      if (suggestedTopics.length === 0) {
-        suggestedTopics = suggestedTopicsFromCompetencies(competencyRows[primaryIndex] ?? null);
-      }
+      suggestedTopics = suggestedStudyTopics(plan, competencyRows[primaryIndex]);
     }
   } catch (error) {
     if (error instanceof UnauthorizedError) {
@@ -118,7 +115,7 @@ export default async function StudyPage(props?: {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Study"
-        description="Build a source-grounded study workspace from your own resources; generate lessons, retrieval quizzes and references with a Gemini key, and keep learning records."
+        description="Pick a topic to get a short lesson with a quiz. Your lessons, sources and notes stay in one workspace."
         actions={
           <LinkButton
             href={
@@ -148,6 +145,7 @@ export default async function StudyPage(props?: {
         initialCompetencyKey={requestedCompetency}
         defaultProfileKey={defaultProfileKey}
         suggestedTopics={suggestedTopics}
+        lessonsReady={lessonsReady}
       />
     </div>
   );
