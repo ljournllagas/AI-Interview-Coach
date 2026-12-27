@@ -74,7 +74,7 @@ The first six tracks below were added from 2027+ labor-market and job-posting re
 
 Three more tracks were added on 24 December 2026, each with 22 competencies in v1 across 6 categories and its own rubric weights. The market evidence is in the same research document.
 
-- `full-stack-product-engineer` — Full-Stack Product Engineer: product work across the browser and the API. Complements `dotnet-backend-engineer` by covering the user-facing side. TypeScript and React are covered in text and diagrams, because the code runner supports C# and Python only.
+- `full-stack-product-engineer` — Full-Stack Product Engineer: product work across the browser and the API. Complements `dotnet-backend-engineer` by covering the user-facing side. The code runner supports C# and Python only, so the Coding Lab is in C#. TypeScript and React are covered in text and diagrams, and each Interview Drill has a TypeScript sample (D-169).
 - `data-scientist` — Data Scientist: statistics, experiments, causal inference and machine learning for decisions. Complements `data-engineer` (pipelines) and `ml-platform-engineer` (training and serving platforms).
 - `forward-deployed-ai-engineer` — Forward-Deployed AI Engineer: discovery, delivery and adoption of AI in customer environments. Complements `ai-engineer` (building LLM applications) with customer-facing work.
 

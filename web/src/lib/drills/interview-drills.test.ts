@@ -115,6 +115,10 @@ describe("interviewDrills", () => {
         expect(languages.filter((language) => language === "csharp")).toHaveLength(
           languages.filter((language) => language === "python").length,
         );
+        if (profileKey === "full-stack-product-engineer") {
+          // Its learners read TypeScript first (D-169), right before the C# and Python versions.
+          expect(languages.join(" ")).toContain("typescript csharp python");
+        }
         expect(
           languages.includes("mermaid") || languages.includes("csharp"),
         ).toBe(true);
