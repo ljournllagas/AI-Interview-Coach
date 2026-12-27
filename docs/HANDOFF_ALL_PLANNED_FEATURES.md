@@ -26,40 +26,50 @@ The learning handoffs (`HANDOFF_TOP_10_LEARNING_FEATURES.md`, its round 2, and `
 
 The size limit from the owner is **10 to 50 users in total**. Each feature must give its full value to one person who is alone in the app. The second rule: it must work with **no Gemini key**, or cost few enough calls for a **free key**.
 
-The owner chose this order on 2026-12-27: **repair first, then two features, then stop and watch people.** The other features wait in a list. They are designed, and nothing in this file starts them before the pause (section 1.2).
+The owner decided two things on 2026-12-27:
+
+1. **The order:** repair first, then a small feature, then stop and watch people.
+2. **No AI credits to build.** A feature that needs a paid AI run before it can go live is set aside. A test that fits a free key is fine.
 
 **Now**
 
 | Step | ID | What the user gets | AI calls for one use | Works with no key | Size |
 |---|---|---|---|---|---|
-| 0 | none | The owner's checks (section 2.1) | about 55 in total | No | none |
+| 0 | none | The owner's checks (section 2.1) | about 45 in total, on a free key | No | none |
 | 1 | E1 | An interview that does not stop half way, and a true message when the free limit is used | 0 more | not needed | S |
 | 2 | H1.3 | The small faults that are still open (fix 3 is content work and waits) | 0 | Yes | S |
 | 3 | F9 step A | A certificate for passing a full Coding Lab track | 0 | Yes | M |
-| 4 | F6 step A | The verdict: three interviewers read your answers in different ways | 0, and 1 for a second answer | The verdict yes. It needs one finished interview. | M |
-| 5 | none | **The pause.** Watch five people. Repair what stops them. (section 1.2) | none | none | none |
+| 4 | none | **The pause.** Watch five people. Repair what stops them. (section 1.2) | none | none | none |
 
-Step 1 repairs a fault, although it has a feature ID. Step 4 can be built at any time, but it goes live only after the grading run (S1), which needs a paid key one time.
+Step 1 repairs a fault, although it has a feature ID. Steps 1 to 3 need no paid key at any point.
 
-**Waiting, in the suggested order**
+**Waiting, in the suggested order.** W1 to W9 need no AI to build and none to use. W10 to W12 use the learner's key, and each needs a small test before you build it. Do that test on a free key. If it does not fit, move the feature to the next list.
 
 | Step | ID | What the user gets | AI calls for one use | Works with no key | Size |
 |---|---|---|---|---|---|
-| W1 | H1.2 | A Help page | 0 | Yes | S |
-| W2 | E2 | "You used 12 AI calls today. This interview needs about 17." | 0 | not needed | S |
-| W3 | F2 | Try one question with no sign-in | 0 | Yes | S |
-| W4 | F3 | Where each topic got hard, in the report | 0 | Yes, on a saved report | S |
-| W5 | F9 step B | A certificate for reaching the level in practice interviews | 0. The three or more interviews behind it need 17 to 19 each. | No | S to M |
-| W6 | F10 step A | A timed round of five questions | 0 | Yes | M |
-| W7 | F1 | A Learning Map that shows your state | 0 | Yes | M |
-| W8 | F6 step B | The conversation of the three interviewers | 1 | No | S to M |
-| W9 | F8 step A | One page for each job, with one next step | 0 | Yes | M |
+| W1 | F3 | Where each topic got hard, in the report | 0 | Yes, on a saved report | S |
+| W2 | H1.2 | A Help page | 0 | Yes | S |
+| W3 | E2 | "You used 12 AI calls today. This interview needs about 17." | 0 | not needed | S |
+| W4 | F2 | Try one question with no sign-in | 0 | Yes | S |
+| W5 | F10 step A | A timed round of five questions | 0 | Yes | M |
+| W6 | F1 | A Learning Map that shows your state | 0 | Yes | M |
+| W7 | F8 step A | One page for each job, with one next step | 0 | Yes | M |
+| W8 | F10 steps B and C | Hear your own answers, and a question sheet for a friend | 0 | Yes | S |
+| W9 | F4 | Your tries on one question | 0 | Yes | S to M |
 | W10 | F7 step A | Beat the machine: work in a small codebase with an AI helper that can be wrong | 4 | The work and the facts yes. The three questions no. | L |
 | W11 | F5 | Defend your own code | 4 | No | M |
-| W12 | F10 steps B and C | Hear your own answers, and a question sheet for a friend | 0 | Yes | S |
-| W13 | F6 step C, F8 step B | Voices for the verdict, and practice for the offer talk | 0 and 1 | Voices yes | S, S to M |
-| W14 | F4 | Your tries on one question | 0 | Yes | S to M |
-| Last | F9 step C, G8, G5, F6 step D, F7 steps B and C, the outage round | See each section | see each | see each | S to L |
+| W12 | F8 step B | Practice for the offer talk | 1 | No | S to M |
+| Last | F9 step C, G8, G5, F7 step B | See each section | see each | see each | S to L |
+
+**Set aside: these need AI credits**
+
+| ID | What the user would get | Why it needs credits |
+|---|---|---|
+| F6, all steps | The verdict: three interviewers read your answers in different ways | The code of step A has no AI call. But the verdict makes a wrong score louder, and the grading of today was never measured. That measurement (S1) costs about US$4. Its tool cannot spread one run over several days, so a free key with 20 calls a day is not enough. |
+| F9 step B | A certificate for reaching the level in practice interviews | It rests on the same measurement. |
+| F7 step C, the outage round | More live AI work in one session | They need many calls for one use, and the outage round needs S1 too. |
+
+Their designs stay in this file. Start one only when the owner decides to pay for the run, or when Google's free limit fits it.
 
 S is one or two short pull requests, M is two or three, and L is more than three. These are sizes, not times.
 
@@ -69,12 +79,12 @@ S is one or two short pull requests, M is two or three, and L is more than three
 
 ### 1.1 Why this order
 
-- **Repair comes first.** A verdict or a certificate has no value when the interview stops half way (E1). The goal is that people use the app without help, and each new feature adds something to explain.
+- **Repair comes first.** An interview that stops half way (E1) is worse than a missing feature. The goal is that people use the app without help, and each new feature adds something to explain.
 - **F9 step A** gives a finish line. The owner asked for a certificate, this one needs no AI, no key and no grading run, and the data exists today.
-- **F6 step A** is the part that no other site described. It has no AI call and no migration.
 - **The rest waits,** because nobody has seen yet what the users of this app miss.
-- In the waiting list, F3 follows F6 step A (same file), and F9 step B needs an accepted grading run and Interview readiness turned on.
+- **F3 is first in the waiting list.** It is small, it adds no page, it uses stored results, and it looked rare on other sites. It shows scores that the report shows already, so it adds no new claim about them.
 - F7 comes before F5. Both ask questions about exact lines of code. F7 uses code that the app owns and a person reviewed, so the shared part (section CQ) can be tested on fixed files with no privacy risk.
+- F7 and F5 come late, because each needs a test with a key and the most work.
 - F4 is late because nobody knows yet if users repeat an item. One query answers that (F4.1).
 
 Each step ships alone. No step needs a later step.
@@ -83,7 +93,7 @@ Each step ships alone. No step needs a later step.
 
 1. Ask five people to use the app one time each, for a real reason of their own. At least two of them have no key, and at least two do an interview.
 2. Watch and do not help. Write down where each person stops, what they ask, and what they never open. Write no names in the repository.
-3. Repair what stopped two or more people. A question that two people ask is a missing word on the screen first, and a Help page (W1) second.
+3. Repair what stopped two or more people. A question that two people ask is a missing word on the screen first, and a Help page (W2) second.
 4. Then choose from the waiting list. Take a feature only when it answers something that was seen. The order of the list decides only between equals.
 5. Remove from the list what nobody missed. A shorter list is a good result.
 
@@ -91,7 +101,7 @@ Each step ships alone. No step needs a later step.
 
 | File | Features | Rule |
 |---|---|---|
-| `web/src/components/interviews/report-view.tsx` | F6 A, F3, F9 B (one line), F1 (one link) | One after the other |
+| `web/src/components/interviews/report-view.tsx` | F3, F1 (one link), and later F6 A, F9 B (one line) | One after the other |
 | `web/src/components/practice/practice-drill-room.tsx` | F6 A (one link), CQ, F5 | CQ first, then F5 |
 | `practice_drills` and its source check | CQ, F5 | One migration, in CQ |
 | `web/src/components/coding/coding-lab.tsx` | F9 A, F7 (one card) | Any order |
@@ -111,9 +121,9 @@ These items are different from the build list. The code is on `main`. What is mi
 
 | # | Check | Why | How |
 |---|---|---|---|
-| 1 | One practice **text** interview of 30 minutes in the live app, with a real key | It tests E1.1. By calculation the interview pauses after about the fourth answer. Nobody has seen it. | Write down the question number at the pause, and the amount in Settings. |
+| 1 | One practice **text** interview of 30 minutes in the live app. A free key is enough. | It tests E1.1. By calculation the interview pauses after about the fourth answer. Nobody has seen it. | Write down the question number at the pause, and the amount in Settings. |
 | 2 | Read the daily limit of your own key in AI Studio, on the rate limit page of the project | It settles E1.2. Articles say 20 calls a day. Google gives no number. | One minute. |
-| 3 | One **voice** interview, and one text interview of 45 minutes with full design answers, after E1 part 1 | No real voice interview was done after the Chrome fix (pull request #16). | For each: did the questions fit the job and the level, which scores look wrong, did the follow-ups use the answer, what did it cost? |
+| 3 | One **voice** interview, and one more text interview of 30 minutes with full design answers, after E1 part 1, each on its own day | No real voice interview was done after the Chrome fix (pull request #16). | For each: did the questions fit the job and the level, which scores look wrong, did the follow-ups use the answer, what did it cost? |
 | 4 | Open the app's link in Messenger on an Android phone | The notice for in-app browsers was never seen in the real app (D-168). | "Open this page in Chrome to sign in" must show. |
 
 Put the results of 1 and 3 in `docs/design/` as a short file without answer text. If a result disagrees with this file, change this file first.
@@ -122,10 +132,10 @@ Put the results of 1 and 3 in `docs/design/` as a short file without answer text
 
 | ID | Item | State on the baseline | What turns it on |
 |---|---|---|---|
-| S1 | Grading run for the prompt of today | The only result in `tests/grading-checks/results/` is for `answer-eval-6`. The app uses `answer-eval-8`. The run was waived (D-163), because the Google project needed billing. | One run on a paid key, about US$4. Do it after the model question of E1.2 step 2 is settled. F6 step A and F9 step B wait for it. |
+| S1 | Grading run for the prompt of today | The only result in `tests/grading-checks/results/` is for `answer-eval-6`. The app uses `answer-eval-8`. The run was waived (D-163), because the Google project needed billing. | **Set aside: it needs about US$4 of AI credits.** If the owner pays for it one day, do it after the model question of E1.2 step 2 is settled. F6 and F9 step B wait for it. |
 | S2 | Review of the 32 .NET labels (G1 step 2; 6 of them have STAR ratings, D-155) | The labels are drafts that an AI wrote. The label metrics have no value until a person reviews them. | The owner reviews them. Interview readiness waits for this (D-156). |
 | S3 | Grading check sets for the other 10 profiles | Not written. Only `dotnet-backend-engineer.json` exists. | About 12 to 26 samples for each profile, and a person who knows the role. F9 step B needs them for each profile that it offers. |
-| S4 | Interview readiness (G4) | Built. `Features:InterviewReadiness` is `false` in `appsettings.json`, and `deploy/cloudrun.env.json` does not set it. | S1 and S2, then the setting and a deploy. |
+| S4 | Interview readiness (G4) | Built. `Features:InterviewReadiness` is `false` in `appsettings.json`, and `deploy/cloudrun.env.json` does not set it. | S1 and S2, then the setting and a deploy. So it stays off while S1 is set aside. |
 | S5 | Design round (G10, with the G3 board and checklist) | Built. All 8 problems are `draft`, so production offers none. `design-check-1` was never measured. | The owner reviews the problems in `content/design-problems/`. This gives users a large feature with no new code. |
 | S6 | Behavioral round, STAR ratings and score check (G2, G11) | Live. Never tried with a real model. | Check 1 and 3 above. |
 | S7 | Technical content of the public sample report (G12) | Live. An AI wrote and checked it. | The owner reads it once. F6 step A adds the verdict to this page. |
@@ -168,6 +178,7 @@ Put the results of 1 and 3 in `docs/design/` as a short file without answer text
 8. **No new menu item.** The menu has 13. Each section says where its entry is.
 9. **Untrusted text stays data.** Text from a learner, a job or a file goes to a prompt only inside the untrusted-data markers of `EvaluationPrompts`.
 10. **Public repository.** No personal detail of the owner or of a user in code, content, docs or commit messages.
+11. **No AI credits to build.** No step may need a paid key to build, test or release. A test on a free key is fine.
 
 ---
 
@@ -314,28 +325,30 @@ The answers are the active minutes divided by 3 (`InterviewPlanner`). A real int
 | 0b | E1 part 1 (reservation) | S, configuration | No | No | No | 0a shows the pause |
 | 0c | Checks 3 and 4 | none | No | No | No | 0b |
 | 1 | E1 parts 2 and 3 | S to M | No | No | No | 0a |
-| 0d | S1, the grading run | none | No | No | No | The model choice of E1.2 |
 | 2 | H1.3, without fix 3 | S | No | No | No (fix 6 asks the owner: H1-Q1) | none |
 | 3 | F9 step A | M | Yes, one table | No | No | none |
-| 4 | F6 step A | M | No | No | No | 0b to build, 0d to turn on |
-| 5 | The pause (1.2) | none | No | No | No | Steps 0 to 4 |
-| W1 | H1.2, the Help page | S | No | No | No | The pause |
-| W2 | E2 | S | No | No | No | The pause |
-| W3 | F2 | S | No | No | No | F2-Q1 |
-| W4 | F3 | S | No | No | No | F6 step A (same file) |
-| W5 | F9 step B | S to M | No (the table of step A) | No | No | F9 step A, S1, S2, S4 |
-| W6 | F10 step A | M | No | No | No | none |
-| W7 | F1 | M | No | No | No | none |
-| W8 | F6 step B | S to M | Yes, one table | Yes, `debrief-1` | No (F6-Q4) | Gate F6.4 |
-| W9 | F8 step A | M | No | No | No | F6 step A |
+| 4 | The pause (1.2) | none | No | No | No | Steps 0 to 3 |
+| W1 | F3 | S | No | No | No | none |
+| W2 | H1.2, the Help page | S | No | No | No | The pause |
+| W3 | E2 | S | No | No | No | The pause |
+| W4 | F2 | S | No | No | No | F2-Q1 |
+| W5 | F10 step A | M | No | No | No | none |
+| W6 | F1 | M | No | No | No | none |
+| W7 | F8 step A | M | No | No | No | none (the list of weak spots leaves out F6) |
+| W8 | F10 steps B and C | S | No | No | No | F10 step A |
+| W9 | F4 | S to M | No | No | No | The query in F4.1 |
 | W10 | CQ and F7 step A | L | Yes | Yes, `code-questions-1` | No (F7-Q4) | Gate F7.3 |
 | W11 | F5 | M | No, CQ has it | No, CQ has it | No (F5-Q2) | CQ, gate F5.3 |
-| W12 | F10 steps B and C | S | No | No | No | F10 step A |
-| W13 | F6 step C, F8 step B | S, S to M | No | F8 B: `offer-talk-1` | No (F8-Q3) | F6 step B, F8 step A |
-| W14 | F4 | S to M | No | No | No | The query in F4.1 |
+| W12 | F8 step B | S to M | No | Yes, `offer-talk-1` | No (F8-Q3) | F8 step A, F8-Q4 |
 | Last | F9 step C | M | Yes, one column | No | Notice on the page | 3 certificates exist |
 | Last | G8, G5 | S, M | Yes, one table each | No | G5 only | See each |
-| Last | F6 step D, F7 steps B and C, the outage round | L | Yes | Yes | Check | See each |
+| Last | F7 step B | L | No | No | Check | F7 step A |
+| Set aside | S1, the grading run | none | No | No | No | The model choice of E1.2 |
+| Set aside | F6 step A | M | No | No | No | S1 to turn on |
+| Set aside | F6 step B | S to M | Yes, one table | Yes, `debrief-1` | No (F6-Q4) | Gate F6.4 |
+| Set aside | F6 steps C and D | S, L | See F6 | See F6 | Check | F6 step B |
+| Set aside | F9 step B | S to M | No (the table of step A) | No | No | F9 step A, S1, S2, S4 |
+| Set aside | F7 step C, the outage round | L | Yes | Yes | Check | See each |
 
 Decision log rows: use the next free number at each merge. D-169 is the newest on the baseline. Merge migrations one at a time.
 
@@ -763,6 +776,8 @@ Why 75% and not 100%: opening a solution is a good way to learn, and the app off
 
 ### F9.4 Step B: rules of the practice interview certificate
 
+**Set aside on 2026-12-27,** because it waits for S1, and S1 needs AI credits.
+
 Pure class `InterviewCertificateRules.cs`. It calls `ReadinessRules.Evaluate` and does not copy its rules.
 
 It is earned for one Career Profile and one level when all of these are true:
@@ -954,6 +969,8 @@ After two months run it again. Step A works when more people pass 4 or more chal
 ---
 
 ## F6. Overhear the verdict
+
+**Set aside on 2026-12-27.** It cannot go live before the grading run (S1), and that run needs AI credits. The design stays complete. Do not build it now.
 
 Mockups: `mockup-05-verdict-computer.png` and `mockup-06-verdict-phone.png`.
 
@@ -1366,7 +1383,7 @@ Mockup: left part of `mockup-03-report-path-and-tries.png`. The scores are those
 
 ### F3.1 Why add it
 
-Build this after F6 step A, because both change `report-view.tsx`.
+F6 step A changes the same file (`report-view.tsx`). Do not build both at one time.
 
 **Problem.** An interviewer asks a question and then goes deeper. The report shows this as a flat list of numbers. The learner sees "Question 5" and does not see that it was the follow-up to a good answer.
 
@@ -1768,7 +1785,7 @@ You paste a Job Description. The app opens a file on that job: where they will p
 | Topics that went badly come first | `JobInterviewPlanService.WentBadlyAsync` |
 | Prep Brief gaps matched to competencies | `JobInterviewPlanService.BriefMatchKeysAsync` |
 
-**New in step A:** the line of stages, the one next step for the job, the list of rehearsals, the answers from the verdict, the "Tomorrow" card. Move the two private methods to a shared class, so the plan and the job file cannot differ.
+**New in step A:** the line of stages, the one next step for the job, the list of rehearsals, the answers from the verdict (only when F6 exists), the "Tomorrow" card. Move the two private methods to a shared class, so the plan and the job file cannot differ.
 
 **Evidence.** The code shows the missing link: only the date plan and the Prep Brief know the job. For the offer: in a field experiment with technology job seekers in the United States, 61% of the people who got a short message to negotiate made a counteroffer, and 54% of the others did. People who made one got about 12% more. These people were offered about US$217,000 to US$221,000 a year on average, so the result may not transfer to the learners here. It is no proof that practice in an app raises pay. It shows that a small push changes what people do.
 
@@ -1801,7 +1818,7 @@ Leave out a round with the status `cancelled` in every rule.
 **3. "Where they will press you."** At most three weak spots. Take them in this order. Leave out a technical topic with a mastery score of 60 or more since the evidence. A behavioral topic has no mastery score: leave it out after a newer answer on or above the target of the level.
 
 1. Questions of this job's rounds that "went badly".
-2. The first answer in the way to a yes of the newest rehearsal for this job (F6).
+2. The first answer in the way to a yes of the newest rehearsal for this job (F6). Leave this source out while F6 is set aside.
 3. Prep Brief gaps with high priority that match a competency.
 
 Each has the topic, one line that says where it comes from ("You wrote that this went badly on December 12") and one link to practise it. With no evidence: "Nothing yet. Do one rehearsal, and this list fills itself."
@@ -2337,6 +2354,8 @@ A learner can copy the improved answer and get a higher score. That is practice,
 
 ## G8. Guided path progress saved to the account (later)
 
+> The part that is not built is now in `docs/HANDOFF_ALL_PLANNED_FEATURES.md` (section G8).
+
 **Why later:** the app works without it. Do it when another change touches the competency hub.
 
 **AI calls:** 0.
@@ -2391,6 +2410,8 @@ Integration: GET, PUT, empty-list delete, 404, isolation, export, deletion. Web:
 ---
 
 ## G5. STAR story bank (later)
+
+> The part that is not built is now in `docs/HANDOFF_ALL_PLANNED_FEATURES.md` (section G5).
 
 **Start condition:** the behavioral round is live (D-155). Wait until at least 3 learners answered a behavioral question in an Interview. Real use shows which themes they need.
 
@@ -2583,16 +2604,16 @@ Each feature needs its row in `docs/DECISION_LOG.md` and an entry in What's New 
 
 ## 12. Decisions for the owner
 
-Only ALL-Q1 is answered. For the others, the suggested answer applies only after the owner agrees. **Steps 1 to 4 need** E1-Q1, E1-Q2, H1-Q1, F9-Q1, F9-Q2, F9-Q6, F9-Q7, F6-Q1, F6-Q3, F6-Q5, F6-Q6 and F6-Q7. The others wait with their feature.
+Only ALL-Q1 is answered. For the others, the suggested answer applies only after the owner agrees. **Steps 1 to 3 need** E1-Q1, E1-Q2, H1-Q1, F9-Q1, F9-Q2, F9-Q6 and F9-Q7. The others wait with their feature.
 
 | ID | Question | Suggested answer | Before |
 |---|---|---|---|
-| ALL-Q1 | Is the order in section 1 right? | **Answered on 2026-12-27:** repair first, then F9 step A and F6 step A, then the pause. | Step 0 |
+| ALL-Q1 | Is the order in section 1 right? | **Answered on 2026-12-27:** repair first, then F9 step A, then the pause. No feature may need AI credits to build. | Step 0 |
 | E1-Q1 | Raise the reservation for 30 minutes from about ₱12 to about ₱43 for text, and from about ₱26 to about ₱55 for voice? | Yes, after the first practice interview shows the pause. | E1 part 1 |
 | E1-Q2 | What does AI Studio show as the daily limit of your own key? | Look it up. At about 20, test the cheaper model for question writing. | E1 part 2 |
 | F9-Q1 | Build two certificates and no badges, points or streaks? | Yes. | F9 step A |
 | F9-Q2 | Is "Certificate of practice" the right heading, with the box "What this does not say"? | Yes. It keeps the rule against hiring predictions. | F9 step A |
-| F9-Q3 | Offer the interview certificate only for profiles whose grading was measured? | Yes. .NET first, after S1 and S2. | F9 step B |
+| F9-Q3 | Offer the interview certificate only for profiles whose grading was measured? | Yes. .NET first, after S1 and S2. S1 needs AI credits, so step B is set aside. | F9 step B |
 | F9-Q4 | A public check page later, off for each certificate until its owner turns it on? | Yes, when 3 certificates exist and one holder asks. | F9 step C |
 | F9-Q5 | Does a certificate stay when the learner deletes an interview behind it? | Yes. It holds no answer and no score, and it shows its dates. | F9 step B |
 | F9-Q6 | Is "all challenges, and 75% before opening the solution" the right line? | Yes for a start. Look at the numbers of F9.12 first. | F9 step A |
@@ -2602,7 +2623,7 @@ Only ALL-Q1 is answered. For the others, the suggested answer applies only after
 | F2-Q2 | Link `/try` from the sign-in page? | Yes, above "See a sample report". | F2 |
 | F6-Q1 | Are "Moves you on", "Close call" and "Not yet" the right words, with no "hire"? | Yes. | F6 step A |
 | F6-Q2 | Is the sample in F6.10 good enough to build the conversation? | Read it and decide. Step A does not depend on it. | F6 step B |
-| F6-Q3 | Must a grading run be accepted before the verdict (step A) is on for users? | Yes. A verdict makes a wrong score louder. A run costs about US$4 on a paid key. If you say no, write in the decision log that the verdict rests on scores that were not measured for this prompt. | F6 step A |
+| F6-Q3 | Must a grading run be accepted before the verdict (step A) is on for users? | Yes. A verdict makes a wrong score louder. A run costs about US$4 on a paid key, and the owner does not want to pay for a build, so F6 is set aside. If you decide to go live with no run, write in the decision log that the verdict rests on scores that were not measured for this prompt. | F6 step A |
 | F6-Q4 | Does the current consent notice cover the conversation call? | Yes: it is the same data as the report call. | F6 step B |
 | F6-Q5 | May the verdict page use the dark stage surface? | Yes. Add it to the design system list. | F6 |
 | F6-Q6 | Can the panel move a learner on when the overall score is below the target? | Yes. A real panel does not average, and the page explains it. | F6 |
@@ -2641,7 +2662,7 @@ Only ALL-Q1 is answered. For the others, the suggested answer applies only after
 - The rules of readiness, the planner, the coding passes and the solution views, by reading the code.
 - The designs of F1 to F8 and E1 come from the two handoffs of 2026-12-27. Each was checked against the code by a separate reviewer on that day. In this file their text is the same, except for the corrections in section 2.4, the shared part CQ, and the new names of sections and questions.
 - A separate reviewer compared this file with the code and with the older files, with the most time on the new parts. The reviewer found 21 points, and all were corrected. The largest were in the certificate rules, the restore script and the rating route of F10. Nobody reviewed the corrections again.
-- The build order was changed after that review, on the owner's decision. The designs did not change.
+- The build order was changed after that review, on the owner's decisions. F6 and F9 step B were set aside, because the owner wants no AI credits spent to build. The designs did not change.
 
 **Not checked:**
 
@@ -2705,26 +2726,26 @@ Product pages and articles show what is sold and written. They do not show what 
 
 | Step | ID | Feature | Status | Spec / Plan | Commits | Review and gates |
 |---|---|---|---|---|---|---|
-| 0 | none | The owner's checks (2.1) | Not started |  |  |  |
-| 1 | E1 | A key that lasts one interview | Not started | | | |
-| 2 | H1.3 | Small fixes | Not started | | | |
+| 0 | none | The owner's checks (2.1) | Not started | | | |
+| 1 | E1 | A key that lasts one interview | Not started |  |  |  |
+| 2 | H1.3 | Small fixes | Not started |  |  |  |
 | 3 | F9 step A | Coding Lab certificate | Not started |  |  |  |
-| 4 | F6 step A | The verdict | Not started |  |  |  |
-| 5 | none | The pause (1.2) | Not started | | | |
-| W1 | H1.2 | Help page | Waiting | | | |
-| W2 | E2 | Calls used today | Waiting | | | |
-| W3 | F2 | Try one question | Waiting |  |  |  |
-| W4 | F3 | Where it got hard | Waiting |  |  |  |
-| W5 | F9 step B | Practice interview certificate | Waiting, waits for S1, S2, S4 |  |  |  |
-| W6 | F10 step A | Timed round | Waiting |  |  |  |
-| W7 | F1 | Learning Map that shows your state | Waiting |  |  |  |
-| W8 | F6 step B | The conversation | Waiting, gate open |  |  |  |
-| W9 | F8 step A | The job file | Waiting |  |  |  |
-| W10 | CQ, F7 step A | Beat the machine, one casefile | Waiting, gate open |  |  |  |
-| W11 | F5 | Defend your own code | Waiting, gate open |  |  |  |
-| W12 | F10 steps B and C | Hear yourself, sheet for a friend | Waiting |  |  |  |
-| W13 | F6 step C, F8 step B | Voices, offer talk | Waiting |  |  |  |
-| W14 | F4 | Your tries | Waiting |  |  |  |
-| Last | F9 step C, G8, G5, F6 step D, F7 steps B and C, 8.1 | Check page, guided path on the account, story bank, the panel in the room, more casefiles, outage round | Waiting | | | |
+| 4 | none | The pause (1.2) | Not started | | | |
+| W1 | F3 | Where it got hard | Waiting |  |  |  |
+| W2 | H1.2 | Help page | Waiting |  |  |  |
+| W3 | E2 | Calls used today | Waiting |  |  |  |
+| W4 | F2 | Try one question | Waiting |  |  |  |
+| W5 | F10 step A | Timed round | Waiting |  |  |  |
+| W6 | F1 | Learning Map that shows your state | Waiting |  |  |  |
+| W7 | F8 step A | The job file | Waiting |  |  |  |
+| W8 | F10 steps B and C | Hear yourself, sheet for a friend | Waiting |  |  |  |
+| W9 | F4 | Your tries | Waiting |  |  |  |
+| W10 | CQ, F7 step A | Beat the machine, one casefile | Waiting, test on a free key first |  |  |  |
+| W11 | F5 | Defend your own code | Waiting, test on a free key first |  |  |  |
+| W12 | F8 step B | Offer talk | Waiting, test on a free key first | | | |
+| Last | F9 step C, G8, G5, F7 step B | Check page, guided path on the account, story bank, more casefiles | Waiting | | | |
+| none | F6, all steps | The verdict | Set aside, needs AI credits | | | |
+| none | F9 step B | Practice interview certificate | Set aside, needs AI credits | | | |
+| none | F7 step C, 8.1 | Questions during the work, outage round | Set aside, needs AI credits | | | |
 
 ---
