@@ -234,7 +234,7 @@ describe("CompetencyHub", () => {
       "bg-primary ",
     );
     const studyHelper = within(practiceSection).getByText(
-      "Opens a prefilled study workspace form; nothing is created until you submit.",
+      "Opens Study with this topic ready. Nothing is created until you choose to start.",
     );
     expect(studyHelper.className).toContain("text-sm");
     expect(studyHelper.className).toContain("max-w-prose");
@@ -272,7 +272,7 @@ describe("CompetencyHub", () => {
     ).toBeTruthy();
     expect(
       within(practiceSection).getByText(
-        "Opens a prefilled study workspace form; nothing is created until you submit.",
+        "Opens Study with this topic ready. Nothing is created until you choose to start.",
       ),
     ).toBeTruthy();
     expect(

@@ -534,6 +534,30 @@ describe("MarkdownView paired code samples", () => {
     );
   });
 
+  const triple = `\`\`\`typescript\nconsole.log("hi");\n\`\`\`\n\n${paired.split("\n").slice(2, 9).join("\n")}`;
+
+  it.each([
+    ["typescript" as const, "typescript", ["C# version", "Python version"]],
+    ["csharp" as const, "csharp", ["TypeScript version", "Python version"]],
+    ["python" as const, "python", ["TypeScript version", "C# version"]],
+  ])("opens only the %s sample of three", (preferred, open, closed) => {
+    const { container } = render(
+      <MarkdownView markdown={triple} preferredSampleLanguage={preferred} />,
+    );
+    expect([...container.querySelectorAll("summary")].map((item) => item.textContent)).toEqual(closed);
+    const first = container.querySelector("[data-code-block]") as HTMLElement;
+    expect(first.getAttribute("data-code-block")).toBe(open);
+    expect(first.closest("details")).toBeNull();
+  });
+
+  it("opens C# for a TypeScript track when the answer has no TypeScript sample", () => {
+    const { container } = render(
+      <MarkdownView markdown={paired} preferredSampleLanguage="typescript" />,
+    );
+    expect(container.querySelector("summary")?.textContent).toBe("Python version");
+    expect(container.querySelector("[data-code-block='csharp']")?.closest("details")).toBeNull();
+  });
+
   it("leaves a lone sample and non-adjacent samples open", () => {
     const lone = "```csharp\nvar x = 1;\n```\n\nText between.\n\n```python\nx = 1\n```";
     const { container } = render(<MarkdownView markdown={lone} preferredSampleLanguage="csharp" />);
@@ -543,6 +567,7 @@ describe("MarkdownView paired code samples", () => {
 
   it("maps Career Profiles to their coding-track language", () => {
     expect(profileSampleLanguage("dotnet-backend-engineer")).toBe("csharp");
+    expect(profileSampleLanguage("full-stack-product-engineer")).toBe("typescript");
     expect(profileSampleLanguage("data-scientist")).toBe("python");
     expect(profileSampleLanguage("engineering-manager")).toBeNull();
     expect(profileSampleLanguage("constructor")).toBeNull();

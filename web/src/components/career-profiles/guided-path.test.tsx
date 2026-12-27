@@ -253,7 +253,7 @@ describe("GuidedPath", () => {
     const notes = [
       within(proveItStep).getByText("Guided practice stays locked until you add a Gemini API key."),
       within(proveItStep).getByText(
-        "Study opens a prefilled workspace form; nothing is created until you submit. Interview practice needs a Gemini API key and current AI consent.",
+        "Study opens with this topic ready. Nothing is created until you choose to start. Interview practice needs a Gemini API key and current AI consent.",
       ),
     ];
     for (const note of notes) {
@@ -370,7 +370,7 @@ describe("GuidedPath", () => {
     );
     expect(
       screen.getByText(
-        "Study opens a prefilled workspace form; nothing is created until you submit. Interview practice needs a Gemini API key and current AI consent.",
+        "Study opens with this topic ready. Nothing is created until you choose to start. Interview practice needs a Gemini API key and current AI consent.",
       ),
     ).toBeTruthy();
   });
@@ -504,7 +504,7 @@ describe("GuidedPath", () => {
     );
     expect(
       screen.getByText(
-        "Study opens a prefilled workspace form; nothing is created until you submit. Interview practice needs a Gemini API key and current AI consent.",
+        "Study opens with this topic ready. Nothing is created until you choose to start. Interview practice needs a Gemini API key and current AI consent.",
       ),
     ).toBeTruthy();
   });
@@ -532,7 +532,7 @@ describe("GuidedPath", () => {
     expect(screen.getByRole("link", { name: "Open Study" })).toBeTruthy();
     expect(
       screen.getByText(
-        "Study opens a prefilled workspace form; nothing is created until you submit. Interview practice needs a Gemini API key and current AI consent.",
+        "Study opens with this topic ready. Nothing is created until you choose to start. Interview practice needs a Gemini API key and current AI consent.",
       ),
     ).toBeTruthy();
   });

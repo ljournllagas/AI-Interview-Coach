@@ -77,7 +77,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
   );
 }
 
-/** The off-track sample of a C#/Python pair, closed until the learner asks for it. */
+/** An off-track sample of a group, closed until the learner asks for it. */
 function AltCodeSample({ code, language }: { code: string; language: SampleLanguage }) {
   return (
     <details
@@ -134,7 +134,7 @@ export function MarkdownView({
   /** Added to each markdown heading level (clamped to h6). */
   headingOffset?: number;
   /**
-   * The learner's code-sample language. In each adjacent C#/Python pair this sample shows
+   * The learner's code-sample language. In each group of adjacent samples this one shows
    * first and the other sits in a closed disclosure. Null or omitted keeps both open.
    */
   preferredSampleLanguage?: SampleLanguage | null;

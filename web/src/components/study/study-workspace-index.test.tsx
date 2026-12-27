@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
+import { takeFirstLessonRequest } from "@/lib/study/first-lesson";
 import type { StudyWorkspaceView } from "@/lib/study/types";
 
 import { StudyWorkspaceIndex } from "./study-workspace-index";
@@ -13,7 +14,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock }) }));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
 
 const apiFetchMock = vi.mocked(apiFetch);
-const scrollIntoViewMock = vi.fn();
 
 const profiles = [{ key: "dotnet-backend-engineer", displayName: ".NET Backend Engineer" }];
 const competenciesByProfile = {
@@ -30,12 +30,7 @@ const suggestedTopics = [
 beforeEach(() => {
   apiFetchMock.mockReset();
   pushMock.mockReset();
-  scrollIntoViewMock.mockReset();
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-    value: scrollIntoViewMock,
-    configurable: true,
-    writable: true,
-  });
+  window.sessionStorage.clear();
 });
 
 afterEach(cleanup);
@@ -75,7 +70,7 @@ describe("StudyWorkspaceIndex", () => {
     });
   });
 
-  it("opens and focuses the form for a suggested topic without clearing a custom topic", () => {
+  const topicList = (lessonsReady: boolean) =>
     render(
       <StudyWorkspaceIndex
         workspaces={[]}
@@ -85,35 +80,59 @@ describe("StudyWorkspaceIndex", () => {
         initialCompetencyKey={null}
         defaultProfileKey="dotnet-backend-engineer"
         suggestedTopics={suggestedTopics}
+        lessonsReady={lessonsReady}
       />,
     );
 
+  it("creates the workspace and asks for its first lesson with one press on a topic", async () => {
+    apiFetchMock.mockResolvedValue({ id: "ws-new" } as StudyWorkspaceView);
+    topicList(true);
+
+    const topic = screen.getByRole("button", { name: "Async and concurrency" });
+    fireEvent.click(topic);
+    fireEvent.click(topic);
+    fireEvent.click(screen.getByRole("button", { name: "Other competency" }));
+
+    expect(screen.getByRole("status").textContent).toBe("Opening your lesson.");
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/study/ws-new"));
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/study-workspaces", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        topic: "",
+        missionMarkdown: "",
+        notesMarkdown: "",
+        careerProfileKey: "dotnet-backend-engineer",
+        competencyKey: "dotnet.async-concurrency",
+      }),
+    });
+    expect(takeFirstLessonRequest("ws-new")).toBe(true);
+    expect(takeFirstLessonRequest("ws-new")).toBe(false);
+  });
+
+  it("says so and lets the learner try again when the workspace can't be created", async () => {
+    apiFetchMock.mockRejectedValue(new Error("offline"));
+    topicList(true);
+
     fireEvent.click(screen.getByRole("button", { name: "Async and concurrency" }));
 
-    const input = screen.getByLabelText("Topic") as HTMLInputElement;
-    expect(input).toBeTruthy();
-    expect((screen.getByLabelText("Competency (optional)") as HTMLSelectElement).value).toBe(
-      "dotnet.async-concurrency",
+    expect((await screen.findByRole("alert")).textContent).toBeTruthy();
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(takeFirstLessonRequest("ws-new")).toBe(false);
+    expect(
+      (screen.getByRole("button", { name: "Async and concurrency" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  it("links topics to their guided path when a lesson can't be written now", () => {
+    topicList(false);
+
+    expect(screen.getByRole("heading", { name: "Start with a guided path" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Other competency" }).getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/competencies/dotnet.other-competency",
     );
-    expect(document.activeElement).toBe(input);
-    expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "start" });
-
-    fireEvent.change(input, { target: { value: "My custom topic" } });
-    fireEvent.click(screen.getByRole("button", { name: "Other competency" }));
-
-    expect((screen.getByLabelText("Topic") as HTMLInputElement).value).toBe("My custom topic");
-    expect((screen.getByLabelText("Competency (optional)") as HTMLSelectElement).value).toBe(
-      "dotnet.other-competency",
-    );
-    expect(document.activeElement).toBe(screen.getByLabelText("Topic"));
-    expect(scrollIntoViewMock).toHaveBeenCalledTimes(2);
-
-    fireEvent.change(screen.getByLabelText("Topic"), {
-      target: { value: "Async and concurrency" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Other competency" }));
-
-    expect((screen.getByLabelText("Topic") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("button", { name: "Other competency" })).toBeNull();
   });
 
   it("requires a topic when no competency is selected", async () => {

@@ -1,4 +1,5 @@
-// Compiles and runs C# snippets and runs Python snippets from prep banks and drills.
+// Compiles and runs C# snippets, runs Python snippets, and type-checks and runs TypeScript snippets
+// from prep banks and drills. All versions of one example must print the same text.
 // Usage: node scripts/verify-snippets.mjs [profile-key ...]
 import { execFile } from "node:child_process";
 import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from "node:fs/promises";
@@ -44,12 +45,12 @@ async function loadDrills() {
 }
 
 function fences(markdown) {
-  const result = { csharp: [], python: [] };
+  const result = { csharp: [], python: [], typescript: [] };
   const pattern = /```([A-Za-z0-9_-]+)\s*\n([\s\S]*?)```/g;
   let match;
   while ((match = pattern.exec(markdown))) {
     const language = match[1].toLowerCase();
-    if (language === "csharp" || language === "python") result[language].push(match[2]);
+    if (Object.hasOwn(result, language)) result[language].push(match[2]);
   }
   return result;
 }
@@ -111,6 +112,30 @@ async function verifyPython(code, index, workRoot) {
   return { failure: null, stdout: run.stdout };
 }
 
+async function verifyTypescript(code, index, workRoot) {
+  const dir = path.join(workRoot, `ts-${index}`);
+  await mkdir(dir, { recursive: true });
+  const file = path.join(dir, "main.mts");
+  await writeFile(file, code, "utf8");
+  const options = {
+    strict: true,
+    target: ts.ScriptTarget.ES2023,
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    types: ["node"],
+    typeRoots: [path.join(repoRoot, "web/node_modules/@types")],
+    skipLibCheck: true,
+    outDir: dir,
+  };
+  const program = ts.createProgram([file], options);
+  const problems = ts.getPreEmitDiagnostics(program).map((item) => ts.flattenDiagnosticMessageText(item.messageText, " "));
+  if (problems.length > 0) return { failure: `TypeScript check failed: ${problems.slice(0, 4).join(" | ")}`, stdout: "" };
+  program.emit();
+  const run = await runWithTimeout("node", [path.join(dir, "main.mjs")], { cwd: dir, windowsHide: true }, 8000);
+  if (!run.ok) return { failure: `TypeScript run failed: ${(run.stderr || run.stdout || run.message).trim().split("\n").slice(0, 4).join(" | ")}`, stdout: "" };
+  return { failure: null, stdout: run.stdout };
+}
+
 const expectedOutput = {
   "dotnet-backend-engineer:dotnet.memory-gc:senior:1": [
     "Retained by list: True",
@@ -152,6 +177,7 @@ try {
   const jobs = [];
   let csharpCount = 0;
   let pythonCount = 0;
+  let typescriptCount = 0;
   items.forEach((item, itemIndex) => {
     const blocks = fences(item.modelAnswer);
     blocks.csharp.forEach((code, blockIndex) => {
@@ -161,6 +187,10 @@ try {
     blocks.python.forEach((code, blockIndex) => {
       pythonCount += 1;
       jobs.push({ label: `${item.id} python#${blockIndex + 1}`, itemId: item.id, kind: "python", code, index: `${itemIndex}-${blockIndex}` });
+    });
+    blocks.typescript.forEach((code, blockIndex) => {
+      typescriptCount += 1;
+      jobs.push({ label: `${item.id} typescript#${blockIndex + 1}`, itemId: item.id, kind: "typescript", code, index: `${itemIndex}-${blockIndex}` });
     });
   });
 
@@ -174,12 +204,14 @@ try {
       const result =
         job.kind === "csharp"
           ? await verifyCsharp(cscInfo, job.code, `c${job.index}`, workRoot, refsResponse)
-          : await verifyPython(job.code, `p${job.index}`, workRoot);
+          : job.kind === "typescript"
+            ? await verifyTypescript(job.code, `t${job.index}`, workRoot)
+            : await verifyPython(job.code, `p${job.index}`, workRoot);
       if (result.failure) {
         failures.push(`${job.label}: ${result.failure}`);
         continue;
       }
-      const entry = outputs.get(job.itemId) ?? { csharp: [], python: [] };
+      const entry = outputs.get(job.itemId) ?? { csharp: [], python: [], typescript: [] };
       entry[job.kind].push(result.stdout);
       outputs.set(job.itemId, entry);
       for (const expected of expectedOutput[job.itemId] ?? []) {
@@ -206,15 +238,21 @@ try {
         diffs.push({ itemId, csharp: normalize(entry.csharp[index]), python: normalize(entry.python[index]) });
       }
     }
+    for (let index = 0; index < entry.typescript.length; index += 1) {
+      const typescript = normalize(entry.typescript[index]);
+      const csharp = normalize(entry.csharp[index] ?? "");
+      if (typescript !== csharp) diffs.push({ itemId, csharp, typescript });
+    }
   }
   if (process.env.REPORT_DIFFS === "1") {
     for (const diff of diffs) {
-      console.log(`DIFF ${diff.itemId}\n--- csharp\n${diff.csharp}\n--- python\n${diff.python}`);
+      const other = "typescript" in diff ? "typescript" : "python";
+      console.log(`DIFF ${diff.itemId}\n--- csharp\n${diff.csharp}\n--- ${other}\n${diff[other]}`);
     }
   }
   for (const failure of failures) console.error(`ERROR ${failure}`);
   console.log(
-    `Verified ${items.length} items: ${csharpCount} C# snippets, ${pythonCount} Python snippets, ${failures.length} failures, ${diffs.length} paired-output differences.`,
+    `Verified ${items.length} items: ${csharpCount} C# snippets, ${pythonCount} Python snippets, ${typescriptCount} TypeScript snippets, ${failures.length} failures, ${diffs.length} paired-output differences.`,
   );
   if (failures.length > 0 || diffs.length > 0) process.exitCode = 1;
 } finally {

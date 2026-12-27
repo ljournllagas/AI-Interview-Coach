@@ -2,14 +2,17 @@
 
 import { Clock3, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import { competencyHubHref } from "@/lib/career-profiles/links";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { formatManilaDate } from "@/lib/dates";
+import { requestFirstLesson } from "@/lib/study/first-lesson";
+import type { SuggestedStudyTopic } from "@/lib/study/suggested-topics";
 import type {
   StudyCompetencyOption,
   StudyProfileOption,
@@ -25,6 +28,7 @@ export function StudyWorkspaceIndex({
   initialCompetencyKey,
   defaultProfileKey = null,
   suggestedTopics = [],
+  lessonsReady = false,
 }: {
   workspaces: StudyWorkspaceSummary[];
   profiles: StudyProfileOption[];
@@ -32,7 +36,9 @@ export function StudyWorkspaceIndex({
   initialProfileKey: string | null;
   initialCompetencyKey: string | null;
   defaultProfileKey?: string | null;
-  suggestedTopics?: { competencyKey: string; displayName: string }[];
+  suggestedTopics?: SuggestedStudyTopic[];
+  /** AI, consent and budget all allow a lesson now; otherwise topics open their key-free path. */
+  lessonsReady?: boolean;
 }) {
   const router = useRouter();
   const validInitialProfile = profiles.some((profile) => profile.key === initialProfileKey)
@@ -52,15 +58,14 @@ export function StudyWorkspaceIndex({
   const [profileKey, setProfileKey] = useState(validInitialProfile);
   const [competencyKey, setCompetencyKey] = useState(validInitialCompetency);
   const [creating, setCreating] = useState(false);
-  const [formOpen, setFormOpen] = useState(
-    initialProfileKey !== null || initialCompetencyKey !== null,
-  );
+  const [startingKey, setStartingKey] = useState<string | null>(null);
+  const hasRequest = initialProfileKey !== null || initialCompetencyKey !== null;
+  // The one-press topic replaces the prefilled form; the form stays one press away.
+  const [formOpen, setFormOpen] = useState(hasRequest && suggestedTopics.length === 0);
   const [error, setError] = useState<string | null>(null);
-  const [formFocusToken, setFormFocusToken] = useState(0);
-  const pendingFormFocusRef = useRef(false);
   const competencies = competenciesByProfile[profileKey] ?? [];
   const matchingWorkspaces =
-    (initialProfileKey === null && initialCompetencyKey === null) || validInitialProfile === ""
+    !hasRequest || validInitialProfile === ""
       ? []
       : workspaces.filter(
           (workspace) =>
@@ -70,54 +75,45 @@ export function StudyWorkspaceIndex({
         );
 
   const competencySelected = profileKey !== "" && competencyKey !== "";
+  const topicProfileKey = validInitialProfile;
   const selectedCompetency = competencies.find(
     (competency) => competency.key === competencyKey,
   );
 
-  const openSuggestedTopic = (suggestedTopic: {
-    competencyKey: string;
-    displayName: string;
-  }) => {
-    const chosenProfileKey =
-      defaultProfileKey && profiles.some((profile) => profile.key === defaultProfileKey)
-        ? defaultProfileKey
-        : profileKey;
-    const chosenName =
-      (competenciesByProfile[chosenProfileKey] ?? []).find(
-        (competency) => competency.key === suggestedTopic.competencyKey,
-      )?.displayName ??
-      suggestedTopics.find((topic) => topic.competencyKey === suggestedTopic.competencyKey)
-        ?.displayName ??
-      suggestedTopic.displayName;
-    const knownCompetencyNames = new Set(
-      [
-        ...Object.values(competenciesByProfile).flatMap((list) =>
-          list.map((competency) => competency.displayName.trim()),
-        ),
-        ...suggestedTopics.map((competency) => competency.displayName.trim()),
-      ],
-    );
-    const typedTopic = topic.trim();
-    if (typedTopic !== "" && knownCompetencyNames.has(typedTopic) && typedTopic !== chosenName) {
-      setTopic("");
-    }
-    if (chosenProfileKey) {
-      setProfileKey(chosenProfileKey);
-    }
-    setCompetencyKey(suggestedTopic.competencyKey);
-    pendingFormFocusRef.current = true;
-    setFormOpen(true);
-    setFormFocusToken((token) => token + 1);
-  };
+  const createWorkspace = async (body: {
+    topic: string;
+    missionMarkdown: string;
+    notesMarkdown: string;
+    careerProfileKey: string | null;
+    competencyKey: string | null;
+  }) =>
+    apiFetch<StudyWorkspaceView>("/api/v1/study-workspaces", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
 
-  useEffect(() => {
-    if (!formOpen || !pendingFormFocusRef.current) return;
-    pendingFormFocusRef.current = false;
-    const input = document.getElementById("study-topic");
-    if (!input) return;
-    input.scrollIntoView?.({ block: "start" });
-    input.focus({ preventScroll: true });
-  }, [formOpen, formFocusToken]);
+  const startLesson = async (competency: string) => {
+    if (creating) return;
+    setError(null);
+    setCreating(true);
+    setStartingKey(competency);
+    try {
+      const created = await createWorkspace({
+        topic: "",
+        missionMarkdown: "",
+        notesMarkdown: "",
+        careerProfileKey: topicProfileKey,
+        competencyKey: competency,
+      });
+      requestFirstLesson(created.id);
+      router.push(`/study/${created.id}`);
+    } catch (caught) {
+      setError(userMessage(caught, "Couldn't start the lesson. Try again."));
+      setCreating(false);
+      setStartingKey(null);
+    }
+  };
 
   const create = async () => {
     if (creating) return;
@@ -129,16 +125,12 @@ export function StudyWorkspaceIndex({
     setError(null);
     setCreating(true);
     try {
-      const created = await apiFetch<StudyWorkspaceView>("/api/v1/study-workspaces", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          topic,
-          missionMarkdown: mission,
-          notesMarkdown: notes,
-          careerProfileKey: profileKey === "" ? null : profileKey,
-          competencyKey: competencySelected ? competencyKey : null,
-        }),
+      const created = await createWorkspace({
+        topic,
+        missionMarkdown: mission,
+        notesMarkdown: notes,
+        careerProfileKey: profileKey === "" ? null : profileKey,
+        competencyKey: competencySelected ? competencyKey : null,
       });
       router.push(`/study/${created.id}`);
     } catch (caught) {
@@ -205,7 +197,9 @@ export function StudyWorkspaceIndex({
             {!formOpen && (
               <Button
                 type="button"
-                variant={workspaces.length === 0 ? "default" : "outline"}
+                variant={
+                  workspaces.length === 0 && suggestedTopics.length === 0 ? "default" : "outline"
+                }
                 size="sm"
                 onClick={() => setFormOpen(true)}
               >
@@ -215,35 +209,56 @@ export function StudyWorkspaceIndex({
             )}
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
+          {suggestedTopics.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="text-sm font-medium text-text-primary">
+                {lessonsReady ? "Start a lesson" : "Start with a guided path"}
+              </h3>
+              <p className="max-w-prose text-sm text-text-secondary">
+                {lessonsReady
+                  ? "Press a topic to get a short lesson with a quiz. It uses your own Gemini key, and this app never charges you."
+                  : "Press a topic to follow short steps with reading, terms and questions. No Gemini key needed."}
+              </p>
+              <ul aria-label="Suggested study topics" className="flex flex-wrap gap-2">
+                {suggestedTopics.slice(0, 3).map((topic) => (
+                  <li key={topic.competencyKey}>
+                    {lessonsReady ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={creating}
+                        aria-busy={startingKey === topic.competencyKey || undefined}
+                        onClick={() => void startLesson(topic.competencyKey)}
+                      >
+                        {topic.displayName}
+                      </Button>
+                    ) : (
+                      <LinkButton
+                        href={competencyHubHref(topicProfileKey, topic.competencyKey)}
+                        variant="outline"
+                        size="sm"
+                      >
+                        {topic.displayName}
+                      </LinkButton>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {startingKey !== null && (
+                <p role="status" className="text-sm text-text-muted">
+                  Opening your lesson.
+                </p>
+              )}
+            </div>
+          )}
           {workspaces.length === 0 ? (
-            <div className="flex flex-col gap-3">
+            suggestedTopics.length === 0 && (
               <p className="max-w-prose text-sm text-text-secondary">
                 No study workspaces yet. Create one to keep resources, notes and learning records.
               </p>
-              {suggestedTopics.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <p className="text-sm font-medium text-text-primary">Suggested topics</p>
-                  <ul
-                    aria-label="Suggested study topics"
-                    className="flex flex-wrap gap-2"
-                  >
-                    {suggestedTopics.slice(0, 3).map((topic) => (
-                      <li key={topic.competencyKey}>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openSuggestedTopic(topic)}
-                        >
-                          {topic.displayName}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+            )
           ) : (
             <ul className="flex flex-col gap-2.5">
               {workspaces.map((workspace) => {
@@ -440,7 +455,7 @@ export function StudyWorkspaceIndex({
               >
                 {creating ? "Creating." : "Create workspace"}
               </Button>
-              {!(initialProfileKey !== null || initialCompetencyKey !== null) && (
+              {!(hasRequest && suggestedTopics.length === 0) && (
                 <Button
                   type="button"
                   variant="outline"

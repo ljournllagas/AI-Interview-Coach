@@ -3,7 +3,7 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Dumbbell, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
@@ -29,6 +29,7 @@ import {
   requestStudyReferenceExplainer,
 } from "@/lib/explainer/client";
 import { lessonSections } from "@/lib/explainer/sections";
+import { takeFirstLessonRequest } from "@/lib/study/first-lesson";
 import type {
   StudyCitation,
   StudyLearningRecordView,
@@ -789,6 +790,17 @@ export function StudyWorkspace({
     }
   }, [activeSection]);
 
+  // A topic button on Study asked for this workspace's first lesson.
+  const startFirstLesson = useEffectEvent(() => {
+    if (!takeFirstLessonRequest(workspace.id) || workspace.lessons.length > 0) return;
+    document.getElementById("study-lessons")?.scrollIntoView?.({ block: "start" });
+    void generateLesson();
+  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => startFirstLesson(), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const allLessonsComplete =
     workspace.lessons.length > 0 &&
     workspace.lessons.every((lesson) => lesson.completedAt !== null);
@@ -1481,7 +1493,7 @@ export function StudyWorkspace({
                       Open Interview Drills
                     </LinkButton>
                   </div>
-                ) : (
+                ) : generatingLesson ? null : (
                   <p className="text-sm text-text-secondary">
                     {noResources
                       ? "No lessons yet. Add a resource, then generate your first lesson."

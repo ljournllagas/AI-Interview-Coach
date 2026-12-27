@@ -17,6 +17,11 @@ import { redirect } from "next/navigation";
 
 import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
 import { ConnectingShell } from "@/components/connecting-shell";
+import {
+  profileSampleLanguage,
+  sampleLanguage,
+  sampleLanguageLabels,
+} from "@/components/markdown/code-samples";
 import { RankCard } from "@/components/leaderboards/rank-card";
 import { drillCompetencyNames, WeakSpot } from "@/components/progress/weak-spot";
 import { ReviewQueueCard } from "@/components/review/review-queue-card";
@@ -34,8 +39,9 @@ import { AI_COST_NOTE } from "@/lib/ai/cost-copy";
 import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profiles/defaults";
+import { competencyHubHref } from "@/lib/career-profiles/links";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
-import type { CareerProfileSummary } from "@/lib/career-profiles/types";
+import type { CareerProfileCompetencies, CareerProfileSummary } from "@/lib/career-profiles/types";
 import type { JobDescriptionSummary } from "@/lib/documents/types";
 import { daysUntilText, planHref, recordHref } from "@/lib/job-interviews/links";
 import {
@@ -61,6 +67,7 @@ import {
   weakestSpot,
 } from "@/lib/progress/weak-spot";
 import type { ReviewQueueView } from "@/lib/review/types";
+import { suggestedStudyTopics } from "@/lib/study/suggested-topics";
 import type { StudyWorkspaceSummary } from "@/lib/study/types";
 
 const consentLabels = {
@@ -88,6 +95,23 @@ const longDate = new Intl.DateTimeFormat("en-PH", {
   day: "numeric",
   timeZone: "Asia/Manila",
 });
+
+const recallRatings = ["needs-practice", "got-it"];
+
+/** True when any row of a self-rating list carries one of the known ratings. */
+function hasRating(
+  rows: unknown,
+  known: readonly string[] = drillRatingOptions.map((option) => option.value),
+): boolean {
+  return (
+    Array.isArray(rows) &&
+    rows.some((row: unknown) => {
+      if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+      const rating = (row as { rating?: unknown }).rating;
+      return typeof rating === "string" && known.includes(rating);
+    })
+  );
+}
 
 export default async function DashboardPage() {
   const path = (await headers()).get("x-pathname") ?? "/";
@@ -126,7 +150,7 @@ export default async function DashboardPage() {
   ] = await Promise.all([
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles").catch(() => []),
       serverApiJson<StudyWorkspaceSummary[]>("/api/v1/study-workspaces").catch(() => []),
-      serverApiJson<{ careerProfileKey: string }[]>("/api/v1/coding-challenges").catch(() => []),
+      serverApiJson<{ careerProfileKey: string; language?: string }[]>("/api/v1/coding-challenges").catch(() => []),
       serverApiJson<ReviewQueueView>("/api/v1/review").catch(() => null),
       loadSelfRatedSources(serverApiJson),
       primaryKey
@@ -142,16 +166,7 @@ export default async function DashboardPage() {
   const due = Array.isArray(jobInterviews) ? latestDue(jobInterviews, today) : undefined;
   const profileList = Array.isArray(careerProfiles) ? careerProfiles : [];
   const workspaceList = Array.isArray(studyWorkspaces) ? studyWorkspaces : [];
-  const drillProgressRows: unknown[] = Array.isArray(selfRatedSources.drills)
-    ? selfRatedSources.drills
-    : [];
-  const hasDrillRating = drillProgressRows.some((row) => {
-    if (!row || typeof row !== "object" || Array.isArray(row)) return false;
-    const rating = (row as { rating?: unknown }).rating;
-    return (
-      typeof rating === "string" && drillRatingOptions.some((option) => option.value === rating)
-    );
-  });
+  const hasDrillRating = hasRating(selfRatedSources.drills);
   const learningProfile = resolveCareerProfile(
     profileList,
     null,
@@ -161,6 +176,16 @@ export default async function DashboardPage() {
     Array.isArray(codingChallenges) &&
     !!learningProfile &&
     codingChallenges.some((challenge) => challenge?.careerProfileKey === learningProfile.key);
+  const codingLanguages =
+    [
+      ...new Set(
+        (Array.isArray(codingChallenges) ? codingChallenges : [])
+          .filter((challenge) => challenge?.careerProfileKey === learningProfile?.key)
+          .flatMap((challenge) => sampleLanguage(challenge.language) ?? []),
+      ),
+    ]
+      .map((language) => sampleLanguageLabels[language])
+      .join(" or ") || "code";
   const learningLevel = resolveLearningLevel(null, profile.defaultTargetLevel);
   const learningPlan = learningProfile
     ? await serverApiJson<LearningPlanView>(
@@ -168,6 +193,13 @@ export default async function DashboardPage() {
       ).catch(() => null)
     : null;
   const planItems = Array.isArray(learningPlan?.items) ? learningPlan.items : [];
+  const firstCompetencies =
+    learningProfile && planItems.length === 0
+      ? await serverApiJson<CareerProfileCompetencies>(
+          `/api/v1/career-profiles/${encodeURIComponent(learningProfile.key)}/competencies`,
+        ).catch(() => null)
+      : null;
+  const firstTopic = suggestedStudyTopics(learningPlan, firstCompetencies)[0];
   const weakSpot = learningProfile
     ? weakestSpot(selfRatedPractice(learningProfile.key, selfRatedSources))
     : null;
@@ -321,23 +353,35 @@ export default async function DashboardPage() {
   // A lone callout spans the full row instead of stopping at half width.
   const calloutCount =
     (!bootstrap.profileComplete ? 1 : 0) + (bootstrap.aiConsentState !== "current" ? 1 : 0);
+  const learningMapHref = learningProfile
+    ? `/career-profiles?profile=${encodeURIComponent(learningProfile.key)}&level=${learningLevel}`
+    : "/career-profiles";
   const studyStep = {
     key: "study",
     title: "Study one competency",
-    href: nextStudyHref,
-    description: "Start from your Career Profile learning map and write what you learned.",
-    done: workspaceList.length > 0,
+    // The guided path on the topic's own page, not the Study form: it works without a key and
+    // tells the learner what to do first.
+    href: !learningProfile
+      ? "/career-profiles"
+      : firstTopic
+        ? competencyHubHref(learningProfile.key, firstTopic.competencyKey)
+        : learningMapHref,
+    description: firstTopic
+      ? `Start with ${firstTopic.displayName}: short steps for 10, 20 or 30 minutes.`
+      : "Pick a topic on your learning map and follow its short steps.",
+    // The guided path ends in a rated Prep Bank answer, so that counts as well as a workspace.
+    done: workspaceList.length > 0 || hasRating(selfRatedSources.prep, recallRatings),
   };
   const codingStep = {
     key: "coding",
     title: canCodeLab ? "Try a Coding Lab challenge" : "Explore your learning map",
     href: canCodeLab
       ? "/coding"
-      : learningProfile
-        ? `/career-profiles?profile=${encodeURIComponent(learningProfile.key)}&level=${learningLevel}`
-        : "/career-profiles",
+      : learningMapHref,
     description: canCodeLab
-      ? "Write C# against real tests, with no AI key required."
+      ? profileSampleLanguage(learningProfile?.key) === "typescript"
+        ? `Write ${codingLanguages} against real tests, for the server side of this role. No AI key required.`
+        : `Write ${codingLanguages} against real tests, with no AI key required.`
       : "Open your Career Profile, see how each competency is weighted, and pick one to study.",
     done: false,
   };

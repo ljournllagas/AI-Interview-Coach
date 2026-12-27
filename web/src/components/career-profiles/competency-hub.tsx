@@ -269,7 +269,7 @@ export function CompetencyHub({
                   Study
                 </LinkButton>
                 <p className="max-w-prose text-sm leading-relaxed text-text-muted">
-                  Opens a prefilled study workspace form; nothing is created until you submit.
+                  Opens Study with this topic ready. Nothing is created until you choose to start.
                 </p>
               </div>
               <div className="flex flex-col items-start gap-1.5">

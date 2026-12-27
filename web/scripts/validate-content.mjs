@@ -69,7 +69,7 @@ const secretPatterns = [
   /\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b/i,
 ];
 
-const allowedFenceLanguages = new Set(["csharp", "python", "mermaid"]);
+const allowedFenceLanguages = new Set(["csharp", "python", "typescript", "mermaid"]);
 
 
 const acronymAllowlist = new Set([
@@ -366,9 +366,18 @@ function validateText(label, markdown, errors, warnings, options = {}) {
 
   const csharp = fences.filter((fence) => fence.lang === "csharp");
   const python = fences.filter((fence) => fence.lang === "python");
+  const typescript = fences.filter((fence) => fence.lang === "typescript");
   const diagrams = fences.filter((fence) => fence.lang === "mermaid");
   if (csharp.length !== python.length) {
     errors.push(`${label}: C# examples (${csharp.length}) and Python examples (${python.length}) must be paired`);
+  }
+  if (typescript.length > 0 && typescript.length !== csharp.length) {
+    errors.push(`${label}: each TypeScript example (${typescript.length}) must come with a C#/Python pair (${csharp.length})`);
+  }
+  for (const fence of typescript) {
+    if (/^\s*import\s.*from\s+["'](?!node:)/m.test(fence.body)) {
+      errors.push(`${label}: TypeScript example at line ${fence.startLine} must use only Node built-in modules`);
+    }
   }
   if (requireBlocks && csharp.length === 0 && diagrams.length === 0) {
     errors.push(`${label}: add a C#/Python example pair or a Mermaid diagram where it helps`);

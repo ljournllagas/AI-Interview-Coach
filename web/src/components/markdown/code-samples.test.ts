@@ -26,7 +26,13 @@ describe("profileSampleLanguage", () => {
     expect(profileKeys.length).toBeGreaterThan(0);
     for (const key of profileKeys) {
       const languages = latestCodingLanguages(key).map(sampleLanguage);
-      const expected = languages.length === 1 ? languages[0] : null;
+      // Full-Stack reads TypeScript although its Coding Lab runs C# (D-169).
+      const expected =
+        key === "full-stack-product-engineer"
+          ? "typescript"
+          : languages.length === 1
+            ? languages[0]
+            : null;
       expect([key, profileSampleLanguage(key)]).toEqual([key, expected]);
     }
   });

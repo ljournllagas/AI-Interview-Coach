@@ -12293,6 +12293,17 @@ flowchart LR
     Render --> Timer["Run timer task"]
 \`\`\`
 
+\`\`\`typescript
+const log: string[] = [];
+log.push("start");
+setTimeout(() => {
+  log.push("timer");
+  console.log(log.join(", "));
+}, 0);
+Promise.resolve().then(() => log.push("promise"));
+log.push("end");
+\`\`\`
+
 \`\`\`csharp
 using System;
 using System.Collections.Generic;
@@ -12395,6 +12406,21 @@ flowchart TD
     Stable --> Done["One fetch per real change"]
 \`\`\`
 
+\`\`\`typescript
+let renders = 0;
+let fetches = 0;
+let previous: string[] | null = null;
+for (let i = 0; i < 3; i += 1) {
+  renders += 1;
+  const options = ["a", "b"]; // A new array on each render.
+  if (!Object.is(options, previous)) {
+    fetches += 1;
+    previous = options;
+  }
+}
+console.log(\`Renders: \${renders}, fetches with new array: \${fetches}\`);
+\`\`\`
+
 \`\`\`csharp
 using System;
 using System.Collections.Generic;
@@ -12480,6 +12506,18 @@ flowchart LR
     Div["Clickable div"] --> Missing["No focus and no keyboard activation"]
     Missing --> Real["Replace with button element"]
     Real --> Works["Tab reaches it and Enter activates it"]
+\`\`\`
+
+\`\`\`typescript
+type IconButton = { visibleText?: string; ariaLabel?: string };
+
+const accessibleName = (button: IconButton): string =>
+  button.visibleText || button.ariaLabel || "";
+
+const button: IconButton = {};
+console.log(\`Name before fix: \${accessibleName(button) || "(empty)"}\`);
+button.ariaLabel = "Add to cart";
+console.log(\`Name after fix: \${accessibleName(button)}\`);
 \`\`\`
 
 \`\`\`csharp
@@ -12569,6 +12607,18 @@ flowchart TD
     Allow --> Csp["Strict policy with nonce for analytics"]
 \`\`\`
 
+\`\`\`typescript
+const yesNo = (value: boolean): string => (value ? "True" : "False");
+
+const allowedOrigins = new Set(["app-origin"]);
+for (const candidate of ["app-origin", "other-origin"]) {
+  console.log(\`\${candidate} allowed: \${yesNo(allowedOrigins.has(candidate))}\`);
+}
+const flags = new Set(["Secure", "HttpOnly", "SameSite=Strict"]);
+const needed = ["Secure", "HttpOnly", "SameSite=Strict"];
+console.log(\`Cookie flags complete: \${yesNo(needed.every((flag) => flags.has(flag)))}\`);
+\`\`\`
+
 \`\`\`csharp
 using System;
 using System.Collections.Generic;
@@ -12654,6 +12704,21 @@ flowchart TD
     Journeys --> Flow["Prove the main checkout path"]
     Fail["Intermittent failure"] --> Diagnose["Check shared data, timing, and dependencies"]
     Diagnose --> Fix["Unique data, waiting assertions, controlled server"]
+\`\`\`
+
+\`\`\`typescript
+function countFailures(orders: string[]): number {
+  const seen = new Set<string>();
+  let failures = 0;
+  for (const order of orders) {
+    if (seen.has(order)) failures += 1;
+    seen.add(order);
+  }
+  return failures;
+}
+
+console.log(\`Shared data failures: \${countFailures(["A-1", "A-1"])}\`);
+console.log(\`Isolated data failures: \${countFailures(["B-1", "B-2"])}\`);
 \`\`\`
 
 \`\`\`csharp
@@ -12759,6 +12824,18 @@ flowchart LR
     Decide -->|"No"| Pivot["Adjust or stop the request"]
 \`\`\`
 
+\`\`\`typescript
+const requested = [
+  "status", "date", "region", "owner", "priority", "tag",
+  "amount", "channel", "plan", "renewal", "source", "segment",
+];
+const evidence = new Set(["status", "date"]);
+const kept = requested.filter((filter) => evidence.has(filter));
+console.log(\`Requested filters: \${requested.length}\`);
+console.log(\`Kept for first slice: \${kept.length}\`);
+console.log(\`Kept: \${kept.join(", ")}\`);
+\`\`\`
+
 \`\`\`csharp
 using System;
 using System.Linq;
@@ -12838,6 +12915,33 @@ flowchart TD
 \`\`\`
 
 The programs below show the same idea with one type for each kind. Their default branch reports the gap when the code runs.
+
+\`\`\`typescript
+type Email = { kind: "Email"; address: string };
+type Sms = { kind: "Sms"; phone: string };
+type Push = { kind: "Push"; deviceToken: string };
+type Message = Email | Sms | Push;
+
+function describe(item: Message): string {
+  switch (item.kind) {
+    case "Email":
+      return \`Email to \${item.address}\`;
+    case "Sms":
+      return \`Text to \${item.phone}\`;
+    default:
+      // Here item has the type Push. Write "const check: never = item"
+      // and the compiler reports the missing case.
+      return \`Unhandled kind: \${item.kind}\`;
+  }
+}
+
+const items: Message[] = [
+  { kind: "Email", address: "ada-inbox" },
+  { kind: "Sms", phone: "555-0100" },
+  { kind: "Push", deviceToken: "device-7" },
+];
+for (const item of items) console.log(describe(item));
+\`\`\`
 
 \`\`\`csharp
 using System;
@@ -12956,6 +13060,22 @@ flowchart TD
 
 The programs below list the work for each animated property. They also count the entries that need full rendering on the first screen, with groups of 20.
 
+\`\`\`typescript
+const work: Record<string, string> = {
+  left: "layout, paint, composite",
+  "box-shadow": "paint, composite",
+  transform: "composite",
+};
+for (const [name, stages] of Object.entries(work)) console.log(\`\${name}: \${stages}\`);
+
+const entries = 800;
+const visible = 10;
+const groupSize = 20;
+const groups = Math.ceil(visible / groupSize);
+console.log(\`Before: \${entries} entries rendered\`);
+console.log(\`After: \${groups * groupSize} entries rendered\`);
+\`\`\`
+
 \`\`\`csharp
 using System;
 using System.Collections.Generic;
@@ -13063,6 +13183,23 @@ flowchart LR
 
 The programs below compare the selector weights from left to right, before and after the change.
 
+\`\`\`typescript
+type Specificity = [ids: number, classes: number, elements: number];
+
+function winner(oldRule: Specificity, newRule: Specificity): string {
+  for (let i = 0; i < 3; i += 1) {
+    if (oldRule[i] !== newRule[i]) {
+      return oldRule[i] > newRule[i] ? "old rule wins" : "card-link wins";
+    }
+  }
+  return "card-link wins"; // Equal rules: the later rule wins.
+}
+
+const cardLink: Specificity = [0, 1, 0];
+console.log(\`Before: \${winner([1, 1, 1], cardLink)}\`);
+console.log(\`After: \${winner([0, 0, 1], cardLink)}\`);
+\`\`\`
+
 \`\`\`csharp
 using System;
 
@@ -13143,6 +13280,27 @@ flowchart TD
 \`\`\`
 
 The programs below add up the modules that reach the browser for each position of the directive.
+
+\`\`\`typescript
+const baseKb = 90;
+const sizeKb: Record<string, number> = { "product-view": 10, markdown: 180, reviews: 25, picker: 5 };
+const imports: Record<string, string[]> = { "product-view": ["markdown", "reviews", "picker"] };
+
+function clientKb(boundary: string): number {
+  const seen = new Set<string>();
+  const queue = [boundary];
+  while (queue.length > 0) {
+    const file = queue.shift()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    queue.push(...(imports[file] ?? []));
+  }
+  return [...seen].reduce((total, file) => total + sizeKb[file], baseKb);
+}
+
+console.log(\`Directive in product-view: \${clientKb("product-view")} KB\`);
+console.log(\`Directive in picker: \${clientKb("picker")} KB\`);
+\`\`\`
 
 \`\`\`csharp
 using System;
@@ -13268,6 +13426,21 @@ flowchart TD
 
 The programs below show a small cache with the old key and with the full key.
 
+\`\`\`typescript
+function load(cache: Map<string, string>, key: string, status: string): string {
+  if (!cache.has(key)) cache.set(key, \`\${status} tickets\`);
+  return cache.get(key)!;
+}
+
+const shared = new Map<string, string>();
+load(shared, "tickets", "open");
+console.log(\`Short key, Closed tab: \${load(shared, "tickets", "closed")}\`);
+
+const split = new Map<string, string>();
+load(split, "tickets/open", "open");
+console.log(\`Full key, Closed tab: \${load(split, "tickets/closed", "closed")}\`);
+\`\`\`
+
 \`\`\`csharp
 using System;
 using System.Collections.Generic;
@@ -13374,6 +13547,25 @@ flowchart TD
 
 The programs below choose the next step for each app.
 
+\`\`\`typescript
+function nextStep(major: number, stylesWrapper: boolean): string {
+  if (major === 3) return "pair on the move to version 4";
+  if (major === 4 && stylesWrapper) return "install the patch, then replace the override";
+  if (major === 4) return "install the patch, then run the codemod";
+  return "confirm the focus test";
+}
+
+const apps: [name: string, major: number, stylesWrapper: boolean][] = [
+  ["billing", 3, false],
+  ["booking", 4, true],
+  ["search", 4, false],
+  ["admin", 5, false],
+];
+for (const [name, major, stylesWrapper] of apps) {
+  console.log(\`\${name}: \${nextStep(major, stylesWrapper)}\`);
+}
+\`\`\`
+
 \`\`\`csharp
 using System;
 
@@ -13475,6 +13667,18 @@ flowchart TD
 \`\`\`
 
 The programs below put each score in its band.
+
+\`\`\`typescript
+function rate(value: number, good: number, poor: number): string {
+  if (value <= good) return "good";
+  return value <= poor ? "needs improvement" : "poor";
+}
+
+console.log(\`LCP: \${rate(4300, 2500, 4000)}\`);
+console.log(\`INP: \${rate(120, 200, 500)}\`);
+console.log(\`CLS: \${rate(0.28, 0.1, 0.25)}\`);
+console.log(\`LCP at 3000 ms: \${rate(3000, 2500, 4000)}\`);
+\`\`\`
 
 \`\`\`csharp
 using System;
@@ -13583,6 +13787,25 @@ flowchart TD
 \`\`\`
 
 The programs below show the server decisions for one free place, one request at a time. In production, the conditional update protects the count.
+
+\`\`\`typescript
+let free = 1;
+const results = new Map<string, string>();
+
+function book(key: string, patient: string): string {
+  const saved = results.get(key);
+  if (saved) return \`\${saved} (repeat)\`;
+  if (free === 0) return "409 session full";
+  free -= 1;
+  const result = \`201 booked for \${patient}\`;
+  results.set(key, result);
+  return result;
+}
+
+console.log(book("key-1", "Ana"));
+console.log(book("key-1", "Ana"));
+console.log(book("key-2", "Ben"));
+\`\`\`
 
 \`\`\`csharp
 using System;
@@ -13702,6 +13925,17 @@ flowchart TD
 
 The programs below build both responses from the same order.
 
+\`\`\`typescript
+function respond(status: string, amountMinor: number, refundedMinor: number, optedIn: boolean): string {
+  const visible = status === "partially_refunded" && !optedIn ? "paid" : status;
+  const amount = (amountMinor / 100).toFixed(2);
+  return \`status=\${visible} amount=\${amount} amountMinor=\${amountMinor} refundedAmountMinor=\${refundedMinor}\`;
+}
+
+console.log(\`Old app: \${respond("partially_refunded", 1999, 500, false)}\`);
+console.log(\`New app: \${respond("partially_refunded", 1999, 500, true)}\`);
+\`\`\`
+
 \`\`\`csharp
 using System;
 using System.Globalization;
@@ -13790,6 +14024,21 @@ flowchart TD
 \`\`\`
 
 The programs below show the receipt before and after the copy, and the lost cent.
+
+\`\`\`typescript
+let catalogPrice = 80;
+const copiedPrice = catalogPrice; // Written into the order line at the sale.
+catalogPrice = 95;
+console.log(\`Joined receipt: \${catalogPrice}, copied receipt: \${copiedPrice}\`);
+
+let inexact = 0;
+let exactCents = 0; // JavaScript has no decimal type, so count whole cents.
+for (let i = 0; i < 10; i += 1) {
+  inexact += 0.1;
+  exactCents += 10;
+}
+console.log(\`Whole cents: double \${Math.trunc(inexact * 100)}, decimal \${exactCents}\`);
+\`\`\`
 
 \`\`\`csharp
 using System;
@@ -13894,6 +14143,24 @@ flowchart TD
 
 The programs below replay the missed bids and compare the busiest second after a deployment.
 
+\`\`\`typescript
+const stored = [40, 41, 42, 43];
+const lastEventId = 41;
+console.log(\`Replay: \${stored.filter((id) => id > lastEventId).join(", ")}\`);
+
+function busiestSecond(delay: (page: number) => number): number {
+  const counts = new Map<number, number>();
+  for (let page = 0; page < 8000; page += 1) {
+    const second = delay(page);
+    counts.set(second, (counts.get(second) ?? 0) + 1);
+  }
+  return Math.max(...counts.values());
+}
+
+console.log(\`Same delay: \${busiestSecond(() => 3)} pages in one second\`);
+console.log(\`Even spread over 15 seconds: \${busiestSecond((page) => page % 15)} pages in one second\`);
+\`\`\`
+
 \`\`\`csharp
 using System;
 using System.Linq;
@@ -13986,6 +14253,25 @@ flowchart TD
 \`\`\`
 
 The programs below give each customer a stable number and raise the rollout from 10 to 25 percent.
+
+\`\`\`typescript
+import { createHash } from "node:crypto";
+
+const yesNo = (value: boolean): string => (value ? "True" : "False");
+
+function bucket(customerId: string): number {
+  const digest = createHash("sha256").update(\`seat-picker:\${customerId}\`).digest();
+  return ((digest[0] << 8) + digest[1]) % 100;
+}
+
+const customers = Array.from({ length: 1000 }, (_, index) => \`customer-\${index + 1}\`);
+const atTen = customers.filter((customer) => bucket(customer) < 10);
+const atTwentyFive = new Set(customers.filter((customer) => bucket(customer) < 25));
+
+console.log(\`Same answer twice: \${yesNo(bucket("customer-7") === bucket("customer-7"))}\`);
+console.log(\`First group keeps the picker: \${yesNo(atTen.every((customer) => atTwentyFive.has(customer)))}\`);
+console.log(\`Group size: \${atTen.length}, then \${atTwentyFive.size} of 1000\`);
+\`\`\`
 
 \`\`\`csharp
 using System;
@@ -14098,6 +14384,20 @@ flowchart TD
 
 The programs below split a list of reports so that each part stays below the limit.
 
+\`\`\`typescript
+const limitKb = 64;
+const reportsKb = [30, 25, 20, 40, 10];
+const sum = (sizes: number[]): number => sizes.reduce((total, size) => total + size, 0);
+const parts: number[][] = [[]];
+
+for (const size of reportsKb) {
+  if (sum(parts[parts.length - 1]) + size > limitKb) parts.push([]);
+  parts[parts.length - 1].push(size);
+}
+
+for (const part of parts) console.log(\`Send \${part.length} reports, \${sum(part)} KB\`);
+\`\`\`
+
 \`\`\`csharp
 using System;
 using System.Collections.Generic;
@@ -14193,6 +14493,23 @@ flowchart TD
 \`\`\`
 
 The programs below count the model calls for one busy day with both designs.
+
+\`\`\`typescript
+const opens = 30;
+const saved = new Set<number>();
+let calls = 0;
+
+for (let open = 0; open < opens; open += 1) {
+  const lastMessageId = 100 + Math.floor(open / 6); // A new message arrives after each six opens.
+  if (!saved.has(lastMessageId)) {
+    saved.add(lastMessageId);
+    calls += 1;
+  }
+}
+
+console.log(\`New summary on each open: \${opens} calls\`);
+console.log(\`One summary for each version: \${calls} calls\`);
+\`\`\`
 
 \`\`\`csharp
 using System;
@@ -14290,6 +14607,19 @@ flowchart TD
 \`\`\`
 
 The programs below separate repeated events from missing events in a small sample.
+
+\`\`\`typescript
+const paidOrders = ["881", "882", "883", "884"];
+const events = ["881", "881", "882", "881", "883"];
+
+const unique = new Set(events);
+const missing = paidOrders.filter((order) => !unique.has(order));
+console.log(
+  \`Orders \${paidOrders.length}, events \${events.length}, simple difference \${events.length - paidOrders.length}\`,
+);
+console.log(\`Repeated events: \${events.length - unique.size}\`);
+console.log(\`Orders without an event: \${missing.join(", ")}\`);
+\`\`\`
 
 \`\`\`csharp
 using System;
@@ -14389,6 +14719,24 @@ flowchart TD
 \`\`\`
 
 The programs below compare names by groups of three letters, in the way that \`pg_trgm\` describes.
+
+\`\`\`typescript
+function trigrams(word: string): Set<string> {
+  const padded = \`  \${word.toLowerCase()} \`;
+  return new Set(Array.from({ length: padded.length - 2 }, (_, i) => padded.slice(i, i + 3)));
+}
+
+function similarity(a: string, b: string): number {
+  const left = trigrams(a);
+  const right = trigrams(b);
+  const shared = [...left].filter((part) => right.has(part)).length;
+  return Math.floor((100 * shared) / (left.size + right.size - shared));
+}
+
+for (const name of ["AirPurifier", "AirCooler", "Toaster"]) {
+  console.log(\`airpurifer and \${name}: \${similarity("airpurifer", name)} percent\`);
+}
+\`\`\`
 
 \`\`\`csharp
 using System;
