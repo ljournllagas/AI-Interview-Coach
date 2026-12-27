@@ -935,6 +935,8 @@ Shared rules for G5 to G12:
 
 ### G5: STAR story bank (later)
 
+> The part that is not built is now in `docs/HANDOFF_ALL_PLANNED_FEATURES.md` (section G5).
+
 **Start condition:** G2 is live, and learners have answered behavioral questions in real Interviews.
 
 #### G5.1 Goal
@@ -1113,6 +1115,8 @@ Unit: `InterviewDatePlanRulesTests.cs` (the queue order, week count, Manila week
 
 ### G7: Answer history over time (later, save the tries early)
 
+> The part that is not built is now in `docs/HANDOFF_ALL_PLANNED_FEATURES.md` (section F4).
+
 **Why later:** a score change means little until G1 gives a noise limit.
 
 **Save the tries early:** the answer coach replaces the old row with each new check (D-114). The old answer and its scores are lost. If the owner wants this feature at any time, build the table and the insert first as a small change (open decision Q7.3). The route and the screen can come later.
@@ -1167,6 +1171,8 @@ Integration: the insert, the cap, isolation, export and deletion. Unit: weighted
 ---
 
 ### G8: Guided path progress saved to the account (later)
+
+> The part that is not built is now in `docs/HANDOFF_ALL_PLANNED_FEATURES.md` (section G8).
 
 **Why later:** the app works without it. Do it when another change touches the competency hub.
 
