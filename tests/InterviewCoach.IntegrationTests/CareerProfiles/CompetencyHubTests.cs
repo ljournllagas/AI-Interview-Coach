@@ -506,7 +506,8 @@ public sealed class CompetencyHubTests(ApiFactory factory) : InterviewTestBase(f
     [Fact]
     public async Task Hub_is_key_free_read_only_and_writes_nothing()
     {
-        using var host = Factory.WithConfig();
+        // The next review falls six days after Base, so the host's clock stays at Base.
+        using var host = HostWithClock(new MutableTimeProvider(Base));
         var email = UniqueEmail("hub-readonly");
         var (client, token) = await ApiClient.SignedInAsync(host, email: email);
         using (client)
