@@ -2,10 +2,16 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { readdirSync } from "node:fs";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SignInPage from "./page";
 
+const request = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => request.headers }));
+
+beforeEach(() => {
+  request.headers = new Headers();
+});
 afterEach(cleanup);
 
 describe("SignInPage", () => {
@@ -13,6 +19,28 @@ describe("SignInPage", () => {
     render(await SignInPage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByRole("link", { name: "See a sample report" }).getAttribute("href")).toBe("/sample-report");
+  });
+
+  it("tells people inside another app to open a real browser, and keeps the Google button", async () => {
+    request.headers = new Headers({
+      "user-agent":
+        "Mozilla/5.0 (Linux; Android 14; SM-A546E; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/540.0.0.40.148;]",
+    });
+    render(await SignInPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole("heading", { name: "Open this page in Chrome to sign in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Continue with Google" })).toBeTruthy();
+  });
+
+  it("shows no browser notice in a normal browser", async () => {
+    request.headers = new Headers({
+      "user-agent":
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
+    });
+    render(await SignInPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.queryByRole("heading", { name: /Open this page in/ })).toBeNull();
   });
 
   it("renders_button_with_return_url", async () => {

@@ -1,12 +1,16 @@
 import { BarChart3, FileCheck2, Lock, ShieldCheck, Target } from "lucide-react";
+import { headers } from "next/headers";
 import type { CSSProperties } from "react";
 
 import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { ThemeToggle } from "@/components/app-shell/header";
 import { SampleReportLink } from "@/components/sample-report/sample-report-link";
+import { InAppBrowserNotice } from "@/components/sign-in/in-app-browser-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { SignalWave } from "@/components/ui/signal-wave";
+import { detectInAppBrowser } from "@/lib/in-app-browser";
+import { cn } from "@/lib/utils";
 
 type SignInPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -128,6 +132,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   const params = await searchParams;
   const returnUrl = localPath(params.returnUrl);
   const failed = typeof params.error === "string";
+  const inAppBrowser = detectInAppBrowser((await headers()).get("user-agent"));
 
   return (
     <main className="relative grid min-h-screen grid-cols-[minmax(0,1fr)] overflow-hidden bg-background lg:grid-cols-[1.12fr_0.88fr]">
@@ -238,9 +243,12 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                 </p>
               )}
 
+              {inAppBrowser && <InAppBrowserNotice openIn={inAppBrowser.openIn} returnUrl={returnUrl} />}
+
+              {/* Stays usable inside another app, in case the browser was recognized wrongly. */}
               <a
                 href={`/auth/login?returnUrl=${encodeURIComponent(returnUrl)}`}
-                className={buttonVariants({ className: "w-full" })}
+                className={cn(buttonVariants({ variant: inAppBrowser ? "outline" : "default" }), "w-full")}
               >
                 <svg
                   aria-hidden
