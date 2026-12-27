@@ -30,6 +30,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { WhatsNewCard } from "@/components/whats-new/whats-new-card";
 import type { Bootstrap } from "@/lib/api/client";
+import { AI_COST_NOTE } from "@/lib/ai/cost-copy";
 import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { resolveCareerProfile, resolveLearningLevel } from "@/lib/career-profiles/defaults";
@@ -444,7 +445,7 @@ export default async function DashboardPage() {
           <span className="metric text-lg font-semibold text-text-primary tabular-nums">
             {pesos.format(bootstrap.budget.remainingPhp)}
             <span className="ml-1.5 font-sans text-xs font-normal text-text-secondary">
-              left
+              left of your monthly limit
             </span>
           </span>
           <Link
@@ -460,8 +461,9 @@ export default async function DashboardPage() {
         />
         <p className="text-xs text-text-muted">
           {pesos.format(bootstrap.budget.spentPhp)} of{" "}
-          {pesos.format(bootstrap.budget.capPhp)} spent this month
+          {pesos.format(bootstrap.budget.capPhp)} used this month
         </p>
+        <p className="text-sm leading-relaxed text-text-secondary">{AI_COST_NOTE}</p>
       </CardContent>
     </Card>
   );

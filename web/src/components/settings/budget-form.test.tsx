@@ -79,6 +79,7 @@ describe("BudgetForm", () => {
     );
 
     expect(screen.getByText(/of ₱1,000 used this month/)).toBeTruthy();
+    expect(screen.getByText(/^This app never charges you\./)).toBeTruthy();
 
     const input = screen.getByLabelText("Monthly AI budget");
     fireEvent.change(input, { target: { value: "750" } });

@@ -216,7 +216,7 @@ export default async function SettingsPage() {
               <CardDescription>
                 {aiBlocked
                   ? `Used for AI interviews and study generation once you ${aiInactiveAction}.`
-                  : "Cap monthly spend and set the default session length."}
+                  : "Limit your estimated monthly Google cost and set the default session length."}
               </CardDescription>
             </CardHeader>
             <CardContent>

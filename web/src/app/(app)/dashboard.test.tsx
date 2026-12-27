@@ -324,7 +324,8 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByText("₱0 of ₱1,000 spent this month")).toBeTruthy();
+    expect(screen.getByText("₱0 of ₱1,000 used this month")).toBeTruthy();
+    expect(screen.getByText(/^This app never charges you\./)).toBeTruthy();
   });
 
   it("reads_the_latest_score_caption_as_a_sentence", async () => {

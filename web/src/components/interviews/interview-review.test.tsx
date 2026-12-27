@@ -263,8 +263,8 @@ describe("InterviewReview", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The AI provider is temporarily unavailable.");
-    expect(screen.getByText("Nothing was charged — the session did not start.")).toBeTruthy();
-    expect(screen.queryByText(/Reserved/)).toBeNull();
+    expect(screen.getByText("The session did not start, so nothing was used.")).toBeTruthy();
+    expect(screen.queryByText(/Estimated Google cost/)).toBeNull();
     expect((screen.getByRole("button", { name: "Start interview" }) as HTMLButtonElement).disabled).toBe(
       false,
     );
