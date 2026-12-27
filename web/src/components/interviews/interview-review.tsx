@@ -156,6 +156,8 @@ export function InterviewReview({
         router.push("/interviews/new?notice=abandoned");
         return;
       }
+      // The room replaces this page at the same scroll position. On a phone that hides the first question.
+      window.scrollTo({ top: 0 });
       router.refresh();
     } catch (caught) {
       if (action === "start") setStartFailed(true);
