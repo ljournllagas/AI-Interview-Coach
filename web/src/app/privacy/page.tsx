@@ -8,6 +8,8 @@ const voiceConsentVersion = "2026-12-19-user-keys";
 const notice = getNotice(consentVersion);
 const voiceNotice = getVoiceNotice(voiceConsentVersion);
 
+const sectionHeading = "font-heading text-base font-semibold text-text-primary";
+
 export const metadata = {
   title: "Privacy & data use - AI Interview Coach",
 };
@@ -33,6 +35,96 @@ export default function PrivacyPage() {
         <p className="text-sm text-text-muted">
           AI features and voice sessions have separate notices and consent versions.
         </p>
+      </div>
+
+      <div className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5 text-base leading-relaxed text-text-secondary shadow-[var(--shadow-low)] sm:p-7">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
+            Who runs this app
+          </h2>
+          <p className="text-sm text-text-muted">Updated December 27, 2026</p>
+        </div>
+        <p>
+          Ljourn Llagas runs AI Interview Coach and decides how it uses your personal data. For a
+          question or a request about your data, write to{" "}
+          <a
+            href="mailto:ljournllagas@gmail.com"
+            className="tap-link font-medium text-primary hover:underline"
+          >
+            ljournllagas@gmail.com
+          </a>
+          .
+        </p>
+
+        <h3 className={sectionHeading}>What the app keeps</h3>
+        <p>The app uses this data to run your account, your practice and your feedback:</p>
+        <ul className="flex list-disc flex-col gap-2 pl-5">
+          <li>Account: your Google email address, name and account ID, and when you last signed in.</li>
+          <li>
+            Profile and documents: your Developer Profile, resumes, job descriptions and the analysis
+            of them.
+          </li>
+          <li>
+            Practice: interviews, transcripts, reports, answers, code, study notes, interview dates,
+            records of real interviews and progress.
+          </li>
+          <li>
+            Settings: your choices, consents and leaderboard data, and your Gemini API key in
+            encrypted form.
+          </li>
+          <li>Records of AI requests without their content, and of deletions.</li>
+        </ul>
+        <p>
+          Cloudflare, Google Cloud and Neon host the app and its data. AI features also send content
+          to Google Gemini, as the next section explains.
+        </p>
+
+        <h3 className={sectionHeading}>How long the app keeps it</h3>
+        <p>
+          The app keeps your data until you delete it. It does not delete inactive accounts. When you
+          delete something, the app removes it from its database and file storage at once. A backup
+          can still hold a copy for up to 30 days.
+        </p>
+        <p>
+          After a deletion, the app keeps a record with internal IDs only, so that a restored backup
+          cannot bring your data back. It also keeps a log entry of the deletion for 90 days.
+        </p>
+
+        <h3 className={sectionHeading}>Your rights</h3>
+        <p>Under the Philippine Data Privacy Act, you have these rights, among others:</p>
+        <ul className="flex list-disc flex-col gap-2 pl-5">
+          <li>
+            Get a copy: select Export my data under{" "}
+            <Link href="/settings#account" className="tap-link font-medium text-primary hover:underline">
+              Settings · Account
+            </Link>
+            . The file has the text of your resumes, not the original files.
+          </li>
+          <li>
+            Correct it: edit your profile in Settings, or write to the address above about data that
+            you cannot change yourself.
+          </li>
+          <li>
+            Delete it: delete single items, all your data or your account. Delete all data keeps your
+            sign-in account and some leaderboard records. Deleting your account removes those too.
+          </li>
+          <li>
+            Object or withdraw consent: turn off AI features, voice or leaderboards in Settings, or
+            write to the address above.
+          </li>
+          <li>
+            Complain: you can lodge a complaint with the{" "}
+            <a
+              href="https://privacy.gov.ph/"
+              target="_blank"
+              rel="noreferrer noopener"
+              className="tap-link font-medium text-primary hover:underline"
+            >
+              National Privacy Commission
+            </a>
+            .
+          </li>
+        </ul>
       </div>
 
       <div className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5 text-base leading-relaxed text-text-secondary shadow-[var(--shadow-low)] sm:p-7">

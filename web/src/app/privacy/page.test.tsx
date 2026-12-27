@@ -46,4 +46,23 @@ describe("PrivacyPage", () => {
     ).toBeTruthy();
     expect(screen.queryByText(/Audio recordings are never retained/)).toBeNull();
   });
+
+  it("says who runs the app, how long data is kept and what rights people have", () => {
+    render(<PrivacyPage />);
+
+    expect(screen.getByRole("heading", { level: 2, name: "Who runs this app" })).toBeTruthy();
+    expect(screen.getByText(/^Ljourn Llagas runs AI Interview Coach and decides how it uses your personal data/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "ljournllagas@gmail.com" }).getAttribute("href")).toBe(
+      "mailto:ljournllagas@gmail.com",
+    );
+    for (const name of ["What the app keeps", "How long the app keeps it", "Your rights"]) {
+      expect(screen.getByRole("heading", { level: 3, name })).toBeTruthy();
+    }
+    expect(screen.getByText(/A backup can still hold a copy for up to 30 days\./)).toBeTruthy();
+    expect(screen.getByText(/log entry of the deletion for 90 days\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Settings · Account" }).getAttribute("href")).toBe("/settings#account");
+    expect(screen.getByRole("link", { name: "National Privacy Commission" }).getAttribute("href")).toBe(
+      "https://privacy.gov.ph/",
+    );
+  });
 });
