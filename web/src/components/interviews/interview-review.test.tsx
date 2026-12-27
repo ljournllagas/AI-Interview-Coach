@@ -59,6 +59,8 @@ const budget = { capPhp: 1000, spentPhp: 0, reservedPhp: 22.88, remainingPhp: 97
 beforeEach(() => {
   apiFetchMock.mockReset();
   refresh.mockReset();
+  // jsdom has no scrollTo.
+  window.scrollTo = vi.fn();
   push.mockReset();
 });
 
@@ -94,6 +96,8 @@ describe("InterviewReview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
+    // The first question sits at the top of the room, so a phone must not keep the old position.
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
     expect(
       apiFetchMock.mock.calls.some(([path]) => String(path) === "/api/v1/interviews/interview-1/start"),
     ).toBe(true);
@@ -263,8 +267,8 @@ describe("InterviewReview", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The AI provider is temporarily unavailable.");
-    expect(screen.getByText("Nothing was charged — the session did not start.")).toBeTruthy();
-    expect(screen.queryByText(/Reserved/)).toBeNull();
+    expect(screen.getByText("The session did not start, so nothing was used.")).toBeTruthy();
+    expect(screen.queryByText(/Estimated Google cost/)).toBeNull();
     expect((screen.getByRole("button", { name: "Start interview" }) as HTMLButtonElement).disabled).toBe(
       false,
     );

@@ -234,7 +234,7 @@ describe("NewInterviewPage", () => {
 
     expect(
       screen.getByText(
-        "Plan abandoned — nothing was charged. Set up a new plan whenever you're ready.",
+        "Plan abandoned. Nothing was used. Set up a new plan whenever you're ready.",
       ),
     ).toBeTruthy();
   });
@@ -376,8 +376,9 @@ describe("InterviewPage", () => {
     expect(screen.getByText("8 min")).toBeTruthy();
     expect(screen.getByText("25%")).toBeTruthy();
     expect(screen.getByText("C# and .NET")).toBeTruthy();
-    expect(screen.getByText("Reserved ₱12.50 for this interview.")).toBeTruthy();
-    expect(screen.getByText("₱887.50 remaining this month.")).toBeTruthy();
+    expect(screen.getByText("Estimated Google cost: up to ₱12.50 for this interview.")).toBeTruthy();
+    expect(screen.getByText("₱887.50 left of your monthly limit.")).toBeTruthy();
+    expect(screen.getByText(/^This app never charges you\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start interview" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Abandon" })).toBeTruthy();
   });

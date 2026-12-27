@@ -4,6 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { AI_COST_NOTE } from "@/lib/ai/cost-copy";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { pesos } from "@/lib/money";
@@ -197,6 +198,7 @@ export function BudgetForm({
           />
         </div>
         <p className="text-sm text-text-secondary">₱500–1,000 per month.</p>
+        <p className="max-w-lg text-sm leading-relaxed text-text-secondary">{AI_COST_NOTE}</p>
         {fieldError && (
           <p id="monthly-budget-error" role="alert" className="text-sm text-danger">
             {fieldError}

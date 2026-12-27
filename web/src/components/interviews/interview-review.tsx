@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScoreBar } from "@/components/ui/score-bar";
+import { AI_COST_NOTE } from "@/lib/ai/cost-copy";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { planShares } from "@/lib/interviews/plan-shares";
@@ -155,6 +156,8 @@ export function InterviewReview({
         router.push("/interviews/new?notice=abandoned");
         return;
       }
+      // The room replaces this page at the same scroll position. On a phone that hides the first question.
+      window.scrollTo({ top: 0 });
       router.refresh();
     } catch (caught) {
       if (action === "start") setStartFailed(true);
@@ -240,11 +243,12 @@ export function InterviewReview({
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-text-secondary">
             {startFailed ? (
-              <p>Nothing was charged — the session did not start.</p>
+              <p>The session did not start, so nothing was used.</p>
             ) : (
-              <p>Reserved ₱{interview.reservationPhp.toFixed(2)} for this interview.</p>
+              <p>Estimated Google cost: up to ₱{interview.reservationPhp.toFixed(2)} for this interview.</p>
             )}
-            <p>₱{budget.remainingPhp.toFixed(2)} remaining this month.</p>
+            <p>₱{budget.remainingPhp.toFixed(2)} left of your monthly limit.</p>
+            <p className="basis-full">{AI_COST_NOTE}</p>
           </div>
           {budget.warning && (
             <p className="text-sm text-warning">

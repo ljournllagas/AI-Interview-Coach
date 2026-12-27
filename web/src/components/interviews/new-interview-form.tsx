@@ -1065,8 +1065,8 @@ export function NewInterviewForm({
             </p>
             <p className="flex items-start gap-2">
               <Wallet aria-hidden className="mt-0.5 size-3.5 shrink-0 text-stage-mint" />
-              The exact AI budget reservation is shown on the review screen before you start, so
-              nothing is spent until you confirm.
+              This app never charges you. The next screen shows the estimated Google cost before you
+              start.
             </p>
           </div>
 
