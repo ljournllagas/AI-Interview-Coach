@@ -1,5 +1,7 @@
 # Handoff: Roadmap-Inspired Features F1 to F5
 
+> **Do not build from this file.** `docs/HANDOFF_ALL_PLANNED_FEATURES.md` replaced it on 2026-12-27. That file has F1 to F5 with corrections, and the build order.
+
 **Created:** 2026-12-27.
 **Baseline:** `main` at `de4f8eb9ee5c2dee9e5fcb920f3513cd946db8ca` (merge of pull request #19). The live app reported the same version in `/health/ready` on 2026-12-27.
 **Status:** Handoff only. This file changes no code, schema, content, prompt or consent. Nothing in it is built.
