@@ -37,7 +37,7 @@ function Code({ language, code }: { language: string; code: string }) {
   return (
     <figure className="min-w-0">
       <figcaption className="sr-only">Code in {language}</figcaption>
-      <pre className="rounded-field border border-border bg-background p-3 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-text-primary">
+      <pre className="rounded-field border border-border bg-background p-3 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-text-primary [font-variant-ligatures:none]">
         <code>{code}</code>
       </pre>
     </figure>
