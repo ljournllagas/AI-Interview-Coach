@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
@@ -142,5 +142,18 @@ describe("CertificateActions", () => {
     press("Cancel");
 
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change name" }));
+  });
+
+  it("leaves focus alone when the learner moved on during a slow save", async () => {
+    let saved: () => void = () => {};
+    apiFetchMock.mockReturnValue(new Promise<never>((resolve) => (saved = resolve as () => void)));
+    show();
+    press("Change name");
+    press("Save name");
+    const copy = screen.getByRole("button", { name: "Copy a line for your CV" });
+    copy.focus();
+    await act(async () => saved());
+
+    expect(document.activeElement).toBe(copy);
   });
 });

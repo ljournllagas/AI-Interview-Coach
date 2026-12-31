@@ -2644,4 +2644,65 @@ describe("Coding Lab certificate lines", () => {
     expect(status!.isConnected).toBe(true);
     expect(status!.textContent).toContain("still earn the certificate");
   });
+
+  const second = { ...challenges[0], key: "second", title: "Second challenge" };
+  const revealHeld = () =>
+    screen.getByRole("button", { name: "Reveal solution" }).getAttribute("aria-disabled");
+
+  it("does not hold the reveal for the solution of a passed challenge", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track({ passedKeys: ["distinct-in-order"] })));
+    installApiMock(() => attempt(), () => new Promise(() => {}));
+    render(
+      <CodingLab
+        challenges={[challenges[0], second]}
+        initialHistory={{
+          "distinct-in-order": [historyItem()],
+          second: [historyItem({ challengeKey: "second", status: "failed" })],
+        }}
+      />,
+    );
+    await settle();
+    fireEvent.change(screen.getByLabelText("Challenge"), { target: { value: "second" } });
+    await settle();
+    openConfirm();
+
+    expect(revealHeld()).toBe("false");
+  });
+
+  it("does not hold the reveal for an opening in another track", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track()));
+    installApiMock(() => attempt(), () => new Promise(() => {}));
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{
+          ...failedRun,
+          "top-k-tokens": [historyItem({ challengeKey: "top-k-tokens", status: "failed" })],
+        }}
+      />,
+    );
+    await settle();
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    chooseProfile("ai-engineer");
+    await settle();
+    openConfirm();
+
+    expect(revealHeld()).toBe("false");
+  });
+
+  it("keeps the earned line when a later check fails (R41)", async () => {
+    certificatesMock
+      .mockResolvedValueOnce(certificateList(track()))
+      .mockResolvedValueOnce(certificateList(track({ state: "earned" })))
+      .mockRejectedValue(new Error("down"));
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} />);
+    await settle();
+    await runTests();
+    await settle();
+
+    expect(certificatesMock).toHaveBeenCalledTimes(3);
+    expect(screen.getByText(lastOne)).toBeTruthy();
+  });
 });

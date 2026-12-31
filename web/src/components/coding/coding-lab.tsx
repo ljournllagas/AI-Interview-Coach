@@ -984,10 +984,19 @@ export function CodingLab({
                   const hintsUsed =
                     (revealedHintCounts[challenge.key] ?? 0) >= challenge.hints.length;
                   // An opening that is still on its way can change the count of this warning.
+                  // Only one of this track can, and only for a challenge with no pass.
+                  const openingSolution = Object.entries(solutionStatuses).some(
+                    ([key, status]) =>
+                      status === "loading" &&
+                      !certificate.track?.passedKeys.includes(key) &&
+                      challenges.some(
+                        (other) =>
+                          other.key === key && other.careerProfileKey === challenge.careerProfileKey,
+                      ),
+                  );
                   const checkingCertificate =
                     certificate.status === "loading" ||
-                    (certificate.status !== "off" &&
-                      Object.values(solutionStatuses).includes("loading"));
+                    (certificate.status !== "off" && openingSolution);
                   const certificateWarning =
                     certificate.status === "failed"
                       ? "Opening it can also cost you the certificate for this track."
@@ -997,7 +1006,7 @@ export function CodingLab({
                   const earnedByThisRun =
                     result !== undefined &&
                     result.id === earningAttemptId &&
-                    certificate.status === "ready" &&
+                    // The last known track: a later reload, also a failed one, does not hide the line.
                     certificate.track?.state === "earned";
                   const solutionConfirm = confirmingSolution ? (
                     <div

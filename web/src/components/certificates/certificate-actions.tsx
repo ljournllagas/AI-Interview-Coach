@@ -32,8 +32,10 @@ export function CertificateActions({ certificate }: { certificate: CertificateVi
 
   function closeRename() {
     setRenaming(false);
-    // The form is gone: without this, focus falls to the top of the page.
-    renameButton.current?.focus();
+    // The form is going: without this, focus falls to the top of the page.
+    // Leave focus alone if the learner moved on during a slow save.
+    const active = document.activeElement;
+    if (active === document.body || active?.closest("form")) renameButton.current?.focus();
   }
 
   async function rename(holderName: string) {
