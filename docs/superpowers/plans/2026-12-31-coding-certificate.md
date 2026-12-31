@@ -94,7 +94,7 @@ public static class CodingCertificateRules
 
 Notes: `OwnNeeded = (total * 3 + 3) / 4`. A full stop is allowed when the next character is a space or the end, or when the character before it is one letter (with its marks) that has no letter before it. A space is only U+0020.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - 8 challenges all passed: 5 own → not earned; 6 own → earned; 7 own → earned. 9 challenges: 6 own → not earned; 7 own → earned.
   - View before the pass, and at the same time as the pass → not own. View 1 µs after the pass, and no view → own.
   - Lost = a view with no own pass, also with no pass at all. 8 challenges: 2 lost → `NotPossible` false; 3 lost → true.
@@ -104,9 +104,11 @@ Notes: `OwnNeeded = (total * 3 + 3) / 4`. A full stop is allowed when the next c
   - `ClosedByDataDeletion`: 8 challenges, 3 passed, no certificate → true; 2 passed → false; 2 passed and 1 other opened → true; already not possible and no certificate → false; certificate and 8 passed → true.
   - `NormalizeName` accepts `"  Ada  "` → `Ada`, `Zoë Núñez`, a name with a combining mark, `O'Neil`, `O’Neil`, `Anne-Marie`, `J.R. Smith`, `J.R.R. Tolkien`, `Smith Jr.`, `李雷`, and 60 letters. It refuses null, `""`, `"A"`, 61 letters, `example.com`, `"..."`, `"- -"`, `Ada3`, `Ada_B`, a tab, a line break.
   - `NewCode()` 200 times matches `^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){3}$` with 200 different values.
-- [ ] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.UnitTests --filter FullyQualifiedName~CodingCertificateRules`. Expected: build FAIL, the class does not exist.
-- [ ] **Step 3: Implement** the signatures above.
-- [ ] **Step 4: See them pass.** Same command. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.UnitTests --filter FullyQualifiedName~CodingCertificateRules`. Expected: build FAIL, the class does not exist.
+- [x] **Step 3: Implement** the signatures above.
+- [x] **Step 4: See them pass.** Same command. Expected: PASS.
+
+**Ruling:** the test commands run as `dotnet test --project <project> --filter-class "*Name"` in all tasks — the repo uses Microsoft.Testing.Platform, which does not take `--filter FullyQualifiedName~`.
 
 ---
 
