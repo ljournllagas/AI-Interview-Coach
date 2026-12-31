@@ -33,3 +33,24 @@ public sealed record ProjectContent(
     IReadOnlyList<ProjectStep> Steps,
     string QuestionsOpenAfter,
     IReadOnlyList<ProjectQuestion> Questions);
+
+public sealed record ProjectSummary(string ProfileKey, string ProjectKey);
+
+public sealed record ProjectProgressView(
+    ProjectContent Project,
+    IReadOnlyList<string> DoneIds,
+    IReadOnlyDictionary<string, string> Answers);
+
+public sealed record ProjectCheckInput(bool? Done);
+
+public sealed record ProjectCheckView(string ItemId, bool Done);
+
+public sealed record ProjectAnswerInput(string? Answer);
+
+public sealed record ProjectAnswerView(string ItemId, string? Answer);
+
+public static class ProjectErrors
+{
+    public static readonly (int Status, string Code, string Detail) NotFound =
+        (404, "PROJECT_NOT_FOUND", "Project not found.");
+}
