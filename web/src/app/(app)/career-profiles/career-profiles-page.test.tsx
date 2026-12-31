@@ -397,6 +397,21 @@ describe("CareerProfilesPage", () => {
     expect(screen.getByText(".NET Backend Engineer mid expectation")).toBeTruthy();
   });
 
+  it.each([
+    ["junior is the saved level", "junior", undefined, true],
+    ["the page shows junior", "senior", "junior", true],
+    ["no level is saved", null, undefined, true],
+    ["another level is saved", "mid", undefined, false],
+  ])("R15: the ready check line when %s", async (_, defaultTargetLevel, level, shown) => {
+    setupApi({ developerProfile: { primaryCareerProfileKey: null, defaultTargetLevel } });
+
+    await renderPage(level ? { level } : undefined);
+
+    expect(screen.queryByRole("link", { name: /Try five short questions first\./ }) !== null).toBe(
+      shown,
+    );
+  });
+
   it("tolerates_developer_profile_failure", async () => {
     setupApi({ failDeveloperProfile: true });
 

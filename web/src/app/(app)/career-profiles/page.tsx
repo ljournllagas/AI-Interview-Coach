@@ -140,6 +140,7 @@ export default async function CareerProfilesPage(props?: {
         competencies={competencies}
         skillsProgress={skillsProgress}
         selectedLevel={level}
+        showReadyCheck={level === "junior" || !developerProfile.defaultTargetLevel}
         codingChallenges={codingChallenges}
         rubricStudy={rubricStudy}
         levelRows={levelPractice(
