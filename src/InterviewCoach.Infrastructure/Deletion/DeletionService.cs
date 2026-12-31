@@ -151,8 +151,7 @@ public sealed class DeletionService(
     public async Task<DocumentOutcome<bool>> DeleteCertificateAsync(Guid id, CancellationToken ct)
     {
         var userId = currentUser.RequireUserId();
-        var certificate = await db.Certificates.FirstOrDefaultAsync(row => row.Id == id, ct);
-        if (certificate is null)
+        if (!await db.Certificates.AnyAsync(row => row.Id == id, ct))
         {
             return Failed(CertificateErrors.NotFound);
         }
@@ -165,7 +164,12 @@ public sealed class DeletionService(
 
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        db.Certificates.Remove(certificate);
+        // Another delete, or delete all, can remove the row after the check above.
+        if (await db.Certificates.Where(row => row.Id == id).ExecuteDeleteAsync(ct) == 0)
+        {
+            return Failed(CertificateErrors.NotFound);
+        }
+
         await InsertTombstoneRowAsync(tombstone.Value.Id, "certificate", id.ToString(), tombstone.Value.Key, userId, now, ct);
         db.AuditEvents.Add(Audit("certificate.deleted", "certificate", id.ToString(), now, userId));
         await db.SaveChangesAsync(ct);

@@ -81,6 +81,26 @@ public sealed class CertificateDataTests(ApiFactory factory) : DeletionTestBase(
         Assert.Equal(1, await CountAsync(userId));
     }
 
+    // Another delete, or "Delete all my data", removes the row while this delete runs.
+    [Fact]
+    public async Task A_delete_that_loses_to_another_delete_is_not_found()
+    {
+        using var host = OffHost();
+        var (client, token, userId) = await SignInAsync(host);
+        var id = await SeedCertificateAsync(userId);
+        await using var other = Factory.CreateDbContext();
+        await using var hold = await other.Database.BeginTransactionAsync(Ct);
+        await other.Certificates.IgnoreQueryFilters().Where(row => row.Id == id).ExecuteDeleteAsync(Ct);
+        var delete = DeleteAsync(client, token, id);
+        await CertificateEndpointTests.WaitForBlockedAsync(Factory);
+
+        await hold.CommitAsync(Ct);
+        var response = await delete;
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("CERTIFICATE_NOT_FOUND", (await ApiClient.ReadJson(response)).GetProperty("code").GetString());
+    }
+
     [Fact]
     public async Task The_export_holds_only_the_owners_certificates()
     {

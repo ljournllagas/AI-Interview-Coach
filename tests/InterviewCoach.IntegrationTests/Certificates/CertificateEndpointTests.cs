@@ -43,6 +43,7 @@ public sealed class CertificateEndpointTests(ApiFactory factory) : IAsyncLifetim
         foreach (var (method, path) in new[]
         {
             (HttpMethod.Get, Path), (HttpMethod.Post, Path), (HttpMethod.Get, one), (HttpMethod.Put, one + "/name"),
+            (HttpMethod.Delete, one),
         })
         {
             var response = await ApiClient.SendAsync(anonymous, method, path, null, method == HttpMethod.Get ? null : new { });
@@ -68,6 +69,7 @@ public sealed class CertificateEndpointTests(ApiFactory factory) : IAsyncLifetim
             await client.GetAsync($"{Path}/{id}", Ct),
             await RenameAsync(client, token, id, "Ada"),
             await client.GetAsync($"{Path}/{Guid.NewGuid()}", Ct),
+            await ApiClient.SendAsync(client, HttpMethod.Delete, $"{Path}/{Guid.NewGuid()}", token, null),
         })
         {
             Assert.True(response.Headers.CacheControl?.NoStore, response.RequestMessage!.RequestUri!.ToString());
@@ -293,7 +295,7 @@ public sealed class CertificateEndpointTests(ApiFactory factory) : IAsyncLifetim
         await using var hold = await holder.Database.BeginTransactionAsync(Ct);
         await ScoreEventWriter.LockAsync(holder, userId, Ct);
         var create = CreateAsync(client, token, Ai);
-        await WaitForBlockedAsync();
+        await WaitForBlockedAsync(factory);
         // Delete data removes the passes while the create waits.
         await using (var db = factory.CreateDbContext())
         {
@@ -476,7 +478,7 @@ public sealed class CertificateEndpointTests(ApiFactory factory) : IAsyncLifetim
         return await db.Certificates.CountAsync(Ct);
     }
 
-    private async Task WaitForBlockedAsync()
+    internal static async Task WaitForBlockedAsync(ApiFactory factory)
     {
         await using var db = factory.CreateDbContext();
         for (var attempt = 0; attempt < 200; attempt++)

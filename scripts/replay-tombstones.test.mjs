@@ -264,13 +264,20 @@ test('runCli counts a certificate tombstone in the dry-run and result lines', as
     if (cpKey(call) === certificate.ledgerKey) {
       return { status: 0, stdout: JSON.stringify({ entityType: 'certificate', entityId: uuid(14), deletedAt: certificate.deletedAt }), stderr: '' };
     }
+    if (isPsqlWrite(call)) {
+      return { status: 0, stdout: '', stderr: '' };
+    }
     return undefined;
   });
 
-  const result = await invoke(['--backup-time', '2026-12-17T03:00:00Z', '--dry-run'], runner);
+  const dryRun = await invoke(['--backup-time', '2026-12-17T03:00:00Z', '--dry-run'], runner);
+  const real = await invoke(['--backup-time', '2026-12-17T03:00:00Z'], runner);
 
-  assert.equal(result.code, 0);
-  assert.match(result.stdout.join('\n'), /certificates=1 accounts=0 dry_run=true/);
+  assert.equal(dryRun.code, 0);
+  assert.match(dryRun.stdout.join('\n'), /certificates=1 accounts=0 dry_run=true/);
+  assert.match(dryRun.stdout.join('\n'), /plan reset_all=false .*certificates=1 accounts=0/);
+  assert.equal(real.code, 0);
+  assert.match(real.stdout.join('\n'), /certificates=1 accounts=0 dry_run=false/);
 });
 
 test('planReplay keeps all tombstones separate and marks resetAll', () => {
