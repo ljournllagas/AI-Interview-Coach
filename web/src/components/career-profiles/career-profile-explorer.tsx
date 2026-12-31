@@ -7,6 +7,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { SaveLearningPlanButton } from "@/components/career-profiles/save-learning-plan-button";
 import { LevelPracticeList } from "@/components/progress/level-practice-list";
+import { ReadyCheckLink } from "@/components/ready-check/ready-check-link";
 import { Button, LinkButton } from "@/components/ui/button";
 import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
@@ -232,6 +233,7 @@ export function CareerProfileExplorer({
   codingChallenges,
   rubricStudy,
   levelRows = null,
+  showReadyCheck = false,
 }: {
   profiles: CareerProfileSummary[];
   primaryProfileKey: string | null;
@@ -245,6 +247,8 @@ export function CareerProfileExplorer({
   rubricStudy: CareerProfileRubricStudy | null;
   /** The self-rated list for the selected level; null keeps the suggested learning order. */
   levelRows?: LevelPracticeRow[] | null;
+  /** True for Junior, or when the learner saved no level (F12 R15). */
+  showReadyCheck?: boolean;
 }) {
   const { aiAccess, aiConsentState } = useAiAccess();
   const aiBlocked = !aiAccess.aiAvailable;
@@ -440,6 +444,7 @@ export function CareerProfileExplorer({
             </div>
           </div>
         </details>
+        {showReadyCheck && <ReadyCheckLink />}
         {selectionMessage && (
           <p role="status" className="text-sm text-success">
             {selectionMessage}

@@ -168,6 +168,10 @@ _Avoid_: Proficiency, readiness score
 The list of requirements a learner meets or still has open for one Career Profile and level, computed on read from assessed Interviews and drills of the last 120 days. It has no overall score and is not a hiring prediction.
 _Avoid_: Readiness score, Mastery, Proficiency
 
+**Ready Check**:
+The five questions about code at the public page `/ready` that suggest whether a learner starts in the app or with a free course. It saves nothing and is not an assessment.
+_Avoid_: Test, exam, quiz, placement test
+
 **Competency**:
 A stable, profile-specific unit of interview coverage with a coverage weight, level expectations, skills and scenario seeds; grouped under one of the profile's weighted competency groups.
 _Avoid_: Topic, area
