@@ -72,7 +72,7 @@ public sealed record ProjectContent(string ProfileKey, string ProjectKey, int Ve
 
 - Produces, `InterviewCoach.Infrastructure.Projects.ProjectCatalog`: `IReadOnlyList<ProjectContent> All`, `ProjectContent? ForProfile(string profileKey)`, `ProjectContent? Find(string projectKey)`.
 
-- [ ] **Step 1: Write the failing tests** in `ProjectCatalogTests`.
+- [x] **Step 1: Write the failing tests** in `ProjectCatalogTests`.
 
 ```csharp
 var project = ProjectCatalog.ForProfile("dotnet-backend-engineer")!;
@@ -97,11 +97,11 @@ Assert.Contains("a page of overdue loans", project.Steps[7].Build);
 
 Read the Prep Bank with `PrepBankCatalog.Get(profileKey)` (see `tests/InterviewCoach.UnitTests/PrepBank`).
 
-- [ ] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.UnitTests --filter FullyQualifiedName~ProjectCatalogTests`. Expected: build FAIL, `ProjectCatalog` does not exist.
-- [ ] **Step 3: Implement** the contracts, the catalog (copy `DesignProblemCatalog`), the embed line and the settings. In the content, add to the `s6` hint that for this reason step 7 can be green with no key in the repository. In the `s8` text, write "a page of overdue loans".
-- [ ] **Step 4: See them pass.** Run the same command. Expected: PASS.
-- [ ] **Step 5: Extend the scripts.** Add `validateProjects()` to `validate-content.mjs`, in the pattern of `validateDesignProblems()`: banned words, the R30 word list, at most 25 words in a sentence, unique ids, 2 to 5 checks, one hint, 3 points, `https` links, known competency keys and Prep Bank ids. Do not call `checkReadability`. Run it for no argument and for the argument `projects`. Add the `links` of each step to `check-citations.mjs`.
-- [ ] **Step 6: Run** `node web/scripts/validate-content.mjs projects`. Expected: `projects: 1 projects, 0 errors`. Break one check text with a banned word, see 1 error, restore it.
+- [x] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.UnitTests --filter FullyQualifiedName~ProjectCatalogTests`. Expected: build FAIL, `ProjectCatalog` does not exist.
+- [x] **Step 3: Implement** the contracts, the catalog (copy `DesignProblemCatalog`), the embed line and the settings. In the content, add to the `s6` hint that for this reason step 7 can be green with no key in the repository. In the `s8` text, write "a page of overdue loans".
+- [x] **Step 4: See them pass.** Run the same command. Expected: PASS.
+- [x] **Step 5: Extend the scripts.** Add `validateProjects()` to `validate-content.mjs`, in the pattern of `validateDesignProblems()`: banned words, the R30 word list, at most 25 words in a sentence, unique ids, 2 to 5 checks, one hint, 3 points, `https` links, known competency keys and Prep Bank ids. Do not call `checkReadability`. Run it for no argument and for the argument `projects`. Add the `links` of each step to `check-citations.mjs`.
+- [x] **Step 6: Run** `node web/scripts/validate-content.mjs projects`. Expected: `projects: 1 projects, 0 errors`. Break one check text with a banned word, see 1 error, restore it.
 
 ### Task 2: Table, export and deletion
 

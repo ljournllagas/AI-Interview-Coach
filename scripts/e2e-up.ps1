@@ -58,6 +58,8 @@ ${env:Gemini__RateCard__Models__test-reasoning__OutputPerMillionUsd} = "4"
 $env:AiBudget__FxPhpPerUsd = "58"
 $env:Features__InterviewReadiness = "true"
 $env:Features__DraftDesignProblems = "true"
+$env:Features__GuidedProject = "true"
+$env:Features__DraftProjects = "true"
 # The specs share one account and one IP address, and run fast enough to reach the default limits.
 $env:RateLimiting__Auth__PermitLimit = "100000"
 $env:RateLimiting__Fallback__PermitLimit = "100000"

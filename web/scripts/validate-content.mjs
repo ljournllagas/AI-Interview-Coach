@@ -12,6 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
 const prepDir = path.join(repoRoot, "content/interview-prep");
 const designDir = path.join(repoRoot, "content/design-problems");
+const projectDir = path.join(repoRoot, "content/projects");
 const glossaryPath = path.join(repoRoot, "content/glossary/glossary.json");
 const glossaryDelimiters = ["*", "_", "~", "`", "[", "]", "(", ")", "<", ">", "|", "#", "\\"];
 const glossaryPlaceholderPatterns = ["{{", "}}", "${", "<%", "%>", "example.com"];
@@ -594,6 +595,57 @@ async function validateDesignProblems() {
   return { count, errors };
 }
 
+// A project must never say that the app checked the learner's code.
+const projectClaims =
+  /\b(verified|completed course|certified|certification|qualified|accredited|expert|passed the interview|ready to be hired|job-ready|hired|guaranteed|official|score)\b/i;
+
+async function validateProjects() {
+  const errors = [];
+  const profiles = await loadLatestCareerProfiles();
+  const prepItems = await loadPrepBankItems();
+  let count = 0;
+  for (const file of (await readdir(projectDir)).filter((name) => name.endsWith(".json")).sort()) {
+    const project = JSON.parse(await readFile(path.join(projectDir, file), "utf8"));
+    const label = `project:${project.projectKey}`;
+    const keys = new Set((profiles.get(project.profileKey)?.competencies ?? []).map((competency) => competency.key));
+    count += 1;
+    if (!["draft", "reviewed"].includes(project.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
+    const ids = [...project.steps.flatMap((step) => step.checks), ...project.questions].map((item) => item.id);
+    if (new Set(ids).size !== ids.length) errors.push(`${label}: duplicate check or question id`);
+    const stepIds = new Set(project.steps.map((step) => step.id));
+    if (!stepIds.has(project.questionsOpenAfter)) errors.push(`${label}: questionsOpenAfter names no step`);
+    const prose = [project.title, project.cvLine, project.story, ...project.rules, project.tools, project.aiNote];
+    for (const step of project.steps) {
+      if (step.checks.length < 2 || step.checks.length > 5) errors.push(`${label} ${step.id}: needs 2 to 5 checks`);
+      if (!step.hint?.trim()) errors.push(`${label} ${step.id}: needs a hint`);
+      prose.push(step.title, step.build, step.safety ?? "", step.hint, ...step.checks.map((check) => check.text));
+      for (const link of step.links ?? []) {
+        if (!/^https:\/\//.test(link.url ?? "")) errors.push(`${label} ${step.id}: link URL must be https`);
+      }
+      for (const reading of [...step.readFirst, ...(step.readAfter ? [step.readAfter] : [])]) {
+        if (!keys.has(reading.competencyKey)) errors.push(`${label} ${step.id}: unknown competency '${reading.competencyKey}'`);
+        if (prepItems.get(reading.questionId)?.competencyKey !== reading.competencyKey) {
+          errors.push(`${label} ${step.id}: no Prep Bank question '${reading.questionId}' for that competency`);
+        }
+      }
+    }
+    for (const question of project.questions) {
+      if (question.stepId && !stepIds.has(question.stepId)) errors.push(`${label} ${question.id}: unknown step`);
+      if (question.points.length !== 3) errors.push(`${label} ${question.id}: needs 3 points`);
+      prose.push(question.text, ...question.points);
+    }
+    for (const text of prose) {
+      for (const pattern of [...banned, projectClaims]) {
+        if (pattern.test(text)) errors.push(`${label}: banned word or phrase '${text.match(pattern)?.[0]}'`);
+      }
+      for (const sentence of splitSentences(text)) {
+        if (wordCount(sentence) > 25) errors.push(`${label}: sentence has more than 25 words: "${sentence.slice(0, 80)}"`);
+      }
+    }
+  }
+  return { count, errors };
+}
+
 async function validateGlossary() {
   const errors = [];
   const warnings = [];
@@ -904,6 +956,13 @@ if (requested.length === 0 || requested.includes("design-problems")) {
   for (const message of design.errors) console.error(`ERROR ${message}`);
   errorCount += design.errors.length;
   console.log(`design problems: ${design.count} problems, ${design.errors.length} errors`);
+}
+
+if (requested.length === 0 || requested.includes("projects")) {
+  const projects = await validateProjects();
+  for (const message of projects.errors) console.error(`ERROR ${message}`);
+  errorCount += projects.errors.length;
+  console.log(`projects: ${projects.count} projects, ${projects.errors.length} errors`);
 }
 
 const validateGlossaryFile = requested.length === 0 || requested.includes("glossary");

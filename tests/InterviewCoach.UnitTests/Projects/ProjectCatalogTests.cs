@@ -1,0 +1,67 @@
+using InterviewCoach.Infrastructure.PrepBank;
+using InterviewCoach.Infrastructure.Projects;
+
+namespace InterviewCoach.UnitTests.Projects;
+
+public sealed class ProjectCatalogTests
+{
+    private const string Profile = "dotnet-backend-engineer";
+
+    [Fact]
+    public void Loan_desk_has_its_steps_checks_and_questions()
+    {
+        var project = ProjectCatalog.ForProfile(Profile)!;
+
+        Assert.Equal("dotnet-loan-desk", project.ProjectKey);
+        Assert.Same(project, ProjectCatalog.Find("dotnet-loan-desk"));
+        Assert.Null(ProjectCatalog.ForProfile("ai-engineer"));
+        Assert.Equal("draft", project.ReviewStatus);
+        Assert.Equal(5, project.Rules.Count);
+        Assert.Equal(["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"], project.Steps.Select(step => step.Id));
+        Assert.Equal([3, 3, 5, 3, 3, 4, 3, 5], project.Steps.Select(step => step.Checks.Count));
+        Assert.All(project.Steps, step => Assert.All(step.Checks, check => Assert.StartsWith(step.Id + "-", check.Id)));
+        Assert.Equal(10, project.Questions.Count);
+        Assert.All(project.Questions, question => Assert.Equal(3, question.Points.Count));
+        Assert.Equal(
+            [null, "s2", "s3", "s3", "s4", "s5", "s6", "s7", "s8", "s8"],
+            project.Questions.Select(question => question.StepId));
+        Assert.Equal("s5", project.QuestionsOpenAfter);
+
+        var ids = project.Steps.SelectMany(step => step.Checks).Select(check => check.Id)
+            .Concat(project.Questions.Select(question => question.Id))
+            .ToList();
+        Assert.Equal(ids.Count, ids.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(ids, id => Assert.True(id.Length <= 40, id));
+    }
+
+    [Fact]
+    public void Hints_and_texts_hold_the_facts_of_the_brief()
+    {
+        var steps = ProjectCatalog.ForProfile(Profile)!.Steps;
+
+        Assert.Contains(steps[4].Links!, link => link.Url == "https://learn.microsoft.com/en-us/ef/core/modeling/indexes");
+        Assert.DoesNotContain("HasFilter", steps[4].Hint);
+        Assert.Contains("no key in the repository", steps[5].Hint);
+        Assert.Contains("a page of overdue loans", steps[7].Build);
+        Assert.NotNull(steps[0].Safety);
+    }
+
+    [Fact]
+    public void Every_read_first_link_names_a_junior_prep_bank_question_that_exists()
+    {
+        var project = ProjectCatalog.ForProfile(Profile)!;
+        var items = PrepBankCatalog.Get(Profile)!.Items.ToDictionary(item => item.Id, StringComparer.Ordinal);
+
+        foreach (var reading in project.Steps.SelectMany(step => step.ReadFirst))
+        {
+            var item = items[reading.QuestionId];
+            Assert.Equal("junior", item.Level);
+            Assert.Equal(reading.CompetencyKey, item.CompetencyKey);
+        }
+
+        var extra = Assert.Single(project.Steps, step => step.ReadAfter is not null);
+        Assert.Equal("s5", extra.Id);
+        Assert.Equal("dotnet.relational-modeling", extra.ReadAfter!.CompetencyKey);
+        Assert.Equal("mid", items[extra.ReadAfter.QuestionId].Level);
+    }
+}

@@ -36,6 +36,7 @@
     <EmbeddedResource Include="Study\study-resources\*.json" LogicalName="InterviewCoach.Infrastructure.Study.StudyResourceSeeds.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\content\interview-prep\*.json" LogicalName="InterviewCoach.Infrastructure.PrepBank.PrepBankSeeds.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\content\design-problems\*.json" LogicalName="InterviewCoach.Infrastructure.DesignProblems.DesignProblemSeeds.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\content\projects\*.json" LogicalName="InterviewCoach.Infrastructure.Projects.ProjectSeeds.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\content\glossary\*.json" LogicalName="InterviewCoach.Infrastructure.Glossary.GlossarySeeds.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\content\leaderboard\blocked-names.json" LogicalName="InterviewCoach.Infrastructure.Leaderboards.blocked-names.json" />
   </ItemGroup>
