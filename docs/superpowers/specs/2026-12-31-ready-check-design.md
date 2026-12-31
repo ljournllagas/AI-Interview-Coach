@@ -1,6 +1,6 @@
 # Ready check (F12)
 
-**Tier:** Spec-only · **Status:** approved · **Branch:** feat/ready-check (from main)
+**Tier:** Spec-only · **Status:** built · **Branch:** feat/ready-check (from main)
 
 Piece 1 of [new graduate features](2026-12-31-new-graduate-features-decomposition.md). Design source: [handoff section F12](../../HANDOFF_ALL_PLANNED_FEATURES.md). The mockup is `mockup-13-ready-check.png`.
 
