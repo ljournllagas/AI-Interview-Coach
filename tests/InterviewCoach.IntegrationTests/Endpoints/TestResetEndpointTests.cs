@@ -3,6 +3,7 @@ using InterviewCoach.Api.Testing;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Domain.AnswerCoach;
 using InterviewCoach.Domain.Audit;
+using InterviewCoach.Domain.Certificates;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Content;
 using InterviewCoach.Domain.Deletion;
@@ -292,6 +293,15 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
             });
+            db.Certificates.Add(new Certificate
+            {
+                Id = Guid.NewGuid(),
+                CareerProfileKey = "ai-engineer",
+                HolderName = "Ada",
+                Code = "AAAA-BBBB-CCCC-DDDD",
+                RulesVersion = 1,
+                IssuedAt = seededAt,
+            });
             db.PrepBankProgress.Add(new PrepBankProgress
             {
                 Id = Guid.NewGuid(),
@@ -532,6 +542,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.InterviewDrillDrafts.AnyAsync(Ct));
             Assert.False(await db.PrepBankProgress.AnyAsync(Ct));
             Assert.False(await db.ProjectProgressItems.AnyAsync(Ct));
+            Assert.False(await db.Certificates.AnyAsync(Ct));
             Assert.False(await db.GlossaryTermProgresses.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachEvaluations.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachAttempts.AnyAsync(Ct));

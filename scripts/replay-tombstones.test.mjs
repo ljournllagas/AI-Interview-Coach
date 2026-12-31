@@ -18,7 +18,9 @@ const segmentByType = {
   interview: 'interviews',
   job_description: 'job-descriptions',
   resume: 'resumes',
+  certificate: 'certificates',
   all: 'all',
+  account: 'accounts',
 };
 
 const ledgerKeyFor = (type, id, year = '2026', month = '12') =>
@@ -222,6 +224,55 @@ test('selectTombstones orders interviews before documents and breaks ties determ
   ]);
 });
 
+test('a certificate tombstone validates and sorts after resume and before account', () => {
+  const sameInstant = '2026-12-18T00:00:00Z';
+  const account = validateTombstone(
+    { entityType: 'account', entityId: uuid(1), userId: uuid(1), deletedAt: sameInstant },
+    ledgerKeyFor('account', uuid(1)),
+  );
+  const certificate = tombstone('certificate', uuid(2), sameInstant);
+  const resume = tombstone('resume', uuid(3), sameInstant);
+
+  const selected = selectTombstones([account, certificate, resume], '2026-12-17T03:00:00Z');
+
+  assert.equal(certificate.entityType, 'certificate');
+  assert.deepEqual(selected.individual.map((item) => item.ledgerKey), [
+    resume.ledgerKey,
+    certificate.ledgerKey,
+    account.ledgerKey,
+  ]);
+});
+
+test('buildReplaySql deletes a certificate again with its tombstone and audit event', () => {
+  const id = uuid(13);
+  const sql = buildReplaySql(planReplay({
+    tombstones: [tombstone('certificate', id, '2026-12-18T02:00:00Z')],
+    backupTime: '2026-12-17T03:00:00Z',
+  }), { newId: () => uuid(99) });
+
+  assert.match(sql, new RegExp(`DELETE FROM certificates\\s+WHERE id = '${id}' AND user_id = '00000000-0000-0000-0000-000000000001'`));
+  assert.match(sql, /INSERT INTO deletion_tombstones/);
+  assert.match(sql, new RegExp(`'certificate\\.deleted', 'certificate', '${id}'`));
+});
+
+test('runCli counts a certificate tombstone in the dry-run and result lines', async () => {
+  const certificate = tombstone('certificate', uuid(14), '2026-12-18T00:00:00Z');
+  const runner = createRunner((call) => {
+    if (isListCall(call, 'deletion-ledger/')) {
+      return listResponse([certificate.ledgerKey]);
+    }
+    if (cpKey(call) === certificate.ledgerKey) {
+      return { status: 0, stdout: JSON.stringify({ entityType: 'certificate', entityId: uuid(14), deletedAt: certificate.deletedAt }), stderr: '' };
+    }
+    return undefined;
+  });
+
+  const result = await invoke(['--backup-time', '2026-12-17T03:00:00Z', '--dry-run'], runner);
+
+  assert.equal(result.code, 0);
+  assert.match(result.stdout.join('\n'), /certificates=1 accounts=0 dry_run=true/);
+});
+
 test('planReplay keeps all tombstones separate and marks resetAll', () => {
   const plan = planReplay({
     tombstones: [
@@ -274,6 +325,7 @@ test('buildReplaySql resets all data with exact reservation accounting and retai
     `DELETE FROM interview_drill_drafts WHERE user_id = '${legacy}';`,
     `DELETE FROM prep_bank_progress WHERE user_id = '${legacy}';`,
     `DELETE FROM project_progress_items WHERE user_id = '${legacy}';`,
+    `DELETE FROM certificates WHERE user_id = '${legacy}';`,
     `DELETE FROM glossary_term_progress WHERE user_id = '${legacy}';`,
     `DELETE FROM answer_coach_evaluations WHERE user_id = '${legacy}';`,
     `DELETE FROM answer_coach_attempts WHERE user_id = '${legacy}';`,
@@ -508,7 +560,7 @@ test('runCli dry-run performs only reads and reports the plan without secrets', 
   assert.equal(result.calls.some((call) => isPsqlWrite(call)), false);
   const output = result.stdout.join('\n');
   assert.match(output, /dry_run=true/);
-  assert.match(output, /replay_result=tombstones=2 reset_all=false all=0 interviews=1 job_descriptions=0 resumes=1 accounts=0 dry_run=true/);
+  assert.match(output, /replay_result=tombstones=2 reset_all=false all=0 interviews=1 job_descriptions=0 resumes=1 certificates=0 accounts=0 dry_run=true/);
   assert.match(output, /interview/);
   assert.match(output, new RegExp(interviewId));
   assert.match(output, new RegExp(resumeVersionKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
@@ -662,7 +714,7 @@ test('runCli prints replay success output only after the database transaction su
   assert.equal(replayLines.length, 2);
   assert.ok(replayLines.every(({ psqlCompleted: done }) => done), 'replay success output emitted before psql completed');
   const output = emitted.map(({ line }) => line).join('\n');
-  assert.match(output, /replay_result=tombstones=1 reset_all=false all=0 interviews=0 job_descriptions=0 resumes=1 accounts=0 dry_run=false/);
+  assert.match(output, /replay_result=tombstones=1 reset_all=false all=0 interviews=0 job_descriptions=0 resumes=1 certificates=0 accounts=0 dry_run=false/);
   assert.match(output, /replay type=resume/);
   assert.match(output, /r2_deleted key=/);
 });
