@@ -26,7 +26,7 @@
         { "id": "s1-2", "text": "The README says in one sentence who uses it and for what" },
         { "id": "s1-3", "text": "No `bin` folder, no database file and no password is in the repository" }
       ],
-      "hint": "`dotnet new sln`, `dotnet new web` and `dotnet new xunit` make the solution and the two projects. `dotnet new gitignore` keeps `bin` and `obj` out of Git. Add your database file to `.gitignore` before the first commit.",
+      "hint": "`dotnet new sln`, `dotnet new web` and `dotnet new xunit` make the solution and the two projects. `dotnet new gitignore` keeps `bin` and `obj` out of Git. Add your database file to `.gitignore` before the first commit. Add both projects with `dotnet sln add`. Let the test project reference the API with `dotnet add reference`. If you have a newer SDK too, add `--framework net10.0` to each `dotnet new` for a project. Keep the names `Device`, `Loan` and `/devices` in the code, whatever you lend.",
       "readFirst": [
         { "competencyKey": "dotnet.aspnet-pipeline-di", "questionId": "dotnet-backend-engineer:dotnet.aspnet-pipeline-di:junior:1" }
       ]
@@ -40,7 +40,7 @@
         { "id": "s2-2", "text": "A migration creates the tables and the three devices" },
         { "id": "s2-3", "text": "When you delete the database file and run the migration again, the tables come back" }
       ],
-      "hint": "`HasData` puts the sample devices in the migration. Store times as `DateTime` in UTC. The SQLite provider cannot compare or sort `DateTimeOffset` in SQL, so a list of overdue loans throws an error. A `DateTime` that you read back has no time zone mark, so treat it as UTC everywhere.",
+      "hint": "`HasData` puts the sample devices in the migration. Store times as `DateTime` in UTC. The SQLite provider cannot compare or sort `DateTimeOffset` in SQL, so a list of overdue loans throws an error. A `DateTime` that you read back has no time zone mark, so treat it as UTC everywhere. A loan stores the borrower's name, when it started, when it is due and when it came back. Add `Microsoft.EntityFrameworkCore.Sqlite` and `Microsoft.EntityFrameworkCore.Design` with `--version 10.*`. Install the `dotnet-ef` tool, version 10 too. An EF Core value converter can mark every time that you read as UTC.",
       "readFirst": [
         { "competencyKey": "dotnet.relational-modeling", "questionId": "dotnet-backend-engineer:dotnet.relational-modeling:junior:1" },
         { "competencyKey": "dotnet.efcore-data-access", "questionId": "dotnet-backend-engineer:dotnet.efcore-data-access:junior:1" }
@@ -57,7 +57,7 @@
         { "id": "s3-4", "text": "An empty borrower answers 400 with Problem Details" },
         { "id": "s3-5", "text": "Taking back the same loan twice does no harm" }
       ],
-      "hint": "In .NET 10, a Minimal API checks `[Required]` only after `builder.Services.AddValidation()`.",
+      "hint": "In .NET 10, a Minimal API checks `[Required]` only after `builder.Services.AddValidation()`. Also call `builder.Services.AddProblemDetails()`. Without it, the 400 answer is not Problem Details. A new loan sends a device id and a borrower. A return answers 200, and an unknown loan answers 404. When two returns arrive together, the first return date stays. Staff keep the loan id from the slip. A list of open loans is a good extra. The public list does not show who has a device. Decide when two names are the same borrower, and write it in the README. Test the routes with `WebApplicationFactory`, from the package `Microsoft.AspNetCore.Mvc.Testing`.",
       "readFirst": [
         { "competencyKey": "dotnet.api-design-validation", "questionId": "dotnet-backend-engineer:dotnet.api-design-validation:junior:1" }
       ]
@@ -71,7 +71,7 @@
         { "id": "s4-2", "text": "A test checks the due date with a fixed clock" },
         { "id": "s4-3", "text": "The tests run with no database" }
       ],
-      "hint": "Give the rule the current time as a value, or use `TimeProvider`. Then a test can choose the date. A rule that reads `DateTime.UtcNow` by itself cannot be tested for one exact day.",
+      "hint": "Give the rule the current time as a value, or use `TimeProvider`. Then a test can choose the date. A rule that reads `DateTime.UtcNow` by itself cannot be tested for one exact day. The tests of the rule class need no database. Tests of the routes can still use one.",
       "readFirst": [
         { "competencyKey": "dotnet.service-architecture", "questionId": "dotnet-backend-engineer:dotnet.service-architecture:junior:1" },
         { "competencyKey": "dotnet.automated-testing", "questionId": "dotnet-backend-engineer:dotnet.automated-testing:junior:1" }
@@ -86,7 +86,7 @@
         { "id": "s5-2", "text": "One request answers 201 and four answer 409" },
         { "id": "s5-3", "text": "The test passes ten times in a row" }
       ],
-      "hint": "The fix is a unique index with a filter: one row for each device where the return date is empty. Then turn that one database error into a 409, and no other error. Use a database file in the test, not one shared connection in memory, because the requests must run side by side. If the test does not fail at first, send more requests at the same time.",
+      "hint": "The fix is a unique index with a filter: one row for each device where the return date is empty. Then turn that one database error into a 409, and no other error. Use a database file in the test, not one shared connection in memory, because the requests must run side by side. If the test does not fail at first, send more requests at the same time. The test can pass by luck. Run it ten times, or send 50 requests, until you see it fail. Give each test its own database file, and run the migrations on it before the first request. The index is a change to the model, so add a new migration.",
       "links": [
         { "title": "Indexes in EF Core, Microsoft Learn", "url": "https://learn.microsoft.com/en-us/ef/core/modeling/indexes" }
       ],
@@ -105,7 +105,7 @@
         { "id": "s6-3", "text": "Staff can lend" },
         { "id": "s6-4", "text": "No token and no key is in the repository" }
       ],
-      "hint": "Your older tests now answer 401. In the tests, replace the sign-in with a small test authentication handler that takes the role from a header. Use the tokens of `dotnet user-jwts` only by hand. Their signing key stays on your computer, so they do not work in GitHub Actions. That is also why step 7 can be green with no key in the repository. Build again after the first `dotnet user-jwts create`, because the command changes the project file.",
+      "hint": "Your older tests now answer 401. In the tests, replace the sign-in with a small test authentication handler that takes the role from a header. Use the tokens of `dotnet user-jwts` only by hand. Their signing key stays on your computer, so they do not work in GitHub Actions. That is also why step 7 can be green with no key in the repository. Build again after the first `dotnet user-jwts create`, because the command changes the project file. Add `Microsoft.AspNetCore.Authentication.JwtBearer`, version 10. Staff tokens have the role `staff`. Borrower tokens do not.",
       "readFirst": [
         { "competencyKey": "dotnet.authn-authz", "questionId": "dotnet-backend-engineer:dotnet.authn-authz:junior:1" }
       ]
@@ -119,7 +119,7 @@
         { "id": "s7-2", "text": "You broke a test one time and saw it go red" },
         { "id": "s7-3", "text": "The log line has the loan id and not the name of the borrower" }
       ],
-      "hint": "Put the workflow file in `.github/workflows`. Use the actions `actions/checkout` and `actions/setup-dotnet`, then run `dotnet test`. `ILogger` with a named value, such as `{LoanId}`, gives a line that you can search.",
+      "hint": "Put the workflow file in `.github/workflows`. Use the actions `actions/checkout` and `actions/setup-dotnet`, then run `dotnet test`. `ILogger` with a named value, such as `{LoanId}`, gives a line that you can search. Turn on log timestamps. Write a line for a refused loan too, with the device id and the reason.",
       "readFirst": [
         { "competencyKey": "dotnet.cloud-deployment", "questionId": "dotnet-backend-engineer:dotnet.cloud-deployment:junior:1" },
         { "competencyKey": "dotnet.observability-operations", "questionId": "dotnet-backend-engineer:dotnet.observability-operations:junior:1" }
@@ -136,7 +136,7 @@
         { "id": "s8-4", "text": "It says where an AI tool helped" },
         { "id": "s8-5", "text": "Your extra has a test" }
       ],
-      "hint": "Rule 3 has the same fault as the last laptop. Two loans for one borrower at the same moment can give that person 3, and the index does not stop it. Name it in \"what is missing\", or repair it as your extra.",
+      "hint": "Rule 3 has the same fault as the last laptop. Two loans for one borrower at the same moment can give that person 3, and the index does not stop it. Name it in \"what is missing\", or repair it as your extra. That repair counts as your extra too. Before you ask the other person, follow your README in a new clone. A command can work in your folder and fail there, for example when nothing is built yet.",
       "readFirst": [
         { "competencyKey": "dotnet.code-quality-review", "questionId": "dotnet-backend-engineer:dotnet.code-quality-review:junior:1" }
       ]
