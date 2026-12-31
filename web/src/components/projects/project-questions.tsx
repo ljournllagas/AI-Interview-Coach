@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import {
@@ -31,13 +32,14 @@ export function ProjectQuestions({
           : "These open when step 5 is done. You need something to talk about first."}
       </h2>
       <ul className="flex flex-col gap-3 empty:hidden">
-        {project.questions.map((question) => {
+        {project.questions.map((question, index) => {
           const stepIndex = project.steps.findIndex((step) => step.id === question.stepId);
           return (
             <Question
               key={question.id}
               projectKey={project.projectKey}
               question={question}
+              number={index + 1}
               stepLine={stepIndex < 0 ? null : `Needs step ${stepIndex + 1}: ${project.steps[stepIndex].title}`}
               open={open}
               initialAnswer={initialAnswers[question.id] ?? ""}
@@ -52,12 +54,14 @@ export function ProjectQuestions({
 function Question({
   projectKey,
   question,
+  number,
   stepLine,
   open,
   initialAnswer,
 }: {
   projectKey: string;
   question: ProjectQuestion;
+  number: number;
   stepLine: string | null;
   open: boolean;
   initialAnswer: string;
@@ -68,6 +72,7 @@ function Question({
   const [error, setError] = useState<string | null>(null);
   const [checklist, setChecklist] = useState(EMPTY_CHECKLIST);
   const saving = useRef(false);
+  const router = useRouter();
   const dirty = text.trim() !== saved;
   useUnsavedChanges(dirty);
 
@@ -88,6 +93,8 @@ function Question({
       });
       setSaved(answer);
       setStatus("saved");
+      // Back restores the page as first loaded, and a save from there would overwrite newer notes.
+      router.refresh();
     } catch (caught) {
       setStatus("");
       setError(userMessage(caught, "Couldn't save your notes. Try again."));
@@ -102,6 +109,7 @@ function Question({
 
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-panel border border-border bg-card p-4">
+      <p className="text-xs text-text-muted">{`Question ${number}`}</p>
       <h3 id={headingId} className="font-heading text-sm font-semibold text-text-primary">
         {renderInlineCode(question.text)}
       </h3>
@@ -132,7 +140,7 @@ function Question({
             Save notes
           </Button>
           <p role="status" className="min-h-5 text-xs font-medium text-text-muted">
-            {status === "saving" ? "Saving…" : status === "saved" ? "Notes saved." : ""}
+            {status === "saving" ? "Saving…" : status === "saved" && !dirty ? "Notes saved." : ""}
           </p>
           {error && (
             <p role="alert" className="text-sm font-medium text-danger">

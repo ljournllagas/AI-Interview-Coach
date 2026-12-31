@@ -1,5 +1,6 @@
 using InterviewCoach.Infrastructure.PrepBank;
 using InterviewCoach.Infrastructure.Projects;
+using InterviewCoach.UnitTests.GradingChecks;
 
 namespace InterviewCoach.UnitTests.Projects;
 
@@ -44,6 +45,22 @@ public sealed class ProjectCatalogTests
         Assert.Contains("no key in the repository", steps[5].Hint);
         Assert.Contains("a page of overdue loans", steps[7].Build);
         Assert.NotNull(steps[0].Safety);
+    }
+
+    [Fact]
+    public void The_cv_line_keeps_the_two_brackets_that_the_learner_fills_in()
+    {
+        Assert.Equal(
+            "{Project name}, .NET 10 API with EF Core, tests and GitHub Actions. {link to your repository}",
+            ProjectCatalog.ForProfile(Profile)!.CvLine);
+    }
+
+    [Fact]
+    public void The_deploy_file_never_turns_draft_projects_on()
+    {
+        var deployed = File.ReadAllText(Path.Combine(TempRepo.Real, "deploy", "cloudrun.env.json"));
+
+        Assert.DoesNotContain("DraftProjects", deployed, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -13,6 +13,8 @@ import { ProjectGuide } from "./project-guide";
 import { ProjectQuestions } from "./project-questions";
 
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 const apiFetchMock = vi.mocked(apiFetch);
 
@@ -36,6 +38,7 @@ const type = (value: string) => fireEvent.change(box(), { target: { value } });
 const save = () => fireEvent.click(item().getByRole("button", { name: "Save notes" }));
 
 beforeEach(() => {
+  refresh.mockReset();
   apiFetchMock.mockReset();
   apiFetchMock.mockResolvedValue({});
 });
@@ -70,6 +73,14 @@ describe("ProjectQuestions", () => {
     expect(box().maxLength).toBe(2000);
   });
 
+  it("numbers the questions, because the note about AI names question 10", () => {
+    render(questions(true));
+
+    expect(project.aiNote).toContain("question 10");
+    const tenth = screen.getByRole("heading", { name: project.questions[9].text.replaceAll("`", "") });
+    expect(within(tenth.closest("li")!).getByText("Question 10")).toBeTruthy();
+  });
+
   it("saves notes and is clean after it, also with a space at the end", async () => {
     render(questions(true));
     type("text ");
@@ -86,6 +97,31 @@ describe("ProjectQuestions", () => {
     expect(box().value).toBe("text ");
   });
 
+  it("drops the cached page after saved notes, so Back cannot bring back the old ones", async () => {
+    render(questions(true));
+    type("text");
+
+    save();
+
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not say saved for text that was typed while the save ran", async () => {
+    let finish!: (value: unknown) => void;
+    apiFetchMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    render(questions(true));
+    type("first");
+    save();
+
+    type("first and more");
+    finish({});
+
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(screen.queryByText("Notes saved.")).toBeNull();
+    expect(screen.queryByText("Saving…")).toBeNull();
+    expect(hasUnsavedChanges()).toBe(true);
+  });
+
   it("keeps the text and says why when the save fails", async () => {
     apiFetchMock.mockRejectedValue(new Error("network"));
     render(questions(true));
@@ -98,6 +134,7 @@ describe("ProjectQuestions", () => {
     );
     expect(box().value).toBe("Do not lose me.");
     expect(hasUnsavedChanges()).toBe(true);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("counts the points that the learner covered and saves none of them", () => {

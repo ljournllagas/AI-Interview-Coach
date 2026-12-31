@@ -4,7 +4,7 @@
   "version": 1,
   "reviewStatus": "draft",
   "title": "Build a loan desk API",
-  "cvLine": "Loan desk API, .NET 10 API with EF Core, tests and GitHub Actions. {link to your repository}",
+  "cvLine": "{Project name}, .NET 10 API with EF Core, tests and GitHub Actions. {link to your repository}",
   "story": "A school lends laptops to students from one desk. Today the list is on paper, and last week two students got a slip for the same laptop. Build the API that the desk uses.",
   "rules": [
     "Each device is one real thing: \"Laptop 1\", \"Laptop 2\".",

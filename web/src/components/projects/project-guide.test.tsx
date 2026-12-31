@@ -11,6 +11,8 @@ import type { Project, ProjectProgress } from "@/lib/projects/types";
 import { ProjectGuide } from "./project-guide";
 
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 const apiFetchMock = vi.mocked(apiFetch);
 
@@ -45,6 +47,7 @@ const stepOf = (summary: string) => screen.getByText(summary).closest("details")
 const firstCheck = () => screen.getByRole("checkbox", { name: "GET /health answers 200" }) as HTMLInputElement;
 
 beforeEach(() => {
+  refresh.mockReset();
   apiFetchMock.mockReset();
   apiFetchMock.mockResolvedValue({});
 });
@@ -52,6 +55,31 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ProjectGuide", () => {
+  it("drops the cached page after a saved tick, not after a failed one", async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error("network"));
+    renderGuide();
+    fireEvent.click(firstCheck());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(refresh).not.toHaveBeenCalled();
+
+    fireEvent.click(firstCheck());
+
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not say Saved next to the error of another tick of the step", async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error("network"));
+    renderGuide();
+    const [one, two] = screen.getAllByRole("checkbox");
+
+    fireEvent.click(one);
+    fireEvent.click(two);
+
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("Saved")).toBeNull();
+  });
+
   it("shows the title, the two lines, the story, the five rules, the tools and the eight steps", () => {
     renderGuide();
 

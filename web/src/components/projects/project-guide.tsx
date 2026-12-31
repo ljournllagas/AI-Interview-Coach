@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { ProjectQuestions } from "@/components/projects/project-questions";
@@ -137,6 +138,7 @@ function Step({
   competencyNames: Record<string, string> | null;
   onCheck: (id: string, checked: boolean) => void;
 }) {
+  const router = useRouter();
   const savingRef = useRef(new Set<string>());
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [saved, setSaved] = useState(false);
@@ -160,6 +162,8 @@ function Step({
         body: JSON.stringify({ done: checked }),
       });
       setSaved(true);
+      // Back restores the page as first loaded; this drops that copy.
+      router.refresh();
     } catch (caught) {
       onCheck(id, !checked);
       setError(userMessage(caught, "Couldn't save your tick. Try again."));
@@ -197,7 +201,7 @@ function Step({
           ))}
         </ul>
         <p role="status" className="min-h-5 text-xs font-medium text-text-muted">
-          {saving.size > 0 ? "Saving…" : saved ? "Saved" : ""}
+          {saving.size > 0 ? "Saving…" : saved && !error ? "Saved" : ""}
         </p>
         {error && (
           <p role="alert" className="text-sm font-medium text-danger">
