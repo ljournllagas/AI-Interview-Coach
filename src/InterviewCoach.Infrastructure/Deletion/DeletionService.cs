@@ -1,4 +1,5 @@
 using InterviewCoach.Application.Auth;
+using InterviewCoach.Application.Certificates;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Deletion;
 using InterviewCoach.Application.Documents;
@@ -147,6 +148,36 @@ public sealed class DeletionService(
         return Ok();
     }
 
+    public async Task<DocumentOutcome<bool>> DeleteCertificateAsync(Guid id, CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        if (!await db.Certificates.AnyAsync(row => row.Id == id, ct))
+        {
+            return Failed(CertificateErrors.NotFound);
+        }
+
+        var tombstone = await TombstoneAsync("certificates", "certificate", id.ToString(), userId, ct);
+        if (tombstone is null)
+        {
+            return Failed(DeletionErrors.TombstoneFailed);
+        }
+
+        var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Another delete, or delete all, can remove the row after the check above.
+        if (await db.Certificates.Where(row => row.Id == id).ExecuteDeleteAsync(ct) == 0)
+        {
+            return Failed(CertificateErrors.NotFound);
+        }
+
+        await InsertTombstoneRowAsync(tombstone.Value.Id, "certificate", id.ToString(), tombstone.Value.Key, userId, now, ct);
+        db.AuditEvents.Add(Audit("certificate.deleted", "certificate", id.ToString(), now, userId));
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return Ok();
+    }
+
     public async Task<DocumentOutcome<bool>> DeleteAllAsync(CancellationToken ct)
     {
         var userId = currentUser.RequireUserId();
@@ -212,6 +243,7 @@ public sealed class DeletionService(
         await db.InterviewDrillDrafts.ExecuteDeleteAsync(ct);
         await db.PrepBankProgress.ExecuteDeleteAsync(ct);
         await db.ProjectProgressItems.ExecuteDeleteAsync(ct);
+        await db.Certificates.ExecuteDeleteAsync(ct);
         await db.JobInterviewQuestions.ExecuteDeleteAsync(ct);
         await db.JobInterviews.ExecuteDeleteAsync(ct);
         await db.GlossaryTermProgresses.ExecuteDeleteAsync(ct);

@@ -3,6 +3,7 @@ using InterviewCoach.Api.Testing;
 using InterviewCoach.Application.Documents;
 using InterviewCoach.Domain.AnswerCoach;
 using InterviewCoach.Domain.Audit;
+using InterviewCoach.Domain.Certificates;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Content;
 using InterviewCoach.Domain.Deletion;
@@ -65,6 +66,34 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    [Fact]
+    public async Task Coding_passes_are_seeded_for_the_signed_in_user_only_with_the_test_reset()
+    {
+        const string path = "/api/v1/test/coding-passes";
+        using var host = factory.WithConfig(
+            ("TestStorage:Enabled", "true"),
+            ("TestReset:Enabled", "true"));
+        var email = $"seed-{Guid.NewGuid():N}@example.test";
+        var (client, token) = await ApiClient.SignedInAsync(host, email: email);
+        var keys = new[] { "top-k-tokens" };
+
+        var seeded = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, new { challengeKeys = keys });
+        Assert.Equal(HttpStatusCode.NoContent, seeded.StatusCode);
+        var unknown = await ApiClient.SendAsync(client, HttpMethod.Post, path, token, new { challengeKeys = new[] { "no-such" } });
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+
+        await using var db = factory.CreateDbContext();
+        var userId = await db.Users.Where(row => row.Email == email).Select(row => row.Id).SingleAsync(Ct);
+        var attempt = await db.CodingAttempts.IgnoreQueryFilters().SingleAsync(row => row.UserId == userId, Ct);
+        Assert.Equal(("top-k-tokens", "ai-engineer", "python", "passed"),
+            (attempt.ChallengeKey, attempt.CareerProfileKey, attempt.Language, attempt.Status));
+
+        using var plain = factory.WithConfig();
+        var (other, otherToken) = await ApiClient.SignedInAsync(plain, email: $"seed-{Guid.NewGuid():N}@example.test");
+        var off = await ApiClient.SendAsync(other, HttpMethod.Post, path, otherToken, new { challengeKeys = keys });
+        Assert.Equal(HttpStatusCode.NotFound, off.StatusCode);
+    }
 
     [Fact]
     public async Task Reset_returns_204_twice_and_clears_mutable_state()
@@ -291,6 +320,15 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 Kind = ProjectProgressItem.Check,
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
+            });
+            db.Certificates.Add(new Certificate
+            {
+                Id = Guid.NewGuid(),
+                CareerProfileKey = "ai-engineer",
+                HolderName = "Ada",
+                Code = "AAAA-BBBB-CCCC-DDDD",
+                RulesVersion = 1,
+                IssuedAt = seededAt,
             });
             db.PrepBankProgress.Add(new PrepBankProgress
             {
@@ -532,6 +570,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.InterviewDrillDrafts.AnyAsync(Ct));
             Assert.False(await db.PrepBankProgress.AnyAsync(Ct));
             Assert.False(await db.ProjectProgressItems.AnyAsync(Ct));
+            Assert.False(await db.Certificates.AnyAsync(Ct));
             Assert.False(await db.GlossaryTermProgresses.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachEvaluations.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachAttempts.AnyAsync(Ct));

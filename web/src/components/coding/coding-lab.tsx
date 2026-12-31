@@ -15,6 +15,8 @@ import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
+import { solutionWarning } from "@/lib/certificates/texts";
+import { useCertificateTrack } from "@/lib/certificates/use-track";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { projectHref } from "@/lib/career-profiles/links";
 import { diffCode } from "@/lib/coding/code-diff";
@@ -424,6 +426,14 @@ export function CodingLab({
     null;
   const activeChallengeKey = activeChallenge?.key ?? null;
   activeKeyRef.current = activeChallengeKey;
+  // Rises after a run and after an opened solution, because each can change the certificate state.
+  const [certificateReload, setCertificateReload] = useState(0);
+  const certificate = useCertificateTrack(
+    activeChallenge?.careerProfileKey ?? null,
+    certificateReload,
+  );
+  // The passing run that started while its track was known and not yet earned.
+  const [earningAttemptId, setEarningAttemptId] = useState<string | null>(null);
 
   const loadSolution = useCallback(async (challengeKey: string) => {
     if (solutionInFlightRef.current.has(challengeKey)) return;
@@ -470,6 +480,8 @@ export function CodingLab({
       setSolutionStatuses((current) => ({ ...current, [challengeKey]: "error" }));
     } finally {
       solutionInFlightRef.current.delete(challengeKey);
+      // Also after a lost answer: the server can have recorded the view.
+      setCertificateReload((current) => current + 1);
     }
   }, []);
 
@@ -528,6 +540,7 @@ export function CodingLab({
       document.getElementById(`run-tests-row-${challenge.key}`)?.focus({ preventScroll: true });
     }
     let ran = false;
+    const stateBefore = certificate.track?.state;
     setRunningKey(challenge.key);
     setErrors((current) => ({ ...current, [challenge.key]: null }));
     setConsentErrors((current) => ({ ...current, [challenge.key]: false }));
@@ -538,6 +551,10 @@ export function CodingLab({
         body: JSON.stringify({ challengeKey: challenge.key, code }),
       });
       ran = true;
+      if (attempt.status === "passed" && stateBefore !== undefined && stateBefore !== "earned") {
+        setEarningAttemptId(attempt.id);
+      }
+      setCertificateReload((current) => current + 1);
       setRecallKey((current) => (current === challenge.key ? null : current));
       setResults((current) => ({ ...current, [challenge.key]: attempt }));
       setHistory((current) => ({
@@ -966,6 +983,31 @@ export function CodingLab({
                   );
                   const hintsUsed =
                     (revealedHintCounts[challenge.key] ?? 0) >= challenge.hints.length;
+                  // An opening that is still on its way can change the count of this warning.
+                  // Only one of this track can, and only for a challenge with no pass.
+                  const openingSolution = Object.entries(solutionStatuses).some(
+                    ([key, status]) =>
+                      status === "loading" &&
+                      !certificate.track?.passedKeys.includes(key) &&
+                      challenges.some(
+                        (other) =>
+                          other.key === key && other.careerProfileKey === challenge.careerProfileKey,
+                      ),
+                  );
+                  const checkingCertificate =
+                    certificate.status === "loading" ||
+                    (certificate.status !== "off" && openingSolution);
+                  const certificateWarning =
+                    certificate.status === "failed"
+                      ? "Opening it can also cost you the certificate for this track."
+                      : certificate.status === "ready" && certificate.track
+                        ? solutionWarning(certificate.track, challenge.key, solutionView !== undefined)
+                        : null;
+                  const earnedByThisRun =
+                    result !== undefined &&
+                    result.id === earningAttemptId &&
+                    // The last known track: a later reload, also a failed one, does not hide the line.
+                    certificate.track?.state === "earned";
                   const solutionConfirm = confirmingSolution ? (
                     <div
                       id={`solution-confirm-${challenge.key}`}
@@ -979,14 +1021,21 @@ export function CodingLab({
                       <p className="text-sm text-text-secondary">
                         Opening the solution means this challenge can no longer earn Signal Points.
                       </p>
+                      {/* Stays mounted, so that a screen reader hears the warning that replaces the check. */}
+                      <p role="status" className="text-sm text-text-secondary empty:hidden">
+                        {checkingCertificate ? "Checking your certificate…" : certificateWarning}
+                      </p>
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
                           type="button"
                           variant="outline"
-                          className="min-h-11"
+                          className="min-h-11 aria-disabled:opacity-50"
                           aria-controls={`solution-code-${challenge.key}`}
                           aria-expanded={false}
+                          aria-disabled={checkingCertificate}
                           onClick={() => {
+                            // The warning must be on screen before the solution can open.
+                            if (checkingCertificate) return;
                             setConfirmingSolutionKeys((current) => ({
                               ...current,
                               [challenge.key]: false,
@@ -1176,6 +1225,17 @@ export function CodingLab({
                             <p className="text-sm text-text-primary">
                               You reached {result.signalPoints.newTier} on{" "}
                               {profileDisplayName(result.careerProfileKey)}.
+                            </p>
+                          )}
+                          {earnedByThisRun && (
+                            <p className="text-sm text-text-primary">
+                              That was the last one. You can create your certificate.{" "}
+                              <Link
+                                href={`/progress?profile=${encodeURIComponent(result.careerProfileKey)}#certificates`}
+                                className="tap-link font-medium text-primary-hover hover:underline"
+                              >
+                                Create my certificate
+                              </Link>
                             </p>
                           )}
                         </div>

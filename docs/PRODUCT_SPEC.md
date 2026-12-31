@@ -59,9 +59,10 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Historical interview sessions, transcripts, reports, and progress summaries.
 - Skill catalog combining predefined skills and AI-discovered skills.
 - AI-generated learning recommendations based on recurring gaps.
-- Manual deletion of individual interviews, resumes, job descriptions, and all application data.
+- Manual deletion of individual interviews, resumes, job descriptions, certificates, and all application data.
 - Monthly AI budget control and usage ledger.
 - Signal Points (a practice score that only server-graded Coding Lab passes, Interview Mode reports and completed Rival Challenges earn) and one leaderboard for each Career Profile, with This week and All time windows, a tab for each Target Level, Player Tiers, a player card with kudos, Follow, Coding Lab Rival Challenges, Block and `Report name`, a Following filter, blocked and followed lists in Settings, a Dashboard rank card and a Signal Points list on Progress. Leaderboards are off by default: a user is listed only after they turn them on, and can hide at any time. Other signed-in users see only the public fields listed in `SECURITY_PRIVACY.md`. Signal Points never change mastery, Proficiency, Learning Plan evidence, Prep Briefs, Today's Review or Learning Activity and are never a readiness, hiring or skill score (design: `docs/superpowers/specs/2026-12-24-leaderboards-design.md`).
+- A certificate of practice for a learner who passes every Coding Lab challenge of one track and solves at least 75% before opening the solution (off in production until the owner turns it on; D-173).
 
 ### Not included in MVP
 
@@ -83,6 +84,9 @@ A person who is new to programming can open `/ready` with no sign-in. The page a
 
 ### Guided project
 A learner builds a small real program on their own computer and keeps it in their own GitHub. `/career-profiles/{key}/project` shows the steps, the checks of each step and, after step 5, ten interview questions with a place for notes. The learner ticks what is done, and the app never looks at the code. The page needs no Gemini API key and calls no AI. Career Profiles shows one card for it at Junior and Mid-level, and Coding Lab shows one line. Only the .NET Backend Engineer profile has a project. It is offered when `Features:GuidedProject` is on and the content is `reviewed`, or `Features:DraftProjects` is on.
+
+### Coding Lab certificate
+A learner passes every challenge of one track. Before they open a reference solution, Coding Lab says what that costs. After the run that earns the certificate, Coding Lab links to Progress, where the learner types their name and creates it. `/certificates/{id}` shows it, prints it on one landscape page and copies a line for a CV. It states only what the server can prove, shows no score and says that it is not a professional certification. It needs no Gemini API key and calls no AI. Only the learner can see it. It is offered when `Features:CodingCertificates` is on.
 
 ### First use
 1. Open the application URL.
@@ -279,6 +283,7 @@ After the reference solution is unlocked and an attempt exists, `Compare with re
 ## 10. Data retention and privacy
 
 - Interview history, transcripts, feedback, resumes, job descriptions, and extracted content are retained indefinitely until manually deleted. Saved interview dates and their records are retained until the date, its Job Description, all data or the account is deleted. Guided Study workspaces, resources, lessons, references, learning records and quiz attempts are retained until the workspace or all data is deleted; study inputs (including seeded curated resource notes the user keeps in a workspace) are sent to Gemini only on explicit generation request under the current AI Consent and are never logged. Grounded explainer requests send only the selected server-resolved lesson whole/section, reference document, revealed Prep Bank question/model answer/rubric signal or one selected item from the learner's latest completed interview report (dimension evidence, priority improvement, per-question improvement or stronger answer with its question) plus the chosen mode on explicit click under current AI consent `2026-12-24-leaderboards`; explanations are transient display only, nothing is persisted beyond the existing usage-ledger row, and there is no export, deletion, test-reset or replay change.
+- A certificate and the name typed on it are retained until the learner deletes the certificate, all data or the account.
 - No app-side raw audio recordings are retained.
 - Transcripts may contain sensitive personal or employer information; keep them private and exclude from logs.
 - Explain that content is sent to Google Gemini for AI features and obtain explicit consent before first AI operation.

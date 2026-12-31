@@ -3,13 +3,14 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const ENTITY_TYPES = ['interview', 'job_description', 'resume', 'all', 'account'];
+export const ENTITY_TYPES = ['interview', 'job_description', 'resume', 'certificate', 'all', 'account'];
 export const LEGACY_OWNER_ID = '00000000-0000-0000-0000-000000000001';
 
 const SEGMENT_BY_TYPE = {
   interview: 'interviews',
   job_description: 'job-descriptions',
   resume: 'resumes',
+  certificate: 'certificates',
   all: 'all',
   account: 'accounts',
 };
@@ -18,10 +19,10 @@ const TYPE_BY_SEGMENT = Object.fromEntries(
   Object.entries(SEGMENT_BY_TYPE).map(([type, segment]) => [segment, type]),
 );
 
-const TYPE_RANK = { interview: 0, job_description: 1, resume: 2, account: 3 };
+const TYPE_RANK = { interview: 0, job_description: 1, resume: 2, certificate: 3, account: 4 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const LEDGER_KEY_PATTERN = /^deletion-ledger\/\d{4}\/\d{2}\/(interviews|job-descriptions|resumes|all|accounts)\/[0-9a-f-]{36}\.json$/;
+const LEDGER_KEY_PATTERN = /^deletion-ledger\/\d{4}\/\d{2}\/(interviews|job-descriptions|resumes|certificates|all|accounts)\/[0-9a-f-]{36}\.json$/;
 const RESUME_KEY_PATTERN = /^resumes\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|docx)$/;
 const PROTECTED_KEY_PREFIXES = ['backups/postgres/', 'deletion-ledger/'];
 const ISO_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](\d{2}):(\d{2}))$/;
@@ -270,6 +271,8 @@ function auditDescriptor(tombstone) {
       return { eventType: 'document.deleted', subjectType: 'job_description', subjectId: tombstone.entityId };
     case 'resume':
       return { eventType: 'document.deleted', subjectType: 'resume', subjectId: tombstone.entityId };
+    case 'certificate':
+      return { eventType: 'certificate.deleted', subjectType: 'certificate', subjectId: tombstone.entityId };
     case 'account':
       return { eventType: 'account.deleted', subjectType: 'account', subjectId: tombstone.entityId };
     default:
@@ -342,6 +345,7 @@ DELETE FROM interview_drill_progress WHERE user_id = ${user};
 DELETE FROM interview_drill_drafts WHERE user_id = ${user};
 DELETE FROM prep_bank_progress WHERE user_id = ${user};
 DELETE FROM project_progress_items WHERE user_id = ${user};
+DELETE FROM certificates WHERE user_id = ${user};
 DELETE FROM glossary_term_progress WHERE user_id = ${user};
 DELETE FROM answer_coach_evaluations WHERE user_id = ${user};
 DELETE FROM answer_coach_attempts WHERE user_id = ${user};
@@ -484,6 +488,18 @@ ${tombstoneCte(tombstone, newId)}
 ${auditInsert(tombstone, newId)};`;
 }
 
+function buildCertificateTombstoneSql(tombstone, newId) {
+  const id = sqlLiteral(tombstone.entityId);
+  const user = sqlLiteral(tombstone.userId);
+  return `WITH deleted AS (
+    DELETE FROM certificates
+    WHERE id = ${id} AND user_id = ${user}
+    RETURNING id
+),
+${tombstoneCte(tombstone, newId)}
+${auditInsert(tombstone, newId)};`;
+}
+
 function buildAccountTombstoneSql(tombstone, newId) {
   const user = sqlLiteral(tombstone.userId);
   return `WITH deleted AS (
@@ -524,6 +540,9 @@ export function buildReplaySql(plan, options = {}) {
         break;
       case 'resume':
         statements.push(buildResumeTombstoneSql(tombstone, newId));
+        break;
+      case 'certificate':
+        statements.push(buildCertificateTombstoneSql(tombstone, newId));
         break;
       case 'account':
         statements.push(buildAccountTombstoneSql(tombstone, newId));
@@ -749,7 +768,7 @@ function formatTombstone(tombstone, prefix) {
 }
 
 function countByType(tombstones) {
-  const counts = { all: 0, interview: 0, job_description: 0, resume: 0, account: 0 };
+  const counts = { all: 0, interview: 0, job_description: 0, resume: 0, certificate: 0, account: 0 };
   for (const tombstone of tombstones) {
     counts[tombstone.entityType] += 1;
   }
@@ -826,11 +845,11 @@ export async function runCli(argv, dependencies = {}) {
       out('dry_run=true');
       out(
         `replay_result=tombstones=${selectedCount} reset_all=${plan.resetAll} all=${counts.all}`
-        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} accounts=${counts.account} dry_run=true`,
+        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} certificates=${counts.certificate} accounts=${counts.account} dry_run=true`,
       );
       out(
         `plan reset_all=${plan.resetAll} selected=${selectedCount} all=${counts.all}`
-        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} accounts=${counts.account}`,
+        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} certificates=${counts.certificate} accounts=${counts.account}`,
       );
       for (const tombstone of plan.all) {
         out(formatTombstone(tombstone, 'tombstone'));
@@ -841,7 +860,7 @@ export async function runCli(argv, dependencies = {}) {
     } else if (selectedCount > 0) {
       successLines.push(
         `replay_result=tombstones=${selectedCount} reset_all=${plan.resetAll} all=${counts.all}`
-        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} accounts=${counts.account} dry_run=false`,
+        + ` interviews=${counts.interview} job_descriptions=${counts.job_description} resumes=${counts.resume} certificates=${counts.certificate} accounts=${counts.account} dry_run=false`,
       );
       for (const tombstone of plan.all) {
         successLines.push(formatTombstone(tombstone, 'replay'));

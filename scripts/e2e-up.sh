@@ -59,6 +59,7 @@ env \
   Features__DraftDesignProblems=true \
   Features__GuidedProject=true \
   Features__DraftProjects=true \
+  Features__CodingCertificates=true \
   RateLimiting__Auth__PermitLimit=100000 \
   RateLimiting__Fallback__PermitLimit=100000 \
   dotnet run --project src/InterviewCoach.Api --no-launch-profile --urls http://localhost:5080 \

@@ -1888,3 +1888,73 @@ it("says_design_round_on_a_recent_report_of_one", async () => {
 
   expect(screen.getByRole("link", { name: /Design round/ }).getAttribute("href")).toBe("/interviews/i1");
 });
+
+describe("ProgressPage certificates", () => {
+  function setup({ readiness, fail = false }: { readiness?: ReadinessView; fail?: boolean } = {}) {
+    setupApi([dotnet], {
+      [dotnet.key]: {
+        overview: overview(),
+        skills: skillsOverview(),
+        recommendations: [],
+        readiness,
+      },
+    });
+    const base = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === `/api/v1/certificates?careerProfileKey=${dotnet.key}`) {
+        if (fail) throw new Error("unavailable");
+        return { enabled: true, certificates: [], track: null, closedByDataDeletion: [] } as never;
+      }
+      if (path === "/api/v1/interview-drill-progress") return [] as never;
+      if (path === "/api/v1/prep-bank-progress") return [] as never;
+      if (path === "/api/v1/coding-attempts/results") return [] as never;
+      if (path === "/api/v1/glossary" || path === "/api/v1/glossary-progress") return [] as never;
+      return base(path) as never;
+    });
+  }
+
+  const follows = (first: HTMLElement, second: HTMLElement) =>
+    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  const region = (name: string) => screen.getByRole("region", { name });
+
+  it("puts_the_card_after_the_readiness_card", async () => {
+    setup({
+      readiness: {
+        careerProfileKey: dotnet.key,
+        targetLevel: "mid",
+        rubricVersion: "1",
+        state: "not_enough_evidence",
+        met: 0,
+        total: 4,
+        requirements: [],
+        windowDays: 120,
+        computedAt: "2026-12-26T00:00:00Z",
+        rubricChanged: false,
+      },
+    });
+
+    render(await ProgressPage());
+
+    expect(follows(region("Interview readiness"), region("Certificates"))).toBe(true);
+    expect(follows(region("Certificates"), region("Self-rated practice"))).toBe(true);
+  });
+
+  it("puts_the_card_after_self_rated_practice_without_readiness", async () => {
+    setup();
+
+    render(await ProgressPage());
+
+    expect(follows(region("Self-rated practice"), region("Certificates"))).toBe(true);
+    expect(region("Certificates").id).toBe("certificates");
+  });
+
+  it("works_without_the_card_when_the_request_fails", async () => {
+    setup({ fail: true });
+
+    render(await ProgressPage());
+
+    expect(screen.queryByRole("region", { name: "Certificates" })).toBeNull();
+    expect(region("Self-rated practice")).toBeTruthy();
+  });
+});

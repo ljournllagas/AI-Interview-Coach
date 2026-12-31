@@ -26,6 +26,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "career_competencies",
                 "career_profile_versions",
                 "career_profiles",
+                "certificates",
                 "coding_attempts",
                 "coding_solution_views",
                 "content_reports",

@@ -1,6 +1,6 @@
 # Database Design
 
-**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.19 | **Application spec:** 2.1.0
+**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.20 | **Application spec:** 2.1.0
 
 ## 1. Design rules
 
@@ -30,6 +30,7 @@
 | Practice drills | `practice_drills` | Isolated re-answer attempts of graded Turns, Prep Brief likely questions or real interview questions, with one stored answer and normalized evaluation JSON |
 | Interview drills | `interview_drill_progress`, `interview_drill_drafts` | Per-user self-ratings and answer drafts for curated Interview Drills, keyed by Career Profile and drill id |
 | Guided projects | `project_progress_items` | Per-user ticked checks and saved answers of a guided project, keyed by project and item id |
+| Certificates | `certificates` | Per-user Coding Lab certificates of practice: the typed name, a unique code and a copy of the facts at the time of issue |
 | Real interviews | `job_interviews` | Per-user real interview dates that the plan is computed from, with the result and notes of the record |
 | Real interview questions | `job_interview_questions` | The questions of a real interview record |
 | Prep Bank practice | `prep_bank_progress` | Per-user Prep Bank draft answers, optional self-rating, saved flag and review rating timestamp, keyed by Career Profile and question id |
@@ -49,7 +50,7 @@
 
 `app_settings` has one row per user (`user_id` primary key): `monthly_budget_php numeric(10,2) NOT NULL DEFAULT 1000` (checked 500-1000) and `default_duration_minutes int NOT NULL DEFAULT 30` (checked to 15, 30, 45, 60, 90, 120). Two nullable columns hold what the user has seen: `tour_seen_at timestamptz` (the first time the product tour ended) and `whats_new_seen_id varchar(40)` (the `id` of the last update read; updates live in the web app, so there is no foreign key). Delete all data sets both to null. The monthly cap is read from that user's row; spend and reservations are computed from that user's `ai_usage_ledger` rows, so no budget-period table exists.
 
-`deletion_tombstones` is the deletion ledger: `entity_type` (`interview`, `job_description`, `resume`, `all`, `account`), `entity_id`, nullable `user_id` recording the owner, `deleted_at` and the mirrored `r2_ledger_key`, unique on `(entity_type, entity_id)` so a replayed delete is idempotent. New R2 payloads include `userId`; legacy payloads without `userId` resolve to the legacy owner during replay. `all` tombstones replay scoped to their `user_id`; `account` tombstones delete the user row and cascade that user's rows. Tombstone rows survive every data deletion.
+`deletion_tombstones` is the deletion ledger: `entity_type` (`interview`, `job_description`, `resume`, `certificate`, `all`, `account`), `entity_id`, nullable `user_id` recording the owner, `deleted_at` and the mirrored `r2_ledger_key`, unique on `(entity_type, entity_id)` so a replayed delete is idempotent. New R2 payloads include `userId`; legacy payloads without `userId` resolve to the legacy owner during replay. `all` tombstones replay scoped to their `user_id`; `account` tombstones delete the user row and cascade that user's rows. Tombstone rows survive every data deletion.
 
 ## 3. Career profile data model
 
@@ -160,10 +161,19 @@ Both user columns of each table cascade from `users`. `Down` drops the four tabl
 
 `DELETE /data` also deletes the kudos the user sent, the user's follows and blocks, and each Rival Challenge the user sent or received. The all-data tombstone replay does the same.
 
+### Certificates (`CodingCertificates`)
+
+Migration `CodingCertificates` (schema 2.20, D-173) adds one table. It has no backfill, and `Down` drops the table and loses every certificate.
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `certificates` | `id`, `user_id` (cascades from `users`), `kind` checked `coding_track`/`practice_interview`, `career_profile_key`, `target_level` (null for `coding_track`, not null for `practice_interview`, checked), `holder_name varchar(60)`, `code varchar(19)` unique, `facts jsonb`, `rules_version`, `issued_at` | `code` is 16 random characters in 4 groups, with no `0`, `1`, `I` or `O`. `facts` holds the track name, languages, number of challenges, number of own passes and the times of the earliest and latest first pass. It holds no code, answer, score or attempt id. Only `coding_track` rows are written; `practice_interview` waits for a later step |
+
 ## 6. Indexing
 
 - Enforce one open interview with the partial unique index `ux_interviews_one_open` on `interviews ((true)) WHERE status IN ('ready','active','paused','interrupted')`.
 - Enforce one Score Event per `(user_id, career_profile_key, source, source_key)` with `ux_score_events_source`, and index `score_events` on `(career_profile_key, week_start)` and `interview_id`. Nicknames are unique without regard to case (`ux_leaderboard_members_nickname_normalized` on `lower(nickname)`).
+- Enforce one certificate of each kind for a user and a track with `ux_certificates_user_kind_profile_level` on `(user_id, kind, career_profile_key, coalesce(target_level, ''))`, and unique codes with `ux_certificates_code`; index `certificates` by `user_id`.
 - Index turns uniquely by `(interview_id, sequence)` and, where set, by `(interview_id, answer_id)`; that second index is partial (`answer_id IS NOT NULL`).
 - Index evaluations uniquely by `turn_id` (one row per Turn, re-evaluation upserts) and reports uniquely by `(interview_id, version)`.
 - Index `practice_drills` on `source_interview_id`, `source_turn_id` and `source_prep_brief_id` (plus the composite FK index on `(career_profile_version_id, career_profile_id)`). `source_job_interview_question_id` is indexed too: deleting a real question, its row or the row's Job Description cascades to its drills. Deleting a Prep Brief cascades to its drills, and deleting a Job Description or Resume version cascades through Prep Briefs to their drills.
@@ -193,7 +203,7 @@ EF Core migrations are the source of truth. `database/schema.sql` is a reviewabl
 
 ## 8. Backup and deletion behavior
 
-Weekly `pg_dump` backups are stored in R2 under `backups/postgres/` for 30 days. Deletion tombstones are stored separately under `deletion-ledger/` (`deletion-ledger/YYYY/MM/<segment>/<id>.json`, UTC, segment one of `interviews`, `job-descriptions`, `resumes`, `all`). After a restore, replay tombstones before reopening the application so records deleted after the backup are not resurrected.
+Weekly `pg_dump` backups are stored in R2 under `backups/postgres/` for 30 days. Deletion tombstones are stored separately under `deletion-ledger/` (`deletion-ledger/YYYY/MM/<segment>/<id>.json`, UTC, segment one of `interviews`, `job-descriptions`, `resumes`, `certificates`, `all`, `accounts`). After a restore, replay tombstones before reopening the application so records deleted after the backup are not resurrected.
 
 A deletion writes its tombstone before it deletes rows, but only after every existence, status, in-use and confirmation check passes: a rejected request (404/409/400) writes no R2 object and no row. Deleting data never deletes its tombstones — they are the ledger the replay reads.
 
@@ -203,6 +213,8 @@ A deletion writes its tombstone before it deletes rows, but only after every exi
 `project_progress_items` rows are deleted explicitly by `DELETE /data`, cascade when the account row is deleted, are truncated by test reset and are included in account export as `projectProgressItems`. The tombstone replay deletes them.
 
 `job_interview_questions` rows follow their `job_interviews` row in the same paths and are exported as `jobInterviewQuestions`. `job_interviews` rows are deleted explicitly by `DELETE /data` inside its transaction, cascade when the account row or the job description is deleted, are truncated by test reset, are included in account export (`jobInterviews`) and are deleted for the tombstone's user by the all-data replay reset (`scripts/replay-tombstones.mjs`) before `job_descriptions`. The `AddJobInterviews` migration only creates the table and its indexes; `Down` drops the table.
+
+`certificates` rows are deleted by their owner one at a time (a `certificate` tombstone and the audit event `certificate.deleted`), are deleted explicitly by `DELETE /data`, cascade when the account row is deleted, are truncated by test reset and are included in account export (`certificates`). The replay deletes a tombstoned certificate, and an `all` replay deletes the user's certificates. The replay script stops when the table is missing, so apply the migrations first.
 
 `score_checks` and `content_reports` rows are deleted explicitly by `DELETE /data`, cascade when the account row is deleted (score checks also when the Interview or Turn is deleted), are truncated by test reset, are included in account export (`scoreChecks`, `contentReports`) and are deleted by the all-data replay reset (`scripts/replay-tombstones.mjs`). The `AddScoreChecksAndContentReports` migration only creates the two tables; `Down` drops them and loses their rows.
 

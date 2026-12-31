@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { signIn } from "./helpers";
+import { apiJson, signIn } from "./helpers";
 import { resetAppState } from "./reset";
 
 const widths = [320, 390, 768, 1024, 1280, 1440] as const;
@@ -257,6 +257,38 @@ test("signed-in routes stay responsive and accessible", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
   }
 
+  expect(errors).toEqual([]);
+});
+
+test("the certificate page stays responsive and accessible", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page);
+
+  const careerProfileKey = "dotnet-backend-engineer";
+  const challenges = await apiJson<{ key: string; careerProfileKey: string }[]>(
+    page,
+    "/api/v1/coding-challenges",
+  );
+  await apiJson(page, "/api/v1/test/coding-passes", {
+    method: "POST",
+    data: {
+      challengeKeys: challenges
+        .filter((item) => item.careerProfileKey === careerProfileKey)
+        .map((item) => item.key),
+    },
+  });
+  const { id } = await apiJson<{ id: string }>(page, "/api/v1/certificates", {
+    method: "POST",
+    data: { kind: "coding_track", careerProfileKey, holderName: "Ada Tester" },
+  });
+
+  const route = `/certificates/${id}`;
+  expectSecurityHeaders(await page.goto(route));
+  await expect(page.getByRole("heading", { level: 1, name: "Certificate of practice" })).toBeVisible();
+  await assertAccessibleNames(page, route);
+  await assertHeadings(page, "#main-content", route);
+  await assertNoOverflow(page, route);
   expect(errors).toEqual([]);
 });
 

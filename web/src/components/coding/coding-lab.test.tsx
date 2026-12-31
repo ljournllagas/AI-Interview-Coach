@@ -2,8 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch } from "@/lib/api/client";
+import type { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import type { CertificateListView, CodingTrackView } from "@/lib/certificates/types";
 import { applyFeedback } from "@/lib/coding/feedback";
 import type {
   CodingAttemptHistoryView,
@@ -46,12 +47,18 @@ vi.mock("@monaco-editor/react", () => ({
   ),
 }));
 
+// The certificate state has its own mock, so that the other tests count only their own calls.
+const { apiFetchMock, certificatesMock } = vi.hoisted(() => ({
+  apiFetchMock: vi.fn(),
+  certificatesMock: vi.fn(),
+}));
 vi.mock("@/lib/api/client", () => ({
-  apiFetch: vi.fn(),
+  apiFetch: (...args: [string, RequestInit?]) =>
+    args[0].startsWith("/api/v1/certificates")
+      ? certificatesMock(...args)
+      : apiFetchMock(...args),
   invalidateBootstrap: vi.fn(),
 }));
-
-const apiFetchMock = vi.mocked(apiFetch);
 
 const hardChallenge: CodingChallenge = {
   key: "reciprocal-rank-fusion",
@@ -211,8 +218,34 @@ const consentOnlyAccess = {
   aiAvailable: false,
 } as const;
 
+function track(overrides: Partial<CodingTrackView> = {}): CodingTrackView {
+  return {
+    careerProfileKey: "dotnet-backend-engineer",
+    trackName: ".NET Backend Engineer",
+    state: "in_progress",
+    total: 8,
+    passedKeys: [],
+    ownPassed: 0,
+    ownNeeded: 6,
+    openedBeforePass: [],
+    nextChallengeKey: null,
+    ...overrides,
+  };
+}
+
+function certificateList(view: CodingTrackView | null, enabled = true): CertificateListView {
+  return { enabled, certificates: [], track: view, closedByDataDeletion: [] };
+}
+
+/** Lets the certificate load finish. */
+async function settle() {
+  await act(async () => {});
+}
+
 beforeEach(() => {
   apiFetchMock.mockReset();
+  certificatesMock.mockReset();
+  certificatesMock.mockResolvedValue(certificateList(null, false));
 });
 
 afterEach(cleanup);
@@ -1305,6 +1338,7 @@ describe("CodingLab", () => {
     expect(apiFetchMock).not.toHaveBeenCalled();
 
     fireEvent.click(reveal);
+    await settle();
     fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
     expect(await screen.findByText("Time complexity")).toBeTruthy();
     expect(screen.getByText("Space complexity")).toBeTruthy();
@@ -1432,6 +1466,7 @@ describe("CodingLab", () => {
       </AiAccessProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+    await settle();
     fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
     expect(await screen.findByText("Time complexity")).toBeTruthy();
     expect(fetchPaths).toEqual(["/api/v1/coding-challenges/distinct-in-order/solution"]);
@@ -1509,6 +1544,7 @@ describe("CodingLab", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+    await settle();
     fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
     expect(
       await screen.findByText("Run tests at least once to unlock the reference solution."),
@@ -1535,6 +1571,7 @@ describe("CodingLab", () => {
     render(<CodingLab challenges={challenges} historyLoadFailedKeys={["distinct-in-order"]} />);
     expect(screen.queryByText("Run tests at least once to unlock the reference solution.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+    await settle();
     fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
     expect(
       await screen.findByText("Run tests at least once to unlock the reference solution."),
@@ -1559,6 +1596,7 @@ describe("CodingLab", () => {
     });
     render(<CodingLab challenges={challenges} historyLoadFailedKeys={["distinct-in-order"]} />);
     fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+    await settle();
     fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
     expect(await screen.findByText("Time complexity")).toBeTruthy();
   });
@@ -1635,6 +1673,7 @@ describe("CodingLab", () => {
         />,
       );
       fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+      await settle();
       fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
       expect(
         await screen.findByText("Run tests at least once to unlock the reference solution."),
@@ -2416,5 +2455,254 @@ describe("CodingLab rating and return date", () => {
     fireEvent.change(select, { target: { value: "distinct-in-order" } });
     expect(pressed("Needs practice")).toBe("true");
     expect(screen.getByText(/^Saved\./)).toBeTruthy();
+  });
+});
+
+describe("Coding Lab certificate lines", () => {
+  const failedRun = { "distinct-in-order": [historyItem({ status: "failed" })] };
+  const lastOne = "That was the last one. You can create your certificate.";
+  const general = "Opening it can also cost you the certificate for this track.";
+
+  function openConfirm() {
+    fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
+  }
+
+  async function runTests() {
+    fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+    await settle();
+    await settle();
+  }
+
+  it("warns before an opening that costs the challenge (R39, R46)", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track({ openedBeforePass: ["b"] })));
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    await settle();
+    openConfirm();
+
+    expect(
+      screen.getByText("This is the last one that you can open and still earn the certificate for this track."),
+    ).toBeTruthy();
+    expect(certificatesMock.mock.calls[0][0]).toBe(
+      "/api/v1/certificates?careerProfileKey=dotnet-backend-engineer",
+    );
+  });
+
+  it("holds the reveal while the certificate state loads (R47)", async () => {
+    certificatesMock.mockReturnValue(new Promise(() => {}));
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    openConfirm();
+
+    expect(screen.getByText("Checking your certificate…")).toBeTruthy();
+    const reveal = screen.getByRole("button", { name: "Reveal solution" });
+    expect(reveal.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(reveal);
+    await settle();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Reveal solution" })).toBeTruthy();
+  });
+
+  it("warns in general when the state fails, and run and reveal still work (R40, R42)", async () => {
+    certificatesMock.mockRejectedValue(new Error("down"));
+    installApiMock(() => attempt({ status: "failed" }));
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    await settle();
+    openConfirm();
+
+    expect(screen.getByText(general)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    expect(await screen.findByRole("region", { name: "Reference solution code" })).toBeTruthy();
+    await runTests();
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/coding-attempts", expect.anything());
+  });
+
+  it("gives the general sentence after ten seconds (R48)", async () => {
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+    certificatesMock.mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("timeout")));
+        }),
+    );
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    openConfirm();
+    await act(async () => controller.abort());
+
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    expect(screen.getByText(general)).toBeTruthy();
+    timeout.mockRestore();
+  });
+
+  it("asks once when certificates are off (R49)", async () => {
+    installApiMock(() => attempt({ status: "failed" }));
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    await settle();
+    openConfirm();
+    expect(screen.queryByText("Checking your certificate…")).toBeNull();
+    expect(screen.queryByText(general)).toBeNull();
+
+    await runTests();
+    expect(certificatesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads the state of the chosen profile and reloads after an opening (R46)", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track()));
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    await settle();
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    await screen.findByRole("region", { name: "Reference solution code" });
+    await settle();
+    expect(certificatesMock).toHaveBeenCalledTimes(2);
+
+    chooseProfile("ai-engineer");
+    await settle();
+    expect(certificatesMock.mock.lastCall?.[0]).toBe(
+      "/api/v1/certificates?careerProfileKey=ai-engineer",
+    );
+  });
+
+  it("says when a run earned the certificate (R41)", async () => {
+    certificatesMock
+      .mockResolvedValueOnce(certificateList(track()))
+      .mockResolvedValue(certificateList(track({ state: "earned" })));
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} />);
+    await settle();
+    await runTests();
+
+    expect(await screen.findByText(lastOne)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Create my certificate" }).getAttribute("href"),
+    ).toBe("/progress?profile=dotnet-backend-engineer#certificates");
+  });
+
+  it("says nothing when the certificate was already earned (R41)", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track({ state: "earned" })));
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} />);
+    await settle();
+    await runTests();
+
+    expect(screen.getByRole("list", { name: "Test results" })).toBeTruthy();
+    expect(screen.queryByText(lastOne)).toBeNull();
+  });
+
+  it("reloads the certificate state after an opening whose answer is lost", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track()));
+    installApiMock(() => attempt(), () => Promise.reject(new Error("connection lost")));
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    await settle();
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    await settle();
+
+    expect(certificatesMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("holds the reveal of another challenge while an opening is on its way", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track()));
+    installApiMock(() => attempt(), () => new Promise(() => {}));
+    const second = { ...challenges[0], key: "second", title: "Second challenge" };
+    render(
+      <CodingLab
+        challenges={[challenges[0], second]}
+        initialHistory={{ ...failedRun, second: [historyItem({ challengeKey: "second", status: "failed" })] }}
+      />,
+    );
+    await settle();
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    fireEvent.change(screen.getByLabelText("Challenge"), { target: { value: "second" } });
+    await settle();
+    openConfirm();
+
+    expect(screen.getByText("Checking your certificate…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reveal solution" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("warns in general when the state answer has no body", async () => {
+    certificatesMock.mockResolvedValue(undefined);
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    await settle();
+    openConfirm();
+
+    expect(screen.getByText(general)).toBeTruthy();
+  });
+
+  it("announces the certificate line that replaces the check", async () => {
+    let answer: (view: CertificateListView) => void = () => {};
+    certificatesMock.mockReturnValue(new Promise<CertificateListView>((resolve) => (answer = resolve)));
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    openConfirm();
+    const status = screen.getByText("Checking your certificate…").closest("[role='status']");
+    expect(status).toBeTruthy();
+
+    await act(async () => answer(certificateList(track({ openedBeforePass: ["b"] }))));
+    expect(status!.isConnected).toBe(true);
+    expect(status!.textContent).toContain("still earn the certificate");
+  });
+
+  const second = { ...challenges[0], key: "second", title: "Second challenge" };
+  const revealHeld = () =>
+    screen.getByRole("button", { name: "Reveal solution" }).getAttribute("aria-disabled");
+
+  it("does not hold the reveal for the solution of a passed challenge", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track({ passedKeys: ["distinct-in-order"] })));
+    installApiMock(() => attempt(), () => new Promise(() => {}));
+    render(
+      <CodingLab
+        challenges={[challenges[0], second]}
+        initialHistory={{
+          "distinct-in-order": [historyItem()],
+          second: [historyItem({ challengeKey: "second", status: "failed" })],
+        }}
+      />,
+    );
+    await settle();
+    fireEvent.change(screen.getByLabelText("Challenge"), { target: { value: "second" } });
+    await settle();
+    openConfirm();
+
+    expect(revealHeld()).toBe("false");
+  });
+
+  it("does not hold the reveal for an opening in another track", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track()));
+    installApiMock(() => attempt(), () => new Promise(() => {}));
+    render(
+      <CodingLab
+        challenges={challenges}
+        initialHistory={{
+          ...failedRun,
+          "top-k-tokens": [historyItem({ challengeKey: "top-k-tokens", status: "failed" })],
+        }}
+      />,
+    );
+    await settle();
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    chooseProfile("ai-engineer");
+    await settle();
+    openConfirm();
+
+    expect(revealHeld()).toBe("false");
+  });
+
+  it("keeps the earned line when a later check fails (R41)", async () => {
+    certificatesMock
+      .mockResolvedValueOnce(certificateList(track()))
+      .mockResolvedValueOnce(certificateList(track({ state: "earned" })))
+      .mockRejectedValue(new Error("down"));
+    installApiMock(() => attempt());
+    render(<CodingLab challenges={challenges} />);
+    await settle();
+    await runTests();
+    await settle();
+
+    expect(certificatesMock).toHaveBeenCalledTimes(3);
+    expect(screen.getByText(lastOne)).toBeTruthy();
   });
 });

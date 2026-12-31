@@ -20,7 +20,16 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));
-vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn(), invalidateBootstrap: vi.fn() }));
+// Coding Lab asks for the certificate state; the answer "off" adds nothing to the page.
+vi.mock("@/lib/api/client", () => ({
+  apiFetch: vi.fn(async () => ({
+    enabled: false,
+    certificates: [],
+    track: null,
+    closedByDataDeletion: [],
+  })),
+  invalidateBootstrap: vi.fn(),
+}));
 vi.mock("@monaco-editor/react", () => ({
   loader: { config: () => undefined },
   default: ({ path, value }: { path?: string; value?: string }) => (

@@ -1537,3 +1537,27 @@ CREATE INDEX ix_score_checks_interview_id ON score_checks (interview_id);
 CREATE UNIQUE INDEX ix_score_checks_turn_id ON score_checks (turn_id);
 
 CREATE INDEX ix_score_checks_user_id ON score_checks (user_id);
+
+-- Certificates (D-173).
+CREATE TABLE certificates (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    kind character varying(30) NOT NULL,
+    career_profile_key character varying(80) NOT NULL,
+    target_level character varying(20),
+    holder_name character varying(60) NOT NULL,
+    code character varying(19) NOT NULL,
+    facts jsonb NOT NULL,
+    rules_version integer NOT NULL,
+    issued_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_certificates PRIMARY KEY (id),
+    CONSTRAINT ck_certificates_kind CHECK (kind IN ('coding_track', 'practice_interview')),
+    CONSTRAINT ck_certificates_target_level CHECK ((kind = 'practice_interview') = (target_level IS NOT NULL)),
+    CONSTRAINT fk_certificates_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_certificates_user_id ON certificates (user_id);
+
+CREATE UNIQUE INDEX ux_certificates_code ON certificates (code);
+
+CREATE UNIQUE INDEX ux_certificates_user_kind_profile_level ON certificates (user_id, kind, career_profile_key, coalesce(target_level, ''));

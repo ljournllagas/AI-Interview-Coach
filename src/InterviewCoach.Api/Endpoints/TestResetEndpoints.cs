@@ -1,4 +1,6 @@
 using InterviewCoach.Api.Testing;
+using InterviewCoach.Application.Coding;
+using InterviewCoach.Domain.Coding;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +11,44 @@ public static class TestResetEndpoints
     public static void Map(IEndpointRouteBuilder app)
     {
         app.MapPost("/api/v1/test/reset", Reset).AllowAnonymous();
+        app.MapPost("/api/v1/test/coding-passes", AddCodingPasses).RequireAuthorization();
+    }
+
+    private sealed record CodingPasses(string[] ChallengeKeys);
+
+    /// <summary>One passed attempt for each key, so that a browser test does not solve a whole track.</summary>
+    private static async Task<IResult> AddCodingPasses(
+        CodingPasses input,
+        AppDbContext db,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        foreach (var key in input.ChallengeKeys)
+        {
+            var entry = CodingChallengeCatalog.Find(key);
+            if (entry is null)
+            {
+                return Results.BadRequest();
+            }
+
+            db.CodingAttempts.Add(new CodingAttempt
+            {
+                Id = Guid.NewGuid(),
+                ChallengeKey = entry.Challenge.Key,
+                Language = entry.Challenge.Language,
+                CareerProfileKey = entry.Challenge.CareerProfileKey,
+                Code = "// seeded for a test",
+                Status = "passed",
+                PassedTests = 1,
+                TotalTests = 1,
+                // The attempt history reads these fields from the stored result.
+                Result = """{"status":"passed","passedTests":1,"totalTests":1,"tests":[],"timedOut":false}""",
+                CreatedAt = clock.GetUtcNow(),
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> Reset(
@@ -26,7 +66,7 @@ public static class TestResetEndpoints
             TRUNCATE TABLE
                 leaderboard_kudos, leaderboard_follows, leaderboard_blocks, rival_challenges,
                 leaderboard_name_reports, score_events, coding_solution_views, leaderboard_profile_visibility,
-                leaderboard_members, deletion_tombstones, audit_events, study_workspaces, interview_drill_progress, interview_drill_drafts, prep_bank_progress, project_progress_items, glossary_term_progress, answer_coach_evaluations, answer_coach_attempts, review_completions, score_checks, content_reports,
+                leaderboard_members, deletion_tombstones, audit_events, study_workspaces, interview_drill_progress, interview_drill_drafts, prep_bank_progress, project_progress_items, certificates, glossary_term_progress, answer_coach_evaluations, answer_coach_attempts, review_completions, score_checks, content_reports,
                 prep_briefs, practice_drills,
                 coding_attempts, skill_assessments, learning_recommendation_sources,
                 learning_recommendations, learning_plan_items, interview_transcript_segments,
