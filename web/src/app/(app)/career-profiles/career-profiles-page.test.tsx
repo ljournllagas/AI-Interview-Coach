@@ -423,6 +423,8 @@ describe("CareerProfilesPage", () => {
         .getAttribute("aria-current"),
     ).toBe("page");
     expect(screen.getByText(".NET Backend Engineer mid expectation")).toBeTruthy();
+    // R15: an unread profile is not "no saved level".
+    expect(screen.queryByRole("link", { name: /Try five short questions first\./ })).toBeNull();
   });
 
   it("tolerates_progress_skills_failure", async () => {

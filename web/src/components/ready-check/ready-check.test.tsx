@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ReadyPage from "@/app/ready/page";
 import { questions } from "@/lib/ready-check/questions";
+import { resultFor } from "@/lib/ready-check/result";
 
 import { ReadyCheck } from "./ready-check";
 
@@ -108,6 +109,7 @@ describe("ReadyCheck", () => {
     finish(right);
 
     expect(title().textContent).toBe("You can read basic code");
+    expect(text()).toContain(resultFor(5).text);
     expect(text()).toContain("Five questions cannot measure you. This is only a suggestion.");
     expect(text()).toContain("This page saved nothing.");
     const items = screen.getAllByRole("listitem").filter((item) => item.querySelector("pre"));

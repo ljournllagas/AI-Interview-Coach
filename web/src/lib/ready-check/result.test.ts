@@ -2,18 +2,26 @@ import { describe, expect, it } from "vitest";
 
 import { courseList, resultFor } from "./result";
 
+const texts = {
+  read: "That is enough to start. Junior questions will still be new to you, and that is normal.",
+  gaps: "Two good ways: start here at Junior level and look things up, or finish a free course first and come back.",
+  course:
+    "This app practises interviews. It does not teach programming from the start. These free courses do, and they are good. Come back when you can write a small function on your own.",
+};
+
 describe("ready check result", () => {
   it.each([
-    [5, "You can read basic code", "Choose a Career Profile", "See free courses"],
-    [4, "You can read basic code", "Choose a Career Profile", "See free courses"],
-    [3, "You know the basics, with some gaps", "See free courses", "Start in the app anyway"],
-    [2, "You know the basics, with some gaps", "See free courses", "Start in the app anyway"],
-    [1, "Start with a free course", "See free courses", "Look around the app anyway"],
-    [0, "Start with a free course", "See free courses", "Look around the app anyway"],
-  ])("R6: %i right answers", (score, title, main, link) => {
+    [5, "You can read basic code", texts.read, "Choose a Career Profile", "See free courses"],
+    [4, "You can read basic code", texts.read, "Choose a Career Profile", "See free courses"],
+    [3, "You know the basics, with some gaps", texts.gaps, "See free courses", "Start in the app anyway"],
+    [2, "You know the basics, with some gaps", texts.gaps, "See free courses", "Start in the app anyway"],
+    [1, "Start with a free course", texts.course, "See free courses", "Look around the app anyway"],
+    [0, "Start with a free course", texts.course, "See free courses", "Look around the app anyway"],
+  ])("R6: %i right answers", (score, title, text, main, link) => {
     const result = resultFor(score);
 
     expect(result.title).toBe(title);
+    expect(result.text).toBe(text);
     expect(result.main.label).toBe(main);
     expect(result.link.label).toBe(link);
     for (const action of [result.main, result.link]) {

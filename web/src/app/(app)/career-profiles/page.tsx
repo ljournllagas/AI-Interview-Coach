@@ -41,15 +41,14 @@ export default async function CareerProfilesPage(props?: {
   const requestedLevel = typeof params?.level === "string" ? params.level : null;
 
   let profiles: CareerProfileSummary[] = [];
-  let developerProfile: DeveloperProfile = { defaultTargetLevel: null };
+  // null: the profile was not read, which is not the same as no saved level.
+  let developerProfile: DeveloperProfile | null = null;
   let bootstrap: Bootstrap | null = null;
 
   try {
     [profiles, developerProfile, bootstrap] = await Promise.all([
       serverApiJson<CareerProfileSummary[]>("/api/v1/career-profiles"),
-      serverApiJson<DeveloperProfile>("/api/v1/developer-profile").catch(() => ({
-        defaultTargetLevel: null,
-      })),
+      serverApiJson<DeveloperProfile>("/api/v1/developer-profile").catch(() => null),
       serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null),
     ]);
   } catch (error) {
@@ -79,8 +78,8 @@ export default async function CareerProfilesPage(props?: {
     resolveCareerProfile(profiles, requestedProfile, primaryProfileKey) ?? profiles[0];
   const level: LearningLevel = resolveLearningLevel(
     requestedLevel,
-    developerProfile.defaultTargetLevel,
-    developerProfile.currentRole,
+    developerProfile?.defaultTargetLevel,
+    developerProfile?.currentRole,
   );
 
   let detail: CareerProfileDetail;
@@ -140,7 +139,9 @@ export default async function CareerProfilesPage(props?: {
         competencies={competencies}
         skillsProgress={skillsProgress}
         selectedLevel={level}
-        showReadyCheck={level === "junior" || !developerProfile.defaultTargetLevel}
+        showReadyCheck={
+          level === "junior" || (developerProfile !== null && !developerProfile.defaultTargetLevel)
+        }
         codingChallenges={codingChallenges}
         rubricStudy={rubricStudy}
         levelRows={levelPractice(
