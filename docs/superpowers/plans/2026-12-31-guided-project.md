@@ -355,7 +355,7 @@ coding: with the profile in the list: link "Ready for something bigger? Build a 
 **Interfaces:**
 - Consumes: `resetAppState`, `enterOnboarding`, then `completeOnboardingViaApi(page, { displayName, currentRole, defaultTargetLevel: "junior" })`, the routes of Task 3. Do not use `signIn`, because it sets the level to senior.
 
-- [ ] **Step 1: Write the flow.**
+- [x] **Step 1: Write the flow.**
 
 ```
 junior learner opens Career Profiles, sees the card, follows "See the project"
@@ -367,7 +367,7 @@ Career Profiles: the card says "1 of 8 steps done. Next: An empty API that runs.
 accessibility spec: add /career-profiles/dotnet-backend-engineer/project at all its widths, 320 px included
 ```
 
-- [ ] **Step 2: Run** `bash scripts/e2e-up.sh`, then `npx playwright test guided-project accessibility-responsive` in `web/`. Expected: PASS. If it fails, correct the code, not the assertion.
+- [x] **Step 2: Run** `bash scripts/e2e-up.sh`, then `npx playwright test guided-project accessibility-responsive` in `web/`. Expected: PASS. If it fails, correct the code, not the assertion.
 
 ### Task 8: Documents and privacy page
 

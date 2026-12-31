@@ -10,6 +10,7 @@ const appRoutes = [
   "/drills",
   "/drills?view=prep-bank",
   "/career-profiles",
+  "/career-profiles/dotnet-backend-engineer/project",
   "/interviews",
   "/interviews/new",
   "/job-descriptions",
