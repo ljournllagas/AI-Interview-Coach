@@ -30,6 +30,7 @@ public abstract class DeletionTestBase(ApiFactory factory) : IAsyncLifetime
             DELETE FROM interview_drill_progress;
             DELETE FROM interview_drill_drafts;
             DELETE FROM prep_bank_progress;
+            DELETE FROM project_progress_items;
             DELETE FROM glossary_term_progress;
             DELETE FROM answer_coach_evaluations;
             DELETE FROM review_completions;

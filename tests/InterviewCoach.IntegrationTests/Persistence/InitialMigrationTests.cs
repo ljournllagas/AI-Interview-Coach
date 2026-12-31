@@ -59,6 +59,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "prep_briefs",
                 "profile_competencies",
                 "profile_competency_skills",
+                "project_progress_items",
                 "resume_versions",
                 "resumes",
                 "review_completions",
