@@ -100,6 +100,12 @@ No user management, invitations, role management, team settings, or admin dashbo
 - The result has one solid button and one link-style button. When the solid button is `See free courses`, the course list stands before the five questions; else after them.
 - The entry line `New to programming? Try five short questions first.` (`ReadyCheckLink`) opens a new tab, so a choice not yet saved stays.
 
+### Guided project
+- `/career-profiles/{key}/project` is one column inside the app shell: the title, the line that says the app does not look at the code, the story with its rules, then one `details` block for each step. Only the first step that is not done starts open.
+- Each check is a native checkbox that saves on change. A failed save puts the box back and says why.
+- The questions stay locked until step 5 is done. Each has notes, `Save notes` and a closed key-point checklist with no rating. A locked question with a saved or unsaved answer stays visible.
+- The card on Career Profiles stands in the Learning Map column after the practice list, with one `outline` button. It never adds a second solid button.
+
 ### Dashboard
 - Stage hero: greeting H1 ("Welcome" for a new learner, "Welcome back" for a returning learner) and a plain date line below. The primary action is review-first. When a review is due and no interview is open, "Start today's review" goes to `/review` and "Start interview" is the secondary action; this also applies when AI works. Otherwise, AI-available learners see Start or Resume interview. With AI blocked, a returning learner gets a key-free primary: "Start today's review" when due, else "Practice an interview drill". The key or consent link is secondary. The hero omits "Progress & insights" when a due review takes the primary action.
 - New learner (no interview, study workspace or learning plan item with evidence): the "Your first week" card comes after the hero and before What's New. Each step is a link. "Done" shows only for a study workspace, a drill rating or a completed interview. With AI blocked, the primary action is "Start your first drill" or "Continue your drills", and the interview step links to the unlock page with a key or consent note. The limited-mode notice, AI budget card, review card and Recent interviews card do not render. The AI consent callout stays.

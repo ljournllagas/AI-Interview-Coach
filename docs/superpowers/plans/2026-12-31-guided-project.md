@@ -376,9 +376,9 @@ accessibility spec: add /career-profiles/dotnet-backend-engineer/project at all 
 **Files:**
 - Modify: `web/src/app/privacy/page.tsx` and `page.test.tsx`; `docs/SECURITY_PRIVACY.md`, `GLOSSARY.md`, `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/CONTENT_VALIDATION.md`, `docs/DECISION_LOG.md` (D-172)
 
-- [ ] **Step 1: Write the failing test:** `/privacy` text contains "project ticks and notes". Run `npx vitest run src/app/privacy` in `web/`. Expected: FAIL.
-- [ ] **Step 2: Add** the words to the Practice list item, set the "Updated" date to December 31, 2026, and write the document entries. Glossary term: **Guided project**, _Avoid_: capstone, course, portfolio check.
-- [ ] **Step 3: Run** the same command. Expected: PASS.
+- [x] **Step 1: Write the failing test:** `/privacy` text contains "project ticks and notes". Run `npx vitest run src/app/privacy` in `web/`. Expected: FAIL.
+- [x] **Step 2: Add** the words to the Practice list item, set the "Updated" date to December 31, 2026, and write the document entries. Glossary term: **Guided project**, _Avoid_: capstone, course, portfolio check.
+- [x] **Step 3: Run** the same command. Expected: PASS.
 
 ### Task 9: Fix the brief from the test build
 

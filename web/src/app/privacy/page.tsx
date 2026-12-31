@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           <h2 className="font-heading text-xl font-semibold tracking-[-0.03em] text-text-primary">
             Who runs this app
           </h2>
-          <p className="text-sm text-text-muted">Updated December 27, 2026</p>
+          <p className="text-sm text-text-muted">Updated December 31, 2026</p>
         </div>
         <p>
           Ljourn Llagas runs AI Interview Coach and decides how it uses your personal data. For a
@@ -66,7 +66,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             Practice: interviews, transcripts, reports, answers, code, study notes, interview dates,
-            records of real interviews and progress.
+            records of real interviews, project ticks and notes, and progress.
           </li>
           <li>
             Settings: your choices, consents and leaderboard data, and your Gemini API key in

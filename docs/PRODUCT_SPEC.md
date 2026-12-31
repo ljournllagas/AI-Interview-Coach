@@ -81,6 +81,9 @@ The product simulates realistic interviews tailored to a selected job descriptio
 ### Ready check
 A person who is new to programming can open `/ready` with no sign-in. The page asks which language they know best (C#, Python, JavaScript or none yet), shows five questions about code, and suggests a next step: choose a Career Profile, or start with a free course (freeCodeCamp or Harvard CS50x). It has no clock and no percentage, and it stores and sends nothing. The second onboarding step links to it, and so does the Career Profiles page when the level shown is Junior or no level is saved.
 
+### Guided project
+A learner builds a small real program on their own computer and keeps it in their own GitHub. `/career-profiles/{key}/project` shows the steps, the checks of each step and, after step 5, ten interview questions with a place for notes. The learner ticks what is done, and the app never looks at the code. The page needs no Gemini API key and calls no AI. Career Profiles shows one card for it at Junior and Mid-level, and Coding Lab shows one line. Only the .NET Backend Engineer profile has a project. It is offered when `Features:GuidedProject` is on and the content is `reviewed`, or `Features:DraftProjects` is on.
+
 ### First use
 1. Open the application URL.
 2. Sign in or create an account with any verified Google account (the configured owner email claims existing legacy data).
