@@ -17,7 +17,7 @@ public sealed class CertificateService(AppDbContext db, TimeProvider clock, ICon
 
     private const string NameMessage =
         "Use 2 to 60 characters: letters, spaces, hyphens and apostrophes. "
-        + "Use a full stop only after an initial or at the end of a word.";
+        + "Use a full stop only after an initial, before a space or at the end of the name.";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
