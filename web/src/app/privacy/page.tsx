@@ -72,6 +72,10 @@ export default function PrivacyPage() {
             Settings: your choices, consents and leaderboard data, and your Gemini API key in
             encrypted form.
           </li>
+          <li>
+            Certificates: a certificate of practice and the name that you type on it. The app sends
+            nothing of a certificate to Google Gemini.
+          </li>
           <li>Records of AI requests without their content, and of deletions.</li>
         </ul>
         <p>

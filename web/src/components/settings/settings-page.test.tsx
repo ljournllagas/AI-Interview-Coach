@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
@@ -449,7 +449,10 @@ describe("SettingsPage", () => {
 
   it("deletes_all_data_only_after_typing_DELETE_and_reloads_the_app", async () => {
     mockSettings();
-    apiFetchMock.mockResolvedValue(undefined);
+    apiFetchMock.mockImplementation((async (path: string) =>
+      path === "/api/v1/certificates"
+        ? { enabled: false, certificates: [], track: null, closedByDataDeletion: [] }
+        : undefined) as typeof apiFetch);
     const assign = vi.fn();
     Object.defineProperty(window, "location", {
       value: { pathname: "/settings", search: "", assign },
@@ -461,9 +464,10 @@ describe("SettingsPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
     const dialog = await screen.findByRole("dialog");
+    await act(async () => {}); // the certificate check
     expect(
       within(dialog).getByText(
-        /deletes every interview and its transcript and report, every job description, resume, Prep Brief, Practice Drill and Coding Lab attempt/,
+        /deletes every interview and its transcript and report, every job description, resume, Prep Brief, Practice Drill, Coding Lab attempt and certificate/,
       ),
     ).toBeTruthy();
     expect(
@@ -477,7 +481,7 @@ describe("SettingsPage", () => {
       target: { value: "delete" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete all data" }));
-    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(apiFetchMock).not.toHaveBeenCalledWith("/api/v1/data", expect.anything());
 
     fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), {
       target: { value: "DELETE" },

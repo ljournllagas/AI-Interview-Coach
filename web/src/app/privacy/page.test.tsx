@@ -67,4 +67,12 @@ describe("PrivacyPage", () => {
       "https://privacy.gov.ph/",
     );
   });
+
+  it("names the certificate and the name on it, and keeps them from Gemini (R24)", () => {
+    const { container } = render(<PrivacyPage />);
+
+    expect(container.textContent).toContain(
+      "Certificates: a certificate of practice and the name that you type on it. The app sends nothing of a certificate to Google Gemini.",
+    );
+  });
 });

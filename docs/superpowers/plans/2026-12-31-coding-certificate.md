@@ -345,10 +345,10 @@ In `CodingLab`: the key is `activeChallenge.careerProfileKey`. Increase `reload`
 
 The body says that it deletes certificates. On open, the dialog calls `GET /api/v1/certificates` with `{ signal: AbortSignal.timeout(10_000) }`. While it runs, the confirm button has `aria-disabled` and a press does nothing. A non-empty list → "After this, you cannot get a certificate for these tracks: {names}." with the names joined by ", ". A failure → "After this, a track with 3 or more passed challenges cannot give a certificate." `/privacy` and `docs/SECURITY_PRIVACY.md` name the certificate and the name that the learner types on it, and say that nothing of it goes to Gemini.
 
-- [ ] **Step 1: Write the failing tests:** the body names certificates; two names show the sentence; an empty list shows neither sentence; a rejected request shows the general one; while the request hangs a press sends no DELETE; the existing flows still pass with the extra GET; the privacy text contains "certificate".
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/components/deletion src/app/privacy` in `web/`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: See them pass.** Same command. Expected: PASS.
+- [x] **Step 1: Write the failing tests:** the body names certificates; two names show the sentence; an empty list shows neither sentence; a rejected request shows the general one; while the request hangs a press sends no DELETE; the existing flows still pass with the extra GET; the privacy text contains "certificate".
+- [x] **Step 2: See them fail.** Run `npx vitest run src/components/deletion src/app/privacy` in `web/`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: See them pass.** Same command. Expected: PASS.
 
 ---
 
