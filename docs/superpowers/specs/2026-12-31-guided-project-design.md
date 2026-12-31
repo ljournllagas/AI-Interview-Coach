@@ -1,6 +1,6 @@
 # Guided project: a loan desk API (F11, step A)
 
-**Tier:** Full · **Status:** approved · **Branch:** feat/guided-project (from main)
+**Tier:** Full · **Status:** built · **Branch:** feat/guided-project (from main)
 
 Source: [HANDOFF_ALL_PLANNED_FEATURES.md](../../HANDOFF_ALL_PLANNED_FEATURES.md) section F11 and section 3. Decomposition: [new graduate features](./2026-12-31-new-graduate-features-decomposition.md).
 
