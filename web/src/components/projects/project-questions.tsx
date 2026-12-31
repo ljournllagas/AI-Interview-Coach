@@ -1,0 +1,171 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+import {
+  EMPTY_CHECKLIST,
+  KeyPointsChecklist,
+  toggleChecklist,
+} from "@/components/drills/key-points-checklist";
+import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api/client";
+import { userMessage } from "@/lib/api/errors";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
+import type { Project, ProjectQuestion } from "@/lib/projects/types";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
+
+export function ProjectQuestions({
+  project,
+  open,
+  initialAnswers,
+}: {
+  project: Project;
+  open: boolean;
+  initialAnswers: Record<string, string>;
+}) {
+  return (
+    <section className="flex min-w-0 flex-col gap-3">
+      <h2 className="font-heading text-base font-semibold text-text-primary">
+        {open
+          ? "Explain your project. Ten questions that an interviewer can ask."
+          : "These open when step 5 is done. You need something to talk about first."}
+      </h2>
+      <ul className="flex flex-col gap-3 empty:hidden">
+        {project.questions.map((question) => {
+          const stepIndex = project.steps.findIndex((step) => step.id === question.stepId);
+          return (
+            <Question
+              key={question.id}
+              projectKey={project.projectKey}
+              question={question}
+              stepLine={stepIndex < 0 ? null : `Needs step ${stepIndex + 1}: ${project.steps[stepIndex].title}`}
+              open={open}
+              initialAnswer={initialAnswers[question.id] ?? ""}
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Question({
+  projectKey,
+  question,
+  stepLine,
+  open,
+  initialAnswer,
+}: {
+  projectKey: string;
+  question: ProjectQuestion;
+  stepLine: string | null;
+  open: boolean;
+  initialAnswer: string;
+}) {
+  const [text, setText] = useState(initialAnswer);
+  const [saved, setSaved] = useState(initialAnswer);
+  const [status, setStatus] = useState<"" | "saving" | "saved">("");
+  const [error, setError] = useState<string | null>(null);
+  const [checklist, setChecklist] = useState(EMPTY_CHECKLIST);
+  const saving = useRef(false);
+  const dirty = text.trim() !== saved;
+  useUnsavedChanges(dirty);
+
+  // A locked question stays on the page while it holds a saved or an unsaved answer.
+  if (!open && !dirty && !saved) return null;
+
+  async function save() {
+    if (saving.current) return;
+    saving.current = true;
+    const answer = text.trim();
+    setStatus("saving");
+    setError(null);
+    try {
+      await apiFetch(`/api/v1/projects/${projectKey}/answers/${question.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answer }),
+      });
+      setSaved(answer);
+      setStatus("saved");
+    } catch (caught) {
+      setStatus("");
+      setError(userMessage(caught, "Couldn't save your notes. Try again."));
+    } finally {
+      saving.current = false;
+    }
+  }
+
+  const headingId = `project-question-${question.id}`;
+  const helpId = `${headingId}-help`;
+  const covered = question.points.filter((_, index) => checklist.checked[index]).length;
+
+  return (
+    <li className="flex min-w-0 flex-col gap-2 rounded-panel border border-border bg-card p-4">
+      <h3 id={headingId} className="font-heading text-sm font-semibold text-text-primary">
+        {renderInlineCode(question.text)}
+      </h3>
+      {stepLine && <p className="text-xs text-text-muted">{stepLine}</p>}
+      {open || dirty ? (
+        <>
+          <p id={helpId} className="max-w-prose text-sm text-text-secondary">
+            Say it out loud first. You can write notes here. Only you can see them.
+          </p>
+          <textarea
+            aria-labelledby={headingId}
+            aria-describedby={helpId}
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+              setStatus((current) => (current === "saved" ? "" : current));
+            }}
+            maxLength={2000}
+            rows={4}
+            className="field-textarea"
+          />
+          <Button
+            variant="outline"
+            className="min-h-11 self-start"
+            aria-disabled={status === "saving" || undefined}
+            onClick={save}
+          >
+            Save notes
+          </Button>
+          <p role="status" className="min-h-5 text-xs font-medium text-text-muted">
+            {status === "saving" ? "Saving…" : status === "saved" ? "Notes saved." : ""}
+          </p>
+          {error && (
+            <p role="alert" className="text-sm font-medium text-danger">
+              {error}
+            </p>
+          )}
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+              Show what a strong answer covers
+            </summary>
+            <KeyPointsChecklist
+              idPrefix={headingId}
+              legend="Tick each point your answer covered."
+              points={question.points.map((point) => renderInlineCode(point))}
+              checked={checklist.checked}
+              onCheckedChange={(index, value) =>
+                setChecklist((current) => toggleChecklist(current, index, value))
+              }
+              ratingLabels={[]}
+              touched={checklist.touched}
+              summary={
+                !checklist.touched
+                  ? ""
+                  : covered === question.points.length
+                    ? "You covered all three. Now say it again without your notes."
+                    : `You covered ${covered} of ${question.points.length}.`
+              }
+            />
+          </details>
+        </>
+      ) : (
+        <p className="max-w-prose text-sm whitespace-pre-wrap text-text-secondary">{saved}</p>
+      )}
+    </li>
+  );
+}

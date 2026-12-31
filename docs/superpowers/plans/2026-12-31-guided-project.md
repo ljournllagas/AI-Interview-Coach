@@ -285,7 +285,7 @@ guide: title, the two F11.7 lines, story, 5 rules, tools, aiNote, 8 summaries
 - Consumes: `KeyPointsChecklist`, `toggleChecklist`, `useUnsavedChanges`, `apiFetch`, the types of Task 4.
 - Produces: `KeyPointsChecklist` prop `summary?: ReactNode` (when not `undefined`, it replaces the status content). `ProjectQuestions(props: { project: Project; open: boolean; initialAnswers: Record<string, string> })`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```
 checklist: summary="" shows an empty status before and after a tick; summary="x" shows "x"; no summary -> old text
@@ -307,9 +307,9 @@ end block (all 8 steps done): "You built it, and you can explain it. Put the lin
   "Couldn't copy. Select the line and copy it."
 ```
 
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/components/projects src/components/drills/key-points-checklist.test.tsx` in `web/`. Expected: FAIL.
-- [ ] **Step 3: Implement.** A question is dirty when its trimmed box text differs from its saved answer, as in `drill-deck.tsx`. An open section, or a dirty question, shows an editable box.
-- [ ] **Step 4: See them pass.** Run the same command, `npx vitest run src/components/drills`, then `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `npx vitest run src/components/projects src/components/drills/key-points-checklist.test.tsx` in `web/`. Expected: FAIL.
+- [x] **Step 3: Implement.** A question is dirty when its trimmed box text differs from its saved answer, as in `drill-deck.tsx`. An open section, or a dirty question, shows an editable box.
+- [x] **Step 4: See them pass.** Run the same command, `npx vitest run src/components/drills`, then `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 6: Card and Coding Lab line
 

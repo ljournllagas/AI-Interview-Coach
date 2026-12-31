@@ -4,12 +4,14 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { ProjectQuestions } from "@/components/projects/project-questions";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { prepBankQuestionHref } from "@/lib/career-profiles/links";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
-import { projectStatus, stepDoneCount } from "@/lib/projects/progress";
+import { projectStatus, questionsOpen, stepDoneCount } from "@/lib/projects/progress";
 import type { ProjectProgress, ProjectStep } from "@/lib/projects/types";
 
 const summaryClassName =
@@ -74,7 +76,45 @@ export function ProjectGuide({
           />
         ))}
       </div>
+      <ProjectQuestions project={project} open={questionsOpen(project, done)} initialAnswers={progress.answers} />
+      {projectStatus(project, done).next === null && <EndBlock cvLine={project.cvLine} />}
     </div>
+  );
+}
+
+function EndBlock({ cvLine }: { cvLine: string }) {
+  const [copy, setCopy] = useState<"" | "copied" | "failed">("");
+
+  async function copyLine() {
+    setCopy("");
+    try {
+      await navigator.clipboard.writeText(cvLine);
+      setCopy("copied");
+    } catch {
+      setCopy("failed");
+    }
+  }
+
+  return (
+    <section className="flex flex-col items-start gap-3">
+      <h2 className="font-heading text-base font-semibold text-text-primary">
+        You built it, and you can explain it. Put the link on your CV.
+      </h2>
+      <Button className="min-h-11" onClick={copyLine}>
+        Copy a line for your CV
+      </Button>
+      <p role="status" className="text-sm font-medium text-success">
+        {copy === "copied" ? "Copied." : ""}
+      </p>
+      {copy === "failed" && (
+        <>
+          <p role="alert" className="text-sm font-medium text-danger">
+            Couldn&apos;t copy. Select the line and copy it.
+          </p>
+          <p className="max-w-prose select-all text-sm text-text-primary">{cvLine}</p>
+        </>
+      )}
+    </section>
   );
 }
 

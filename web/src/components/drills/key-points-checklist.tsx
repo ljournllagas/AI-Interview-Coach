@@ -37,6 +37,7 @@ export function KeyPointsChecklist({
   legend = "Tick each point your answer covered",
   disabled = false,
   className,
+  summary,
 }: {
   /** Stable, unique prefix for the checkbox ids. */
   idPrefix: string;
@@ -50,6 +51,8 @@ export function KeyPointsChecklist({
   legend?: string;
   disabled?: boolean;
   className?: string;
+  /** When given, it takes the place of the rating text in every state. */
+  summary?: ReactNode;
 }) {
   const total = points.length;
   if (total === 0) return null;
@@ -86,7 +89,9 @@ export function KeyPointsChecklist({
         })}
       </ul>
       <p role="status" aria-live="polite" className="text-sm leading-relaxed text-text-muted">
-        {suggestionLabel === null ? (
+        {summary !== undefined ? (
+          summary
+        ) : suggestionLabel === null ? (
           "Tick the points you covered to get a suggested rating."
         ) : (
           <>
