@@ -89,6 +89,15 @@ describe("ProjectPage", () => {
     await expect(page()).rejects.toThrow("notFound");
   });
 
+  it("fails the page when the account is unknown, so kept notes are never skipped", async () => {
+    serverApiJsonMock.mockImplementation((path: string) => {
+      if (path === "/auth/me") return Promise.reject(new ApiError(500, "boom")) as Promise<never>;
+      return Promise.resolve(progress) as Promise<never>;
+    });
+
+    await expect(page()).rejects.toThrow("boom");
+  });
+
   it("sends a signed-out user to sign in", async () => {
     respond(
       async () => {

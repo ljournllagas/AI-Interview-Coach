@@ -56,6 +56,26 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ProjectGuide", () => {
+  it("keeps unsaved notes for the account that it is given", () => {
+    const view = (
+      <ProjectGuide
+        profileKey="dotnet-backend-engineer"
+        accountKey="account-a"
+        progress={{ project, doneIds: checksOf("s5"), answers: {} }}
+        competencyNames={null}
+      />
+    );
+    const box = () => screen.getAllByRole("textbox")[0] as HTMLTextAreaElement;
+    render(view);
+    fireEvent.change(box(), { target: { value: "Kept." } });
+    cleanup();
+
+    render(view);
+
+    expect(box().value).toBe("Kept.");
+    sessionStorage.clear();
+  });
+
   it("drops the cached page after a saved tick, not after a failed one", async () => {
     apiFetchMock.mockRejectedValueOnce(new Error("network"));
     renderGuide();

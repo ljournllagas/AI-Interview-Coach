@@ -17,14 +17,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ profil
 
   let progress: ProjectProgress;
   let competencies: CareerProfileCompetencies | null;
-  let me: { email: string } | null;
+  let me: { email: string };
   try {
     [progress, competencies, me] = await Promise.all([
       serverApiJson<ProjectProgress>(`/api/v1/career-profiles/${key}/project`),
       // Only the link names need this; the steps show without them.
       serverApiJson<CareerProfileCompetencies>(`/api/v1/career-profiles/${key}/competencies`).catch(() => null),
-      // Only the unsaved-note store needs this.
-      serverApiJson<{ email: string }>("/auth/me").catch(() => null),
+      // Keys the unsaved notes. Without it they would be skipped with no sign, so it may not fail quietly.
+      serverApiJson<{ email: string }>("/auth/me"),
     ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
@@ -43,7 +43,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ profil
   return (
     <ProjectGuide
       profileKey={profileKey}
-      accountKey={accountStorageKey(me?.email)}
+      accountKey={accountStorageKey(me.email)}
       progress={progress}
       competencyNames={competencyNames}
     />

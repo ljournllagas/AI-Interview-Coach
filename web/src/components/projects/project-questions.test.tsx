@@ -28,6 +28,9 @@ const project = JSON.parse(
 const locked = "These open when step 5 is done. You need something to talk about first.";
 const help = "Say it out loud first. You can write notes here. Only you can see them.";
 const first = project.questions[0];
+const restored = "Restored your unsaved notes. They are not saved yet.";
+const changed =
+  "Restored your unsaved notes. The saved note changed after you typed them. Save notes replaces it with the text in the box.";
 
 const questions = (
   open: boolean,
@@ -136,6 +139,34 @@ describe("ProjectQuestions", () => {
 
     expect(box().value).toBe("Not saved yet.");
     expect(hasUnsavedChanges()).toBe(true);
+  });
+
+  it("says that restored notes are not saved, until they are saved", async () => {
+    render(questions(true));
+    type("Mine.");
+    expect(screen.queryByText(restored)).toBeNull();
+    cleanup();
+
+    render(questions(true));
+    expect(item().getByText(restored)).toBeTruthy();
+    save();
+
+    await waitFor(() => expect(screen.queryByText(restored)).toBeNull());
+  });
+
+  it("shows the saved note that changed after the restored notes were typed", () => {
+    render(questions(true, { q1: "Old." }));
+    type("Mine.");
+    cleanup();
+
+    render(questions(true, { q1: "Newer." }));
+    cleanup();
+    render(questions(true, { q1: "Newer." }));
+
+    expect(box().value).toBe("Mine.");
+    expect(item().getByText(changed)).toBeTruthy();
+    expect(item().getByText("Newer.")).toBeTruthy();
+    expect(screen.queryByText(restored)).toBeNull();
   });
 
   it("does not show a kept note to another account", () => {

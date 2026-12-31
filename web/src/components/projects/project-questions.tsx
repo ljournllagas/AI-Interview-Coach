@@ -85,20 +85,25 @@ function Question({
   // A new load of the page can fail, so unsaved notes also stay in the tab.
   const draftKey = accountKey ? `project-note:${accountKey}:${projectKey}:${question.id}` : null;
   const [restored, setRestored] = useState(false);
+  // The saved note that a restored draft started from; null when nothing was restored.
+  const [restoredFrom, setRestoredFrom] = useState<string | null>(null);
 
   /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
   useEffect(() => {
-    const draft = draftKey ? readDraft<string>(draftKey) : null;
-    if (typeof draft === "string") setText(draft);
+    const draft = draftKey ? readDraft<{ text: string; base: string }>(draftKey) : null;
+    if (typeof draft?.text === "string") {
+      setText(draft.text);
+      setRestoredFrom(draft.base);
+    }
     setRestored(true);
   }, [draftKey]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!restored || !draftKey) return;
-    if (dirty) writeDraft(draftKey, text);
+    if (dirty) writeDraft(draftKey, { text, base: restoredFrom ?? saved });
     else clearDraft(draftKey);
-  }, [restored, draftKey, dirty, text]);
+  }, [restored, draftKey, dirty, text, restoredFrom, saved]);
 
   // A locked question stays on the page while it holds a saved or an unsaved answer.
   if (!open && !dirty && !saved) return null;
@@ -116,6 +121,7 @@ function Question({
         body: JSON.stringify({ answer }),
       });
       setSaved(answer);
+      setRestoredFrom(null);
       setStatus("saved");
       // Back restores the page as first loaded, and a save from there would overwrite newer notes.
       router.refresh();
@@ -143,6 +149,16 @@ function Question({
           <p id={helpId} className="max-w-prose text-sm text-text-secondary">
             Say it out loud first. You can write notes here. Only you can see them.
           </p>
+          {dirty && restoredFrom !== null && (
+            <div className="flex max-w-prose flex-col gap-1 text-sm text-text-secondary">
+              <p role="status">
+                {restoredFrom === saved
+                  ? "Restored your unsaved notes. They are not saved yet."
+                  : "Restored your unsaved notes. The saved note changed after you typed them. Save notes replaces it with the text in the box."}
+              </p>
+              {restoredFrom !== saved && <p className="border-l-2 border-border pl-3 whitespace-pre-wrap">{saved}</p>}
+            </div>
+          )}
           <textarea
             aria-labelledby={headingId}
             aria-describedby={helpId}
