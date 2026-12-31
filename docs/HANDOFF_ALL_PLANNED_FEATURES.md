@@ -3297,9 +3297,9 @@ Product pages and articles show what is sold and written. They do not show what 
 | 0 | none | The owner's checks (2.1) | Not started | | | |
 | 1 | E1 | A key that lasts one interview | Not started |  |  |  |
 | 2 | H1.3 | Small fixes | In progress: fixes 1, 2, 4, 5 and 7 to 10 done; 3 waits and 6 needs H1-Q1 |  |  |  |
-| 3 | F11 step A | Guided project, .NET | Built, pull request #27 open, not deployed; draft content and setting off until a new graduate tries the brief | [spec](superpowers/specs/2026-12-31-guided-project-design.md) | `0f4eeaa2` to `548fd1da` | Code review and two rechecks done; the last fix is not reviewed |
-| 4 | F12 | Ready check | Pull request #25 open, not deployed; the owner opens the four course pages first | [spec](superpowers/specs/2026-12-31-ready-check-design.md) | `850be864` to `3982682b` | Code review and recheck done |
-| 5 | F9 step A | Coding Lab certificate | Not started |  |  |  |
+| 3 | F11 step A | Guided project, .NET | Built and merged (pull request #27), not deployed; draft content and setting off until a new graduate tries the brief | [spec](superpowers/specs/2026-12-31-guided-project-design.md) | `0f4eeaa2` to `548fd1da` | Code review and two rechecks done; the last fix is not reviewed |
+| 4 | F12 | Ready check | Merged (pull request #25), not deployed; the owner opens the four course pages first | [spec](superpowers/specs/2026-12-31-ready-check-design.md) | `850be864` to `3982682b` | Code review and recheck done |
+| 5 | F9 step A | Coding Lab certificate | Built on `feat/coding-certificate`, not merged or deployed; setting off until the owner earns and prints one locally | [spec](superpowers/specs/2026-12-31-coding-certificate-design.md) | from `60cb5909` | Task reviews done; final review before the pull request |
 | 6 | none | The pause (1.2) | Not started | | | |
 | W1 | F13 part 1 | Junior drills, .NET | Waiting |  |  |  |
 | W2 | F3 | Where it got hard | Waiting |  |  |  |

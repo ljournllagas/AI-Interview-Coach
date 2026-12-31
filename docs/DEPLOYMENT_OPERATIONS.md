@@ -60,6 +60,7 @@ No `/hubs/*` route in MVP because SignalR is not required.
   deletion-ledger/YYYY/MM/interviews/<id>.json
   deletion-ledger/YYYY/MM/job-descriptions/<id>.json
   deletion-ledger/YYYY/MM/resumes/<id>.json
+  deletion-ledger/YYYY/MM/certificates/<id>.json
   deletion-ledger/YYYY/MM/all/<tombstone-id>.json
   deletion-ledger/YYYY/MM/accounts/<userId>.json
 ```
@@ -71,7 +72,7 @@ No `/hubs/*` route in MVP because SignalR is not required.
   verify the uploaded object size.
 - Final resume versions live at `resumes/<resume-id>/<version-id>.<pdf|docx>`; do not expire
   `resumes/` automatically; retain until manual deletion.
-- Deletion tombstones use the typed dated layout `deletion-ledger/YYYY/MM/<type>/<id>.json`; `<type>` is `interviews`, `job-descriptions`, `resumes`, `all` or `accounts`, and the `YYYY/MM` segment is the UTC date of the object's `deletedAt`. Each object is `{ entityType, entityId, userId, deletedAt }` (ids only). Pre-migration tombstones without `userId` resolve to the legacy owner id during replay; `all` replay is scoped to the tombstone's `userId`.
+- Deletion tombstones use the typed dated layout `deletion-ledger/YYYY/MM/<type>/<id>.json`; `<type>` is `interviews`, `job-descriptions`, `resumes`, `certificates`, `all` or `accounts`, and the `YYYY/MM` segment is the UTC date of the object's `deletedAt`. Each object is `{ entityType, entityId, userId, deletedAt }` (ids only). Pre-migration tombstones without `userId` resolve to the legacy owner id during replay; `all` replay is scoped to the tombstone's `userId`.
 - Do not expire `deletion-ledger/`; keep the deletion ledger at least as long as backups that could resurrect deleted records.
 
 ## 6. CI/CD
@@ -210,6 +211,11 @@ The recurring six-month drill is in `docs/runbooks/restore-drill.md`.
    dotnet ef database update --project src/InterviewCoach.Infrastructure \
      --startup-project src/InterviewCoach.Api --connection "$RESTORE_DATABASE_URL_NPGSQL"
    ```
+
+   Run the replay script of step 5 from the same checkout. A script that does not know the
+   tombstone type `certificate` stops on it, and a newer script stops when the `certificates`
+   table is missing. After a rollback to a release without that table, "Delete all my data" does
+   not remove certificates, so delete that user's rows by hand.
 
 5. Replay deletions recorded after the backup. The replay script needs Node 24, `psql` and
    `aws` on `PATH`, plus this environment block (direct connection to the restored database,

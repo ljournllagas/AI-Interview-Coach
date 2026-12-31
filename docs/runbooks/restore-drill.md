@@ -73,6 +73,9 @@ branch, `backups/postgres/` or `deletion-ledger/`.
 - [ ] Confirm `pg_restore` exited zero (no restore errors in the log).
 - [ ] Apply the current migrations, from a checkout of the release that is in production. The
       replay in section 3 fails on a dump that is older than the last migration.
+      Run the replay script from the same checkout. A script that does not know a tombstone type
+      (for example `certificate`) stops on it, and a script that knows `certificate` stops when the
+      `certificates` table is missing.
       `RESTORE_DATABASE_URL_NPGSQL` is the same connection in the
       `Host=…;Database=…;Username=…;Password=…;SSL Mode=Require` form:
 
@@ -137,6 +140,7 @@ Run against the restored database with `psql "$DATABASE_URL" -c "..."`:
       UNION ALL SELECT 'job_descriptions', count(*) FROM job_descriptions
       UNION ALL SELECT 'resumes', count(*) FROM resumes
       UNION ALL SELECT 'resume_versions', count(*) FROM resume_versions
+      UNION ALL SELECT 'certificates', count(*) FROM certificates
       UNION ALL SELECT 'audit_events', count(*) FROM audit_events
       UNION ALL SELECT 'deletion_tombstones', count(*) FROM deletion_tombstones;
       UNION ALL SELECT 'users', count(*) FROM users;
@@ -188,6 +192,12 @@ Run against the restored database with `psql "$DATABASE_URL" -c "..."`:
 
 - [ ] `backups/postgres/` and `deletion-ledger/` objects are untouched (spot-check the backup
       object and one ledger object still exist via `head-object`).
+
+- [ ] A certificate that was deleted after the backup is not in `certificates`. The replay output
+      counts `certificates=`.
+- [ ] If production was rolled back to a release without the `certificates` table, and a user ran
+      "Delete all my data" there, delete that user's rows by hand:
+      `DELETE FROM certificates WHERE user_id = '<user id>';`
 
 ## 5. Health and smoke checks
 

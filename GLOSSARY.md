@@ -248,6 +248,22 @@ _Avoid_: Practice Drill, mock interview
 A project of numbered steps that the learner builds on their own computer and keeps in their own GitHub. A Career Profile offers at most one. The app keeps the learner's ticks and notes (`project_progress_items`, D-172) and never reads their code. It is never mastery, Proficiency or Prep Brief evidence.
 _Avoid_: capstone, course, portfolio check
 
+**Certificate**:
+A stored record that one learner passed all coding challenges of one Track (`certificates`, D-173). Its heading is "Certificate of practice". It copies its facts when it is created, and it is not a professional certification.
+_Avoid_: certification, badge, award
+
+**Track**:
+All Coding Lab challenges of one Career Profile. It names the set of challenges, not the Career Profile.
+_Avoid_: course, path
+
+**Own pass**:
+A passed challenge whose first pass is earlier than the first view of its reference solution, or whose solution has no recorded view.
+_Avoid_: clean pass, unaided pass
+
+**Lost challenge**:
+A challenge with a recorded solution view and no Own pass. A Track needs Own passes for at least 75% of its challenges.
+_Avoid_: failed challenge, spoiled challenge
+
 **Interview Drill Rating**:
 A user's saved `Needs practice`/`Solid`/`Strong` self-rating (D-139; stored values unchanged, formerly shown as `Needs more practice`) for one Interview Drill on one Career Profile, stored per user (`interview_drill_progress`) for cross-device continuity and review; it is never mastery, Proficiency or Prep Brief evidence.
 _Avoid_: Proficiency score, mastery level, grade
