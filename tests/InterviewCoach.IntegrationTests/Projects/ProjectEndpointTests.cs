@@ -181,8 +181,12 @@ public sealed class ProjectEndpointTests(ApiFactory factory) : IAsyncLifetime
         Assert.Empty(readB.GetProperty("answers").EnumerateObject());
         Assert.Equal(HttpStatusCode.OK, (await CheckAsync(clientB, tokenB, "s1-1", false)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(clientB, tokenB, "q1", "")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await CheckAsync(clientB, tokenB, "s1-1", true)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(clientB, tokenB, "q1", "Note from B.")).StatusCode);
 
         Assert.Equal(2, await CountAsync(userA));
+        var readA = await ApiClient.ReadJson(await clientA.GetAsync(GetPath, Ct));
+        Assert.Equal("Note from A.", readA.GetProperty("answers").GetProperty("q1").GetString());
     }
 
     [Fact]
@@ -202,11 +206,23 @@ public sealed class ProjectEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CreatedAt = DateTimeOffset.UtcNow,
                 UpdatedAt = DateTimeOffset.UtcNow,
             });
+            db.ProjectProgressItems.Add(new ProjectProgressItem
+            {
+                UserId = userId,
+                ProjectKey = Key,
+                ItemId = "q99",
+                Kind = ProjectProgressItem.Answer,
+                AnswerText = "Old note.",
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow,
+            });
             await db.SaveChangesAsync(Ct);
         }
 
         Assert.Empty(await DoneIdsAsync(client));
-        Assert.Equal(1, await CountAsync(userId));
+        var read = await ApiClient.ReadJson(await client.GetAsync(GetPath, Ct));
+        Assert.Empty(read.GetProperty("answers").EnumerateObject());
+        Assert.Equal(2, await CountAsync(userId));
     }
 
     [Fact]
@@ -217,6 +233,9 @@ public sealed class ProjectEndpointTests(ApiFactory factory) : IAsyncLifetime
 
         for (var round = 0; round < 20; round++)
         {
+            await AssertAllOkAsync(CheckAsync(client, token, "s2-1", true), CheckAsync(client, token, "s2-1", false));
+
+            await CheckAsync(client, token, "s2-1", true);
             await AssertAllOkAsync(CheckAsync(client, token, "s2-1", true), CheckAsync(client, token, "s2-1", false));
 
             await CheckAsync(client, token, "s2-1", true);

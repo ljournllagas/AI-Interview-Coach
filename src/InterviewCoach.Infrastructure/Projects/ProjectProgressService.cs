@@ -109,7 +109,7 @@ public sealed class ProjectProgressService(AppDbContext db, TimeProvider clock, 
         // PostgreSQL text cannot hold the NUL character.
         if (answer?.Contains('\0') == true)
         {
-            return Invalid<ProjectAnswerView>("answer", "Remove the unsupported character from your notes.");
+            return Invalid<ProjectAnswerView>("answer", "Remove the hidden characters from your notes.");
         }
 
         if (answer is null)
