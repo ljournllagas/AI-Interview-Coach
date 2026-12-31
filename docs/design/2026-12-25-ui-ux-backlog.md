@@ -4,13 +4,13 @@ Fix only if cheap and low-risk. Source: [2026-12-25-ui-ux-learning-audit.md](202
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Arrow keys on the drill rating save each option passed through | Open (re-checked in the final audit: two arrow presses send two saves) |
+| 1 | Arrow keys on the drill rating save each option passed through | Fixed (D-170): arrow keys only choose; Enter, Space or Tab saves |
 | 2 | Many tab stops from page load to the main control at 1440 (drill 33, Prep Bank 49, glossary 25, review 21) | Open (drill at 1440: 30 tabs from the skip link to Reveal; the other screens not re-counted) |
 | 3 | Onboarding: step 2 is about 3,200 px at 390, the suggested profile is not preselected, the URL `step` lags | Open (not re-checked) |
 | 4 | "Show me on leaderboards" is pre-checked in onboarding | Open, needs an owner decision (privacy default; not re-checked) |
 | 5 | Glossary is one narrow column at 1440 and very long; competency names appear as terms | Open |
 | 6 | Selected filter chips are solid on Leaderboard and My Answers, subtle on Drills | Open |
-| 7 | Job description created without a key shows "Analysis failed... usually temporary" (UI path unverified) | Open, raised to P2 (FA-5): seen on job description and resume detail |
+| 7 | Job description created without a key shows "Analysis failed... usually temporary" (UI path unverified) | Fixed (D-170): repeated on a job description; both pages share the panel |
 | 8 | Switching Career Profile drops unsaved Prep Bank drafts without a warning (older than this work) | Fixed (the draft is still there after switching profile and back) |
 | 9 | A glossary card shows both "Practice question" and "Practice term" | Fixed in round 5 |
 | 10 | On desktop, drills paint the narrow layout (folded pickers and drill list) for a moment before switching to the wide one | Open (not re-checked) |
@@ -31,7 +31,7 @@ Fix only if cheap and low-risk. Source: [2026-12-25-ui-ux-learning-audit.md](202
 | 25 | Study notes sit in a narrow side column at 1440, so code and tables scroll sideways | Open |
 | 26 | Today's review "n of 5 handled" restarts after leaving the page | Open |
 | 27 | Source link titles and a few one-line notes pass 85 characters a line | Partly fixed after the final audit (source link titles capped); notes not re-checked |
-| 28 | P2 (FA-2): in Today's review, rate an item, open the question or drill, press Back: the item shows as not done until reload (the same client state is on `main`) | Open |
+| 28 | P2 (FA-2): in Today's review, rate an item, open the question or drill, press Back: the item shows as not done until reload (the same client state is on `main`) | Fixed (D-170) for items handled in Today's review. An item rated on the drill page still shows as due after Back |
 
 ## Not a defect: content gap
 

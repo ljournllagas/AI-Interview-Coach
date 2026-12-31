@@ -2,6 +2,7 @@
 
 import { CheckCircle2, ListChecks } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -476,6 +477,7 @@ export function ReviewQueueBoard({
   /** Saved drill ratings, used to pick each Learning Plan item's drill; null when unavailable. */
   initialDrillProgress?: DrillProgress | null;
 }) {
+  const router = useRouter();
   const [queue, setQueue] = useState<ReviewQueueView | null>(() =>
     loadFailed || !initialQueue ? null : normalizeReviewQueue(initialQueue),
   );
@@ -588,6 +590,8 @@ export function ReviewQueueBoard({
       }
       return nextDone;
     });
+    // Back restores the page as first loaded; this drops that copy. The list on screen stays put.
+    router.refresh();
   };
 
   const postAction = async (

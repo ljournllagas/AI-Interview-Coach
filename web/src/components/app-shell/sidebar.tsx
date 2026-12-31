@@ -72,7 +72,7 @@ export function Sidebar({
       <nav
         aria-label="Main"
         className={cn(
-          "flex min-h-0 flex-1 flex-col gap-1",
+          "flex min-h-0 flex-1 flex-col gap-1 short-screen:gap-0.5 short-screen:py-2",
           collapsed ? "overflow-y-auto p-2" : "overflow-y-auto p-3",
         )}
       >
@@ -82,17 +82,17 @@ export function Sidebar({
           return (
             <div
               key={group.ariaLabel}
-              className={cn("flex flex-col gap-1", isLast && "mt-auto")}
+              className={cn("flex flex-col gap-1 short-screen:gap-0", isLast && "mt-auto")}
             >
               {collapsed && groupIndex > 0 && (
                 <hr aria-hidden className="my-0.5 w-6 self-center border-0 border-t border-white/10" />
               )}
               {!collapsed && group.label && (
-                <p className="px-3 pt-1 pb-0.5 text-xs font-semibold tracking-[0.16em] text-stage-muted uppercase">
+                <p className="px-3 pt-1 pb-0.5 short-screen:py-0 text-xs font-semibold tracking-[0.16em] text-stage-muted uppercase">
                   {group.label}
                 </p>
               )}
-              <ul aria-label={group.ariaLabel} className="flex flex-col gap-1">
+              <ul aria-label={group.ariaLabel} className="flex flex-col gap-1 short-screen:gap-0">
                 {group.items.map((item) => {
                   const current = isCurrent(item, pathname);
                   const Icon = item.icon;
@@ -107,7 +107,7 @@ export function Sidebar({
                         aria-label={collapsed || item.hint ? navItemName(item) : undefined}
                         data-tooltip={collapsed ? navItemName(item) : undefined}
                         className={cn(
-                          "relative flex min-h-11 min-w-11 shrink-0 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none transition-colors",
+                          "relative flex min-h-11 short-screen:min-h-8 min-w-11 shrink-0 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none transition-colors",
                           "hover:bg-white/[0.06] hover:text-stage-text focus-visible:ring-2 focus-visible:ring-stage-mint-strong focus-visible:ring-offset-2 focus-visible:ring-offset-stage-from",
                           collapsed ? "rail-tooltip justify-center px-0" : "w-full",
                           current &&
@@ -132,7 +132,7 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className={cn("border-t border-white/8 p-3", collapsed && "flex justify-center")}>
+      <div className={cn("border-t border-white/8 p-3 short-screen:py-1.5", collapsed && "flex justify-center")}>
         <Button
           variant="ghost"
           size="icon"

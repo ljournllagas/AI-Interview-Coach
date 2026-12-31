@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "./tokens.css";
 
+/* A laptop window with a mouse: the side menu tightens so all its items fit without scrolling. */
+@custom-variant short-screen (@media (max-height: 899px) and (pointer: fine));
+
 @custom-variant dark {
   &:is([data-theme=dark] *) {
     @slot;

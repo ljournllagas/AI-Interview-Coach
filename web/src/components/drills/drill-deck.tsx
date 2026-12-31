@@ -248,6 +248,9 @@ export function DrillDeck({
   const [ratedThisVisit, setRatedThisVisit] = useState<ReadonlySet<string>>(() => new Set());
   const [pickersOpen, setPickersOpen] = useState(false);
   const pointerPickRef = useRef(false);
+  // Arrow keys check every radio they pass, so such a pick is saved only once the user confirms it.
+  const arrowPickRef = useRef(false);
+  const [pending, setPending] = useState<{ key: string; rating: DrillRating } | null>(null);
   const focusNextRef = useRef<{ key: string; from: Element | null } | null>(null);
   const ratingGroupRef = useRef<HTMLFieldSetElement>(null);
   const nextFocusRef = useRef<HTMLElement>(null);
@@ -577,6 +580,7 @@ export function DrillDeck({
   const storedRating = currentDrill ? (profileProgress[currentDrill.id]?.rating ?? null) : null;
   // Radios, coaching and the finish block speak for this attempt only, so the same rating saves again.
   const currentAttempt = attempt?.key === currentKey ? attempt : null;
+  const pendingRating = pending?.key === currentKey ? pending.rating : null;
   const ratingCopy = currentAttempt ? drillRatingOption(currentAttempt.rating) : null;
   const next =
     currentDrill && currentAttempt?.saved
@@ -831,6 +835,7 @@ export function DrillDeck({
   const reveal = () => {
     if (!currentDrill) return;
     setAttempt(null);
+    setPending(null);
     pointerPickRef.current = false;
     focusNextRef.current = null;
     pendingRevealFocusRef.current = "revealed-heading";
@@ -863,6 +868,7 @@ export function DrillDeck({
       return;
     }
 
+    setPending(null);
     const previousEntry = progress[profileKey]?.[drillId];
     const optimisticEntry = {
       rating,
@@ -1648,8 +1654,15 @@ export function DrillDeck({
 
                     <fieldset
                       ref={ratingGroupRef}
-                      onKeyDown={() => {
+                      onKeyDown={(event) => {
                         pointerPickRef.current = false;
+                        arrowPickRef.current = event.key.startsWith("Arrow");
+                        // Tab saves too, so tabbing on never drops the pick. A click elsewhere leaves it
+                        // waiting: saving on blur moved the page under the pointer.
+                        if (pendingRating && ["Enter", " ", "Tab"].includes(event.key)) {
+                          if (event.key !== "Tab") event.preventDefault();
+                          rate(currentDrill.id, pendingRating);
+                        }
                       }}
                       className="flex flex-col gap-2 border-t border-border pt-4"
                       disabled={ratingsDisabled}
@@ -1670,7 +1683,7 @@ export function DrillDeck({
                       )}
                       <div className="flex flex-col gap-2">
                         {drillRatingOptions.map((option) => {
-                          const checked = currentAttempt?.rating === option.value;
+                          const checked = (pendingRating ?? currentAttempt?.rating) === option.value;
                           const descriptionId = `${currentDrill.id}-rating-${option.value}-desc`;
                           const suggested = suggestedRating === option.value;
                           const suggestedId = `${descriptionId}-suggested`;
@@ -1680,6 +1693,7 @@ export function DrillDeck({
                               key={option.value}
                               onPointerDown={() => {
                                 pointerPickRef.current = true;
+                                arrowPickRef.current = false;
                               }}
                               className={cn(
                                 "flex min-h-11 cursor-pointer items-start gap-3 rounded-field border p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface",
@@ -1700,7 +1714,19 @@ export function DrillDeck({
                                 aria-disabled={currentSaving ? "true" : undefined}
                                 checked={checked}
                                 disabled={ratingsDisabled}
-                                onChange={() => rate(currentDrill.id, option.value)}
+                                onChange={() => {
+                                  const arrowed = arrowPickRef.current;
+                                  arrowPickRef.current = false;
+                                  if (!arrowed) rate(currentDrill.id, option.value);
+                                  // While a save runs, a pick is ignored, as a click is.
+                                  else if (!currentSaving) {
+                                    setPending({ key: currentKey, rating: option.value });
+                                  }
+                                }}
+                                // A click on the radio the arrows chose fires no change event.
+                                onClick={() => {
+                                  if (pendingRating === option.value) rate(currentDrill.id, option.value);
+                                }}
                               />
                               <span className="flex min-w-0 flex-col gap-0.5">
                                 <span className="flex flex-wrap items-center gap-2">
@@ -1722,6 +1748,9 @@ export function DrillDeck({
                           );
                         })}
                       </div>
+                      <p aria-live="polite" className="text-sm text-text-secondary">
+                        {pendingRating ? "Press Enter or Space to save this rating." : ""}
+                      </p>
                     </fieldset>
 
                     {currentAttempt?.saved && (

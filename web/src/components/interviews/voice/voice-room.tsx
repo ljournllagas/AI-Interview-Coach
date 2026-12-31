@@ -738,6 +738,7 @@ export function VoiceRoom({
           </DialogHeader>
           <DialogDescription className="text-text-secondary">
             The voice session ends and cannot be resumed. The transcript so far is kept.
+            {transcript.turns.some((turn) => turn.answeredAt) && " You still get your report."}
           </DialogDescription>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setConfirmingEnd(false)}>

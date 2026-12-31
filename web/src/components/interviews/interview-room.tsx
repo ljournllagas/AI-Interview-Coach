@@ -978,7 +978,8 @@ export function InterviewRoom({
           <DialogHeader>
             <DialogTitle>End this interview?</DialogTitle>
           </DialogHeader>
-          <DialogDescription className="text-text-secondary">You won&apos;t be able to answer more questions.</DialogDescription>
+          <DialogDescription className="text-text-secondary">You won&apos;t be able to answer more questions.
+              {hasAnsweredTurn && " You still get your report."}</DialogDescription>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setConfirmingEnd(false)}>
               Cancel

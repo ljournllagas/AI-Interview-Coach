@@ -714,6 +714,59 @@ describe("DrillDeck", () => {
     expect(screen.getByRole("heading", { level: 2, name: otherWeak.title })).toBeTruthy();
   });
 
+  it("saves one rating when arrow keys pass over others, once Enter confirms it", async () => {
+    await renderReadyDeck("ai-engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const [first, second, third] = screen.getAllByRole("radio") as HTMLInputElement[];
+
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    fireEvent.click(second);
+    fireEvent.keyDown(second, { key: "ArrowDown" });
+    fireEvent.click(third);
+
+    expect(third.checked).toBe(true);
+    expect(saveCalls()).toHaveLength(0);
+    expect(screen.getByText("Press Enter or Space to save this rating.")).toBeTruthy();
+
+    fireEvent.keyDown(third, { key: "Enter" });
+    await waitFor(() => expect(saveCalls()).toHaveLength(1));
+    expect(third.checked).toBe(true);
+    expect(screen.queryByText("Press Enter or Space to save this rating.")).toBeNull();
+  });
+
+  it.each([
+    ["clicked", (radio: HTMLInputElement) => fireEvent.click(radio)],
+    ["confirmed with Space", (radio: HTMLInputElement) => fireEvent.keyDown(radio, { key: " " })],
+    ["left with Tab", (radio: HTMLInputElement) => fireEvent.keyDown(radio, { key: "Tab" })],
+  ])("saves an arrowed rating once when it is %s", async (_name, confirm) => {
+    await renderReadyDeck("ai-engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const [first, second] = screen.getAllByRole("radio") as HTMLInputElement[];
+
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    fireEvent.click(second);
+    confirm(second);
+
+    await waitFor(() => expect(saveCalls()).toHaveLength(1));
+    expect(screen.queryByText("Press Enter or Space to save this rating.")).toBeNull();
+  });
+
+  it("ignores an arrow pick while a rating is being saved", async () => {
+    const save = deferred<never>();
+    overrideApiFetch((_path, init) => (init?.method === "PUT" ? save.promise : undefined));
+    await renderReadyDeck("ai-engineer");
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    const [first, second] = screen.getAllByRole("radio") as HTMLInputElement[];
+
+    fireEvent.click(first);
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    fireEvent.click(second);
+
+    expect(first.checked).toBe(true);
+    expect(screen.queryByText("Press Enter or Space to save this rating.")).toBeNull();
+    expect(saveCalls()).toHaveLength(1);
+  });
+
   it("leaves focus on the radios after a keyboard rating and links a due drill to Today's review", async () => {
     overrideApiFetch((path, init) =>
       init?.method === "PUT"

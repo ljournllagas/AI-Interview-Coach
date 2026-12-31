@@ -3296,7 +3296,7 @@ Product pages and articles show what is sold and written. They do not show what 
 |---|---|---|---|---|---|---|
 | 0 | none | The owner's checks (2.1) | Not started | | | |
 | 1 | E1 | A key that lasts one interview | Not started |  |  |  |
-| 2 | H1.3 | Small fixes | Not started |  |  |  |
+| 2 | H1.3 | Small fixes | In progress: fixes 1, 2, 4, 5 and 7 to 10 done; 3 waits and 6 needs H1-Q1 |  |  |  |
 | 3 | F11 step A | Guided project, .NET | Not started, the gate comes first |  |  |  |
 | 4 | F12 | Ready check | Not started |  |  |  |
 | 5 | F9 step A | Coding Lab certificate | Not started |  |  |  |

@@ -704,6 +704,17 @@ describe("InterviewRoom", () => {
     ).toBe(true);
   });
 
+  it.each([
+    ["nothing is answered", [turn()], false],
+    ["a question was answered", [turn({ answer: "Queues.", answeredAt: "2026-12-12T00:02:00Z" })], true],
+  ] as const)("end_dialog_promises_a_report_only_when_%s", async (_name, turns, promised) => {
+    renderRoom(transcriptOf("active", [...turns]));
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByText(/You still get your report\./) !== null).toBe(promised);
+  });
+
   it("returns_focus_to_the_answer_button_when_consent_is_dismissed_with_escape", async () => {
     mockApi({
       [`POST ${interviewPath}/answers`]: () => {

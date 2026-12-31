@@ -135,6 +135,34 @@ describe("AnalysisPanel", () => {
     );
   });
 
+  it("names_the_missing_key_instead_of_a_temporary_fault", () => {
+    render(
+      <AiAccessProvider
+        initialAiAccess={{
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        }}
+        initialAiConsentState="current"
+      >
+        <AnalysisPanel
+          documentPath={path}
+          version={{ ...version, analysisStatus: "failed" as const, analysis: null }}
+          textAvailable
+          consentCurrent
+          renderForm={renderForm}
+          onUpdated={vi.fn()}
+        />
+      </AiAccessProvider>,
+    );
+
+    expect(screen.getByText(/can.t run without a working Gemini API key/)).toBeTruthy();
+    expect(screen.queryByText(/usually temporary/)).toBeNull();
+  });
+
   it("a_retry_that_stays_failed_says_so_instead_of_going_silent", async () => {
     apiFetchMock.mockResolvedValue({
       ...detail,

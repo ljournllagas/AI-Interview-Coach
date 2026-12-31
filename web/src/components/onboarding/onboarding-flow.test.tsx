@@ -489,6 +489,7 @@ describe("OnboardingFlow", () => {
 
     expect(screen.queryByText("Suggested for you")).toBeNull();
     expect(screen.queryByText(/Suggested for you from your current role/)).toBeNull();
+    expect(screen.getByText("No profile matches this role yet. Choose the closest one.")).toBeTruthy();
   });
 
   it("presents the key vs limited-mode choice with one primary action and the key help link", () => {

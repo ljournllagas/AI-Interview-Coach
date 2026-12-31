@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`redirect:${url}`);
   },
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 vi.mock("@/lib/api/server-fetch", () => ({ serverApiJson: vi.fn() }));

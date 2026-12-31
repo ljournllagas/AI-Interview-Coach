@@ -275,7 +275,7 @@ export function AnalysisPanel({
         {aiBlocked && <AiUnavailableNotice feature="analysis" compact />}
         {errorNotice}
         {!error && <p className="font-medium text-text-primary">Analysis failed.</p>}
-        <FailureReason consentCurrent={consentCurrent} />
+        <FailureReason consentCurrent={consentCurrent} aiBlocked={aiBlocked} />
         <p>Your text is saved; only the analysis is missing.</p>
         {retryButton}
       </div>
@@ -292,8 +292,8 @@ export function AnalysisPanel({
   );
 }
 
-/** The three causes a stored failure can have, from the state the app already knows. */
-function FailureReason({ consentCurrent }: { consentCurrent: boolean }) {
+/** The likely cause of a stored failure, from the state the app already knows. */
+function FailureReason({ consentCurrent, aiBlocked }: { consentCurrent: boolean; aiBlocked: boolean }) {
   const [budgetLeft, setBudgetLeft] = useState<number | null>(null);
 
   useEffect(() => {
@@ -309,11 +309,13 @@ function FailureReason({ consentCurrent }: { consentCurrent: boolean }) {
       <p>
         {!consentCurrent
           ? "AI features are off, so analysis can't run. Turn them on and retry."
-          : spent
-            ? "This month's AI budget is used up. Analysis resumes when the budget resets, or raise it."
-            : "The AI service didn't return an analysis. That is usually temporary."}
+          : aiBlocked
+            ? "Analysis can't run without a working Gemini API key. Add one, then retry."
+            : spent
+              ? "This month's AI budget is used up. Analysis resumes when the budget resets, or raise it."
+              : "The AI service didn't return an analysis. That is usually temporary."}
       </p>
-      {(!consentCurrent || spent) && (
+      {(!consentCurrent || (spent && !aiBlocked)) && (
         <p>
           <Link
             href={consentCurrent ? "/settings#ai-budget" : "/settings#privacy"}

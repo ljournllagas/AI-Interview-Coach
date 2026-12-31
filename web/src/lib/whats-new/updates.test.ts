@@ -21,9 +21,9 @@ describe("updates file", () => {
     for (const { link } of updates) if (link) expect(link.href).toMatch(/^\/(?!\/)/);
   });
 
-  it("starts_with_the_privacy_page_update", () => {
-    expect(updates[0].id).toBe("2026-12-privacy-page");
-    expect(updates[0].link).toEqual({ href: "/privacy", label: "Open the privacy page" });
+  it("starts_with_the_small_fixes_update", () => {
+    expect(updates[0].id).toBe("2026-12-small-fixes");
+    expect(updates[0].link).toEqual({ href: "/review", label: "Open Today's review" });
   });
 
   it("has_at_least_four_updates", () => {

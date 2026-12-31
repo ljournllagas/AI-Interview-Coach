@@ -493,6 +493,8 @@ describe("VoiceRoom", () => {
     const postMessage = vi.fn();
     const registered: Record<string, new () => { process(inputs: Float32Array[][]): boolean }> = {};
     runInNewContext(readFileSync(join(process.cwd(), "public", url), "utf8"), {
+      sampleRate: 48000,
+      Float32Array,
       AudioWorkletProcessor: class {
         port = { postMessage };
       },
@@ -501,12 +503,21 @@ describe("VoiceRoom", () => {
       },
     });
     const processor = new registered["pcm-capture"]();
-    const frame = Float32Array.from([0.25, -0.5]);
+    // 20 ms at 48 kHz is 960 samples, rounded up to eight 128-sample frames.
+    const frames = Array.from({ length: 16 }, (_, index) => new Float32Array(128).fill(index / 100));
 
     expect(processor.process([[]])).toBe(true);
+    for (const frame of frames.slice(0, 7)) expect(processor.process([[frame]])).toBe(true);
     expect(postMessage).not.toHaveBeenCalled();
-    expect(processor.process([[frame]])).toBe(true);
-    expect(postMessage).toHaveBeenCalledWith(frame);
+    for (const frame of frames.slice(7)) expect(processor.process([[frame]])).toBe(true);
+
+    expect(postMessage).toHaveBeenCalledTimes(2);
+    for (const [block, first] of [[postMessage.mock.calls[0][0], 0], [postMessage.mock.calls[1][0], 8]] as const) {
+      expect(block).toHaveLength(1024);
+      expect(Array.from(block as Float32Array)).toEqual(
+        frames.slice(first, first + 8).flatMap((frame) => Array.from(frame)),
+      );
+    }
   });
 
   it("missing_audio_context_reports_text_fallback", async () => {
@@ -605,6 +616,20 @@ describe("VoiceRoom", () => {
     fireEvent.click(screen.getByRole("button", { name: "End" }));
 
     expect(await screen.findByText("End this interview?")).toBeTruthy();
+    expect(screen.getByText(/You still get your report\./)).toBeTruthy();
+  });
+
+  it("end_dialog_promises_no_report_before_the_first_answer", async () => {
+    const unanswered = transcript();
+    unanswered.turns[0] = { ...unanswered.turns[0], answer: null, answeredAt: null };
+    render(<VoiceRoom transcript={unanswered} onEnvelope={vi.fn()} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    drive(snapshot({ status: "live" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+
+    expect(await screen.findByText("End this interview?")).toBeTruthy();
+    expect(screen.queryByText(/You still get your report\./)).toBeNull();
   });
 
   it("auto_ends_without_confirmation_after_the_interviewer_completion_signal", async () => {

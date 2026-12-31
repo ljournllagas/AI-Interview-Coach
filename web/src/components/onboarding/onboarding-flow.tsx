@@ -693,11 +693,11 @@ export function OnboardingFlow({
                         ? `${selectedKeys.length} selected · Primary: ${primaryProfileName}`
                         : `${selectedKeys.length} selected · Choose a primary profile`}
                   </p>
-                  {suggestedKeys.length > 0 && (
-                    <p className="text-text-muted">
-                      Suggested for you from your current role — all profiles stay available.
-                    </p>
-                  )}
+                  <p className="text-text-muted">
+                    {suggestedKeys.length > 0
+                      ? "Suggested for you from your current role — all profiles stay available."
+                      : "No profile matches this role yet. Choose the closest one."}
+                  </p>
                 </div>
 
                 <ul className="grid items-start gap-2.5 sm:grid-cols-2 sm:gap-3">

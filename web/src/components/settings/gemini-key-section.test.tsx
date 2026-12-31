@@ -149,4 +149,22 @@ describe("GeminiKeySection", () => {
       expect(document.activeElement).toBe(screen.getByLabelText("Gemini API key")),
     );
   });
+
+  it("drops the pending anchor focus when it unmounts", () => {
+    const view = render(
+      <GeminiKeySection initialMetadata={missing} isOwner={false} limitedModeAcknowledged={false} />,
+    );
+    // Set the hash first: jsdom queues its own hashchange on a real timer.
+    window.location.hash = "#gemini-key";
+    vi.useFakeTimers();
+    try {
+      fireEvent(window, new Event("hashchange"));
+      expect(vi.getTimerCount()).toBe(1);
+      view.unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      window.location.hash = "";
+      vi.useRealTimers();
+    }
+  });
 });

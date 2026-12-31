@@ -39,12 +39,17 @@ export function GeminiKeySection({
     };
 
     focusKeyInput();
+    let timer: number | undefined;
     const onHashChange = () => {
       // Defer past the browser's own anchor focus so the input keeps focus.
-      window.setTimeout(focusKeyInput, 50);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(focusKeyInput, 50);
     };
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", onHashChange);
+    };
   }, []);
 
   const fail = (caught: unknown, fallback: string) => {

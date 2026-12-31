@@ -11,6 +11,13 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2026-12-small-fixes",
+    publishedAt: "2026-12-31T00:00:00Z",
+    title: "Small fixes",
+    body: "Arrow keys no longer save a drill rating as they pass it: press Enter to save. The side menu fits on a laptop screen, and Back in Today's review no longer brings back finished items.",
+    link: { href: "/review", label: "Open Today's review" },
+  },
+  {
     id: "2026-12-privacy-page",
     publishedAt: "2026-12-27T00:30:00Z",
     title: "Who runs the app, and your rights",

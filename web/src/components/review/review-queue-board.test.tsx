@@ -17,6 +17,8 @@ import { hasUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { ReviewQueueBoard } from "./review-queue-board";
 
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
+const { refreshMock } = vi.hoisted(() => ({ refreshMock: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: refreshMock }) }));
 
 const apiFetchMock = vi.mocked(apiFetch);
 
@@ -472,6 +474,7 @@ describe("ReviewQueueBoard actions", () => {
   });
 
   it("skips an item for today, marks it skipped and moves focus to the next item", async () => {
+    refreshMock.mockClear();
     apiFetchMock.mockResolvedValueOnce(completion({ source: "quiz_miss", itemKey: "lesson-1:q1" }));
     renderBoard(queue({ totalCount: 2, items: [quizItem(), codingItem()] }));
 
@@ -488,6 +491,8 @@ describe("ReviewQueueBoard actions", () => {
     expect(within(first).getByText("Skipped")).toBeTruthy();
     const back = `Skipped for today. Back on ${formatManilaDate("2026-12-21T16:00:00Z")}.`;
     expect(within(first).getByText(back)).toBeTruthy();
+    // So that Back doesn't restore the page as it was before the skip.
+    expect(refreshMock).toHaveBeenCalledTimes(1);
     expect(within(first).queryByText("Missed in the latest quiz attempt.")).toBeNull();
     expect(within(first).queryByRole("link")).toBeNull();
     expect(within(first).queryByRole("button")).toBeNull();
