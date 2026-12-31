@@ -76,12 +76,14 @@ Success: a learner can read eight steps, tick what is done, and practise ten int
 
 - **R37:** Acceptance criteria 1 to 12 of handoff F11.10 and the tests of F11.11 must hold. This includes a test of the migration `Down` and the e2e flow. It includes the page in `accessibility-responsive.spec.ts`. It includes one solid button on the Career Profiles page, with and without the card.
 - **R38:** `KeyPointsChecklist` must accept an optional `summary` text. It takes the place of the rating text in every state, also before the first tick. Its other users must not change.
+- **R39:** An unsaved note must survive a new load of the page in the same browser tab. Only the same account must see it. After a save, the tab must drop it.
 
 ## Decisions
 
 - (user) The gate of handoff F11.3 does not block the build. The content stays `draft` and `Features:GuidedProject` stays off in production. A new graduate tries the brief before the owner turns the feature on.
 - (user) F11-Q1: the loan desk, .NET only. F11-Q2: the tester writes a function, has no job and is not a colleague. F11-Q3: the finished solution stays out of this public repository. F11-Q4: ticks and notes are stored on the account.
 - (user) Stop at the pull request.
+- (user) The page refreshes its cached copy after a save, so Back does not show old notes. A failed refresh must not lose an unsaved note, so the tab keeps it in the draft store that other forms use.
 - (default) A fourth route, `GET /api/v1/projects`. The Coding Lab page changes the profile in the browser, so it needs the list of profiles with a project. A fixed key in the web code would break "a second project is content only".
 - (default) The Career Profiles page reads the project route of the shown profile. Card state comes from the content and the ticks.
 - (default) Hints for `s1`, `s4` and `s7`, which the handoff does not give. `s1`: the `dotnet new` commands and `.gitignore`. `s4`: pass the time in or use `TimeProvider`. `s7`: the two setup actions and `ILogger` with named values. The test build of R36 checks them.
