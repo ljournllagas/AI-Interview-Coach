@@ -251,10 +251,10 @@ export function CertificatesCard(props: { view: CertificateListView; profileName
 
 The page requests `/api/v1/certificates?careerProfileKey={selected.key}` with `.catch(() => null)`. It renders the card after the readiness section, or, with no readiness, after the self-rated section.
 
-- [ ] **Step 1: Write the failing tests:** each state shows the text and button of handoff F9.6 and F9.3 with the numbers of the view, and the link `/coding?challenge={nextChallengeKey}`; `created` shows no track part; no track and enabled → "{profile name} has no coding track, so it has no certificate."; off with a certificate → the list and no track part; off with none → nothing; the list line and "Open" → `/certificates/{id}`; the form starts empty, posts `{ kind: "coding_track", careerProfileKey, holderName }`, pushes on success, and on a 400 keeps the name and shows the message; "How this is earned" is closed; the rendered card holds no banned word in any state. Page: the card is after readiness when readiness exists, after self-rated practice without it, and a failed request leaves the page with no card.
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/components/certificates "src/app/(app)/progress"` in `web/`. Expected: FAIL, module not found.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: See them pass.** Same command, then `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 1: Write the failing tests:** each state shows the text and button of handoff F9.6 and F9.3 with the numbers of the view, and the link `/coding?challenge={nextChallengeKey}`; `created` shows no track part; no track and enabled → "{profile name} has no coding track, so it has no certificate."; off with a certificate → the list and no track part; off with none → nothing; the list line and "Open" → `/certificates/{id}`; the form starts empty, posts `{ kind: "coding_track", careerProfileKey, holderName }`, pushes on success, and on a 400 keeps the name and shows the message; "How this is earned" is closed; the rendered card holds no banned word in any state. Page: the card is after readiness when readiness exists, after self-rated practice without it, and a failed request leaves the page with no card.
+- [x] **Step 2: See them fail.** Run `npx vitest run src/components/certificates "src/app/(app)/progress"` in `web/`. Expected: FAIL, module not found.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: See them pass.** Same command, then `npx tsc --noEmit`. Expected: PASS.
 
 ---
 
