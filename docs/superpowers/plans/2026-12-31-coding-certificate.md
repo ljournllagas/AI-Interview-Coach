@@ -281,10 +281,14 @@ export function CertificateActions(props: { certificate: CertificateView }): JSX
 
 The page renders `<style>{"@page { size: landscape; }"}</style>`, the sheet, then `print:hidden` content: "Only you can see this.", `HowEarned`, and the actions. A null response calls `notFound()`. The sheet is paper white with dark text in both themes, keeps its colors in print (`print-color-adjust: exact`), does not break across pages, and stacks at 320 px. The sheet holds, in order: brand mark, `h1` "Certificate of practice", "This records that", the name, the statement, the facts, "Issued {date} · Code {code}", the box "What this does not say", the foot "How this is earned: see Progress in the app." "Print or save as PDF" calls `window.print()`. "Copy a line for your CV" uses `navigator.clipboard.writeText`; on a failure it says "Couldn't copy. Copy this line yourself:" and shows the line. "Change name" shows `NameForm` with the current name, saves with `PUT …/name` and refreshes. "Delete" is `DeleteDialog` with `path` `/api/v1/certificates/{id}`, `title` "Delete this certificate?", `body` "This removes the certificate, your name on it and its code. Your Coding Lab results stay.", and `onDeleted` → `router.push("/progress")`. The sheet uses no `header`, `aside` or `nav` element, because the print styles of `globals.css` hide them.
 
-- [ ] **Step 1: Write the failing tests:** the sheet shows each part of handoff F9.5 as text with the heading as `h1`; "7 of 9 solved before opening the solution."; one date for both passes → "On …"; two languages → "C# and Python"; the box comes before the buttons in the document; the copied line is exact; a failed copy shows the message and the line; delete calls the route and pushes `/progress`; change name sends the PUT; the sheet, the actions and the line hold no banned word outside the box, and no "score".
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/components/certificates` in `web/`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: See them pass.** Same command, then `npx tsc --noEmit`. Expected: PASS. Print, 320 px and not-found are proved in Task 8 e2e.
+- [x] **Step 1: Write the failing tests:** the sheet shows each part of handoff F9.5 as text with the heading as `h1`; "7 of 9 solved before opening the solution."; one date for both passes → "On …"; two languages → "C# and Python"; the box comes before the buttons in the document; the copied line is exact; a failed copy shows the message and the line; delete calls the route and pushes `/progress`; change name sends the PUT; the sheet, the actions and the line hold no banned word outside the box, and no "score".
+- [x] **Step 2: See them fail.** Run `npx vitest run src/components/certificates` in `web/`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: See them pass.** Same command, then `npx tsc --noEmit`. Expected: PASS. Print, 320 px and not-found are proved in Task 8 e2e.
+
+**Ruling:** the page reads with `serverApiJson` and calls `notFound()` only on a 404 — with `serverApiJsonOrNull`, a server error would say that the certificate does not exist.
+
+**Ruling:** the sheet draws `BrandTile` and the app name, not `BrandLockup` — the lockup's text color is a theme token and is unreadable on paper white in the dark theme. `nav.ts` also gets the header title "Certificate".
 
 ---
 

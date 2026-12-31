@@ -240,6 +240,7 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
   { match: (pathname) => pathname.startsWith("/job-descriptions"), title: "Job Descriptions" },
   { match: (pathname) => pathname.startsWith("/job-interviews/"), title: "Interview plan" },
   { match: (pathname) => pathname.startsWith("/resumes"), title: "Resume" },
+  { match: (pathname) => pathname.startsWith("/certificates"), title: "Certificate" },
   { match: (pathname) => pathname.startsWith("/coding"), title: "Coding Lab" },
   { match: (pathname) => pathname.startsWith("/drills"), title: "Interview Drills" },
   { match: (pathname) => pathname.startsWith("/practice/"), title: "Practice drill" },
