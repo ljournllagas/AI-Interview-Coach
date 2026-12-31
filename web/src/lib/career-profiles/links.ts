@@ -41,3 +41,8 @@ export function learningInterviewHref(
 export function studyWorkspaceFormHref(profileKey: string, competencyKey: string): string {
   return `/study?profile=${encodeURIComponent(profileKey)}&competency=${encodeURIComponent(competencyKey)}`;
 }
+
+/** Builds the guided project path of a Career Profile. */
+export function projectHref(profileKey: string): string {
+  return `/career-profiles/${encodeURIComponent(profileKey)}/project`;
+}

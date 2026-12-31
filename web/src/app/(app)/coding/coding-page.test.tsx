@@ -94,7 +94,44 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const projectLine = () =>
+  screen.queryByRole("link", { name: "Ready for something bigger? Build a real project." });
+
+function serveWithProjects(projects: () => unknown) {
+  mockServer((url) => {
+    if (url === "/api/v1/coding-challenges") return [csharpChallenge, pythonChallenge];
+    if (url === "/api/v1/bootstrap") return { primaryCareerProfileKey: "dotnet-backend-engineer" };
+    if (url.startsWith("/api/v1/coding-attempts/history?")) return [];
+    if (url === "/api/v1/projects") return projects();
+    throw new Error(`unexpected ${url}`);
+  });
+}
+
 describe("CodingPage", () => {
+  it("links to the guided project only for a profile that offers one", async () => {
+    serveWithProjects(() => [{ profileKey: "dotnet-backend-engineer", projectKey: "loan-desk" }]);
+
+    render(await CodingPage());
+
+    expect(projectLine()?.getAttribute("href")).toBe(
+      "/career-profiles/dotnet-backend-engineer/project",
+    );
+    fireEvent.change(screen.getByLabelText("Career Profile"), {
+      target: { value: "ai-engineer" },
+    });
+    expect(projectLine()).toBeNull();
+  });
+
+  it("shows the page without the project line when the list fails", async () => {
+    serveWithProjects(() => Promise.reject(new Error("offline")));
+
+    render(await CodingPage());
+
+    expect(screen.getByRole("heading", { name: "Coding Lab" })).toBeTruthy();
+    expect(projectLine()).toBeNull();
+    expect(serverApiJsonMock).toHaveBeenCalledWith("/api/v1/projects");
+  });
+
   it("renders the default profile's focused challenge, loads per-challenge history and switches profiles", async () => {
     mockServer((url) => {
       if (url === "/api/v1/coding-challenges") return [csharpChallenge, pythonChallenge];

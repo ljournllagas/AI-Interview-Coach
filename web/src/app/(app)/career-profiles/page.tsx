@@ -23,6 +23,7 @@ import type { LeaderboardBoard } from "@/lib/leaderboards/types";
 import { levelPractice } from "@/lib/progress/level-practice";
 import { loadSelfRatedSources, type SelfRatedSources } from "@/lib/progress/weak-spot";
 import type { SkillsProgressView } from "@/lib/progress/types";
+import type { ProjectProgress } from "@/lib/projects/types";
 
 type DeveloperProfile = {
   defaultTargetLevel: string | null;
@@ -90,6 +91,8 @@ export default async function CareerProfilesPage(props?: {
   let board: LeaderboardBoard | null;
   let sources: SelfRatedSources;
   let prepBank: unknown;
+  let project: ProjectProgress | null;
+  const offersProject = level === "junior" || level === "mid";
 
   try {
     const key = encodeURIComponent(selected.key);
@@ -102,6 +105,7 @@ export default async function CareerProfilesPage(props?: {
       board,
       sources,
       prepBank,
+      project,
     ] = await Promise.all([
       serverApiJson<CareerProfileDetail>(`/api/v1/career-profiles/${key}`),
       serverApiJson<CareerProfileCompetencies>(`/api/v1/career-profiles/${key}/competencies`),
@@ -117,6 +121,9 @@ export default async function CareerProfilesPage(props?: {
       ),
       loadSelfRatedSources(serverApiJson),
       serverApiJson<unknown>(`/api/v1/interview-prep/${key}`).catch(() => null),
+      offersProject
+        ? serverApiJson<ProjectProgress>(`/api/v1/career-profiles/${key}/project`).catch(() => null)
+        : null,
     ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
@@ -142,6 +149,7 @@ export default async function CareerProfilesPage(props?: {
         showReadyCheck={
           level === "junior" || (developerProfile !== null && !developerProfile.defaultTargetLevel)
         }
+        project={project}
         codingChallenges={codingChallenges}
         rubricStudy={rubricStudy}
         levelRows={levelPractice(

@@ -138,3 +138,34 @@ describe("MissNote", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 });
+
+describe("KeyPointsChecklist summary", () => {
+  function Harness({ summary }: { summary?: string }) {
+    const [state, setState] = useState<ChecklistState | undefined>();
+    return (
+      <KeyPointsChecklist
+        idPrefix="summary"
+        points={["First point"]}
+        checked={state?.checked ?? []}
+        onCheckedChange={(index, value) => setState((current) => toggleChecklist(current, index, value))}
+        ratingLabels={["Needs practice", "Solid", "Strong"]}
+        touched={state?.touched ?? false}
+        summary={summary}
+      />
+    );
+  }
+
+  it.each(["", "My own words."])("replaces the rating text before and after a tick: %j", (summary) => {
+    render(<Harness summary={summary} />);
+
+    expect(screen.getByRole("status").textContent).toBe(summary);
+    fireEvent.click(screen.getByRole("checkbox", { name: "First point" }));
+    expect(screen.getByRole("status").textContent).toBe(summary);
+  });
+
+  it("keeps the rating text when there is no summary", () => {
+    render(<Harness />);
+
+    expect(screen.getByRole("status").textContent).toBe("Tick the points you covered to get a suggested rating.");
+  });
+});

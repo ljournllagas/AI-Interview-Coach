@@ -244,6 +244,10 @@ _Avoid_: Retry, drill session, flashcard
 A curated, key-free practice prompt on `/drills` with the target levels it suits (Junior, Mid-level, Senior, Architect; AI-tagged content metadata used as a filter, D-146), hidden key points, a model answer outline, an optional follow-up, an optional answer draft saved to the account (`interview_drill_drafts`, D-147), a key-points checklist that suggests but never saves a rating, and a self-rating; explicit-request AI answer coach feedback is saved separately with the answer snapshot and never changes the rating, distinct from a Practice Drill, never a mastery or Proficiency assessment, and not an Interview.
 _Avoid_: Practice Drill, mock interview
 
+**Guided project**:
+A project of numbered steps that the learner builds on their own computer and keeps in their own GitHub. A Career Profile offers at most one. The app keeps the learner's ticks and notes (`project_progress_items`, D-172) and never reads their code. It is never mastery, Proficiency or Prep Brief evidence.
+_Avoid_: capstone, course, portfolio check
+
 **Interview Drill Rating**:
 A user's saved `Needs practice`/`Solid`/`Strong` self-rating (D-139; stored values unchanged, formerly shown as `Needs more practice`) for one Interview Drill on one Career Profile, stored per user (`interview_drill_progress`) for cross-device continuity and review; it is never mastery, Proficiency or Prep Brief evidence.
 _Avoid_: Proficiency score, mastery level, grade

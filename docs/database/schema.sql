@@ -762,6 +762,22 @@ CREATE TABLE interview_drill_drafts (
 );
 
 
+CREATE TABLE project_progress_items (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    project_key character varying(80) NOT NULL,
+    item_id character varying(40) NOT NULL,
+    kind character varying(10) NOT NULL,
+    answer_text character varying(2000),
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_project_progress_items PRIMARY KEY (id),
+    CONSTRAINT ck_project_progress_items_answer CHECK ((kind = 'answer') = (answer_text IS NOT NULL)),
+    CONSTRAINT ck_project_progress_items_kind CHECK (kind IN ('check', 'answer')),
+    CONSTRAINT fk_project_progress_items_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+
 CREATE TABLE job_interviews (
     id uuid NOT NULL DEFAULT (gen_random_uuid()),
     user_id uuid NOT NULL,
@@ -1038,6 +1054,12 @@ CREATE INDEX ix_interview_drill_drafts_user_id ON interview_drill_drafts (user_i
 
 
 CREATE UNIQUE INDEX ux_interview_drill_drafts_user_profile_drill ON interview_drill_drafts (user_id, profile_key, drill_id);
+
+
+CREATE INDEX ix_project_progress_items_user_id ON project_progress_items (user_id);
+
+
+CREATE UNIQUE INDEX ux_project_progress_items_user_project_item ON project_progress_items (user_id, project_key, item_id);
 
 
 CREATE INDEX ix_interview_drill_progress_user_id ON interview_drill_progress (user_id);

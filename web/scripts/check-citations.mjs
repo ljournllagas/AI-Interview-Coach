@@ -1,5 +1,5 @@
-// Checks every citation URL in the prep bank, the curated drills and the ready check's courses returns
-// HTTP 200 after redirects.
+// Checks every citation URL in the prep bank, the curated drills, the ready check's courses and the
+// guided projects returns HTTP 200 after redirects.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +40,16 @@ for (const drill of Object.values(interviewDrills).flat()) {
 const { courses } = await load("web/src/lib/ready-check/questions.ts");
 for (const [key, course] of Object.entries(courses)) {
   records.push({ id: `course:${key}`, url: course.url, title: course.name });
+}
+
+const projectDir = path.join(repoRoot, "content/projects");
+for (const file of (await readdir(projectDir)).filter((name) => name.endsWith(".json")).sort()) {
+  const project = JSON.parse(await readFile(path.join(projectDir, file), "utf8"));
+  for (const step of project.steps) {
+    for (const link of step.links ?? []) {
+      records.push({ id: `project:${project.projectKey}:${step.id}`, url: link.url, title: link.title });
+    }
+  }
 }
 
 const uniqueUrls = [...new Set(records.map((record) => record.url))].sort();

@@ -257,3 +257,7 @@ The first run of the daily content audit measured the latest `main` against the 
 The first 8 problems were written by an AI and are `draft`. Their source links answered on 26 December 2026. No human has reviewed them. Set `reviewStatus` to `reviewed` only after a person checks the problem, the constraints, the checklist and the sources. A draft is offered only when `Features:DraftDesignProblems` is true (development and end-to-end tests), never in production. Never remove or reuse a problem id; to retire a problem, change its `reviewStatus` back to `draft`.
 
 The design check set is `tests/grading-checks/design-check.json`; its labels are `draft` too.
+
+## Guided project
+
+`content/projects/` holds one guided project for each Career Profile that has one (D-172). `node web/scripts/validate-content.mjs` and a unit test check the shape, the ids, the links and the banned words. The first project was written by an AI and is `draft`. An AI agent built all eight steps once, but it could not try the public GitHub repository, the green run on GitHub or the reading by another person. Set `reviewStatus` to `reviewed` only after a new developer builds it. Never use a step, check or question id for another meaning, because learners' saved rows name the id.

@@ -3297,7 +3297,7 @@ Product pages and articles show what is sold and written. They do not show what 
 | 0 | none | The owner's checks (2.1) | Not started | | | |
 | 1 | E1 | A key that lasts one interview | Not started |  |  |  |
 | 2 | H1.3 | Small fixes | In progress: fixes 1, 2, 4, 5 and 7 to 10 done; 3 waits and 6 needs H1-Q1 |  |  |  |
-| 3 | F11 step A | Guided project, .NET | Not started, the gate comes first |  |  |  |
+| 3 | F11 step A | Guided project, .NET | Built, pull request #27 open, not deployed; draft content and setting off until a new graduate tries the brief | [spec](superpowers/specs/2026-12-31-guided-project-design.md) | `0f4eeaa2` to `548fd1da` | Code review and two rechecks done; the last fix is not reviewed |
 | 4 | F12 | Ready check | Pull request #25 open, not deployed; the owner opens the four course pages first | [spec](superpowers/specs/2026-12-31-ready-check-design.md) | `850be864` to `3982682b` | Code review and recheck done |
 | 5 | F9 step A | Coding Lab certificate | Not started |  |  |  |
 | 6 | none | The pause (1.2) | Not started | | | |

@@ -3558,6 +3558,67 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InterviewCoach.Domain.Projects.ProjectProgressItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("AnswerText")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("answer_text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("item_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("ProjectKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("project_key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_progress_items");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_project_progress_items_user_id");
+
+                    b.HasIndex("UserId", "ProjectKey", "ItemId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_project_progress_items_user_project_item");
+
+                    b.ToTable("project_progress_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_project_progress_items_answer", "(kind = 'answer') = (answer_text IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_project_progress_items_kind", "kind IN ('check', 'answer')");
+                        });
+                });
+
             modelBuilder.Entity("InterviewCoach.Domain.Settings.AppSettings", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -5067,6 +5128,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_skill_assessments_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.Projects.ProjectProgressItem", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_progress_items_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Settings.AppSettings", b =>

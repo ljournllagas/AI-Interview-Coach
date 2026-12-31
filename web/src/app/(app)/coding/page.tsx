@@ -13,6 +13,7 @@ import type {
   CodingJobContext,
 } from "@/lib/coding/types";
 import type { PrepBriefView } from "@/lib/prep-briefs/types";
+import type { ProjectSummary } from "@/lib/projects/types";
 
 export default async function CodingPage(props?: {
   searchParams?: Promise<{
@@ -88,10 +89,19 @@ export default async function CodingPage(props?: {
             return null;
           }
         })();
-  const [defaultProfile, histories, brief] = await Promise.all([
+  const loadProjectProfileKeys = async (): Promise<string[]> => {
+    try {
+      const projects = await serverApiJson<ProjectSummary[]>("/api/v1/projects");
+      return Array.isArray(projects) ? projects.map((project) => project.profileKey) : [];
+    } catch {
+      return [];
+    }
+  };
+  const [defaultProfile, histories, brief, projectProfileKeys] = await Promise.all([
     loadDefaultProfile(),
     historiesPromise,
     briefPromise,
+    loadProjectProfileKeys(),
   ]);
   const initialHistory: Record<string, CodingAttemptHistoryView[]> = Object.fromEntries(
     histories.map(([key, rows]) => [key, rows ?? []]),
@@ -118,6 +128,7 @@ export default async function CodingPage(props?: {
         jobContext={prepBriefContext}
         defaultProfileKey={defaultProfile.key}
         defaultProfileName={defaultProfile.name}
+        projectProfileKeys={projectProfileKeys}
       />
     </div>
   );

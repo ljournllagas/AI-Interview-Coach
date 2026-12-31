@@ -19,9 +19,9 @@ A new graduate can find out whether the app fits them, and can build one project
 ## Pieces, in build order
 
 - [x] **F12, the ready check.** Public page `/ready`, two entry lines. No API, no table, no setting. Needs nothing.
-- [ ] **F11 step A, the guided project.** Content file, one table, three routes, one page, one card and one line. Needs nothing from F12.
+- [x] **F11 step A, the guided project.** Content file, one table, four routes, one page, one card and one line. Needs nothing from F12.
 
-Both pieces change `career-profile-explorer.tsx`, so the second pull request to merge may need that conflict resolved. F11 gets no What's New entry while it is off.
+Both pieces change `career-profile-explorer.tsx`, so the second pull request to merge may need that conflict resolved. F11 adds its What's New entry when the owner turns the feature on.
 
 ## Before F11 is deployed (owner)
 

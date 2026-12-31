@@ -51,6 +51,8 @@ describe("PrivacyPage", () => {
     render(<PrivacyPage />);
 
     expect(screen.getByRole("heading", { level: 2, name: "Who runs this app" })).toBeTruthy();
+    expect(screen.getByText("Updated December 31, 2026")).toBeTruthy();
+    expect(screen.getByText(/project ticks and notes/)).toBeTruthy();
     expect(screen.getByText(/^Ljourn Llagas runs AI Interview Coach and decides how it uses your personal data/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "ljournllagas@gmail.com" }).getAttribute("href")).toBe(
       "mailto:ljournllagas@gmail.com",

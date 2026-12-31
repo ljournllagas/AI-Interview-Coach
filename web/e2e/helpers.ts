@@ -14,7 +14,7 @@ type OnboardingView = {
   };
 };
 
-async function apiJson<T>(page: Page, path: string, init?: { method?: string; data?: unknown }): Promise<T> {
+export async function apiJson<T>(page: Page, path: string, init?: { method?: string; data?: unknown }): Promise<T> {
   const bootstrap = await page.request.get("/api/v1/bootstrap").then((response) => response.json() as Promise<Bootstrap>);
   const response = await page.request.fetch(path, {
     method: init?.method ?? "GET",
