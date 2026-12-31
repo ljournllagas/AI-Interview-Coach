@@ -15,7 +15,9 @@ public sealed class CertificateService(AppDbContext db, TimeProvider clock, ICon
 {
     private const int RulesVersion = 1;
 
-    private const string NameMessage = "Use 2 to 60 characters: letters, spaces, hyphens, apostrophes and full stops.";
+    private const string NameMessage =
+        "Use 2 to 60 characters: letters, spaces, hyphens and apostrophes. "
+        + "Use a full stop only after an initial or at the end of a word.";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -85,7 +87,8 @@ public sealed class CertificateService(AppDbContext db, TimeProvider clock, ICon
             return new DocumentOutcome<CreatedCertificate>.Invalid(errors);
         }
 
-        var profileKey = input!.CareerProfileKey;
+        // PostgreSQL refuses a NUL character, and no track has one.
+        var profileKey = input!.CareerProfileKey is { } key && !key.Contains('\0') ? key : null;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await ScoreEventWriter.LockAsync(db, db.RequireUserId(), ct);
         var existing = await db.Certificates.AsNoTracking().FirstOrDefaultAsync(

@@ -3,6 +3,7 @@ using System.Text.Json;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Domain.Coding;
 using InterviewCoach.Domain.Leaderboards;
+using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -206,6 +207,8 @@ public sealed class CertificateEndpointTests(ApiFactory factory) : IAsyncLifetim
 
         await AssertRefusedAsync(await CreateAsync(client, token, Ai), "CERTIFICATE_NOT_EARNED");
         await AssertRefusedAsync(await CreateAsync(client, token, "no-such-profile"), "CERTIFICATE_NOT_EARNED");
+        // PostgreSQL refuses a NUL character, so the key must not reach a query.
+        await AssertRefusedAsync(await CreateAsync(client, token, "ai\0"), "CERTIFICATE_NOT_EARNED");
         await AssertRefusedAsync(await CreateAsync(client, token, null), "CERTIFICATE_NOT_EARNED");
 
         // 8 own passes, but one is a failed attempt and one passed only some tests.
@@ -278,6 +281,29 @@ public sealed class CertificateEndpointTests(ApiFactory factory) : IAsyncLifetim
             Assert.Equal(codes[0], codes[1]);
             Assert.Equal(1, await CountAsync(userId));
         }
+    }
+
+    [Fact]
+    public async Task A_create_that_waits_for_the_lock_reads_the_passes_after_the_wait()
+    {
+        using var host = Host();
+        var (client, token, userId) = await SignInAsync(host);
+        await PassTrackAsync(userId, Ai);
+        await using var holder = factory.CreateDbContext();
+        await using var hold = await holder.Database.BeginTransactionAsync(Ct);
+        await ScoreEventWriter.LockAsync(holder, userId, Ct);
+        var create = CreateAsync(client, token, Ai);
+        await WaitForBlockedAsync();
+        // Delete data removes the passes while the create waits.
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.CodingAttempts.IgnoreQueryFilters().Where(row => row.UserId == userId).ExecuteDeleteAsync(Ct);
+        }
+
+        await hold.CommitAsync(Ct);
+
+        await AssertRefusedAsync(await create, "CERTIFICATE_NOT_EARNED");
+        Assert.Equal(0, await CountAsync(userId));
     }
 
     [Fact]
@@ -448,6 +474,27 @@ public sealed class CertificateEndpointTests(ApiFactory factory) : IAsyncLifetim
         using var scope = ApiFactory.UserScope(userId);
         await using var db = factory.CreateDbContextForUser(userId);
         return await db.Certificates.CountAsync(Ct);
+    }
+
+    private async Task WaitForBlockedAsync()
+    {
+        await using var db = factory.CreateDbContext();
+        for (var attempt = 0; attempt < 200; attempt++)
+        {
+            var blocked = await db.Database.SqlQuery<int>(
+                $"""
+                SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'
+                """).SingleAsync(Ct);
+            if (blocked > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(50, Ct);
+        }
+
+        Assert.Fail("No database session waits for the lock.");
     }
 
     private async Task ClearAsync()
