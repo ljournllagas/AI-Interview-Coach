@@ -182,7 +182,7 @@ PUT /api/v1/projects/{projectKey}/answers/{itemId} { answer } -> ProjectAnswerVi
 
 All routes: `RequireAuthorization()`, `Cache-Control: no-store`. The two `PUT`s: `AntiforgerySetup.Filter`.
 
-- [ ] **Step 1: Write the failing tests** (`[Collection("api-progress")]`, settings through `builder.UseSetting`).
+- [x] **Step 1: Write the failing tests** (`[Collection("api-progress")]`, settings through `builder.UseSetting`).
 
 ```
 no session: each of the four routes -> 401
@@ -212,9 +212,9 @@ with CapturingLoggerProvider (see PrepBankProgressTests): a unique marker in an 
 after all writes: score_events and skill_assessments have 0 rows of the user
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests --filter FullyQualifiedName~ProjectEndpointTests`. Expected: FAIL with 404 on the new routes.
-- [ ] **Step 3: Implement.** A save reads the row, then inserts or updates. It retries at most 5 times: on a unique violation (`SqlState 23505`) or `DbUpdateConcurrencyException`, clear the change tracker and read again. A removal uses `ExecuteDeleteAsync`. Do not pass an answer to any logger.
-- [ ] **Step 4: See them pass.** Run the same command three times. Expected: PASS each time.
+- [x] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests --filter FullyQualifiedName~ProjectEndpointTests`. Expected: FAIL with 404 on the new routes.
+- [x] **Step 3: Implement.** A save reads the row, then inserts or updates. It retries at most 5 times: on a unique violation (`SqlState 23505`) or `DbUpdateConcurrencyException`, clear the change tracker and read again. A removal uses `ExecuteDeleteAsync`. Do not pass an answer to any logger.
+- [x] **Step 4: See them pass.** Run the same command three times. Expected: PASS each time.
 
 ### Task 4: Project page, steps and ticks
 
