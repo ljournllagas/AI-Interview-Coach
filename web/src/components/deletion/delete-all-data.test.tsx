@@ -172,3 +172,10 @@ it("holds the confirm button while the check runs, for at most ten seconds (R48)
   expect(dialog.textContent).toContain(general);
   timeout.mockRestore();
 });
+
+it("warns in general when the check answer has no body", async () => {
+  certificatesMock.mockResolvedValue(undefined);
+  render(<DeleteAllData email="ada@example.com" />);
+
+  expect((await openAndConfirmText()).textContent).toContain(general);
+});

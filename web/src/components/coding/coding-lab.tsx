@@ -441,7 +441,6 @@ export function CodingLab({
     setSolutionStatuses((current) => ({ ...current, [challengeKey]: "loading" }));
     try {
       const view = await loadChallengeSolution(challengeKey);
-      setCertificateReload((current) => current + 1);
       if (activeKeyRef.current !== challengeKey) {
         setSolutionStatuses((current) => {
           if (current[challengeKey] !== "loading") return current;
@@ -481,6 +480,8 @@ export function CodingLab({
       setSolutionStatuses((current) => ({ ...current, [challengeKey]: "error" }));
     } finally {
       solutionInFlightRef.current.delete(challengeKey);
+      // Also after a lost answer: the server can have recorded the view.
+      setCertificateReload((current) => current + 1);
     }
   }, []);
 
@@ -982,7 +983,11 @@ export function CodingLab({
                   );
                   const hintsUsed =
                     (revealedHintCounts[challenge.key] ?? 0) >= challenge.hints.length;
-                  const checkingCertificate = certificate.status === "loading";
+                  // An opening that is still on its way can change the count of this warning.
+                  const checkingCertificate =
+                    certificate.status === "loading" ||
+                    (certificate.status !== "off" &&
+                      Object.values(solutionStatuses).includes("loading"));
                   const certificateWarning =
                     certificate.status === "failed"
                       ? "Opening it can also cost you the certificate for this track."
@@ -1007,13 +1012,10 @@ export function CodingLab({
                       <p className="text-sm text-text-secondary">
                         Opening the solution means this challenge can no longer earn Signal Points.
                       </p>
-                      {checkingCertificate ? (
-                        <p className="text-sm text-text-secondary">Checking your certificate…</p>
-                      ) : (
-                        certificateWarning && (
-                          <p className="text-sm text-text-secondary">{certificateWarning}</p>
-                        )
-                      )}
+                      {/* Stays mounted, so that a screen reader hears the warning that replaces the check. */}
+                      <p role="status" className="text-sm text-text-secondary empty:hidden">
+                        {checkingCertificate ? "Checking your certificate…" : certificateWarning}
+                      </p>
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
                           type="button"

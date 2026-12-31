@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { DeleteDialog } from "@/components/deletion/delete-dialog";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ export function CertificateActions({ certificate }: { certificate: CertificateVi
   const router = useRouter();
   const [renaming, setRenaming] = useState(false);
   const [copy, setCopy] = useState<"copied" | "failed" | null>(null);
+  const [saved, setSaved] = useState(false);
+  const renameButton = useRef<HTMLButtonElement>(null);
   const path = `/api/v1/certificates/${certificate.id}`;
   const line = copyLine(certificate);
 
@@ -28,13 +30,20 @@ export function CertificateActions({ certificate }: { certificate: CertificateVi
     }
   }
 
+  function closeRename() {
+    setRenaming(false);
+    // The form is gone: without this, focus falls to the top of the page.
+    renameButton.current?.focus();
+  }
+
   async function rename(holderName: string) {
     await apiFetch(`${path}/name`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ holderName }),
     });
-    setRenaming(false);
+    closeRename();
+    setSaved(true);
     router.refresh();
   }
 
@@ -47,7 +56,16 @@ export function CertificateActions({ certificate }: { certificate: CertificateVi
         <Button type="button" variant="outline" onClick={() => void copyForCv()}>
           Copy a line for your CV
         </Button>
-        <Button type="button" variant="outline" onClick={() => setRenaming(true)}>
+        <Button
+          ref={renameButton}
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setSaved(false);
+            setCopy(null);
+            setRenaming(true);
+          }}
+        >
           Change name
         </Button>
         <DeleteDialog
@@ -70,12 +88,17 @@ export function CertificateActions({ certificate }: { certificate: CertificateVi
           <p className="break-words text-text-primary select-all">{line}</p>
         </div>
       )}
+      {saved && (
+        <p role="status" className="text-sm text-text-secondary">
+          Name saved.
+        </p>
+      )}
       {renaming && (
         <NameForm
           initialName={certificate.holderName}
           submitLabel="Save name"
           onSubmit={rename}
-          onCancel={() => setRenaming(false)}
+          onCancel={closeRename}
         />
       )}
     </div>

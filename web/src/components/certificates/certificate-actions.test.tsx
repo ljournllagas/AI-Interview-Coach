@@ -125,4 +125,22 @@ describe("CertificateActions", () => {
 
     for (const word of [...BANNED_WORDS, "score"]) expect(shown).not.toContain(word);
   });
+
+  it("returns to Change name and says that the name was saved", async () => {
+    apiFetchMock.mockResolvedValue(undefined as never);
+    show();
+    press("Change name");
+    press("Save name");
+
+    expect((await screen.findByRole("status")).textContent).toBe("Name saved.");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change name" }));
+  });
+
+  it("returns to Change name after Cancel", () => {
+    show();
+    press("Change name");
+    press("Cancel");
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change name" }));
+  });
 });

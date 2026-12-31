@@ -41,18 +41,20 @@ export function DeleteAllData({ email }: { email: string }) {
     setCertificateLine(null);
     apiFetch<CertificateListView>("/api/v1/certificates", {
       signal: AbortSignal.timeout(10_000),
-    }).then(
-      ({ closedByDataDeletion: names }) =>
+    })
+      .then(({ closedByDataDeletion: names }) =>
         setCertificateLine(
           names.length > 0
             ? `After this, you cannot get a certificate for these tracks: ${names.join(", ")}.`
             : "",
         ),
-      () =>
+      )
+      // Also catches an answer with no readable body.
+      .catch(() =>
         setCertificateLine(
           "After this, a track with 3 or more passed challenges cannot give a certificate.",
         ),
-    );
+      );
   };
 
   const remove = async () => {

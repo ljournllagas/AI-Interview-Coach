@@ -27,13 +27,14 @@ export function useCertificateTrack(profileKey: string | null, reload: number): 
     apiFetch<CertificateListView>(
       `/api/v1/certificates?careerProfileKey=${encodeURIComponent(profileKey)}`,
       { signal: AbortSignal.timeout(10_000) },
-    ).then(
-      (view) => {
+    )
+      .then((view) => {
         if (!current) return;
         if (!view.enabled) setOff(true);
         else setAnswer({ profileKey, reload, failed: false, track: view.track });
-      },
-      () => {
+      })
+      // Also catches an answer with no readable body.
+      .catch(() => {
         if (!current) return;
         setAnswer((previous) => ({
           profileKey,
@@ -41,8 +42,7 @@ export function useCertificateTrack(profileKey: string | null, reload: number): 
           failed: true,
           track: previous?.profileKey === profileKey ? previous.track : null,
         }));
-      },
-    );
+      });
     return () => {
       current = false;
     };

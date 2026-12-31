@@ -1674,7 +1674,7 @@ describe("CodingLab", () => {
       );
       fireEvent.click(screen.getByRole("button", { name: "Reveal reference solution" }));
       await settle();
-    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+      fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
       expect(
         await screen.findByText("Run tests at least once to unlock the reference solution."),
       ).toBeTruthy();
@@ -2588,5 +2588,60 @@ describe("Coding Lab certificate lines", () => {
 
     expect(screen.getByRole("list", { name: "Test results" })).toBeTruthy();
     expect(screen.queryByText(lastOne)).toBeNull();
+  });
+
+  it("reloads the certificate state after an opening whose answer is lost", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track()));
+    installApiMock(() => attempt(), () => Promise.reject(new Error("connection lost")));
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    await settle();
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    await settle();
+
+    expect(certificatesMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("holds the reveal of another challenge while an opening is on its way", async () => {
+    certificatesMock.mockResolvedValue(certificateList(track()));
+    installApiMock(() => attempt(), () => new Promise(() => {}));
+    const second = { ...challenges[0], key: "second", title: "Second challenge" };
+    render(
+      <CodingLab
+        challenges={[challenges[0], second]}
+        initialHistory={{ ...failedRun, second: [historyItem({ challengeKey: "second", status: "failed" })] }}
+      />,
+    );
+    await settle();
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal solution" }));
+    fireEvent.change(screen.getByLabelText("Challenge"), { target: { value: "second" } });
+    await settle();
+    openConfirm();
+
+    expect(screen.getByText("Checking your certificate…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reveal solution" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("warns in general when the state answer has no body", async () => {
+    certificatesMock.mockResolvedValue(undefined);
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    await settle();
+    openConfirm();
+
+    expect(screen.getByText(general)).toBeTruthy();
+  });
+
+  it("announces the certificate line that replaces the check", async () => {
+    let answer: (view: CertificateListView) => void = () => {};
+    certificatesMock.mockReturnValue(new Promise<CertificateListView>((resolve) => (answer = resolve)));
+    render(<CodingLab challenges={challenges} initialHistory={failedRun} />);
+    openConfirm();
+    const status = screen.getByText("Checking your certificate…").closest("[role='status']");
+    expect(status).toBeTruthy();
+
+    await act(async () => answer(certificateList(track({ openedBeforePass: ["b"] }))));
+    expect(status!.isConnected).toBe(true);
+    expect(status!.textContent).toContain("still earn the certificate");
   });
 });
