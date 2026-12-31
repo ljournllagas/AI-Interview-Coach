@@ -121,7 +121,7 @@ Read the Prep Bank with `PrepBankCatalog.Get(profileKey)` (see `tests/InterviewC
 - Table `project_progress_items`: `project_key varchar(80)`, `item_id varchar(40)`, `kind varchar(10)`, `answer_text varchar(2000)` null. Unique index `ux_project_progress_items_user_project_item` on `(user_id, project_key, item_id)`. Check constraints `ck_project_progress_items_kind` (`kind IN ('check','answer')`) and `ck_project_progress_items_answer` (`(kind = 'answer') = (answer_text IS NOT NULL)`).
 - Export property `projectProgressItems` with `projectKey, itemId, kind, answerText, createdAt, updatedAt`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```
 GuidedProjectMigrationTests (isolated database, copy LeaderboardOptInMigrationTests):
@@ -140,9 +140,11 @@ replay-tombstones.test.mjs: deleteOrder holds
 InitialMigrationTests: expected tables include project_progress_items
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~GuidedProject|FullyQualifiedName~ProjectData|FullyQualifiedName~InitialMigration"` and `node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL, the type and the table do not exist.
-- [ ] **Step 3: Implement** the entity, configuration, migration and footprint. Put the reset-SQL `DELETE` after the `prep_bank_progress` line.
-- [ ] **Step 4: See them pass.** Run the same commands, plus `--filter "FullyQualifiedName~TestReset|FullyQualifiedName~Deletion"`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~GuidedProject|FullyQualifiedName~ProjectData|FullyQualifiedName~InitialMigration"` and `node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL, the type and the table do not exist.
+- [x] **Step 3: Implement** the entity, configuration, migration and footprint. Put the reset-SQL `DELETE` after the `prep_bank_progress` line.
+- [x] **Step 4: See them pass.** Run the same commands, plus `--filter "FullyQualifiedName~TestReset|FullyQualifiedName~Deletion"`. Expected: PASS.
+
+**Ruling:** the review fixes got no separate recheck — the only product code change is one `using` order and one blank line, and the final review reads them.
 
 ### Task 3: API routes and service
 
