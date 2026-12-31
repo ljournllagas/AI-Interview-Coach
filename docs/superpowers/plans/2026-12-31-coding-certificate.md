@@ -1,6 +1,6 @@
 # Coding Lab Certificate Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 **Spec:** docs/superpowers/specs/2026-12-31-coding-certificate-design.md
 
 > To execute or resume this plan, invoke /planning.
