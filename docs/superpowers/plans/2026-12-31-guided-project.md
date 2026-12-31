@@ -247,7 +247,7 @@ export function ProjectGuide(props: { profileKey: string; progress: ProjectProgr
   competencyNames: Record<string, string> | null }): JSX.Element;
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```
 progress: no ticks -> {0, s1, false}; one tick -> started true, doneSteps 0;
@@ -267,9 +267,9 @@ guide: title, the two F11.7 lines, story, 5 rules, tools, aiNote, 8 summaries
   with the real content file (read with fs) and all steps done, the page text does not match the R30 word list
 ```
 
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/lib/projects src/components/projects "src/app/(app)/career-profiles/[profileKey]/project"` in `web/`. Expected: FAIL, modules not found.
-- [ ] **Step 3: Implement.** Use one `h2` in each `summary`. Set `open` once from the first tick state, so that a later tick does not close the step that the learner reads. Use `break-words` and `min-w-0` for long text.
-- [ ] **Step 4: See them pass.** Run the same command, then `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `npx vitest run src/lib/projects src/components/projects "src/app/(app)/career-profiles/[profileKey]/project"` in `web/`. Expected: FAIL, modules not found.
+- [x] **Step 3: Implement.** Use one `h2` in each `summary`. Set `open` once from the first tick state, so that a later tick does not close the step that the learner reads. Use `break-words` and `min-w-0` for long text.
+- [x] **Step 4: See them pass.** Run the same command, then `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 5: Questions, notes, end block and checklist summary
 
