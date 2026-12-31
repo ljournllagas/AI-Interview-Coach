@@ -12,6 +12,7 @@ using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
+using InterviewCoach.Domain.Projects;
 using InterviewCoach.Domain.Progress;
 using InterviewCoach.Domain.Study;
 using InterviewCoach.Infrastructure.Persistence;
@@ -282,6 +283,15 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 CreatedAt = seededAt,
                 UpdatedAt = seededAt,
             });
+            db.ProjectProgressItems.Add(new ProjectProgressItem
+            {
+                Id = Guid.NewGuid(),
+                ProjectKey = "dotnet-loan-desk",
+                ItemId = "s1-1",
+                Kind = ProjectProgressItem.Check,
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt,
+            });
             db.PrepBankProgress.Add(new PrepBankProgress
             {
                 Id = Guid.NewGuid(),
@@ -521,6 +531,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.InterviewDrillProgress.AnyAsync(Ct));
             Assert.False(await db.InterviewDrillDrafts.AnyAsync(Ct));
             Assert.False(await db.PrepBankProgress.AnyAsync(Ct));
+            Assert.False(await db.ProjectProgressItems.AnyAsync(Ct));
             Assert.False(await db.GlossaryTermProgresses.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachEvaluations.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachAttempts.AnyAsync(Ct));
