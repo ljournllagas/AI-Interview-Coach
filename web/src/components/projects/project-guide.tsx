@@ -22,10 +22,12 @@ const linkClassName =
 
 export function ProjectGuide({
   profileKey,
+  accountKey,
   progress,
   competencyNames,
 }: {
   profileKey: string;
+  accountKey: string | null;
   progress: ProjectProgress;
   competencyNames: Record<string, string> | null;
 }) {
@@ -77,7 +79,12 @@ export function ProjectGuide({
           />
         ))}
       </div>
-      <ProjectQuestions project={project} open={questionsOpen(project, done)} initialAnswers={progress.answers} />
+      <ProjectQuestions
+        project={project}
+        accountKey={accountKey}
+        open={questionsOpen(project, done)}
+        initialAnswers={progress.answers}
+      />
       {projectStatus(project, done).next === null && <EndBlock cvLine={project.cvLine} />}
     </div>
   );

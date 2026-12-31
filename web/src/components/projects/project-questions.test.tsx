@@ -29,8 +29,12 @@ const locked = "These open when step 5 is done. You need something to talk about
 const help = "Say it out loud first. You can write notes here. Only you can see them.";
 const first = project.questions[0];
 
-const questions = (open: boolean, initialAnswers: Record<string, string> = {}) => (
-  <ProjectQuestions project={project} open={open} initialAnswers={initialAnswers} />
+const questions = (
+  open: boolean,
+  initialAnswers: Record<string, string> = {},
+  accountKey: string | null = "account-a",
+) => (
+  <ProjectQuestions project={project} accountKey={accountKey} open={open} initialAnswers={initialAnswers} />
 );
 const box = () => screen.getByRole("textbox", { name: first.text }) as HTMLTextAreaElement;
 const item = () => within(screen.getByRole("heading", { name: first.text }).closest("li")!);
@@ -38,6 +42,7 @@ const type = (value: string) => fireEvent.change(box(), { target: { value } });
 const save = () => fireEvent.click(item().getByRole("button", { name: "Save notes" }));
 
 beforeEach(() => {
+  sessionStorage.clear();
   refresh.mockReset();
   apiFetchMock.mockReset();
   apiFetchMock.mockResolvedValue({});
@@ -122,6 +127,37 @@ describe("ProjectQuestions", () => {
     expect(hasUnsavedChanges()).toBe(true);
   });
 
+  it("keeps an unsaved note through a new load of the page, also when the question is locked", () => {
+    render(questions(true));
+    type("Not saved yet.");
+    cleanup();
+
+    render(questions(false));
+
+    expect(box().value).toBe("Not saved yet.");
+    expect(hasUnsavedChanges()).toBe(true);
+  });
+
+  it("does not show a kept note to another account", () => {
+    render(questions(true));
+    type("Mine.");
+    cleanup();
+
+    render(questions(true, {}, "account-b"));
+
+    expect(box().value).toBe("");
+  });
+
+  it("drops the kept note after a save", async () => {
+    render(questions(true));
+    type("text");
+    expect(sessionStorage.length).toBe(1);
+
+    save();
+
+    await waitFor(() => expect(sessionStorage.length).toBe(0));
+  });
+
   it("keeps the text and says why when the save fails", async () => {
     apiFetchMock.mockRejectedValue(new Error("network"));
     render(questions(true));
@@ -184,6 +220,7 @@ describe("ProjectGuide end block", () => {
   const guide = (doneIds: string[]) => (
     <ProjectGuide
       profileKey="dotnet-backend-engineer"
+      accountKey={null}
       progress={{ project, doneIds, answers: {} }}
       competencyNames={null}
     />

@@ -7,6 +7,7 @@ import { ApiError, NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { projectHref } from "@/lib/career-profiles/links";
 import type { CareerProfileCompetencies } from "@/lib/career-profiles/types";
+import { accountStorageKey } from "@/lib/drills/drafts";
 import type { ProjectProgress } from "@/lib/projects/types";
 
 export default async function ProjectPage({ params }: { params: Promise<{ profileKey: string }> }) {
@@ -16,11 +17,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ profil
 
   let progress: ProjectProgress;
   let competencies: CareerProfileCompetencies | null;
+  let me: { email: string } | null;
   try {
-    [progress, competencies] = await Promise.all([
+    [progress, competencies, me] = await Promise.all([
       serverApiJson<ProjectProgress>(`/api/v1/career-profiles/${key}/project`),
       // Only the link names need this; the steps show without them.
       serverApiJson<CareerProfileCompetencies>(`/api/v1/career-profiles/${key}/competencies`).catch(() => null),
+      // Only the unsaved-note store needs this.
+      serverApiJson<{ email: string }>("/auth/me").catch(() => null),
     ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
@@ -36,5 +40,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ profil
     ? Object.fromEntries(competencies.competencies.map((item) => [item.key, item.displayName]))
     : null;
 
-  return <ProjectGuide profileKey={profileKey} progress={progress} competencyNames={competencyNames} />;
+  return (
+    <ProjectGuide
+      profileKey={profileKey}
+      accountKey={accountStorageKey(me?.email)}
+      progress={progress}
+      competencyNames={competencyNames}
+    />
+  );
 }

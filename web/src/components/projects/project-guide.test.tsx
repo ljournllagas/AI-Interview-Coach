@@ -37,6 +37,7 @@ function renderGuide(progress: Partial<ProjectProgress> = {}, competencyNames: R
   return render(
     <ProjectGuide
       profileKey="dotnet-backend-engineer"
+      accountKey={null}
       progress={{ project, doneIds: [], answers: {}, ...progress }}
       competencyNames={competencyNames}
     />,

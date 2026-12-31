@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   EMPTY_CHECKLIST,
@@ -13,14 +13,17 @@ import { apiFetch } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
 import { renderInlineCode } from "@/lib/glossary/inline-code";
 import type { Project, ProjectQuestion } from "@/lib/projects/types";
+import { clearDraft, readDraft, writeDraft } from "@/lib/unsaved-drafts";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 export function ProjectQuestions({
   project,
+  accountKey,
   open,
   initialAnswers,
 }: {
   project: Project;
+  accountKey: string | null;
   open: boolean;
   initialAnswers: Record<string, string>;
 }) {
@@ -38,6 +41,7 @@ export function ProjectQuestions({
             <Question
               key={question.id}
               projectKey={project.projectKey}
+              accountKey={accountKey}
               question={question}
               number={index + 1}
               stepLine={stepIndex < 0 ? null : `Needs step ${stepIndex + 1}: ${project.steps[stepIndex].title}`}
@@ -53,6 +57,7 @@ export function ProjectQuestions({
 
 function Question({
   projectKey,
+  accountKey,
   question,
   number,
   stepLine,
@@ -60,6 +65,7 @@ function Question({
   initialAnswer,
 }: {
   projectKey: string;
+  accountKey: string | null;
   question: ProjectQuestion;
   number: number;
   stepLine: string | null;
@@ -75,6 +81,24 @@ function Question({
   const router = useRouter();
   const dirty = text.trim() !== saved;
   useUnsavedChanges(dirty);
+
+  // A new load of the page can fail, so unsaved notes also stay in the tab.
+  const draftKey = accountKey ? `project-note:${accountKey}:${projectKey}:${question.id}` : null;
+  const [restored, setRestored] = useState(false);
+
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of a saved draft */
+  useEffect(() => {
+    const draft = draftKey ? readDraft<string>(draftKey) : null;
+    if (typeof draft === "string") setText(draft);
+    setRestored(true);
+  }, [draftKey]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  useEffect(() => {
+    if (!restored || !draftKey) return;
+    if (dirty) writeDraft(draftKey, text);
+    else clearDraft(draftKey);
+  }, [restored, draftKey, dirty, text]);
 
   // A locked question stays on the page while it holds a saved or an unsaved answer.
   if (!open && !dirty && !saved) return null;
