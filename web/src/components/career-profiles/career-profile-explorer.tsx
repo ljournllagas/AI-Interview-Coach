@@ -7,11 +7,13 @@ import { useRef, useState, type MouseEvent } from "react";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { SaveLearningPlanButton } from "@/components/career-profiles/save-learning-plan-button";
 import { LevelPracticeList } from "@/components/progress/level-practice-list";
+import { ProjectCard } from "@/components/projects/project-card";
 import { ReadyCheckLink } from "@/components/ready-check/ready-check-link";
 import { Button, LinkButton } from "@/components/ui/button";
 import { aiAccessBlockers } from "@/lib/ai/key-state";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
 import { userMessage } from "@/lib/api/errors";
+import type { ProjectProgress } from "@/lib/projects/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
@@ -233,6 +235,7 @@ export function CareerProfileExplorer({
   codingChallenges,
   rubricStudy,
   levelRows = null,
+  project = null,
   showReadyCheck = false,
 }: {
   profiles: CareerProfileSummary[];
@@ -247,6 +250,7 @@ export function CareerProfileExplorer({
   rubricStudy: CareerProfileRubricStudy | null;
   /** The self-rated list for the selected level; null keeps the suggested learning order. */
   levelRows?: LevelPracticeRow[] | null;
+  project?: ProjectProgress | null;
   /** True for Junior, or when the learner saved no level (F12 R15). */
   showReadyCheck?: boolean;
 }) {
@@ -703,6 +707,8 @@ export function CareerProfileExplorer({
               </CardContent>
             </Card>
           )}
+
+          {project && <ProjectCard progress={project} />}
 
           {groups.length === 0 ? (
             <Card>

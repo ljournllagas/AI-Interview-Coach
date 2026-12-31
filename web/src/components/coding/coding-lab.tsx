@@ -16,6 +16,7 @@ import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
+import { projectHref } from "@/lib/career-profiles/links";
 import { diffCode } from "@/lib/coding/code-diff";
 import { applyFeedback } from "@/lib/coding/feedback";
 import { isSolutionLockedError, loadChallengeSolution } from "@/lib/coding/learning";
@@ -292,6 +293,7 @@ export function CodingLab({
   jobContext,
   defaultProfileKey = null,
   defaultProfileName = null,
+  projectProfileKeys = [],
 }: {
   challenges: CodingChallenge[];
   initialHistory?: Record<string, CodingAttemptHistoryView[]>;
@@ -301,6 +303,7 @@ export function CodingLab({
   jobContext?: CodingJobContext | null;
   defaultProfileKey?: string | null;
   defaultProfileName?: string | null;
+  projectProfileKeys?: readonly string[];
 }) {
   const contextBriefId = jobContext?.prepBriefId ?? null;
   const contextTitle = jobContext?.jobDescriptionTitle ?? null;
@@ -773,6 +776,15 @@ export function CodingLab({
           </label>
         </div>
       </div>
+
+      {projectProfileKeys.includes(profileFilter) && (
+        <Link
+          href={projectHref(profileFilter)}
+          className="inline-flex min-h-11 w-fit items-center rounded-field text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          Ready for something bigger? Build a real project.
+        </Link>
+      )}
 
       {profileChallenges.length === 0 ? (
         <Card>

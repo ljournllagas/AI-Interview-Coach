@@ -183,6 +183,8 @@ type ApiOptions = {
   failLeaderboard?: boolean;
   /** The Prep Bank; without one its request fails. */
   prepBank?: unknown;
+  /** The guided project; without one its request fails. */
+  project?: unknown;
   detailError?: Error;
 };
 
@@ -218,6 +220,9 @@ function setupApi(options: ApiOptions = {}) {
       const key = new URL(path, "http://test").searchParams.get("careerProfileKey") ?? "";
       const profile = list.find((entry) => entry.key === key) ?? list[0];
       return skillsFor(profile) as never;
+    }
+    if (/^\/api\/v1\/career-profiles\/[^/]+\/project$/.test(path) && options.project) {
+      return options.project as never;
     }
     const detailMatch = path.match(/^\/api\/v1\/career-profiles\/([^/]+)$/);
     if (detailMatch) {
@@ -259,6 +264,38 @@ async function renderPage(params?: { profile?: string; level?: string }) {
   );
 }
 
+const projectSteps = [
+  "An empty API that runs",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+].map((title, index) => ({
+  id: `s${index + 1}`,
+  title,
+  checks: [{ id: `s${index + 1}-1` }, { id: `s${index + 1}-2` }],
+}));
+
+const projectWith = (doneIds: string[]) => ({
+  project: { profileKey: "dotnet-backend-engineer", steps: projectSteps },
+  doneIds,
+  answers: {},
+});
+
+const allChecks = projectSteps.flatMap((step) => step.checks.map((check) => check.id));
+
+const projectStates = [
+  { doneIds: [], line: "Eight steps in your own GitHub. No AI key needed.", link: "See the project" },
+  { doneIds: ["s1-1"], line: "0 of 8 steps done. Next: An empty API that runs.", link: "Continue" },
+  { doneIds: allChecks, line: "You built it. Can you explain it?", link: "Practise the questions" },
+];
+
+const projectHeading = () =>
+  screen.queryByRole("heading", { name: "Build a project you can show" });
+
 beforeEach(() => {
   serverApiJsonMock.mockReset();
 });
@@ -266,6 +303,55 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CareerProfilesPage", () => {
+  it.each(projectStates)("shows_the_project_card_with_$link", async ({ doneIds, line, link }) => {
+    setupApi({ project: projectWith(doneIds) });
+
+    await renderPage({ level: "junior" });
+
+    expect(projectHeading()).toBeTruthy();
+    expect(screen.getByText(line)).toBeTruthy();
+    const open = screen.getByRole("link", { name: link });
+    expect(open.getAttribute("href")).toBe("/career-profiles/dotnet-backend-engineer/project");
+    expect(open.classList.contains("bg-primary")).toBe(false);
+    const card = projectHeading()!.closest('[data-slot="card"]')!;
+    expect(card.textContent).not.toMatch(
+      /\b(verified|completed course|certified|certification|qualified|accredited|expert|passed the interview|ready to be hired|job-ready|hired|guaranteed|official|score)\b/i,
+    );
+  });
+
+  it("shows_the_project_card_at_mid_and_adds_no_solid_button", async () => {
+    const solid = () => document.querySelectorAll(".bg-primary").length;
+    setupApi();
+    const first = await renderPage({ level: "mid" });
+    const without = solid();
+    first.unmount();
+
+    setupApi({ project: projectWith([]) });
+    await renderPage({ level: "mid" });
+
+    expect(projectHeading()).toBeTruthy();
+    expect(solid()).toBe(without);
+  });
+
+  it("shows_no_project_card_at_senior", async () => {
+    setupApi({ project: projectWith([]) });
+
+    await renderPage({ level: "senior" });
+
+    expect(projectHeading()).toBeNull();
+    expect(requestedPaths().some((path) => path.endsWith("/project"))).toBe(false);
+  });
+
+  it("keeps_the_page_when_the_project_request_fails", async () => {
+    setupApi();
+
+    await renderPage({ level: "junior" });
+
+    expect(projectHeading()).toBeNull();
+    expect(screen.getByRole("region", { name: "Competencies" })).toBeTruthy();
+    expect(requestedPaths()).toContain("/api/v1/career-profiles/dotnet-backend-engineer/project");
+  });
+
   it("lists_practice_for_the_selected_level_when_the_ratings_and_prep_bank_load", async () => {
     const competencyKey = "ai-engineer.one";
     setupApi({ prepBank: { items: [{ id: "q1", competencyKey, level: "junior" }] } });

@@ -325,7 +325,7 @@ end block (all 8 steps done): "You built it, and you can explain it. Put the lin
 - Consumes: `ProjectProgress`, `ProjectSummary`, `projectStatus`, `projectHref`.
 - Produces: `CareerProfileExplorer` prop `project?: ProjectProgress | null`; `CodingLab` prop `projectProfileKeys?: string[]`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```
 career profiles, level junior and mid: heading "Build a project you can show"
@@ -340,9 +340,9 @@ coding: with the profile in the list: link "Ready for something bigger? Build a 
   choose a profile with no project: line gone; request fails: page renders, no line
 ```
 
-- [ ] **Step 2: See them fail.** Run `npx vitest run "src/app/(app)/career-profiles/career-profiles-page.test.tsx" "src/app/(app)/coding/coding-page.test.tsx"` in `web/`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Put the card after the practice list block, in the left column. Fetch the project in the existing `Promise.all` with `.catch(() => null)`, only for `junior` and `mid`. In the coding page, fetch `/api/v1/projects` with a catch that gives `[]`, and ignore a value that is not an array.
-- [ ] **Step 4: See them pass.** Run the same command, `npx vitest run src/components/coding src/components/career-profiles`, then `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `npx vitest run "src/app/(app)/career-profiles/career-profiles-page.test.tsx" "src/app/(app)/coding/coding-page.test.tsx"` in `web/`. Expected: FAIL.
+- [x] **Step 3: Implement.** Put the card after the practice list block, in the left column. Fetch the project in the existing `Promise.all` with `.catch(() => null)`, only for `junior` and `mid`. In the coding page, fetch `/api/v1/projects` with a catch that gives `[]`, and ignore a value that is not an array.
+- [x] **Step 4: See them pass.** Run the same command, `npx vitest run src/components/coding src/components/career-profiles`, then `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 7: End-to-end flow and accessibility
 
