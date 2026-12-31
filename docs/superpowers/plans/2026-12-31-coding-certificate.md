@@ -324,10 +324,10 @@ export function useCertificateTrack(profileKey: string | null, reload: number): 
 
 In `CodingLab`: the key is `activeChallenge.careerProfileKey`. Increase `reload` after each test run that returns and after each loaded solution. In the confirm block: `loading` → "Checking your certificate…", and "Reveal solution" has `aria-disabled` and ignores a press; `failed` → "Opening it can also cost you the certificate for this track."; `ready` → the warning; `off` → nothing. After a run that passed, when the known state before the run was not `earned` and the new state is `earned`, show under that result "That was the last one. You can create your certificate." with a link "Create my certificate" to `/progress?profile={key}#certificates`.
 
-- [ ] **Step 1: Write the failing tests:** `solutionWarning` for 2, 1, 0 and below 0 openings left, a passed key, an opened key, `opened`, `created`, `not_possible`, 8 and 9 challenges. Coding Lab: the confirm step holds each text; while the request hangs, "Checking your certificate…" and a press on "Reveal solution" sends no solution call; a rejected request → the general sentence, and run and reveal still work; after `enabled: false` no line and no second certificate call after a run; a profile change loads that profile; a run that turns `in_progress` into `earned` shows the line and the link; a run when already `earned` shows no line; a signal that aborts gives the general sentence.
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/lib/certificates src/components/coding` in `web/`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Keep the other tests of Coding Lab green: the API mock must answer the new route.
-- [ ] **Step 4: See them pass.** Same command, then `npx vitest run "src/app/(app)/coding"` and `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 1: Write the failing tests:** `solutionWarning` for 2, 1, 0 and below 0 openings left, a passed key, an opened key, `opened`, `created`, `not_possible`, 8 and 9 challenges. Coding Lab: the confirm step holds each text; while the request hangs, "Checking your certificate…" and a press on "Reveal solution" sends no solution call; a rejected request → the general sentence, and run and reveal still work; after `enabled: false` no line and no second certificate call after a run; a profile change loads that profile; a run that turns `in_progress` into `earned` shows the line and the link; a run when already `earned` shows no line; a signal that aborts gives the general sentence.
+- [x] **Step 2: See them fail.** Run `npx vitest run src/lib/certificates src/components/coding` in `web/`. Expected: FAIL.
+- [x] **Step 3: Implement.** Keep the other tests of Coding Lab green: the API mock must answer the new route.
+- [x] **Step 4: See them pass.** Same command, then `npx vitest run "src/app/(app)/coding"` and `npx tsc --noEmit`. Expected: PASS.
 
 ---
 

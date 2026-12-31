@@ -1,7 +1,7 @@
 import { languageLabel } from "@/lib/career-profiles/presentation";
 import { formatManilaDate } from "@/lib/dates";
 
-import type { CertificateView, CodingCertificateFacts } from "./types";
+import type { CertificateView, CodingCertificateFacts, CodingTrackView } from "./types";
 
 const manilaMonth = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -31,6 +31,24 @@ export function certificateTitle(certificate: CertificateView): string {
 
 export function challengeHref(challengeKey: string | null): string {
   return challengeKey ? `/coding?challenge=${encodeURIComponent(challengeKey)}` : "/coding";
+}
+
+/** The line on the confirm step of a reference solution; null = no line. */
+export function solutionWarning(
+  track: CodingTrackView,
+  challengeKey: string,
+  opened: boolean,
+): string | null {
+  const { state, total, ownNeeded, passedKeys, openedBeforePass } = track;
+  if (state === "created" || state === "not_possible" || opened) return null;
+  if (passedKeys.includes(challengeKey) || openedBeforePass.includes(challengeKey)) return null;
+
+  const left = total - ownNeeded - openedBeforePass.length - 1;
+  if (left < 0) return "If you open it now, you can no longer earn the certificate for this track.";
+  if (left === 0) {
+    return "This is the last one that you can open and still earn the certificate for this track.";
+  }
+  return `If you open it now, this challenge no longer counts as solved on your own. You can open ${left} more and still earn the certificate for this track.`;
 }
 
 /** A certificate must not claim more than practice. Only the fixed box may use these. */
