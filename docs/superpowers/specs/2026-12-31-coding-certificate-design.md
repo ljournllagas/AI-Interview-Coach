@@ -1,6 +1,6 @@
 # Coding Lab certificate (F9, step A)
 
-**Tier:** Full · **Status:** approved · **Branch:** feat/coding-certificate (from main)
+**Tier:** Full · **Status:** built · **Branch:** feat/coding-certificate (from main)
 
 Source: [HANDOFF_ALL_PLANNED_FEATURES.md](../../HANDOFF_ALL_PLANNED_FEATURES.md) sections F9 and 3. Where this spec names a handoff section for a text, use that text exactly.
 
