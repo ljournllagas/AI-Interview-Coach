@@ -206,15 +206,15 @@ Service notes: a pass is `Status == CodingStatus.ToWire(CodeExecutionStatus.Pass
 - Consumes: `db.Certificates`, `CertificateErrors.NotFound` (Task 2), `RecentSignIn.Filter`.
 - Produces: `Task<DocumentOutcome<bool>> DeletionService.DeleteCertificateAsync(Guid id, CancellationToken ct)`; route `DELETE /api/v1/certificates/{id:guid}` → 204 (antiforgery, `RecentSignIn.Filter`); export property `certificates` (`id`, `kind`, `careerProfileKey`, `targetLevel`, `holderName`, `code`, `facts`, `rulesVersion`, `issuedAt`); ledger segment `certificates`, entity type `certificate`, audit event `certificate.deleted`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - DELETE with a sign-in older than 15 minutes (`issuedAt`) → 403 `REAUTH_REQUIRED` and the row stays. A fresh one → 204, no row, one tombstone row `certificate`, one audit event `certificate.deleted`, one ledger object `deletion-ledger/…/certificates/{id}.json`; works with the feature off; no token → 400; another user → 404 and the row stays.
   - Tombstone write fails → the existing tombstone error and the row stays (pattern: the deletion tests with a failing storage).
   - Export holds user A's certificate and not B's. "Delete all my data" removes A's rows only; the GET then gives no certificate and `not_possible` for the completed track, and a POST gives 409. Account deletion removes B's rows. All with the feature off.
   - Test reset leaves no row.
   - Script: a `certificate` tombstone validates; it sorts after `resume` and before `account` at one instant; `buildReplaySql` emits `DELETE FROM certificates WHERE id = … AND user_id = …` with the tombstone insert and the audit event `certificate.deleted`; `buildAllResetSql` holds `DELETE FROM certificates WHERE user_id = …`; the dry-run and result lines hold `certificates=1`.
-- [ ] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~CertificateData|FullyQualifiedName~TestReset"` and `node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `DeleteCertificateAsync` follows `DeleteResumeAsync` with no storage objects. `DeleteAllAsync` adds `db.Certificates.ExecuteDeleteAsync`. In the script change `ENTITY_TYPES`, `SEGMENT_BY_TYPE`, `TYPE_RANK` (resume 2, certificate 3, account 4), `LEDGER_KEY_PATTERN`, `auditDescriptor`, `buildReplaySql`, `buildAllResetSql`, `countByType` and both count lines.
-- [ ] **Step 4: See them pass.** Same commands, plus `--filter "FullyQualifiedName~Deletion|FullyQualifiedName~Export"`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test tests/InterviewCoach.IntegrationTests --filter "FullyQualifiedName~CertificateData|FullyQualifiedName~TestReset"` and `node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.** `DeleteCertificateAsync` follows `DeleteResumeAsync` with no storage objects. `DeleteAllAsync` adds `db.Certificates.ExecuteDeleteAsync`. In the script change `ENTITY_TYPES`, `SEGMENT_BY_TYPE`, `TYPE_RANK` (resume 2, certificate 3, account 4), `LEDGER_KEY_PATTERN`, `auditDescriptor`, `buildReplaySql`, `buildAllResetSql`, `countByType` and both count lines.
+- [x] **Step 4: See them pass.** Same commands, plus `--filter "FullyQualifiedName~Deletion|FullyQualifiedName~Export"`. Expected: PASS.
 
 ---
 
