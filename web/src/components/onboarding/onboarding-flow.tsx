@@ -9,6 +9,7 @@ import { BrandLockup } from "@/components/app-shell/brand-mark";
 import { ThemeToggle } from "@/components/app-shell/header";
 import { choiceFrom, nameUpdate } from "@/components/leaderboards/name-fields";
 import { LeaderboardChoice, leaderboardNotice } from "@/components/leaderboards/notice-dialog";
+import { ReadyCheckLink } from "@/components/ready-check/ready-check-link";
 import { SampleReportLink } from "@/components/sample-report/sample-report-link";
 import { Button, LinkButton } from "@/components/ui/button";
 import { SignalWave } from "@/components/ui/signal-wave";
@@ -683,6 +684,7 @@ export function OnboardingFlow({
                     your dashboard quick start, Coding Lab default and Progress view; change it
                     later in Settings.
                   </p>
+                  <ReadyCheckLink />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

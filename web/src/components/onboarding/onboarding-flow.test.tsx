@@ -144,6 +144,16 @@ describe("OnboardingFlow", () => {
     expect(link.getAttribute("target")).toBe("_blank");
   });
 
+  it("R14: offers the ready check in a new tab on the career profile step", () => {
+    renderFlow(onboardingView("career-profiles"));
+
+    const link = screen.getByRole("link", {
+      name: "New to programming? Try five short questions first. (opens in a new tab)",
+    });
+    expect(link.getAttribute("href")).toBe("/ready");
+    expect(link.getAttribute("target")).toBe("_blank");
+  });
+
   it("walks profile -> career profiles -> key limited mode -> consent and navigates to returnUrl", async () => {
     const getQueue = [
       onboardingView("career-profiles"),

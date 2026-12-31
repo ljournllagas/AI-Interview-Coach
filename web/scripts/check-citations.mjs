@@ -1,4 +1,5 @@
-// Checks every citation URL in the prep bank and curated drills returns HTTP 200 after redirects.
+// Checks every citation URL in the prep bank, the curated drills and the ready check's courses returns
+// HTTP 200 after redirects.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,15 +9,13 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
 const prepDir = path.join(repoRoot, "content/interview-prep");
 
-async function loadDrills() {
-  const source = await readFile(path.join(repoRoot, "web/src/lib/drills/interview-drills.ts"), "utf8");
+/** Loads a TypeScript file that has no imports. */
+async function load(file) {
+  const source = await readFile(path.join(repoRoot, file), "utf8");
   const transpiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   });
-  const loaded = await import(
-    `data:text/javascript;base64,${Buffer.from(transpiled.outputText).toString("base64")}`
-  );
-  return Object.values(loaded.interviewDrills).flat();
+  return import(`data:text/javascript;base64,${Buffer.from(transpiled.outputText).toString("base64")}`);
 }
 
 const records = [];
@@ -26,7 +25,8 @@ for (const file of (await readdir(prepDir)).filter((name) => name.endsWith(".jso
     records.push({ id: item.id, url: item.source.url, title: item.source.title });
   }
 }
-for (const drill of await loadDrills()) {
+const { interviewDrills } = await load("web/src/lib/drills/interview-drills.ts");
+for (const drill of Object.values(interviewDrills).flat()) {
   if (!Array.isArray(drill.sources) || drill.sources.length === 0) {
     console.error(`ERROR drill:${drill.id} has no sources`);
     process.exitCode = 1;
@@ -35,6 +35,11 @@ for (const drill of await loadDrills()) {
   for (const source of drill.sources) {
     records.push({ id: `drill:${drill.id}`, url: source.url, title: source.title });
   }
+}
+
+const { courses } = await load("web/src/lib/ready-check/questions.ts");
+for (const [key, course] of Object.entries(courses)) {
+  records.push({ id: `course:${key}`, url: course.url, title: course.name });
 }
 
 const uniqueUrls = [...new Set(records.map((record) => record.url))].sort();

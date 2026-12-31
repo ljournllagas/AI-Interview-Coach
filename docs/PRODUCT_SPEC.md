@@ -78,6 +78,9 @@ The product simulates realistic interviews tailored to a selected job descriptio
 
 ## 5. User journeys
 
+### Ready check
+A person who is new to programming can open `/ready` with no sign-in. The page asks which language they know best (C#, Python, JavaScript or none yet), shows five questions about code, and suggests a next step: choose a Career Profile, or start with a free course (freeCodeCamp or Harvard CS50x). It has no clock and no percentage, and it stores and sends nothing. The second onboarding step links to it, and so does the Career Profiles page when the level shown is Junior or no level is saved.
+
 ### First use
 1. Open the application URL.
 2. Sign in or create an account with any verified Google account (the configured owner email claims existing legacy data).

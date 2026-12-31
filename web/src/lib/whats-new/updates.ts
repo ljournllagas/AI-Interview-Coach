@@ -11,6 +11,13 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2026-12-ready-check",
+    publishedAt: "2026-12-31T06:00:00Z",
+    title: "Not sure where to start?",
+    body: "Five short questions about code help you choose between this app and a free course. No sign-in, and nothing is saved.",
+    link: { href: "/ready", label: "Try the five questions" },
+  },
+  {
     id: "2026-12-small-fixes",
     publishedAt: "2026-12-31T00:00:00Z",
     title: "Small fixes",
