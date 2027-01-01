@@ -431,7 +431,7 @@ The four routes need sign-in, sit behind the onboarding gate and send `Cache-Con
 
 ### Certificates
 
-A certificate of practice says that the learner passed all Coding Lab challenges of one track (the challenges of one Career Profile). All routes need sign-in, sit behind the onboarding gate and send `Cache-Control: no-store`. The `POST`, `PUT` and `DELETE` need the antiforgery header. No route calls AI. `Features:CodingCertificates` (off in production) is read on each request; with it off, nobody can create a certificate, and the certificates that exist can still be read, renamed and deleted.
+A certificate of practice says that the learner passed all Coding Lab challenges of one track (the challenges of one Career Profile). All routes need sign-in, sit behind the onboarding gate and send `Cache-Control: no-store`. The `POST`, `PUT` and `DELETE` need the antiforgery header. No route calls AI. `Features:CodingCertificates` (on since D-175) is read on each request; with it off, nobody can create a certificate, and the certificates that exist can still be read, renamed and deleted.
 
 | Method | Path | Does |
 |---|---|---|

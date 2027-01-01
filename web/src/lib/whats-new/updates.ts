@@ -11,6 +11,13 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2027-01-coding-certificate",
+    publishedAt: "2027-01-01T13:00:00Z",
+    title: "Get a certificate of practice",
+    body: "Pass every Coding Lab challenge of a track, at least three in four of them before you open the solution. No AI key needed.",
+    link: { href: "/progress#certificates", label: "Open Certificates" },
+  },
+  {
     id: "2027-01-next-step",
     publishedAt: "2027-01-01T06:00:00Z",
     title: "See what to fix and practice next",
