@@ -8,6 +8,7 @@ import { formatManilaDate } from "@/lib/dates";
 import { loadGlossary } from "@/lib/glossary/client";
 import { loadGlossaryProgress, saveGlossaryProgress } from "@/lib/glossary/progress";
 import type { GlossaryEntryView, GlossaryProgress } from "@/lib/glossary/types";
+import { notifySearchNavigation } from "@/lib/search/navigation";
 
 import { GlossaryBrowser } from "./glossary-browser";
 
@@ -576,6 +577,23 @@ describe("GlossaryBrowser hash targeting", () => {
     });
     expect(replaceState).not.toHaveBeenCalled();
     expect(window.location.hash).toBe("#unknown-entry");
+  });
+});
+
+describe("GlossaryBrowser search navigation", () => {
+  it("R18 closes practice and shows the entry that Search opened", async () => {
+    window.history.replaceState(null, "", "/glossary");
+    render(
+      <GlossaryBrowser initialEntries={entries} loadFailed={false} initialQuery="" initialProgress={{}} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+
+    act(() => notifySearchNavigation("/drills#target-entry"));
+    expect(screen.getByRole("region", { name: "Glossary practice" })).toBeTruthy();
+
+    act(() => notifySearchNavigation("/glossary#target-entry"));
+    expect(screen.queryByRole("region", { name: "Glossary practice" })).toBeNull();
+    await waitFor(() => expect(document.activeElement?.id).toBe("target-entry"));
   });
 });
 

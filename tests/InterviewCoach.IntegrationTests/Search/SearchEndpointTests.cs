@@ -5,6 +5,7 @@ using InterviewCoach.Application.Search;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.Study;
 using InterviewCoach.Infrastructure.Drills;
+using InterviewCoach.Infrastructure.Glossary;
 using InterviewCoach.Infrastructure.Persistence;
 using InterviewCoach.Infrastructure.PrepBank;
 using InterviewCoach.IntegrationTests.Infrastructure;
@@ -577,7 +578,9 @@ public sealed class SearchEndpointTests(ApiFactory factory)
                 + CodingChallengeCatalog.Challenges.Count(challenge =>
                     challenge.Title.Contains(literal) || challenge.Description.Contains(literal))
                 + PrepBankCatalog.All.SelectMany(bank => bank.Items)
-                    .Count(item => item.Question.Contains(literal));
+                    .Count(item => item.Question.Contains(literal))
+                + GlossaryCatalog.All.Count(entry =>
+                    entry.Term.Contains(literal) || entry.Aliases.Any(alias => alias.Contains(literal)));
             Assert.Equal(expected, result.Body.GetProperty("totalCount").GetInt32());
         }
 
@@ -648,10 +651,12 @@ public sealed class SearchEndpointTests(ApiFactory factory)
         });
 
         var ranked = await SearchAsync(client, "?q=data&limit=50");
+        var secondPage = await SearchAsync(client, "?q=data&limit=50&offset=50");
         var ranks = ranked.Body.GetProperty("items").EnumerateArray()
+            .Concat(secondPage.Body.GetProperty("items").EnumerateArray())
             .Select(item => item.GetProperty("profileKey").GetString() switch
             {
-                "security-engineer" => 0,
+                "security-engineer" or null => 0,
                 "ai-engineer" => 1,
                 _ => 2,
             })
@@ -665,6 +670,63 @@ public sealed class SearchEndpointTests(ApiFactory factory)
             .Select(item => item.GetProperty("title").GetString()!)
             .ToList();
         Assert.Contains(titles, title => title.Contains("RAG", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Word_forms_find_built_in_content_after_the_exact_matches()
+    {
+        using var host = factory.WithConfig();
+        var (client, _) = await ApiClient.SignedInAsync(host, email: UniqueEmail("search-forms"));
+
+        var all = await SearchAsync(client, "?q=caching&limit=50");
+        Assert.Contains(all.Body.GetProperty("items").EnumerateArray(), item =>
+            item.GetProperty("profileKey").GetString() == "dotnet-backend-engineer");
+
+        // Titles are clipped, so read the full question.
+        var questions = PrepBankCatalog.All.SelectMany(bank => bank.Items).ToDictionary(item => item.Id, item => item.Question);
+        var prep = await SearchAsync(client, "?q=testing&type=prep_question&limit=50");
+        var exactByProfile = prep.Body.GetProperty("items").EnumerateArray()
+            .GroupBy(
+                item => item.GetProperty("profileKey").GetString(),
+                item => questions[item.GetProperty("id").GetString()!].Contains("testing", StringComparison.OrdinalIgnoreCase))
+            .Select(group => group.ToList())
+            .ToList();
+        Assert.Contains(exactByProfile, exact => exact.Contains(true) && exact.Contains(false));
+        Assert.All(exactByProfile, exact => Assert.Equal(exact.OrderByDescending(isExact => isExact), exact));
+    }
+
+    [Fact]
+    public async Task Glossary_search_matches_the_term_and_other_names_but_not_the_definition()
+    {
+        using var host = factory.WithConfig();
+        var (client, _) = await ApiClient.SignedInAsync(host, email: UniqueEmail("search-glossary"));
+        var entry = GlossaryCatalog.All.First(candidate => candidate.Aliases.Count > 0);
+
+        foreach (var name in new[] { entry.Term, entry.Aliases[0] })
+        {
+            var result = await SearchAsync(client, $"?q={Uri.EscapeDataString(name)}&type=glossary_term&limit=50");
+            var item = result.Body.GetProperty("items").EnumerateArray()
+                .Single(candidate => candidate.GetProperty("id").GetString() == entry.Id);
+            AssertItemKeys(item);
+            Assert.Equal(entry.Term, item.GetProperty("title").GetString());
+            Assert.Equal(SearchRules.ClipSnippet(entry.Definition, null), item.GetProperty("snippet").GetString());
+            Assert.Equal($"/glossary#{entry.Id}", item.GetProperty("deepLink").GetString());
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("profileKey").ValueKind);
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("level").ValueKind);
+        }
+
+        var definition = await SearchAsync(
+            client,
+            $"?q={Uri.EscapeDataString(entry.Definition[..40])}&type=glossary_term");
+        Assert.Equal(0, definition.Body.GetProperty("totalCount").GetInt32());
+
+        foreach (var filter in new[] { "profile=ai-engineer", "level=mid" })
+        {
+            var filtered = await SearchAsync(
+                client,
+                $"?q={Uri.EscapeDataString(entry.Term)}&type=glossary_term&{filter}");
+            Assert.Equal(0, filtered.Body.GetProperty("totalCount").GetInt32());
+        }
     }
 
     [Fact]

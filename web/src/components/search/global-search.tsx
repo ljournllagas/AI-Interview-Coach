@@ -413,8 +413,8 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
           <DialogHeader className="min-h-14 border-b border-border px-4 py-3 pr-14">
             <DialogTitle>Search</DialogTitle>
             <DialogDescription className="sr-only">
-              Search Prep Bank questions, drills, coding challenges, competencies, study content and
-              reports.
+              Search Prep Bank questions, drills, coding challenges, competencies, glossary terms,
+              study content and reports.
             </DialogDescription>
           </DialogHeader>
 
@@ -429,7 +429,7 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
                 aria-expanded={listboxVisible}
                 aria-controls={listboxVisible ? "search-results" : undefined}
                 aria-activedescendant={activeOptionId}
-                placeholder="Search Prep Bank, drills, coding, study and reports"
+                placeholder="Search Prep Bank, drills, coding, glossary, study and reports"
                 maxLength={100}
                 autoComplete="off"
                 value={query}
@@ -514,7 +514,8 @@ export function GlobalSearch({ profiles = [] }: { profiles?: readonly SearchProf
             <div className="min-h-0 flex-1 overflow-y-auto">
               {status === "idle" && (
                 <p className="text-sm text-text-secondary">
-                  Search Prep Bank questions, drills, coding challenges, study content and reports.
+                  Search Prep Bank questions, drills, coding challenges, glossary terms, study content
+                  and reports.
                 </p>
               )}
               {/* Always mounted, so that screen readers announce what arrives in it. */}

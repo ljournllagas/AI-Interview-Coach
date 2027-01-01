@@ -224,7 +224,7 @@ describe("GlobalSearch", () => {
     expect(screen.getByRole("dialog", { name: "Search" })).toBeTruthy();
     expect(
       screen.getByText(
-        "Search Prep Bank questions, drills, coding challenges, competencies, study content and reports.",
+        "Search Prep Bank questions, drills, coding challenges, competencies, glossary terms, study content and reports.",
       ),
     ).toBeTruthy();
     expect(document.activeElement).toBe(input);
@@ -237,11 +237,11 @@ describe("GlobalSearch", () => {
     expect(input.getAttribute("maxlength")).toBe("100");
     expect(input.getAttribute("autocomplete")).toBe("off");
     expect(input.getAttribute("placeholder")).toBe(
-      "Search Prep Bank, drills, coding, study and reports",
+      "Search Prep Bank, drills, coding, glossary, study and reports",
     );
     expect(
       screen.getByText(
-        "Search Prep Bank questions, drills, coding challenges, study content and reports.",
+        "Search Prep Bank questions, drills, coding challenges, glossary terms, study content and reports.",
         { selector: "p" },
       ),
     ).toBeTruthy();
@@ -324,7 +324,7 @@ describe("GlobalSearch", () => {
     expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("all");
     expect(
       screen.getByText(
-        "Search Prep Bank questions, drills, coding challenges, study content and reports.",
+        "Search Prep Bank questions, drills, coding challenges, glossary terms, study content and reports.",
         { selector: "p" },
       ),
     ).toBeTruthy();
@@ -403,7 +403,7 @@ describe("GlobalSearch", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(
       screen.getByText(
-        "Search Prep Bank questions, drills, coding challenges, study content and reports.",
+        "Search Prep Bank questions, drills, coding challenges, glossary terms, study content and reports.",
         { selector: "p" },
       ),
     ).toBeTruthy();
@@ -711,6 +711,7 @@ describe("GlobalSearch", () => {
       "Interview Drills",
       "Coding Lab challenges",
       "Competencies",
+      "Glossary terms",
       "Study workspaces",
       "Study lessons",
       "Study resources",
@@ -840,7 +841,7 @@ describe("GlobalSearch", () => {
     expect(reopened.value).toBe("");
     expect(
       screen.getByText(
-        "Search Prep Bank questions, drills, coding challenges, study content and reports.",
+        "Search Prep Bank questions, drills, coding challenges, glossary terms, study content and reports.",
         { selector: "p" },
       ),
     ).toBeTruthy();

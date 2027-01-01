@@ -5,6 +5,7 @@ export type SearchItemType =
   | "drill"
   | "coding_challenge"
   | "competency"
+  | "glossary_term"
   | "study_workspace"
   | "study_lesson"
   | "study_resource"
@@ -17,6 +18,7 @@ export const searchTypeOrder: readonly SearchItemType[] = [
   "drill",
   "coding_challenge",
   "competency",
+  "glossary_term",
   "study_workspace",
   "study_lesson",
   "study_resource",
@@ -30,6 +32,7 @@ export const searchTypeLabels: Record<SearchItemType, string> = {
   drill: "Interview Drills",
   coding_challenge: "Coding Lab challenges",
   competency: "Competencies",
+  glossary_term: "Glossary terms",
   study_workspace: "Study workspaces",
   study_lesson: "Study lessons",
   study_resource: "Study resources",

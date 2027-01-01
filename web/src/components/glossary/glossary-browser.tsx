@@ -33,6 +33,7 @@ import {
   type GlossaryProgress,
   type GlossaryProgressRating,
 } from "@/lib/glossary/types";
+import { SEARCH_NAVIGATE_EVENT } from "@/lib/search/navigation";
 
 import { glossaryRecallLegend, glossaryRecallPoints } from "./glossary-recall-points";
 
@@ -457,6 +458,19 @@ export function GlossaryBrowser({
   }, [byId, activateTarget]);
 
   useEffect(() => {
+    // Search navigates with the router, which fires no hashchange.
+    const handleSearchNavigate = (event: Event) => {
+      const url = new URL((event as CustomEvent<string>).detail, window.location.origin);
+      const id = decodeURIComponent(url.hash.slice(1));
+      if (url.pathname !== "/glossary" || !byId.has(id)) return;
+      setPractice(null);
+      activateTarget(id);
+    };
+    window.addEventListener(SEARCH_NAVIGATE_EVENT, handleSearchNavigate);
+    return () => window.removeEventListener(SEARCH_NAVIGATE_EVENT, handleSearchNavigate);
+  }, [byId, activateTarget]);
+
+  useEffect(() => {
     if (!pendingTarget || !visibleIds.has(pendingTarget)) return;
     const element = document.getElementById(pendingTarget);
     if (!element) return;
@@ -465,7 +479,8 @@ export function GlossaryBrowser({
     // Clear the pending target after scrolling and focusing it once.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPendingTarget(null);
-  }, [pendingTarget, visibleIds]);
+    // The list renders only after practice closes.
+  }, [pendingTarget, visibleIds, practice]);
 
   const handleRelatedTermClick = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
