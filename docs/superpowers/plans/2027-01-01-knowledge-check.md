@@ -477,7 +477,7 @@ Rules of `CreateAsync`:
 - `Features:CodingCertificates` does not affect `knowledge_check`.
 - `ToView` picks the facts type by `row.Kind`.
 
-- [ ] **Step 1: Write the failing tests.** Seed a submitted attempt directly in the database.
+- [x] **Step 1: Write the failing tests.** Seed a submitted attempt directly in the database.
 
 ```csharp
 Create_checks_input_existing_offer_and_pass_in_that_order
@@ -491,9 +491,9 @@ Read_rename_and_delete_work_as_for_coding // list holds it with coding setting o
 A_coding_certificate_keeps_its_facts // list with one of each kind: coding facts has trackName, languages
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckCertificateTests"`. Expected: FAIL, `kind` is refused.
-- [ ] **Step 3: Implement** the rules.
-- [ ] **Step 4: See them pass.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*Certificate*"`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckCertificateTests"`. Expected: FAIL, `kind` is refused.
+- [x] **Step 3: Implement** the rules.
+- [x] **Step 4: See them pass.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*Certificate*"`. Expected: PASS.
 
 ### Task 8: Export and deletion
 
