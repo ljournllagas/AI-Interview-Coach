@@ -103,8 +103,7 @@ export function Sidebar({
                         href={item.href}
                         data-tour={item.tourId}
                         aria-current={current ? "page" : undefined}
-                        // Named like the rail ("Coding Lab (optional)") so the marker never runs into the label.
-                        aria-label={collapsed || item.hint ? navItemName(item) : undefined}
+                        aria-label={collapsed ? navItemName(item) : undefined}
                         data-tooltip={collapsed ? navItemName(item) : undefined}
                         className={cn(
                           "relative flex min-h-11 short-screen:min-h-8 min-w-11 shrink-0 items-center gap-3 rounded-field px-3 text-sm text-stage-secondary outline-none transition-colors",
@@ -116,6 +115,8 @@ export function Sidebar({
                       >
                         <Icon aria-hidden className="size-[18px] shrink-0" />
                         {!collapsed && <span className="truncate">{item.label}</span>}
+                        {/* The space keeps the two words apart in the link's name. */}
+                        {!collapsed && item.hint && " "}
                         {!collapsed && item.hint && (
                           <span className="ml-auto shrink-0 text-xs font-normal text-stage-muted">
                             {item.hint}

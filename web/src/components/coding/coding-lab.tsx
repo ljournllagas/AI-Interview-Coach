@@ -8,7 +8,6 @@ import { flushSync } from "react-dom";
 import { ReportProblem } from "@/components/content/report-problem";
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiTierNotice, AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
-import { useWideLayout } from "@/components/drills/use-wide-layout";
 import { CodeEditor } from "@/components/interviews/code-editor";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
@@ -445,8 +444,8 @@ export function CodingLab({
   const [solutionStatuses, setSolutionStatuses] = useState<Record<string, "loading" | "error">>({});
   const [solutionLockedByServer, setSolutionLockedByServer] = useState<Record<string, boolean>>({});
   const [compareOpen, setCompareOpen] = useState<Record<string, boolean>>({});
-  const [controlsOpen, setControlsOpen] = useState(false);
-  const wideLayout = useWideLayout();
+  const [controlsOpen, setControlsOpen] = useState(!initialChallenge);
+  const [hadMatch, setHadMatch] = useState(Boolean(initialChallenge));
   const [ratingSaves, setRatingSaves] = useState<Record<string, RatingSave>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
@@ -473,6 +472,12 @@ export function CodingLab({
     filteredChallenges.find((challenge) => challenge.key === activeKey) ??
     filteredChallenges[0] ??
     null;
+  // No match opens the selects. A later match leaves them open: one of them can have the focus.
+  const hasMatch = filteredChallenges.length > 0;
+  if (hasMatch !== hadMatch) {
+    setHadMatch(hasMatch);
+    if (!hasMatch) setControlsOpen(true);
+  }
   const activeChallengeKey = activeChallenge?.key ?? null;
   activeKeyRef.current = activeChallengeKey;
   // Rises after a run and after an opened solution, because each can change the certificate state.
@@ -844,30 +849,26 @@ export function CodingLab({
         aria-label="Coding Lab controls"
         className="rounded-panel border border-border bg-surface p-3 shadow-[var(--shadow-low)]"
       >
-        {wideLayout ? (
-          selects
-        ) : (
-          // Below xl the selects fold away so the brief starts on the first screen.
-          <details
-            className="group/controls"
-            open={controlsOpen || filteredChallenges.length === 0}
-          >
-            <summary
-              onClick={(event) => {
-                event.preventDefault();
-                setControlsOpen((open) => !open);
-              }}
-              className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-field text-sm font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
-            >
-              <ChevronRight
-                aria-hidden
-                className="size-4 shrink-0 transition-transform group-open/controls:rotate-90"
-              />
-              Change challenge
-            </summary>
-            <div className="pt-2">{selects}</div>
-          </details>
-        )}
+        {/* Below xl the selects fold away so the brief starts on the first screen. CSS decides, so the page does not move after load. */}
+        <button
+          type="button"
+          aria-expanded={controlsOpen}
+          aria-controls="coding-controls"
+          onClick={() => setControlsOpen((open) => !open)}
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-field text-left text-sm font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] xl:hidden"
+        >
+          <ChevronRight
+            aria-hidden
+            className={cn("size-4 shrink-0 transition-transform", controlsOpen && "rotate-90")}
+          />
+          Change challenge
+        </button>
+        <div
+          id="coding-controls"
+          className={cn("pt-2 xl:block xl:pt-0", !controlsOpen && "hidden")}
+        >
+          {selects}
+        </div>
       </div>
 
       {projectProfileKeys.includes(profileFilter) && (

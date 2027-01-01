@@ -1344,29 +1344,53 @@ describe("CodingLab", () => {
     expect(screen.getByText("ArgumentNullException").tagName).toBe("CODE");
   });
 
-  it("folds the selects away below xl until no challenge is open (R12)", () => {
+  it("folds the selects away below xl and opens them when no challenge matches (R12)", () => {
     render(<CodingLab challenges={challenges} />);
-    const details = screen.getByText("Change challenge").closest("details")!;
-    expect(details.open).toBe(false);
-    expect(details.contains(screen.getByLabelText("Challenge"))).toBe(true);
+    const toggle = screen.getByRole("button", { name: "Change challenge" });
+    const selects = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    const expectOpen = (open: boolean) => {
+      expect(toggle.getAttribute("aria-expanded")).toBe(String(open));
+      expect(selects.classList.contains("hidden")).toBe(!open);
+    };
+    expectOpen(false);
+    expect(selects.contains(screen.getByLabelText("Challenge"))).toBe(true);
 
     chooseProfile("engineering-manager");
-    expect(details.open).toBe(true);
+    expectOpen(true);
+
+    // The next choice finds a challenge: the select in use must not fold away.
+    const profile = screen.getByLabelText("Career Profile");
+    profile.focus();
     chooseProfile("ai-engineer");
-    expect(details.open).toBe(false);
-    fireEvent.click(screen.getByText("Change challenge"));
-    expect(details.open).toBe(true);
+    expectOpen(true);
+    expect(document.activeElement).toBe(profile);
+
+    fireEvent.click(toggle);
+    expectOpen(false);
+    fireEvent.click(toggle);
+    expectOpen(true);
   });
 
-  it("shows the selects without a disclosure from xl (R12)", () => {
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (media) =>
-        ({ matches: true, media, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
-    );
+  it("lets the learner close the selects that opened by themselves (R12)", () => {
     render(<CodingLab challenges={challenges} />);
-    expect(screen.queryByText("Change challenge")).toBeNull();
-    expect(screen.getByLabelText("Challenge").closest("details")).toBeNull();
-    vi.restoreAllMocks();
+    chooseProfile("engineering-manager");
+    const toggle = screen.getByRole("button", { name: "Change challenge" });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens the selects at the start when the profile has no challenge (R12)", () => {
+    render(<CodingLab challenges={challenges} defaultProfileKey="engineering-manager" />);
+    const toggle = screen.getByRole("button", { name: "Change challenge" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("shows the selects from xl with CSS only, so the page does not move after load (R12)", () => {
+    render(<CodingLab challenges={challenges} />);
+    const toggle = screen.getByRole("button", { name: "Change challenge" });
+    expect(toggle.classList.contains("xl:hidden")).toBe(true);
+    const selects = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(selects.classList.contains("xl:block")).toBe(true);
   });
 
   it("does not show a debugging checklist for a passed run", async () => {

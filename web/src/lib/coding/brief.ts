@@ -28,7 +28,7 @@ const codePattern = new RegExp(
   [
     String.raw`(?<=^Implement )[\w.]+\([^)]*\)`, // entry-point call
     String.raw`\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b`, // snake_case
-    String.raw`\b[a-z][a-z0-9]*[A-Z]\w*(?:\.[a-z]\w*)*`, // camelCase, with its members
+    String.raw`\b(?!sRGB\b)[a-z][a-z0-9]*[A-Z]\w*(?:\.[a-z]\w*)*`, // camelCase, with its members; sRGB is a color space
     String.raw`\b[A-Z]\w*(?:Error|Exception)\b`,
     String.raw`\[\]`,
     String.raw`\b(?:None|null)\b`,

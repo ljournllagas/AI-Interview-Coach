@@ -40,8 +40,15 @@ vi.mock("mermaid", () => ({
   },
 }));
 
+const voiceRoom = vi.hoisted(() => ({
+  onEnvelope: null as ((envelope: InterviewEnvelope, endedByLearner?: boolean) => void) | null,
+}));
+
 vi.mock("@/components/interviews/voice/voice-room", () => ({
-  VoiceRoom: () => <div>Voice room</div>,
+  VoiceRoom: ({ onEnvelope }: { onEnvelope: NonNullable<typeof voiceRoom.onEnvelope> }) => {
+    voiceRoom.onEnvelope = onEnvelope;
+    return <div>Voice room</div>;
+  },
 }));
 
 vi.mock("@monaco-editor/react", () => ({
@@ -1088,6 +1095,16 @@ describe("InterviewRoom", () => {
     const heading = await screen.findByRole("heading", { name: "Overall score" }, { timeout: 8_000 });
     expect(document.activeElement).toBe(heading);
   }, 12_000);
+
+  it.each([true, false])("R24 focuses the report of a voice session only after the learner's end (%s)", async (endedByLearner) => {
+    mockApi({ [`GET ${interviewPath}/report`]: () => reportView() });
+    renderRoom(transcriptOf("active", answered, { channel: "voice" }));
+    act(() => voiceRoom.onEnvelope!(completeResponse("completed"), endedByLearner));
+    const heading = await screen.findByRole("heading", { name: "Overall score" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(endedByLearner ? heading : document.body),
+    );
+  });
 
   it("R24 keeps the focus on an ended room that opens or polls by itself", async () => {
     mockApi({ [`GET ${interviewPath}/report`]: () => reportView() });

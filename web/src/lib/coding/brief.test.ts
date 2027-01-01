@@ -82,6 +82,7 @@ describe("markCode (R11)", () => {
     ["Skip source_ip and minTotal.", "Skip `source_ip` and `minTotal`."],
     ["Raise ValueError or ArgumentNullException.", "Raise `ValueError` or `ArgumentNullException`."],
     ["None or null returns ([], []).", "`None` or `null` returns (`[]`, `[]`)."],
+    ["Use 8-bit sRGB channels.", "Use 8-bit sRGB channels."],
     ["Null and Empty values stay plain.", "Null and Empty values stay plain."],
   ])("marks %s", (text, marked) => {
     expect(markCode(text)).toBe(marked);
