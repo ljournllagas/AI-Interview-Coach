@@ -609,7 +609,7 @@ Form behaviour:
 - On another submit failure: keep the choices and show `Your answers were not submitted. Try again.`
 - The result heading takes focus when `takeArrival(path)` is true, as `CertificateHeading` does.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```ts
 // form: 30 groups; "0 of 30 answered"; "Answer 30 more to submit."; a click on Submit calls nothing
@@ -624,9 +624,9 @@ Form behaviour:
 // no BANNED_WORDS in either component
 ```
 
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/components/knowledge-check`. Expected: FAIL, modules not found.
-- [ ] **Step 3: Implement** the types, components and page with the `ui/` components and `field-*` classes of `name-form.tsx`.
-- [ ] **Step 4: See them pass.** Run `npx vitest run src/components/knowledge-check` and `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `npx vitest run src/components/knowledge-check`. Expected: FAIL, modules not found.
+- [x] **Step 3: Implement** the types, components and page with the `ui/` components and `field-*` classes of `name-form.tsx`.
+- [x] **Step 4: See them pass.** Run `npx vitest run src/components/knowledge-check` and `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 11: Certificates page
 
