@@ -418,7 +418,7 @@ Rules:
 - A submit replaces `Answers` with the submitted set, sets `CorrectCount` and `SubmittedAt`.
 - A submitted view has empty `Questions` and `Answers`, and a `Result` from `Grade`. `InLatestProfile` is true when the latest profile version has the competency key. An inactive profile gives false for all.
 
-- [ ] **Step 1: Write the failing tests.** A helper reads the stored paper from the database and builds answers with a chosen number of correct ones.
+- [x] **Step 1: Write the failing tests.** A helper reads the stored paper from the database and builds answers with a chosen number of correct ones.
 
 ```csharp
 A_save_is_stored_and_a_later_save_replaces_it
@@ -444,9 +444,9 @@ Another_learner_gets_404 // GET, PUT, submit -> 404 KNOWLEDGE_CHECK_NOT_FOUND, n
 Writes_need_antiforgery_and_are_never_cached
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckAnswerTests"`. Expected: build FAIL.
-- [ ] **Step 3: Implement** the three methods and routes.
-- [ ] **Step 4: See them pass.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheck*"`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckAnswerTests"`. Expected: build FAIL.
+- [x] **Step 3: Implement** the three methods and routes.
+- [x] **Step 4: See them pass.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheck*"`. Expected: PASS.
 
 ### Task 7: The `knowledge_check` certificate
 
