@@ -1283,6 +1283,92 @@ describe("CodingLab", () => {
     ).toBeTruthy();
   });
 
+  describe("after a failed run with examples", () => {
+    const input = "Solution.DistinctInOrder(new[] { 1, 1 })";
+
+    async function runWith(examples: CodingAttemptView["examples"]) {
+      installApiMock(() => attempt({ status: "failed", passedTests: 1, totalTests: 2, examples }));
+      render(<CodingLab challenges={challenges} />);
+      fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+      await screen.findByRole("heading", { name: "Debugging checklist" });
+    }
+
+    it("compares each failed example with the learner's result (R7)", async () => {
+      await runWith([
+        { input, expected: "[1]", actual: "[1,1]", passed: false },
+        { input: "passing input", expected: "[2]", actual: "[2]", passed: true },
+      ]);
+      const section = screen.getByRole("region", { name: "Compare with the examples" });
+      expect(within(section).getByText("1 of 2 examples pass.")).toBeTruthy();
+      const items = within(section).getAllByRole("listitem");
+      expect(items).toHaveLength(1);
+      expect(items[0]!.textContent).toBe(`Input${input}Expected[1]Your result[1,1]`);
+      expect(screen.getByText(/^Compare your output with the examples and check/)).toBeTruthy();
+      expect(screen.getByText("Compare your output with each visible example.")).toBeTruthy();
+    });
+
+    it("sends the learner to the edge cases when all examples pass (R8)", async () => {
+      await runWith([{ input, expected: "[1]", actual: "[1]", passed: true }]);
+      expect(
+        screen.getByText(
+          "All the examples pass, so the problem is in a case they do not show. Read the failed test names, then check the rules and edge cases again.",
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText(/Compare your output/)).toBeNull();
+      expect(screen.queryByText("Compare with the examples")).toBeNull();
+    });
+
+    it("keeps the guidance of today without examples (R9)", async () => {
+      await runWith([]);
+      expect(screen.queryByText("Compare with the examples")).toBeNull();
+      expect(screen.getByText(/^Compare your output with the examples and check/)).toBeTruthy();
+    });
+  });
+
+  it("shows the brief in groups with inline code (R10, R11)", () => {
+    render(
+      <CodingLab
+        challenges={[
+          {
+            ...challenges[0]!,
+            description:
+              "Implement Solution.DistinctInOrder(int[] values): return the values once. Keep the order. Null must throw ArgumentNullException.",
+          },
+        ]}
+      />,
+    );
+    for (const name of ["Task", "Rules", "Errors and edge cases"]) {
+      expect(screen.getByRole("heading", { name, level: 3 })).toBeTruthy();
+    }
+    expect(screen.getByText("Solution.DistinctInOrder(int[] values)").tagName).toBe("CODE");
+    expect(screen.getByText("ArgumentNullException").tagName).toBe("CODE");
+  });
+
+  it("folds the selects away below xl until no challenge is open (R12)", () => {
+    render(<CodingLab challenges={challenges} />);
+    const details = screen.getByText("Change challenge").closest("details")!;
+    expect(details.open).toBe(false);
+    expect(details.contains(screen.getByLabelText("Challenge"))).toBe(true);
+
+    chooseProfile("engineering-manager");
+    expect(details.open).toBe(true);
+    chooseProfile("ai-engineer");
+    expect(details.open).toBe(false);
+    fireEvent.click(screen.getByText("Change challenge"));
+    expect(details.open).toBe(true);
+  });
+
+  it("shows the selects without a disclosure from xl (R12)", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (media) =>
+        ({ matches: true, media, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
+    );
+    render(<CodingLab challenges={challenges} />);
+    expect(screen.queryByText("Change challenge")).toBeNull();
+    expect(screen.getByLabelText("Challenge").closest("details")).toBeNull();
+    vi.restoreAllMocks();
+  });
+
   it("does not show a debugging checklist for a passed run", async () => {
     installApiMock(() => attempt());
     render(<CodingLab challenges={challenges} />);

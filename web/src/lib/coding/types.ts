@@ -40,6 +40,13 @@ export type CodeTestResult = {
   message: string;
 };
 
+export type CodeExampleResult = {
+  input: string;
+  expected: string;
+  actual: string;
+  passed: boolean;
+};
+
 export type CodingAttemptPrevious = {
   id: string;
   status: string;
@@ -77,6 +84,8 @@ export type CodingAttemptView = {
   passedTests: number;
   totalTests: number;
   tests: CodeTestResult[];
+  /** The public examples, run after a failure. Empty for other results and for old attempts. */
+  examples?: CodeExampleResult[];
   compileError: string | null;
   runtimeError: string | null;
   timedOut: boolean;
