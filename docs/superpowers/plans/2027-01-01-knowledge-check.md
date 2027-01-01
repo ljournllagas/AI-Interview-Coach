@@ -815,9 +815,9 @@ await expect(page.getByRole("button", { name: "Submit" })).toBeFocused();
 **Files:**
 - Create: `content/knowledge-checks/cloud-solutions-architect.json`, `data-engineer.json`
 
-- [ ] **Step 1: Draft** `cloud-solutions-architect.json` by the drafting rules of Task 1, then review it as in Task 16.
-- [ ] **Step 2: Draft** `data-engineer.json` in the same way.
-- [ ] **Step 3: Check.** Run the commands of Task 16, Step 3. Expected: PASS.
+- [x] **Step 1: Draft** `cloud-solutions-architect.json` by the drafting rules of Task 1, then review it as in Task 16.
+- [x] **Step 2: Draft** `data-engineer.json` in the same way.
+- [x] **Step 3: Check.** Run the commands of Task 16, Step 3. Expected: PASS.
 
 ### Task 18: Banks for `data-scientist` and `forward-deployed-ai-engineer`
 
