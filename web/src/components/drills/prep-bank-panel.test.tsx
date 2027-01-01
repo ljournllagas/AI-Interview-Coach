@@ -1082,7 +1082,7 @@ describe("PrepBankPanel", () => {
     expect(
       (await screen.findByRole("status", { name: "Prep Bank practice updates" })).textContent,
     ).toBe(
-      "Saved rating: Needs practice. Next time, say your answer out loud first, then tick what you covered.",
+      "Saved rating: Needs practice. Next time, add: explains tokens with a concrete example.",
     );
     expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
     expect(screen.getAllByText("Needs practice").length).toBeGreaterThan(0);
@@ -2282,7 +2282,7 @@ describe("PrepBankPanel Next time note", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
     fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
 
-    const text = "Next time, say your answer out loud first, then tick what you covered.";
+    const text = "Next time, add:";
     const note = await screen.findByText(text);
     expect(note.closest('[aria-label="Rate this answer"]')).toBeTruthy();
     expect(screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent).toContain(

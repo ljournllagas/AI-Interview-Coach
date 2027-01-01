@@ -973,9 +973,15 @@ describe("ReviewRecallCard Next time note", () => {
   });
 
   it.each([
-    ["drill", drillItem(), drillTitle, "Reveal key points"],
-    ["Prep Bank", prepBankItem(), prepTitle, "Reveal model answer"],
-  ])("guides a %s recall rated Needs practice", async (_, item, suffix, reveal) => {
+    [
+      "drill",
+      drillItem(),
+      drillTitle,
+      "Reveal key points",
+      "Start with these, then add the rest next time:",
+    ],
+    ["Prep Bank", prepBankItem(), prepTitle, "Reveal model answer", "Next time, add:"],
+  ])("guides a %s recall rated Needs practice", async (_, item, suffix, reveal, lead) => {
     routeApi({
       "/api/v1/interview-drill-progress": () => [],
       "/api/v1/prep-bank-progress": () => [],
@@ -984,11 +990,7 @@ describe("ReviewRecallCard Next time note", () => {
     render(<ReviewRecallCard item={item} ariaSuffix={suffix} />);
     fireEvent.click(screen.getByRole("button", { name: `${reveal} ${suffix}` }));
     fireEvent.click(screen.getByRole("button", { name: `Needs practice ${suffix}` }));
-    expect(
-      await screen.findByText(
-        "Next time, say your answer out loud first, then tick what you covered.",
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText(lead)).toBeTruthy();
   });
 
   it("shows no note after Got it", async () => {

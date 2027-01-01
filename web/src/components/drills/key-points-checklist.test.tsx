@@ -127,11 +127,27 @@ describe("MissNote", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it.each([
-    ["nothing is ticked", points],
-    ["there is no checklist", []],
-  ])("says to answer out loud first when %s", (_, list) => {
-    render(<MissNote points={list} />);
+  it("starts with the first two points when nothing is ticked (R14, R15)", () => {
+    const list = [...points, "Say when it fails"];
+    render(<MissNote points={list} checked={[false, false, false]} />);
+    expect(screen.getByText("Start with these, then add the rest next time:")).toBeTruthy();
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Name the await point",
+      "Give an example",
+    ]);
+    expect(missNoteText(list)).toBe(
+      "Start with these, then add the rest next time: Name the await point; Give an example",
+    );
+  });
+
+  it.each([1, 2])("lists every point of an item with %i (R14)", (count) => {
+    render(<MissNote points={points.slice(0, count)} />);
+    expect(screen.getByText("Next time, add:")).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(count);
+  });
+
+  it("says to answer out loud first when the item has no points", () => {
+    render(<MissNote points={[]} />);
     expect(
       screen.getByText("Next time, say your answer out loud first, then tick what you covered."),
     ).toBeTruthy();
