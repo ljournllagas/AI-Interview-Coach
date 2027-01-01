@@ -90,7 +90,7 @@ Success: a learner who passes all challenges of one track, and solved at least 7
 
 ### Settings and documents
 
-- **R43:** `Features:CodingCertificates` must be `false` in `appsettings.json` and `true` in `appsettings.Development.json`, `scripts/e2e-up.sh` and `scripts/e2e-up.ps1`. The server must read it on each request. `deploy/cloudrun.env.json` must not set it.
+- **R43:** `Features:CodingCertificates` must be `false` in `appsettings.json` and `true` in `appsettings.Development.json`, `scripts/e2e-up.sh` and `scripts/e2e-up.ps1`. The server must read it on each request. `deploy/cloudrun.env.json` must not set it. Superseded by D-175: `true` since 2027-01-01.
 - **R44:** `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `docs/API_SPEC.md`, `docs/runbooks/restore-drill.md`, `docs/DEPLOYMENT_OPERATIONS.md`, `GLOSSARY.md`, `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/DECISION_LOG.md` (D-173) and section 15 of the handoff must record the feature.
 
 ### Coverage

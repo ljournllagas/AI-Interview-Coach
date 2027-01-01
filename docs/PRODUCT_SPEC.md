@@ -62,7 +62,7 @@ The product simulates realistic interviews tailored to a selected job descriptio
 - Manual deletion of individual interviews, resumes, job descriptions, certificates, and all application data.
 - Monthly AI budget control and usage ledger.
 - Signal Points (a practice score that only server-graded Coding Lab passes, Interview Mode reports and completed Rival Challenges earn) and one leaderboard for each Career Profile, with This week and All time windows, a tab for each Target Level, Player Tiers, a player card with kudos, Follow, Coding Lab Rival Challenges, Block and `Report name`, a Following filter, blocked and followed lists in Settings, a Dashboard rank card and a Signal Points list on Progress. Leaderboards are off by default: a user is listed only after they turn them on, and can hide at any time. Other signed-in users see only the public fields listed in `SECURITY_PRIVACY.md`. Signal Points never change mastery, Proficiency, Learning Plan evidence, Prep Briefs, Today's Review or Learning Activity and are never a readiness, hiring or skill score (design: `docs/superpowers/specs/2026-12-24-leaderboards-design.md`).
-- A certificate of practice for a learner who passes every Coding Lab challenge of one track and solves at least 75% before opening the solution (off in production until the owner turns it on; D-173).
+- A certificate of practice for a learner who passes every Coding Lab challenge of one track and solves at least 75% before opening the solution (D-173, on since D-175).
 
 ### Not included in MVP
 
