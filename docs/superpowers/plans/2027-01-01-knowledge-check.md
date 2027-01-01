@@ -837,9 +837,9 @@ await expect(page.getByRole("button", { name: "Submit" })).toBeFocused();
 **Files:**
 - Create: `content/knowledge-checks/full-stack-product-engineer.json`, `ml-platform-engineer.json`
 
-- [ ] **Step 1: Draft** `full-stack-product-engineer.json` by the drafting rules of Task 1, then review it as in Task 16.
-- [ ] **Step 2: Draft** `ml-platform-engineer.json` in the same way.
-- [ ] **Step 3: Check.** Run the commands of Task 16, Step 3. Expected: PASS.
+- [x] **Step 1: Draft** `full-stack-product-engineer.json` by the drafting rules of Task 1, then review it as in Task 16.
+- [x] **Step 2: Draft** `ml-platform-engineer.json` in the same way.
+- [x] **Step 3: Check.** Run the commands of Task 16, Step 3. Expected: PASS.
 
 ### Task 20: Banks for `platform-sre-engineer` and `security-engineer`
 
