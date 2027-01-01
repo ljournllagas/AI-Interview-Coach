@@ -46,6 +46,25 @@ const show = (passed = false) => render(<AttemptResult attempt={attempt(passed)}
 afterEach(cleanup);
 
 describe("AttemptResult", () => {
+  it("shows backtick spans of a wrong question as code", () => {
+    const coded = attempt(false);
+    coded.result!.wrong[0] = {
+      ...coded.result!.wrong[0]!,
+      text: "What does `FromSql` do?",
+      options: ["`Inner`", "`Left`", "Cross", "Self"],
+      explanation: "It uses `parameters`.",
+    };
+    const { container } = render(<AttemptResult attempt={coded} />);
+
+    expect([...container.querySelectorAll("code")].map((code) => code.textContent)).toEqual([
+      "FromSql",
+      "Inner",
+      "Left",
+      "parameters",
+    ]);
+    expect(container.textContent).not.toContain("`");
+  });
+
   it("states a result that does not pass", () => {
     show();
 

@@ -48,6 +48,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("AttemptForm", () => {
+  it("shows backtick spans of a question and an option as code", () => {
+    const coded = attempt();
+    coded.questions[0] = {
+      ...coded.questions[0]!,
+      text: "Why avoid `async void`?",
+      options: ["`Task` is awaitable", "Beta 1", "Gamma 1", "Delta 1"],
+    };
+    const { container } = render(<AttemptForm attempt={coded} />);
+
+    expect([...container.querySelectorAll("code")].map((code) => code.textContent)).toEqual([
+      "async void",
+      "Task",
+    ]);
+    expect(radio("Task is awaitable")).toBeTruthy();
+    expect(container.textContent).not.toContain("`");
+  });
+
   it("shows 30 groups and does not submit until each has a choice", () => {
     show();
 

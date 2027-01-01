@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { setArrival } from "@/lib/arrival";
+import { inlineCodeHeadingClassName, renderInlineCode } from "@/lib/glossary/inline-code";
 import type { KnowledgeCheckAttemptView } from "@/lib/knowledge-check/types";
 
 /** The server closed the attempt under this page. */
@@ -83,7 +84,8 @@ export function AttemptForm({ attempt }: { attempt: KnowledgeCheckAttemptView })
       {attempt.questions.map((question, index) => (
         <fieldset key={question.id} className="min-w-0 border-t border-border pt-4">
           <legend className="float-left mb-2 w-full text-base font-medium break-words text-text-primary">
-            {`${index + 1}. ${question.text}`}
+            {`${index + 1}. `}
+            {renderInlineCode(question.text, inlineCodeHeadingClassName)}
           </legend>
           <div className="clear-left flex flex-col">
             {question.options.map((option, optionIndex) => (
@@ -98,7 +100,7 @@ export function AttemptForm({ attempt }: { attempt: KnowledgeCheckAttemptView })
                   checked={choices[question.id] === optionIndex}
                   onChange={() => choose(question.id, optionIndex)}
                 />
-                <span className="min-w-0 break-words">{option}</span>
+                <span className="min-w-0 break-words">{renderInlineCode(option)}</span>
               </label>
             ))}
           </div>

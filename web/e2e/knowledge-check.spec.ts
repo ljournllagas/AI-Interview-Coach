@@ -11,7 +11,11 @@ type Bank = { questions: { text: string; options: string[]; correctIndex: number
 const bank = JSON.parse(
   readFileSync("../content/knowledge-checks/dotnet-backend-engineer.json", "utf8"),
 ) as Bank;
-const correct = new Map(bank.questions.map((item) => [item.text, item.options[item.correctIndex]]));
+// The page shows backtick spans as code, so its text has no backticks.
+const plain = (text: string) => text.replaceAll("`", "");
+const correct = new Map(
+  bank.questions.map((item) => [plain(item.text), plain(item.options[item.correctIndex]!)]),
+);
 
 test.beforeEach(async ({ request }) => {
   await resetAppState(request);

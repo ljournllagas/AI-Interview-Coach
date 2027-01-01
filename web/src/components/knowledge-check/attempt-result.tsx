@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import { takeArrival } from "@/lib/arrival";
+import { inlineCodeHeadingClassName, renderInlineCode } from "@/lib/glossary/inline-code";
 import type { KnowledgeCheckAttemptView } from "@/lib/knowledge-check/types";
 
 const heading = "font-heading text-lg font-semibold tracking-[-0.025em] text-text-primary";
@@ -59,10 +60,12 @@ export function AttemptResult({ attempt }: { attempt: KnowledgeCheckAttemptView 
           <ul className="flex flex-col gap-4">
             {result.wrong.map((item) => (
               <li key={item.questionId} className="flex flex-col gap-1 border-t border-border pt-4 break-words">
-                <h3 className="text-base font-medium text-text-primary">{item.text}</h3>
-                <p className="text-text-secondary">{`Your answer: ${item.options[item.chosen]}`}</p>
-                <p className="text-text-primary">{`Correct answer: ${item.options[item.correct]}`}</p>
-                <p className="text-text-secondary">{item.explanation}</p>
+                <h3 className="text-base font-medium text-text-primary">
+                  {renderInlineCode(item.text, inlineCodeHeadingClassName)}
+                </h3>
+                <p className="text-text-secondary">Your answer: {renderInlineCode(item.options[item.chosen]!)}</p>
+                <p className="text-text-primary">Correct answer: {renderInlineCode(item.options[item.correct]!)}</p>
+                <p className="text-text-secondary">{renderInlineCode(item.explanation)}</p>
                 <p className="text-text-secondary">
                   Source:{" "}
                   <a href={item.source.url} target="_blank" rel="noreferrer" className={`tap-link ${link}`}>
