@@ -36,7 +36,15 @@ const attempt = (answered = 0): KnowledgeCheckAttemptView => ({
   result: null,
 });
 
-const show = (answered = 0) => render(<AttemptForm attempt={attempt(answered)} />);
+/** What the server answers when the form reads the attempt. */
+let served: KnowledgeCheckAttemptView;
+/** Renders and lets the read of the saved answers finish. */
+const show = async (answered = 0) => {
+  served = attempt(answered);
+  const view = render(<AttemptForm attempt={attempt(answered)} />);
+  await act(async () => {});
+  return view;
+};
 const choose = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Submit" }));
 /** The saves and submits: the form also reads the attempt when it mounts. */
@@ -46,14 +54,14 @@ const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { na
 
 beforeEach(() => {
   apiFetchMock.mockReset();
-  apiFetchMock.mockImplementation((_path, init) => (init ? Promise.resolve(undefined as never) : pending()));
+  apiFetchMock.mockImplementation((_path, init) => Promise.resolve((init ? undefined : served) as never));
   refresh.mockReset();
 });
 
 afterEach(cleanup);
 
 describe("AttemptForm", () => {
-  it("shows backtick spans of a question and an option as code", () => {
+  it("shows backtick spans of a question and an option as code", async () => {
     const coded = attempt();
     coded.questions[0] = {
       ...coded.questions[0]!,
@@ -70,8 +78,8 @@ describe("AttemptForm", () => {
     expect(container.textContent).not.toContain("`");
   });
 
-  it("shows 30 groups and does not submit until each has a choice", () => {
-    show();
+  it("shows 30 groups and does not submit until each has a choice", async () => {
+    await show();
 
     expect(screen.getAllByRole("group")).toHaveLength(30);
     expect(screen.getByText("0 of 30 answered")).toBeTruthy();
@@ -83,7 +91,7 @@ describe("AttemptForm", () => {
   });
 
   it("saves a choice and counts it", async () => {
-    show();
+    await show();
     choose("Gamma 1");
 
     expect(screen.getByText("1 of 30 answered")).toBeTruthy();
@@ -96,8 +104,8 @@ describe("AttemptForm", () => {
     );
   });
 
-  it("starts from the saved answers", () => {
-    show(2);
+  it("starts from the saved answers", async () => {
+    await show(2);
 
     expect(screen.getByText("2 of 30 answered")).toBeTruthy();
     expect(radio("Alpha 2").checked).toBe(true);
@@ -105,7 +113,7 @@ describe("AttemptForm", () => {
 
   it("shows the answers that the server holds when the page data is old", async () => {
     apiFetchMock.mockResolvedValueOnce(attempt(3) as never);
-    show();
+    await show();
 
     expect(await screen.findByText("3 of 30 answered")).toBeTruthy();
     expect(radio("Alpha 3").checked).toBe(true);
@@ -117,7 +125,7 @@ describe("AttemptForm", () => {
     apiFetchMock.mockReturnValueOnce(
       new Promise<KnowledgeCheckAttemptView>((resolve) => (arrive = resolve)) as Promise<never>,
     );
-    show();
+    await show();
     choose("Beta 1");
     await act(async () => arrive(attempt(2)));
 
@@ -125,15 +133,59 @@ describe("AttemptForm", () => {
     expect(radio("Alpha 2").checked).toBe(true);
   });
 
-  it("loads the attempt again when the server no longer holds it open", async () => {
-    apiFetchMock.mockResolvedValueOnce({ ...attempt(), submittedAt: "2026-12-30T00:00:00Z" } as never);
-    show();
+  it.each([{ submittedAt: "2026-12-30T00:00:00Z" }, { offered: false }])(
+    "loads the attempt again when the server no longer holds it open: %o",
+    async (closed) => {
+      apiFetchMock.mockResolvedValueOnce({ ...attempt(), ...closed } as never);
+      await show();
 
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+      expect(refresh).toHaveBeenCalled();
+    },
+  );
+
+  it("does not submit before the saved answers have arrived", async () => {
+    apiFetchMock.mockReturnValueOnce(pending());
+    await show(30);
+    submit();
+
+    expect(screen.getByRole("button", { name: "Submit" }).getAttribute("aria-disabled")).toBe("true");
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("says that the saved answers did not load, and reads them again", async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error("offline"));
+    await show(30);
+    submit();
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Your saved answers did not load. Try again before you submit.",
+    );
+    expect(writes()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await act(async () => {});
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    submit();
+    expect(writes()).toHaveLength(1);
+  });
+
+  it("waits for a save that is still running before it reads the saved answers", async () => {
+    let stored: () => void = () => {};
+    const first = await show();
+    apiFetchMock.mockReturnValueOnce(new Promise<never>((resolve) => (stored = resolve as () => void)));
+    choose("Alpha 1");
+    await act(async () => {});
+    first.unmount();
+    apiFetchMock.mockClear();
+    await show(1);
+
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    await act(async () => stored());
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/knowledge-check-attempts/a1");
   });
 
   it("keeps a choice whose save failed, says so, and still submits it", async () => {
-    show(29);
+    await show(29);
     apiFetchMock.mockRejectedValueOnce(new Error("offline"));
     choose("Delta 30");
 
@@ -156,7 +208,7 @@ describe("AttemptForm", () => {
 
   it("sends the saves of one question one after another", async () => {
     let first: () => void = () => {};
-    show();
+    await show();
     apiFetchMock.mockReturnValueOnce(new Promise<never>((resolve) => (first = resolve as () => void)));
     choose("Alpha 1");
     choose("Beta 1");
@@ -169,8 +221,8 @@ describe("AttemptForm", () => {
   });
 
   it("loads the attempt again when a save finds it submitted", async () => {
+    await show();
     apiFetchMock.mockRejectedValue(new ApiError(409, "Submitted.", "KNOWLEDGE_CHECK_SUBMITTED"));
-    show();
     choose("Alpha 1");
 
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -178,8 +230,8 @@ describe("AttemptForm", () => {
   });
 
   it("loads the attempt again when a submit finds it not offered", async () => {
+    await show(30);
     apiFetchMock.mockRejectedValue(new ApiError(409, "Off.", "KNOWLEDGE_CHECK_NOT_OFFERED"));
-    show(30);
     submit();
 
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -187,8 +239,8 @@ describe("AttemptForm", () => {
   });
 
   it("keeps the choices when a submit fails", async () => {
+    await show(30);
     apiFetchMock.mockRejectedValue(new ApiError(500, "Boom"));
-    show(30);
     submit();
 
     expect((await screen.findByRole("alert")).textContent).toBe(
@@ -198,8 +250,8 @@ describe("AttemptForm", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it("uses no banned word", () => {
-    const { container } = show();
+  it("uses no banned word", async () => {
+    const { container } = await show();
     const shown = (container.textContent ?? "").toLowerCase();
 
     for (const word of BANNED_WORDS) expect(shown).not.toContain(word);
