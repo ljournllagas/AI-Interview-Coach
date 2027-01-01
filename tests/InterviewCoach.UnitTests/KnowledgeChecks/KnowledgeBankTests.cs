@@ -62,6 +62,18 @@ public sealed class KnowledgeBankTests
             KnowledgeCheckCatalog.All.Select(bank => bank.ProfileKey).Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public void Every_career_profile_has_a_bank()
+    {
+        var profiles = Directory.GetDirectories(RepoPaths.CareerProfileContent)
+            .Select(path => Path.GetFileName(path)!)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(11, profiles.Count);
+        Assert.Equal(profiles, Profiles.Select(row => row.Data).Order(StringComparer.Ordinal));
+    }
+
     private static List<string> Problems(
         KnowledgeBank bank, IReadOnlyCollection<string> competencyKeys, IReadOnlyCollection<string> sourceUrls)
     {

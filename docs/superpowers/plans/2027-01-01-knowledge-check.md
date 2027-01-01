@@ -849,8 +849,8 @@ await expect(page.getByRole("button", { name: "Submit" })).toBeFocused();
 - Create: `content/knowledge-checks/platform-sre-engineer.json`, `security-engineer.json`
 - Test: `tests/InterviewCoach.UnitTests/KnowledgeChecks/KnowledgeBankTests.cs`
 
-- [ ] **Step 1: Write the failing test** `Every_career_profile_has_a_bank`: the file names in `content/knowledge-checks` equal the folder names in `content/career-profiles`, and there are 11.
-- [ ] **Step 2: See it fail.** Run `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeBankTests"`. Expected: FAIL, 2 banks missing.
-- [ ] **Step 3: Draft** `platform-sre-engineer.json` by the drafting rules of Task 1, then review it as in Task 16.
-- [ ] **Step 4: Draft** `security-engineer.json` in the same way.
-- [ ] **Step 5: See it pass.** Run the commands of Task 16, Step 3. Expected: PASS.
+- [x] **Step 1: Write the failing test** `Every_career_profile_has_a_bank`: the file names in `content/knowledge-checks` equal the folder names in `content/career-profiles`, and there are 11.
+- [x] **Step 2: See it fail.** Run `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeBankTests"`. Expected: FAIL, 2 banks missing.
+- [x] **Step 3: Draft** `platform-sre-engineer.json` by the drafting rules of Task 1, then review it as in Task 16.
+- [x] **Step 4: Draft** `security-engineer.json` in the same way.
+- [x] **Step 5: See it pass.** Run the commands of Task 16, Step 3. Expected: PASS.

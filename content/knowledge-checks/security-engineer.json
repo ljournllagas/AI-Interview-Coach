@@ -1,0 +1,1735 @@
+{
+  "profileKey": "security-engineer",
+  "version": 1,
+  "reviewStatus": "draft",
+  "questions": [
+    {
+      "id": "security-engineer-001",
+      "competencyKey": "security.threat-modeling",
+      "text": "Which question does threat modeling ask first?",
+      "options": [
+        "Who caused the last breach?",
+        "How large is the budget?",
+        "Which tool should we buy?",
+        "What is it that we are working on?"
+      ],
+      "correctIndex": 3,
+      "explanation": "You need to understand the system before asking what can go wrong.",
+      "source": {
+        "title": "Threat Modeling Cheat Sheet",
+        "publisher": "OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-002",
+      "competencyKey": "security.threat-modeling",
+      "text": "What does the S in STRIDE stand for?",
+      "options": [
+        "Scanning",
+        "Sandboxing",
+        "Spoofing",
+        "Segmentation"
+      ],
+      "correctIndex": 2,
+      "explanation": "Spoofing means pretending to be something or someone else.",
+      "source": {
+        "title": "Threat Modeling Cheat Sheet",
+        "publisher": "OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-003",
+      "competencyKey": "security.threat-modeling",
+      "text": "How does OWASP SAMM expect threat modeling to mature?",
+      "options": [
+        "Into a step taken only after an attacker has exploited the system",
+        "Into a standard, repeatable practice across teams",
+        "Into a task done solely by tools, with no developers involved",
+        "Into a single review by an outside firm before the first launch"
+      ],
+      "correctIndex": 1,
+      "explanation": "Maturity comes from a consistent process that teams keep improving.",
+      "source": {
+        "title": "Threat Modeling | OWASP SAMM",
+        "publisher": "OWASP",
+        "url": "https://owaspsamm.org/model/design/threat-assessment/stream-b/"
+      }
+    },
+    {
+      "id": "security-engineer-004",
+      "competencyKey": "security.threat-modeling",
+      "text": "What does NIST's Secure Software Development Framework provide?",
+      "options": [
+        "A certification that every vendor has to buy before selling software",
+        "A programming language that was designed to prevent memory errors",
+        "A list of banned libraries which federal systems are not to use",
+        "Practices that can be built into any development life cycle"
+      ],
+      "correctIndex": 3,
+      "explanation": "The practices are outcome-based and fit existing processes.",
+      "source": {
+        "title": "SP 800-218, Secure Software Development Framework (SSDF) Version 1.1: Recommendations for Mitigating the Risk of Software Vulnerabilities | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    },
+    {
+      "id": "security-engineer-005",
+      "competencyKey": "security.risk-compliance",
+      "text": "Which function was added to the NIST Cybersecurity Framework in version 2.0?",
+      "options": [
+        "Govern",
+        "Detect",
+        "Protect",
+        "Recover"
+      ],
+      "correctIndex": 0,
+      "explanation": "Govern covers strategy, roles and oversight of cybersecurity risk.",
+      "source": {
+        "title": "Cybersecurity Framework | NIST",
+        "publisher": "NIST",
+        "url": "https://www.nist.gov/cyberframework"
+      }
+    },
+    {
+      "id": "security-engineer-006",
+      "competencyKey": "security.risk-compliance",
+      "text": "Under the GDPR, what does the right of access let a person do?",
+      "options": [
+        "Fine an organization directly, without any regulator",
+        "Require that the records of all other people are removed",
+        "Read the source code of the system that processes the data",
+        "Get a copy of the personal data held about them"
+      ],
+      "correctIndex": 3,
+      "explanation": "People can learn what is processed about them and why.",
+      "source": {
+        "title": "Data subject rights | European Data Protection Board",
+        "publisher": "European Data Protection Board",
+        "url": "https://www.edpb.europa.eu/topics/key-gdpr-concepts/data-subject-rights_en"
+      }
+    },
+    {
+      "id": "security-engineer-007",
+      "competencyKey": "security.risk-compliance",
+      "text": "At which levels does NIST SP 800-39 say risk should be managed?",
+      "options": [
+        "Only the board level, with no involvement of system owners",
+        "Organization, mission or business process, and system",
+        "Network, server and application, leaving out the leadership",
+        "Only the individual system, taken one system at a time"
+      ],
+      "correctIndex": 1,
+      "explanation": "The three tiers connect strategic and system decisions.",
+      "source": {
+        "title": "SP 800-39, Managing Information Security Risk: Organization, Mission, and Information System View | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/39/final"
+      }
+    },
+    {
+      "id": "security-engineer-008",
+      "competencyKey": "security.risk-compliance",
+      "text": "How does NIST IR 8286 suggest recording cybersecurity risks so that leaders can weigh them?",
+      "options": [
+        "In a penetration test report sent only to the development team",
+        "In a risk register that feeds the enterprise register",
+        "In a firewall log exported to the finance department every month",
+        "In a private list that each engineer keeps for their own systems"
+      ],
+      "correctIndex": 1,
+      "explanation": "This puts cybersecurity risk alongside other enterprise risks.",
+      "source": {
+        "title": "IR 8286 Rev. 1, Integrating Cybersecurity and Enterprise Risk Management (ERM) | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/ir/8286/r1/final"
+      }
+    },
+    {
+      "id": "security-engineer-009",
+      "competencyKey": "security.zero-trust",
+      "text": "What is a core assumption of zero trust?",
+      "options": [
+        "Users only need to be checked once every year",
+        "Network location alone does not grant any implicit trust",
+        "Everything inside the corporate network is safe",
+        "A VPN connection proves that a device is healthy"
+      ],
+      "correctIndex": 1,
+      "explanation": "Each request is authenticated and authorized on its own merits.",
+      "source": {
+        "title": "SP 800-207, Zero Trust Architecture | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/207/final"
+      }
+    },
+    {
+      "id": "security-engineer-010",
+      "competencyKey": "security.zero-trust",
+      "text": "What does mutual TLS in a service mesh give you?",
+      "options": [
+        "Both sides prove their identity and traffic is encrypted",
+        "Requests are retried automatically whenever they have timed out",
+        "Only the server is authenticated and the traffic stays in clear",
+        "Source code is checked for flaws ahead of each deployment"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each workload presents a certificate to the other.",
+      "source": {
+        "title": "Istio / Security",
+        "publisher": "Istio",
+        "url": "https://istio.io/latest/docs/concepts/security/"
+      }
+    },
+    {
+      "id": "security-engineer-011",
+      "competencyKey": "security.zero-trust",
+      "text": "Which is one of the pillars of CISA's Zero Trust Maturity Model?",
+      "options": [
+        "Facilities",
+        "Procurement",
+        "Marketing",
+        "Identity"
+      ],
+      "correctIndex": 3,
+      "explanation": "The pillars are identity, devices, networks, applications and data.",
+      "source": {
+        "title": "Zero Trust Maturity Model | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/zero-trust-maturity-model"
+      }
+    },
+    {
+      "id": "security-engineer-012",
+      "competencyKey": "security.zero-trust",
+      "text": "In cloud-native applications, what does NIST SP 800-207A say access policies should rest on?",
+      "options": [
+        "Application and service identities, not just network details",
+        "A single shared password that every service in the mesh has to know",
+        "The source IP address of the request and nothing else whatsoever",
+        "The order in which services happened to be deployed to the cluster"
+      ],
+      "correctIndex": 0,
+      "explanation": "Identity stays meaningful when addresses change constantly.",
+      "source": {
+        "title": "A Zero Trust Architecture Model for Access Control in Cloud-Native Applications in Multi-Cloud Environments, SP 800-207A",
+        "publisher": "National Institute of Standards and Technology (NIST)",
+        "url": "https://csrc.nist.gov/pubs/sp/800/207/a/final"
+      }
+    },
+    {
+      "id": "security-engineer-013",
+      "competencyKey": "security.cloud-posture",
+      "text": "What does S3 Block Public Access do when it is turned on for an account?",
+      "options": [
+        "Overrides policies and ACLs that would make data public",
+        "Deletes any bucket that has ever been shared with another person",
+        "Encrypts every object with a key that only you are able to read",
+        "Stops all reads, including those made by your own IAM roles"
+      ],
+      "correctIndex": 0,
+      "explanation": "It is a guard rail above individual bucket and object settings.",
+      "source": {
+        "title": "Blocking public access to your Amazon S3 storage - Amazon Simple Storage Service",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+      }
+    },
+    {
+      "id": "security-engineer-014",
+      "competencyKey": "security.cloud-posture",
+      "text": "What does AWS Security Hub CSPM do?",
+      "options": [
+        "Checks resources against standards and collects findings",
+        "Stores the private keys used to sign the account's certificates",
+        "Blocks all traffic to an account as soon as any finding appears",
+        "Writes application code that fixes each vulnerability it finds"
+      ],
+      "correctIndex": 0,
+      "explanation": "It gives one view of security posture across accounts.",
+      "source": {
+        "title": "Introduction to AWS Security Hub CSPM - AWS Security Hub",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html"
+      }
+    },
+    {
+      "id": "security-engineer-015",
+      "competencyKey": "security.cloud-posture",
+      "text": "What are CIS Benchmarks?",
+      "options": [
+        "Speed tests that compare the cloud providers with each other",
+        "Exploit code that is published for systems that are not patched",
+        "Legal contracts that providers sign with each of their customers",
+        "Consensus-based secure configuration recommendations"
+      ],
+      "correctIndex": 3,
+      "explanation": "They give a baseline for hardening systems and cloud accounts.",
+      "source": {
+        "title": "CIS Benchmarks®",
+        "publisher": "Center for Internet Security",
+        "url": "https://www.cisecurity.org/cis-benchmarks"
+      }
+    },
+    {
+      "id": "security-engineer-016",
+      "competencyKey": "security.cloud-posture",
+      "text": "Why record who owns each security task across clouds and teams?",
+      "options": [
+        "So that no control is left with nobody responsible for it",
+        "So that only one person is ever allowed to read the alerts",
+        "So that the cloud provider takes on all of the customer's duties",
+        "So that each team is able to skip the controls that it dislikes"
+      ],
+      "correctIndex": 0,
+      "explanation": "Gaps appear where everyone assumes that someone else acts.",
+      "source": {
+        "title": "Determine ownership requirements",
+        "publisher": "Microsoft Learn (Microsoft Defender for Cloud documentation)",
+        "url": "https://learn.microsoft.com/en-us/azure/defender-for-cloud/plan-multicloud-security-determine-ownership-requirements"
+      }
+    },
+    {
+      "id": "security-engineer-017",
+      "competencyKey": "security.identity-access",
+      "text": "What does \"deny by default\" mean in authorization?",
+      "options": [
+        "Every user is locked out after one mistake",
+        "Access is granted unless a rule forbids it",
+        "Access is refused unless some rule explicitly grants it",
+        "Only administrators are ever able to sign in"
+      ],
+      "correctIndex": 2,
+      "explanation": "A missing rule then fails closed.",
+      "source": {
+        "title": "Authorization - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-018",
+      "competencyKey": "security.identity-access",
+      "text": "What does AWS recommend for workloads that need to access AWS?",
+      "options": [
+        "Temporary credentials obtained through IAM roles",
+        "One shared IAM user for every service",
+        "The root user's password kept in a file",
+        "Long-term access keys stored in the code"
+      ],
+      "correctIndex": 0,
+      "explanation": "Temporary credentials expire by themselves.",
+      "source": {
+        "title": "Security best practices in IAM - AWS Identity and Access Management",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+      }
+    },
+    {
+      "id": "security-engineer-019",
+      "competencyKey": "security.identity-access",
+      "text": "Which OAuth 2.0 grant does RFC 9700 say must not be used?",
+      "options": [
+        "Authorization code with PKCE for public clients",
+        "Client credentials",
+        "Device authorization",
+        "Resource owner password credentials"
+      ],
+      "correctIndex": 3,
+      "explanation": "That grant exposes the user's password to the client.",
+      "source": {
+        "title": "RFC 9700: Best Current Practice for OAuth 2.0 Security | RFC Editor",
+        "publisher": "RFC Editor",
+        "url": "https://www.rfc-editor.org/info/rfc9700/"
+      }
+    },
+    {
+      "id": "security-engineer-020",
+      "competencyKey": "security.identity-access",
+      "text": "What does NIST SP 800-63B-4 say about forcing periodic password changes?",
+      "options": [
+        "Do not require them unless there is evidence that a password was compromised",
+        "Require them only for passwords longer than twenty characters",
+        "Require a new password from every user at least once a month",
+        "Require a change whenever a user signs in from their home"
+      ],
+      "correctIndex": 0,
+      "explanation": "Forced rotation tends to produce weaker passwords.",
+      "source": {
+        "title": "NIST SP 800-63B-4: Digital Identity Guidelines, Authentication and Authenticator Management",
+        "publisher": "National Institute of Standards and Technology (NIST)",
+        "url": "https://pages.nist.gov/800-63-4/sp800-63b.html"
+      }
+    },
+    {
+      "id": "security-engineer-021",
+      "competencyKey": "security.iac-container-security",
+      "text": "Which Pod Security Standard is the most restrictive?",
+      "options": [
+        "Restricted profile",
+        "Baseline",
+        "Default",
+        "Privileged"
+      ],
+      "correctIndex": 0,
+      "explanation": "Restricted applies current pod hardening practice.",
+      "source": {
+        "title": "Pod Security Standards | Kubernetes",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+      }
+    },
+    {
+      "id": "security-engineer-022",
+      "competencyKey": "security.iac-container-security",
+      "text": "How can Open Policy Agent stop an insecure infrastructure change before it is applied?",
+      "options": [
+        "By checking the planned change against policy in the pipeline",
+        "By removing the developer's access to the repository for a whole day",
+        "By rewriting the API of the cloud provider after the change has run",
+        "By emailing the author a week after the resources have been created"
+      ],
+      "correctIndex": 0,
+      "explanation": "A failed policy check can block the apply step.",
+      "source": {
+        "title": "Open Policy Agent (OPA) | Open Policy Agent",
+        "publisher": "Open Policy Agent",
+        "url": "https://www.openpolicyagent.org/docs"
+      }
+    },
+    {
+      "id": "security-engineer-023",
+      "competencyKey": "security.iac-container-security",
+      "text": "What is SLSA mainly about?",
+      "options": [
+        "Integrity of the software supply chain, in levels of assurance",
+        "Rating the speed of build servers against a published benchmark",
+        "Tracking the cloud spending for each container image that is built",
+        "Encryption of the traffic between container nodes, in three strengths"
+      ],
+      "correctIndex": 0,
+      "explanation": "Higher levels make tampering with an artifact harder.",
+      "source": {
+        "title": "SLSA • SLSA specification",
+        "publisher": "SLSA",
+        "url": "https://slsa.dev/spec/v1.2/"
+      }
+    },
+    {
+      "id": "security-engineer-024",
+      "competencyKey": "security.iac-container-security",
+      "text": "What is a Kubernetes ValidatingAdmissionPolicy?",
+      "options": [
+        "A firewall rule that filters the packets between two namespaces",
+        "A setting that limits how much CPU a namespace is able to use",
+        "A scheduler plugin that picks the node on which each pod will run",
+        "An in-process rule, written in CEL, that the API server uses to check requests"
+      ],
+      "correctIndex": 3,
+      "explanation": "It validates objects without calling an external webhook.",
+      "source": {
+        "title": "Validating Admission Policy",
+        "publisher": "Kubernetes Documentation",
+        "url": "https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/"
+      }
+    },
+    {
+      "id": "security-engineer-025",
+      "competencyKey": "security.appsec-testing",
+      "text": "What is the main defence against SQL injection?",
+      "options": [
+        "Longer table names",
+        "Using parameterized queries",
+        "Client-side checks only",
+        "Hiding the error pages"
+      ],
+      "correctIndex": 1,
+      "explanation": "Parameters keep user input separate from the SQL code.",
+      "source": {
+        "title": "Query Parameterization - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-026",
+      "competencyKey": "security.appsec-testing",
+      "text": "Why does a parameterized query stop injection?",
+      "options": [
+        "Input is limited to numbers, whatever type the column may be",
+        "The query is rejected whenever the input contains punctuation",
+        "The database encrypts the whole of the query before it is run",
+        "The input is sent as data, so it cannot change the structure of the query"
+      ],
+      "correctIndex": 3,
+      "explanation": "The database never interprets the value as SQL.",
+      "source": {
+        "title": "Query Parameterization - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-027",
+      "competencyKey": "security.appsec-testing",
+      "text": "In NIST SP 800-115, how does penetration testing differ from vulnerability scanning?",
+      "options": [
+        "A penetration test tries to exploit weaknesses",
+        "A scan is performed by hand and a test cannot be",
+        "A scan exploits the weaknesses while a test does not",
+        "A penetration test needs no permission to be carried out"
+      ],
+      "correctIndex": 0,
+      "explanation": "Exploitation shows what an attacker could actually achieve.",
+      "source": {
+        "title": "SP 800-115, Technical Guide to Information Security Testing and Assessment | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/115/final"
+      }
+    },
+    {
+      "id": "security-engineer-028",
+      "competencyKey": "security.appsec-testing",
+      "text": "What is the OWASP ASVS used for?",
+      "options": [
+        "A set of firewall rules that can be copied into any company network",
+        "A catalogue of malware families and how each one of them behaves",
+        "A basis for verifying an application's security requirements",
+        "A scoring system for the severity of each new public vulnerability"
+      ],
+      "correctIndex": 2,
+      "explanation": "It lists testable requirements at several levels of rigour.",
+      "source": {
+        "title": "Overview | OWASP Application Security Verification Standard",
+        "publisher": "OWASP",
+        "url": "https://asvs.owasp.org/"
+      }
+    },
+    {
+      "id": "security-engineer-029",
+      "competencyKey": "security.appsec-testing",
+      "text": "What helps researchers report a vulnerability to you responsibly?",
+      "options": [
+        "A rule that reports are accepted from customers only",
+        "An unmonitored address that never sends any reply",
+        "A legal warning that all reports will lead to prosecution",
+        "A published policy with a contact channel and scope"
+      ],
+      "correctIndex": 3,
+      "explanation": "Clear terms tell a finder how to report and what to expect.",
+      "source": {
+        "title": "Vulnerability Disclosure Cheat Sheet",
+        "publisher": "OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Vulnerability_Disclosure_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-030",
+      "competencyKey": "security.devsecops-pipeline",
+      "text": "A secret has been committed to a repository. What must be done?",
+      "options": [
+        "Revoke and rotate it",
+        "Delete the file in a new commit only",
+        "Rename the variable that holds the value",
+        "Make the repository private and stop"
+      ],
+      "correctIndex": 0,
+      "explanation": "Anyone who saw it can still use it until it is revoked.",
+      "source": {
+        "title": "Secrets Management - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-031",
+      "competencyKey": "security.devsecops-pipeline",
+      "text": "What is an advantage of a dedicated secrets manager?",
+      "options": [
+        "Secrets become public, so that anyone can check their strength",
+        "No service ever needs to authenticate in order to read a secret",
+        "Secrets can then safely be written into the application code",
+        "Central access control, rotation and audit of secrets"
+      ],
+      "correctIndex": 3,
+      "explanation": "One controlled store replaces copies scattered across systems.",
+      "source": {
+        "title": "Secrets Management - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-032",
+      "competencyKey": "security.devsecops-pipeline",
+      "text": "In GitHub Actions, how can you pin a third-party action to an immutable release?",
+      "options": [
+        "By the name of its latest release",
+        "By its major version tag",
+        "By referencing its full-length commit SHA",
+        "By the default branch name"
+      ],
+      "correctIndex": 2,
+      "explanation": "Tags and branches can be moved to point at different code.",
+      "source": {
+        "title": "Secure use reference - GitHub Docs",
+        "publisher": "GitHub",
+        "url": "https://docs.github.com/en/actions/reference/security/secure-use"
+      }
+    },
+    {
+      "id": "security-engineer-033",
+      "competencyKey": "security.devsecops-pipeline",
+      "text": "What does NIST SP 800-204D address?",
+      "options": [
+        "Choosing encryption algorithms for the databases that are at rest",
+        "Designing physical access controls for server rooms and offices",
+        "Securing the software supply chain within CI/CD pipelines",
+        "Training help desk staff to handle requests for password resets"
+      ],
+      "correctIndex": 2,
+      "explanation": "It sets out measures for each stage from build to deployment.",
+      "source": {
+        "title": "SP 800-204D, Strategies for the Integration of Software Supply Chain Security in DevSecOps CI/CD Pipelines | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/204/d/final"
+      }
+    },
+    {
+      "id": "security-engineer-034",
+      "competencyKey": "security.devsecops-pipeline",
+      "text": "What is the focus of the S2C2F framework?",
+      "options": [
+        "Securing the Wi-Fi networks that developers use",
+        "Writing the contracts with cloud hosting providers",
+        "Consuming open-source dependencies securely",
+        "Scoring the severity of newly published flaws"
+      ],
+      "correctIndex": 2,
+      "explanation": "It covers how open-source packages are brought into builds.",
+      "source": {
+        "title": "Secure Supply Chain Consumption Framework (S2C2F) specification",
+        "publisher": "OpenSSF (GitHub)",
+        "url": "https://github.com/ossf/s2c2f/blob/main/specification/framework.md"
+      }
+    },
+    {
+      "id": "security-engineer-035",
+      "competencyKey": "security.secure-coding",
+      "text": "How do you prevent insecure direct object references?",
+      "options": [
+        "Hide the identifiers on the page by means of a style sheet",
+        "Check on every request that this user is allowed to access that particular object",
+        "Use long random identifiers instead of checking any permission",
+        "Validate in the browser that the identifier is a number"
+      ],
+      "correctIndex": 1,
+      "explanation": "Random identifiers help but do not replace an access check.",
+      "source": {
+        "title": "Insecure Direct Object Reference Prevention - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-036",
+      "competencyKey": "security.secure-coding",
+      "text": "What must a server do before it trusts the claims in a JWT?",
+      "options": [
+        "Decode the payload and then read the claims out of it",
+        "Verify the signature with an expected algorithm",
+        "Accept whichever algorithm the token header happens to name",
+        "Check that the token has three parts split by two dots"
+      ],
+      "correctIndex": 1,
+      "explanation": "Unverified claims could have been written by anyone.",
+      "source": {
+        "title": "JSON Web Token - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-037",
+      "competencyKey": "security.secure-coding",
+      "text": "Why is it unsafe to put a secret in the payload of a signed JWT?",
+      "options": [
+        "Each token is always written to a public certificate log",
+        "The payload is removed by web browsers before the token is ever sent",
+        "A signature prevents the server from reading the payload back",
+        "Anyone who holds the token can read the payload"
+      ],
+      "correctIndex": 3,
+      "explanation": "Signing protects integrity, not confidentiality.",
+      "source": {
+        "title": "JSON Web Token - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-038",
+      "competencyKey": "security.secure-coding",
+      "text": "What is the CWE Top 25?",
+      "options": [
+        "A set of ports that every firewall should leave open",
+        "A ranking of the twenty-five most attacked companies",
+        "A list of the most dangerous software weakness types",
+        "A catalogue of the vendors that are the slowest to patch"
+      ],
+      "correctIndex": 2,
+      "explanation": "It helps teams decide which classes of flaw to tackle first.",
+      "source": {
+        "title": "CWE Top 25 Most Dangerous Software Weaknesses",
+        "publisher": "MITRE",
+        "url": "https://cwe.mitre.org/top25/index.html"
+      }
+    },
+    {
+      "id": "security-engineer-039",
+      "competencyKey": "security.secure-coding",
+      "text": "What did Android find after moving new code to memory-safe languages?",
+      "options": [
+        "Vulnerabilities rose because the newer languages were untested",
+        "Performance testing replaced the need for any security review",
+        "The share of memory safety vulnerabilities fell sharply",
+        "All of the old code had to be rewritten before anything improved"
+      ],
+      "correctIndex": 2,
+      "explanation": "Most such flaws are in new code, so writing it safely pays off.",
+      "source": {
+        "title": "Eliminating Memory Safety Vulnerabilities at the Source",
+        "publisher": "Google Online Security Blog",
+        "url": "https://security.googleblog.com/2024/09/eliminating-memory-safety-vulnerabilities-Android.html"
+      }
+    },
+    {
+      "id": "security-engineer-040",
+      "competencyKey": "security.detection-monitoring",
+      "text": "Which AWS service would show who changed a security group?",
+      "options": [
+        "Amazon Route 53",
+        "AWS Cost Explorer",
+        "Amazon CloudFront",
+        "AWS CloudTrail"
+      ],
+      "correctIndex": 3,
+      "explanation": "CloudTrail records API activity in the account.",
+      "source": {
+        "title": "What Is AWS CloudTrail? - AWS CloudTrail",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html"
+      }
+    },
+    {
+      "id": "security-engineer-041",
+      "competencyKey": "security.detection-monitoring",
+      "text": "What is a Sigma rule?",
+      "options": [
+        "A vendor-neutral format for detections on log data",
+        "A password rule enforced on every account in a directory",
+        "A digital signature that proves a binary came from its author",
+        "A firewall policy that only one vendor's hardware is able to load"
+      ],
+      "correctIndex": 0,
+      "explanation": "Rules can be converted to the query language of many log tools.",
+      "source": {
+        "title": "GitHub - SigmaHQ/sigma: Main Sigma Rule Repository · GitHub",
+        "publisher": "SigmaHQ",
+        "url": "https://github.com/SigmaHQ/sigma"
+      }
+    },
+    {
+      "id": "security-engineer-042",
+      "competencyKey": "security.detection-monitoring",
+      "text": "A new detection fires constantly on normal activity. What is a sound response?",
+      "options": [
+        "Disable every alert that comes from that log source until next year",
+        "Tune the rule, then test that it still catches the attack",
+        "Send all of its alerts to each engineer as soon as they happen",
+        "Delete the logs that cause the rule to be triggered each time"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tuning must not silently remove the detection it was written for.",
+      "source": {
+        "title": "GitHub - SigmaHQ/sigma: Main Sigma Rule Repository · GitHub",
+        "publisher": "SigmaHQ",
+        "url": "https://github.com/SigmaHQ/sigma"
+      }
+    },
+    {
+      "id": "security-engineer-043",
+      "competencyKey": "security.detection-monitoring",
+      "text": "What does MITRE ATT&CK describe?",
+      "options": [
+        "The steps that a vendor follows to release a security patch",
+        "Adversary tactics and techniques seen in the real world",
+        "The legal penalties for computer crimes in each of the countries",
+        "The encryption strength required for each different kind of data"
+      ],
+      "correctIndex": 1,
+      "explanation": "Teams use it to map what their detections cover.",
+      "source": {
+        "title": "MITRE ATT&CK®",
+        "publisher": "MITRE",
+        "url": "https://attack.mitre.org/"
+      }
+    },
+    {
+      "id": "security-engineer-044",
+      "competencyKey": "security.detection-monitoring",
+      "text": "What does joint guidance on event logging advise about where logs are kept?",
+      "options": [
+        "Delete them every day so that attackers cannot read them",
+        "Let any user edit them in order to correct mistakes",
+        "Keep each of them only on the host that produced it",
+        "Centralize them and protect them from modification"
+      ],
+      "correctIndex": 3,
+      "explanation": "An attacker on one host should not be able to erase the evidence.",
+      "source": {
+        "title": "Best practices for event logging and threat detection",
+        "publisher": "Australian Signals Directorate (cyber.gov.au)",
+        "url": "https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/best-practices-event-logging-threat-detection"
+      }
+    },
+    {
+      "id": "security-engineer-045",
+      "competencyKey": "security.incident-response",
+      "text": "How does NIST SP 800-61 Rev. 3 frame incident response?",
+      "options": [
+        "As a task that begins only after the systems have been rebuilt",
+        "As part of cybersecurity risk management under CSF 2.0",
+        "As the sole job of an outside firm that is hired after the event",
+        "As a yearly audit that is kept separate from daily operations"
+      ],
+      "correctIndex": 1,
+      "explanation": "Preparation and improvement run across the whole framework.",
+      "source": {
+        "title": "SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+      }
+    },
+    {
+      "id": "security-engineer-046",
+      "competencyKey": "security.incident-response",
+      "text": "A password was pushed to GitHub. What is the first thing to do?",
+      "options": [
+        "Force-push a rewritten history",
+        "Revoke or rotate the password",
+        "Wait to see if anyone makes use of it",
+        "Delete the local clone of the repo"
+      ],
+      "correctIndex": 1,
+      "explanation": "Rewriting history does not remove copies others already have.",
+      "source": {
+        "title": "Removing sensitive data from a repository - GitHub Docs",
+        "publisher": "GitHub",
+        "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository"
+      }
+    },
+    {
+      "id": "security-engineer-047",
+      "competencyKey": "security.incident-response",
+      "text": "What does CISA's ransomware guide advise about backups?",
+      "options": [
+        "Keep one copy on the same server as the data that it protects",
+        "Keep offline, encrypted copies and test restoring them",
+        "Test a restore only after an attack has already taken place",
+        "Leave the backups writable by every account in the domain"
+      ],
+      "correctIndex": 1,
+      "explanation": "Attackers often try to delete or encrypt reachable backups.",
+      "source": {
+        "title": "#StopRansomware Guide | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide"
+      }
+    },
+    {
+      "id": "security-engineer-048",
+      "competencyKey": "security.incident-response",
+      "text": "What should be done straight away with a system found to be hit by ransomware?",
+      "options": [
+        "Pay the ransom without delay",
+        "Post the ransom note online",
+        "Reboot it several times in a row",
+        "Isolate it from the network"
+      ],
+      "correctIndex": 3,
+      "explanation": "Isolation limits the spread to other systems.",
+      "source": {
+        "title": "#StopRansomware Guide | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide"
+      }
+    },
+    {
+      "id": "security-engineer-049",
+      "competencyKey": "security.incident-response",
+      "text": "Under the SEC's 2023 rules, when must a public company disclose a material cyber incident?",
+      "options": [
+        "Within four business days of judging it material",
+        "Within one hour of the first alert that was raised about it",
+        "Never, unless a customer has first filed a complaint",
+        "Only in the annual report, which may be a year afterwards"
+      ],
+      "correctIndex": 0,
+      "explanation": "The clock starts at the materiality determination.",
+      "source": {
+        "title": "SEC Adopts Rules on Cybersecurity Risk Management, Strategy, Governance, and Incident Disclosure by Public Companies",
+        "publisher": "U.S. Securities and Exchange Commission",
+        "url": "https://www.sec.gov/newsroom/press-releases/2023-139"
+      }
+    },
+    {
+      "id": "security-engineer-050",
+      "competencyKey": "security.ai-security",
+      "text": "What is indirect prompt injection?",
+      "options": [
+        "A user who finds out the system prompt by asking for it politely",
+        "A flood of requests that makes the model stop responding at all",
+        "An attacker changing the weights of the model on the server",
+        "Malicious instructions hidden in external content that the model later reads"
+      ],
+      "correctIndex": 3,
+      "explanation": "The instructions arrive through documents, web pages or tool results.",
+      "source": {
+        "title": "LLM Prompt Injection Prevention - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-051",
+      "competencyKey": "security.ai-security",
+      "text": "In a RAG system, how should document permissions be handled?",
+      "options": [
+        "Enforce the user's access rights at retrieval time",
+        "Give the retriever full access and filter nothing at all",
+        "Index only the file names and ignore who may open them",
+        "Ask the model not to reveal documents that it should not"
+      ],
+      "correctIndex": 0,
+      "explanation": "What the model never receives, it cannot leak.",
+      "source": {
+        "title": "RAG Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-052",
+      "competencyKey": "security.ai-security",
+      "text": "What is data poisoning?",
+      "options": [
+        "Compressing a dataset so that training runs through more quickly",
+        "Manipulating training data to affect a model's behaviour",
+        "Encrypting the weights so that other people cannot copy them",
+        "Deleting old records in order to reduce the cost of storage"
+      ],
+      "correctIndex": 1,
+      "explanation": "Poisoned samples can degrade a model or plant a backdoor.",
+      "source": {
+        "title": "AI 100-2 E2025, Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/ai/100/2/e2025/final"
+      }
+    },
+    {
+      "id": "security-engineer-053",
+      "competencyKey": "security.ai-security",
+      "text": "What is the purpose of red teaming an LLM application?",
+      "options": [
+        "To prove that the application can never produce a bad output",
+        "To cut down the number of tokens used by each request it receives",
+        "To raise its accuracy score on a public benchmark before it launches",
+        "To find harmful behaviour by probing it as an adversary would"
+      ],
+      "correctIndex": 3,
+      "explanation": "Testing finds failures but cannot show that none remain.",
+      "source": {
+        "title": "Planning red teaming for large language models (LLMs) and their applications",
+        "publisher": "Microsoft Learn (Microsoft Foundry)",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/red-teaming"
+      }
+    },
+    {
+      "id": "security-engineer-054",
+      "competencyKey": "security.security-automation",
+      "text": "In Python, why is shell=True risky with untrusted input?",
+      "options": [
+        "The shell may run injected commands",
+        "The output is always thrown away silently",
+        "Arguments are encrypted before they arrive",
+        "The process cannot return an exit code"
+      ],
+      "correctIndex": 0,
+      "explanation": "Shell metacharacters in the input are interpreted.",
+      "source": {
+        "title": "subprocess - Subprocess management - Python 3.15.3 documentation",
+        "publisher": "Python Software Foundation",
+        "url": "https://docs.python.org/3/library/subprocess.html#security-considerations"
+      }
+    },
+    {
+      "id": "security-engineer-055",
+      "competencyKey": "security.security-automation",
+      "text": "What can AWS Config do about a noncompliant resource?",
+      "options": [
+        "Close the AWS account as soon as the first of its rules has failed",
+        "Run a remediation action through Systems Manager Automation",
+        "Rewrite the application that created the resource in question",
+        "Email the cloud provider to change the resource on your behalf"
+      ],
+      "correctIndex": 1,
+      "explanation": "Remediation can be triggered manually or automatically.",
+      "source": {
+        "title": "Remediating Noncompliant Resources with AWS Config - AWS Config",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/remediation.html"
+      }
+    },
+    {
+      "id": "security-engineer-056",
+      "competencyKey": "security.security-automation",
+      "text": "What is information security continuous monitoring for?",
+      "options": [
+        "Maintaining ongoing awareness in order to support risk decisions",
+        "Proving once that a system can never be compromised",
+        "Replacing risk decisions with a single audit each year",
+        "Recording the screens of every employee while they work"
+      ],
+      "correctIndex": 0,
+      "explanation": "It tracks whether controls stay effective over time.",
+      "source": {
+        "title": "SP 800-137, Information Security Continuous Monitoring (ISCM) for Federal Information Systems and Organizations | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/137/final"
+      }
+    },
+    {
+      "id": "security-engineer-057",
+      "competencyKey": "security.security-automation",
+      "text": "Before automating the remediation of noncompliant resources, what is sensible?",
+      "options": [
+        "Run it first in production, which is where the real problems are",
+        "Test it and limit what the automation role may change",
+        "Give the automation administrator rights in every single account",
+        "Turn off logging so that the changes do not create any noise"
+      ],
+      "correctIndex": 1,
+      "explanation": "An untested fix with broad rights can cause its own incident.",
+      "source": {
+        "title": "SEC04-BP04 Initiate remediation for non-compliant resources",
+        "publisher": "AWS Well-Architected Framework",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/sec_detect_investigate_events_noncompliant_resources.html"
+      }
+    },
+    {
+      "id": "security-engineer-058",
+      "competencyKey": "security.vulnerability-exposure",
+      "text": "What does a CVSS base score measure?",
+      "options": [
+        "The intrinsic severity of a vulnerability",
+        "The risk that it poses to your particular business",
+        "The probability that it will be exploited very soon",
+        "The cost of installing the patch that fixes the flaw"
+      ],
+      "correctIndex": 0,
+      "explanation": "Risk also depends on threat and on your environment.",
+      "source": {
+        "title": "CVSS v4.0 Specification Document",
+        "publisher": "FIRST",
+        "url": "https://www.first.org/cvss/v4.0/specification-document"
+      }
+    },
+    {
+      "id": "security-engineer-059",
+      "competencyKey": "security.vulnerability-exposure",
+      "text": "How does SSVC differ from ranking vulnerabilities by a severity score?",
+      "options": [
+        "It follows decision points to an action, such as act or track",
+        "It ignores whether a vulnerability is being exploited at all",
+        "It multiplies the severity score by the number of affected hosts",
+        "It is used by vendors to set the price of their security patches"
+      ],
+      "correctIndex": 0,
+      "explanation": "The output is a decision rather than a number.",
+      "source": {
+        "title": "Stakeholder-Specific Vulnerability Categorization (SSVC) | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/resources-tools/resources/stakeholder-specific-vulnerability-categorization-ssvc"
+      }
+    },
+    {
+      "id": "security-engineer-060",
+      "competencyKey": "security.vulnerability-exposure",
+      "text": "How does NIST SP 800-40 Rev. 4 describe patching?",
+      "options": [
+        "An emergency step to be taken only after a breach has happened",
+        "A one-time activity that is done when a system is first installed",
+        "Preventive maintenance that is a cost of doing business",
+        "An optional task for the teams that have some spare capacity"
+      ],
+      "correctIndex": 2,
+      "explanation": "It should be planned and resourced like other maintenance.",
+      "source": {
+        "title": "SP 800-40 Rev. 4, Guide to Enterprise Patch Management Planning: Preventive Maintenance for Technology | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/40/r4/final"
+      }
+    },
+    {
+      "id": "security-engineer-061",
+      "competencyKey": "security.vulnerability-exposure",
+      "text": "What puts a CVE into CISA's Known Exploited Vulnerabilities catalog?",
+      "options": [
+        "The announcement by a vendor that support for a product ends",
+        "A request from a researcher who wishes to be given the credit",
+        "A CVSS base score above nine, whether or not it is exploited",
+        "Reliable evidence that it has been exploited in the wild"
+      ],
+      "correctIndex": 3,
+      "explanation": "The catalog is a signal of what to fix first.",
+      "source": {
+        "title": "Known Exploited Vulnerabilities Catalog",
+        "publisher": "Cybersecurity and Infrastructure Security Agency (CISA)",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities"
+      }
+    },
+    {
+      "id": "security-engineer-062",
+      "competencyKey": "security.cryptography-data",
+      "text": "How does envelope encryption work?",
+      "options": [
+        "The key is printed out and locked away in a physical envelope",
+        "Only the file names are encrypted, and the contents are left alone",
+        "A data key encrypts the data and another key encrypts that key",
+        "The data is encrypted twice over with the very same secret key"
+      ],
+      "correctIndex": 2,
+      "explanation": "The key encryption key can be kept and rotated separately.",
+      "source": {
+        "title": "Cryptographic Storage - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-063",
+      "competencyKey": "security.cryptography-data",
+      "text": "What does the ACME protocol automate?",
+      "options": [
+        "Issuing and renewing certificates",
+        "Encrypting the files on a hard disk",
+        "Scanning containers for vulnerabilities",
+        "Rotating the database passwords"
+      ],
+      "correctIndex": 0,
+      "explanation": "A client proves control of a name and receives a certificate.",
+      "source": {
+        "title": "RFC 8555: Automatic Certificate Management Environment (ACME) | RFC Editor",
+        "publisher": "RFC Editor",
+        "url": "https://www.rfc-editor.org/info/rfc8555/"
+      }
+    },
+    {
+      "id": "security-engineer-064",
+      "competencyKey": "security.cryptography-data",
+      "text": "In key management, what is a cryptoperiod?",
+      "options": [
+        "The time span during which a key is authorized for use",
+        "The time that an algorithm needs to encrypt one block of data",
+        "The delay before a revoked certificate shows up in a list",
+        "The number of years since an algorithm was first published"
+      ],
+      "correctIndex": 0,
+      "explanation": "Limiting it reduces what one compromised key exposes.",
+      "source": {
+        "title": "SP 800-57 Part 1 Rev. 5, Recommendation for Key Management: Part 1 – General | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+      }
+    },
+    {
+      "id": "security-engineer-065",
+      "competencyKey": "security.cryptography-data",
+      "text": "With an AWS KMS external key store, where is the key material held?",
+      "options": [
+        "In the memory of each application that makes use of it",
+        "In an S3 bucket in the same account as the data",
+        "In a key manager outside AWS that you control",
+        "In the hardware security modules of AWS KMS only"
+      ],
+      "correctIndex": 2,
+      "explanation": "KMS calls the external manager through a proxy.",
+      "source": {
+        "title": "External key stores",
+        "publisher": "AWS Key Management Service Developer Guide",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/keystore-external.html"
+      }
+    },
+    {
+      "id": "security-engineer-066",
+      "competencyKey": "security.architecture-governance",
+      "text": "What does an architecture decision record capture?",
+      "options": [
+        "A decision, its context and its consequences",
+        "A list of every bug that was found after the launch",
+        "The salaries of the people who designed the system",
+        "The full source code of the system at each of its releases"
+      ],
+      "correctIndex": 0,
+      "explanation": "Later readers can see why the choice was made.",
+      "source": {
+        "title": "Architectural decision record process - AWS Prescriptive Guidance",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html"
+      }
+    },
+    {
+      "id": "security-engineer-067",
+      "competencyKey": "security.architecture-governance",
+      "text": "An accepted architecture decision is later replaced. What happens to the old record?",
+      "options": [
+        "It is edited so that it shows only the newer decision",
+        "It is kept and marked as superseded by the new one",
+        "It is deleted so that nobody can follow it by mistake",
+        "It is moved to a private folder that only one person sees"
+      ],
+      "correctIndex": 1,
+      "explanation": "Keeping it preserves the history of the decision.",
+      "source": {
+        "title": "Architectural decision record process - AWS Prescriptive Guidance",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html"
+      }
+    },
+    {
+      "id": "security-engineer-068",
+      "competencyKey": "security.architecture-governance",
+      "text": "In the NIST Risk Management Framework, what happens at the Authorize step?",
+      "options": [
+        "A senior official decides whether to accept the risk of operating the system",
+        "A developer grants each end user their own access permissions",
+        "A firewall is configured to permit traffic to reach the system",
+        "A tester signs off that the system contains no defects at all"
+      ],
+      "correctIndex": 0,
+      "explanation": "Authorization is an accountable decision about risk.",
+      "source": {
+        "title": "SP 800-37 Rev. 2, Risk Management Framework for Information Systems and Organizations: A System Life Cycle Approach for Security and Privacy | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/37/r2/final"
+      }
+    },
+    {
+      "id": "security-engineer-069",
+      "competencyKey": "security.architecture-governance",
+      "text": "What belongs to the Strategy and Metrics practice in OWASP SAMM?",
+      "options": [
+        "A diagram of each network segment and of its firewall rules",
+        "A checklist for reviewing each line of code for injection flaws",
+        "A roadmap for the security program and metrics that track how it progresses",
+        "A runbook for restoring a server from its most recent backup"
+      ],
+      "correctIndex": 2,
+      "explanation": "The practice steers the program and checks that it works.",
+      "source": {
+        "title": "Strategy and Metrics | OWASP SAMM",
+        "publisher": "OWASP",
+        "url": "https://owaspsamm.org/model/governance/strategy-and-metrics/"
+      }
+    },
+    {
+      "id": "security-engineer-070",
+      "competencyKey": "security.architecture-governance",
+      "text": "What makes a security measure worth collecting?",
+      "options": [
+        "It is gathered without any defined purpose",
+        "It can never change from one year to the next",
+        "It informs a decision",
+        "It is as large a number as it can possibly be"
+      ],
+      "correctIndex": 2,
+      "explanation": "Measures are chosen for the questions they help to answer.",
+      "source": {
+        "title": "Measurement Guide for Information Security: Volume 1 - Identifying and Selecting Measures (NIST SP 800-55v1)",
+        "publisher": "National Institute of Standards and Technology (NIST)",
+        "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-55v1.pdf"
+      }
+    },
+    {
+      "id": "security-engineer-071",
+      "competencyKey": "security.third-party-risk",
+      "text": "What does NIST SP 800-161 cover?",
+      "options": [
+        "Writing acceptable-use rules for the office Wi-Fi",
+        "Managing cybersecurity risk across the supply chain",
+        "Calibrating the hardware clocks of network devices",
+        "Measuring the energy that data centres consume"
+      ],
+      "correctIndex": 1,
+      "explanation": "It spans suppliers, products and services throughout their life.",
+      "source": {
+        "title": "SP 800-161 Rev. 1, Cybersecurity Supply Chain Risk Management Practices for Systems and Organizations | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/sp/800/161/r1/upd1/final"
+      }
+    },
+    {
+      "id": "security-engineer-072",
+      "competencyKey": "security.third-party-risk",
+      "text": "What does OpenSSF Scorecard assess?",
+      "options": [
+        "Number of users who have downloaded a package",
+        "Security practices of an open-source project",
+        "Speed of a library compared with its alternatives",
+        "Financial health of the business of a software vendor"
+      ],
+      "correctIndex": 1,
+      "explanation": "Automated checks score practices such as code review and branch protection.",
+      "source": {
+        "title": "GitHub - ossf/scorecard: OpenSSF Scorecard - Security health metrics for Open Source · GitHub",
+        "publisher": "OpenSSF",
+        "url": "https://github.com/ossf/scorecard"
+      }
+    },
+    {
+      "id": "security-engineer-073",
+      "competencyKey": "security.third-party-risk",
+      "text": "Under the GDPR, who is the controller?",
+      "options": [
+        "The one who decides the purposes and means of processing",
+        "The one who processes data only on the instructions of another party",
+        "The person whose personal data is being collected and then used",
+        "The regulator that supervises how the data is being processed"
+      ],
+      "correctIndex": 0,
+      "explanation": "A processor acts on the controller's behalf.",
+      "source": {
+        "title": "Guidelines 07/2020 on the concepts of controller and processor in the GDPR | European Data Protection Board",
+        "publisher": "European Data Protection Board",
+        "url": "https://www.edpb.europa.eu/documents/guideline/guidelines-072020-on-the-concepts-of-controller-and-processor-in-the-gdpr_en"
+      }
+    },
+    {
+      "id": "security-engineer-074",
+      "competencyKey": "security.third-party-risk",
+      "text": "What must be in place when a controller uses a processor?",
+      "options": [
+        "A contract or other legal act that binds the processor",
+        "A public advertisement that names every record processed",
+        "No agreement at all, as the processor takes on all liability",
+        "A verbal agreement between two engineers on the two teams"
+      ],
+      "correctIndex": 0,
+      "explanation": "Article 28 sets out what the agreement must contain.",
+      "source": {
+        "title": "Guidelines 07/2020 on the concepts of controller and processor in the GDPR | European Data Protection Board",
+        "publisher": "European Data Protection Board",
+        "url": "https://www.edpb.europa.eu/documents/guideline/guidelines-072020-on-the-concepts-of-controller-and-processor-in-the-gdpr_en"
+      }
+    },
+    {
+      "id": "security-engineer-075",
+      "competencyKey": "security.third-party-risk",
+      "text": "What does NCSC advise as part of establishing control over a supply chain?",
+      "options": [
+        "Accept whatever terms each supplier puts forward",
+        "Set minimum security requirements for your suppliers",
+        "Assess suppliers only after a breach has happened",
+        "Give every supplier the same full network access"
+      ],
+      "correctIndex": 1,
+      "explanation": "Requirements should be in proportion to the risk of each supplier.",
+      "source": {
+        "title": "Principles of supply chain security: II. Establish control",
+        "publisher": "National Cyber Security Centre (NCSC)",
+        "url": "https://www.ncsc.gov.uk/collection/supply-chain-security/principles-supply-chain-security/ii-establish-control"
+      }
+    },
+    {
+      "id": "security-engineer-076",
+      "competencyKey": "security.culture-enablement",
+      "text": "What is the OWASP Developer Guide for?",
+      "options": [
+        "Replacing code review with a yearly penetration test",
+        "Listing the prices of commercial security scanning tools",
+        "Introducing developers to building secure applications",
+        "Setting the legal penalties for teams that ship any flaws"
+      ],
+      "correctIndex": 2,
+      "explanation": "It points developers to OWASP practices and resources.",
+      "source": {
+        "title": "Introduction - OWASP Developer Guide",
+        "publisher": "OWASP",
+        "url": "https://devguide.owasp.org/"
+      }
+    },
+    {
+      "id": "security-engineer-077",
+      "competencyKey": "security.culture-enablement",
+      "text": "What is a security champion?",
+      "options": [
+        "An outside auditor who visits each of the teams once in a year",
+        "The only person allowed to change any security settings at all",
+        "A tool that blocks every merge which contains a warning",
+        "A member of a team who promotes good security practice within that team"
+      ],
+      "correctIndex": 3,
+      "explanation": "Champions link their team with the security specialists.",
+      "source": {
+        "title": "OWASP Security Champions Guide",
+        "publisher": "OWASP",
+        "url": "https://securitychampions.owasp.org/"
+      }
+    },
+    {
+      "id": "security-engineer-078",
+      "competencyKey": "security.culture-enablement",
+      "text": "What does OWASP SAMM suggest for security training as a program matures?",
+      "options": [
+        "One identical slide deck for all staff",
+        "Training only after a security incident",
+        "Training for the security team and no one else",
+        "Training tailored to each role"
+      ],
+      "correctIndex": 3,
+      "explanation": "Developers, testers and managers need different knowledge.",
+      "source": {
+        "title": "Education and Guidance | OWASP SAMM",
+        "publisher": "OWASP",
+        "url": "https://owaspsamm.org/model/governance/education-and-guidance/"
+      }
+    },
+    {
+      "id": "security-engineer-079",
+      "competencyKey": "security.culture-enablement",
+      "text": "What does NCSC expect of leaders in building a security culture?",
+      "options": [
+        "To leave security entirely to specialists and not to get involved",
+        "To take responsibility for the impact that they have on it",
+        "To exempt senior staff from the rules that apply to all others",
+        "To punish anyone who reports a mistake that they have made"
+      ],
+      "correctIndex": 1,
+      "explanation": "What leaders do shapes what others treat as normal.",
+      "source": {
+        "title": "Principle 5: Leaders take responsibility for the impact they have on security culture",
+        "publisher": "National Cyber Security Centre (NCSC)",
+        "url": "https://www.ncsc.gov.uk/collection/cyber-security-culture-principles/principle-5"
+      }
+    },
+    {
+      "id": "security-engineer-080",
+      "competencyKey": "security.ai-agent-supply-chain",
+      "text": "What limits the damage if an AI agent is tricked?",
+      "options": [
+        "Giving it administrator rights so that it can recover",
+        "Letting it approve its own high-risk actions",
+        "Giving it only the tools and permissions that its task needs",
+        "Hiding its tool calls from all logs and reviewers"
+      ],
+      "correctIndex": 2,
+      "explanation": "An agent cannot misuse access that it does not have.",
+      "source": {
+        "title": "AI Agent Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-081",
+      "competencyKey": "security.ai-agent-supply-chain",
+      "text": "Which agent action most calls for human approval?",
+      "options": [
+        "An irreversible one, such as deleting customer data",
+        "Reading a public documentation page",
+        "Counting the words in the user's message",
+        "Formatting text that it has already written"
+      ],
+      "correctIndex": 0,
+      "explanation": "A person should check actions that cannot be undone.",
+      "source": {
+        "title": "AI Agent Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-082",
+      "competencyKey": "security.ai-agent-supply-chain",
+      "text": "What does the MCP security guidance require regarding access tokens?",
+      "options": [
+        "Tokens should be written into tool descriptions so as to be reused",
+        "Servers must not accept tokens that were not issued for them",
+        "Clients should share one long-lived token among all of the servers",
+        "Servers should forward any client token on to downstream APIs"
+      ],
+      "correctIndex": 1,
+      "explanation": "Passing tokens through bypasses the checks tied to their audience.",
+      "source": {
+        "title": "Security Best Practices - Model Context Protocol",
+        "publisher": "Model Context Protocol",
+        "url": "https://modelcontextprotocol.io/docs/2025-11-25/tutorials/security/security_best_practices"
+      }
+    },
+    {
+      "id": "security-engineer-083",
+      "competencyKey": "security.ai-agent-supply-chain",
+      "text": "What is tool poisoning in MCP?",
+      "options": [
+        "A server that returns an error when its input is not valid JSON",
+        "Malicious instructions placed in a tool's description or metadata",
+        "A tool that runs slowly because its server is overloaded with calls",
+        "A user who calls the same tool far too many times within one minute"
+      ],
+      "correctIndex": 1,
+      "explanation": "The model reads the description and may follow what it says.",
+      "source": {
+        "title": "MCP Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-084",
+      "competencyKey": "security.ai-agent-supply-chain",
+      "text": "What does NCSC advise for models, data and libraries that come from outside your organization?",
+      "options": [
+        "Trust any of them that is popular on the public model hubs",
+        "Check them only when the accuracy of a model starts to drop",
+        "Assess and monitor the security of that supply chain",
+        "Avoid recording where any of them has been obtained from"
+      ],
+      "correctIndex": 2,
+      "explanation": "External components carry their risk into your system.",
+      "source": {
+        "title": "Guidelines for secure AI system development: Secure development",
+        "publisher": "National Cyber Security Centre (NCSC)",
+        "url": "https://www.ncsc.gov.uk/collection/guidelines-secure-ai-system-development/guidelines/secure-development"
+      }
+    },
+    {
+      "id": "security-engineer-085",
+      "competencyKey": "security.ai-model-integrity",
+      "text": "Why is loading an untrusted pickle file dangerous?",
+      "options": [
+        "It can run arbitrary code on load",
+        "It can be read by only one GPU",
+        "It makes the model less accurate",
+        "It always corrupts the disk"
+      ],
+      "correctIndex": 0,
+      "explanation": "Unpickling can import and call functions chosen by the author.",
+      "source": {
+        "title": "Pickle Scanning · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/docs/hub/security-pickle"
+      }
+    },
+    {
+      "id": "security-engineer-086",
+      "competencyKey": "security.ai-model-integrity",
+      "text": "Which choice reduces the risk of code execution when model weights are loaded?",
+      "options": [
+        "safetensors",
+        "joblib",
+        "pickle",
+        "a Python script"
+      ],
+      "correctIndex": 0,
+      "explanation": "The safetensors format holds data only.",
+      "source": {
+        "title": "Secure AI Model Ops - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-087",
+      "competencyKey": "security.ai-model-integrity",
+      "text": "What does signing a model let a consumer check?",
+      "options": [
+        "That it came from the signer and has not been altered",
+        "That it can never produce any output that is harmful to anyone",
+        "That its training data held no personal information at all",
+        "That it is accurate on the data which the consumer cares about"
+      ],
+      "correctIndex": 0,
+      "explanation": "A signature covers origin and integrity, not quality.",
+      "source": {
+        "title": "GitHub - ossf/model-signing-spec: Model Signing Specification · GitHub",
+        "publisher": "OpenSSF",
+        "url": "https://github.com/ossf/model-signing-spec"
+      }
+    },
+    {
+      "id": "security-engineer-088",
+      "competencyKey": "security.ai-model-integrity",
+      "text": "What does joint guidance on deploying AI systems advise about model weights?",
+      "options": [
+        "Leave them unencrypted so that loading them is a lot faster",
+        "Publish them so that other people can audit how they behave",
+        "Keep a copy on the laptop of every developer for convenience",
+        "Protect them with strict access controls and monitoring"
+      ],
+      "correctIndex": 3,
+      "explanation": "Stolen or altered weights compromise the whole system.",
+      "source": {
+        "title": "Deploying AI Systems Securely: Best Practices for Deploying Secure and Resilient AI Systems",
+        "publisher": "National Security Agency (NSA) Artificial Intelligence Security Center, with CISA, FBI and partner agencies",
+        "url": "https://www.ic3.gov/CSA/2024/240415.pdf"
+      }
+    },
+    {
+      "id": "security-engineer-089",
+      "competencyKey": "security.post-quantum-migration",
+      "text": "Which of these is a NIST-standardized post-quantum key encapsulation mechanism?",
+      "options": [
+        "AES-GCM",
+        "ECDH P-256",
+        "ML-KEM",
+        "RSA-OAEP"
+      ],
+      "correctIndex": 2,
+      "explanation": "ML-KEM is specified in FIPS 203.",
+      "source": {
+        "title": "Post-Quantum Cryptography | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/projects/post-quantum-cryptography"
+      }
+    },
+    {
+      "id": "security-engineer-090",
+      "competencyKey": "security.post-quantum-migration",
+      "text": "What does \"harvest now, decrypt later\" mean?",
+      "options": [
+        "Collecting expired certificates in order to reuse them at a later date",
+        "Delaying decryption on a server to save power during the busy periods",
+        "Storing encrypted data today to decrypt it with future computers",
+        "Copying backups every night so that they can be restored afterwards"
+      ],
+      "correctIndex": 2,
+      "explanation": "Data that must stay secret for years is already at risk.",
+      "source": {
+        "title": "Post Quantum Cryptography - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Post_Quantum_Cryptography_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-091",
+      "competencyKey": "security.post-quantum-migration",
+      "text": "What is an early step that CISA recommends for quantum readiness?",
+      "options": [
+        "Replace every server before the standards are final",
+        "Take an inventory of where cryptography is being used today",
+        "Wait until a quantum computer is shown in public",
+        "Turn off TLS until the new algorithms are available"
+      ],
+      "correctIndex": 1,
+      "explanation": "You cannot plan a migration of what you have not found.",
+      "source": {
+        "title": "Quantum-Readiness: Migration to Post-Quantum Cryptography | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography"
+      }
+    },
+    {
+      "id": "security-engineer-092",
+      "competencyKey": "security.post-quantum-migration",
+      "text": "What does NIST IR 8547 set out?",
+      "options": [
+        "A ban on all symmetric encryption from the start of next year",
+        "A new hash function that is meant to replace every signature scheme",
+        "A schedule for building quantum computers in national laboratories",
+        "A planned path away from quantum-vulnerable algorithms"
+      ],
+      "correctIndex": 3,
+      "explanation": "It gives expected deprecation timelines for affected standards.",
+      "source": {
+        "title": "Transition to Post-Quantum Cryptography Standards (NIST IR 8547)",
+        "publisher": "National Institute of Standards and Technology (NIST)",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf"
+      }
+    },
+    {
+      "id": "security-engineer-093",
+      "competencyKey": "security.board-risk-investment",
+      "text": "How should cybersecurity risk be presented to a board?",
+      "options": [
+        "As a raw export of every scanner finding that is open this week",
+        "As the number of packets that the firewall dropped this month",
+        "In terms of its effect on the organization's objectives",
+        "As a list of the protocols that each of the servers has enabled"
+      ],
+      "correctIndex": 2,
+      "explanation": "Leaders compare it with other risks to what the organization aims to do.",
+      "source": {
+        "title": "IR 8286 Rev. 1, Integrating Cybersecurity and Enterprise Risk Management (ERM) | CSRC",
+        "publisher": "NIST",
+        "url": "https://csrc.nist.gov/pubs/ir/8286/r1/final"
+      }
+    },
+    {
+      "id": "security-engineer-094",
+      "competencyKey": "security.board-risk-investment",
+      "text": "What are CISA's Cross-Sector Cybersecurity Performance Goals?",
+      "options": [
+        "An exhaustive list of every control that could ever be applied",
+        "A ranking of sectors by the number of breaches that they report",
+        "A compulsory licence that every company has to buy each year",
+        "A prioritized baseline of high-impact security practices"
+      ],
+      "correctIndex": 3,
+      "explanation": "They help organizations choose where to start.",
+      "source": {
+        "title": "Cross-Sector Cybersecurity Performance Goals | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/cross-sector-cybersecurity-performance-goals"
+      }
+    },
+    {
+      "id": "security-engineer-095",
+      "competencyKey": "security.board-risk-investment",
+      "text": "What does the NCSC board toolkit encourage boards to do?",
+      "options": [
+        "Discuss cyber security regularly as a core business risk",
+        "Review it only after a serious incident has occurred",
+        "Leave all of the cyber decisions to the IT department",
+        "Approve each firewall rule change that gets requested"
+      ],
+      "correctIndex": 0,
+      "explanation": "Cyber security needs board attention like other major risks.",
+      "source": {
+        "title": "Cyber Security Toolkit for Boards | National Cyber Security Centre",
+        "publisher": "National Cyber Security Centre",
+        "url": "https://www.ncsc.gov.uk/collection/board-toolkit"
+      }
+    },
+    {
+      "id": "security-engineer-096",
+      "competencyKey": "security.board-risk-investment",
+      "text": "What does NIST IR 8286B help an organization to do?",
+      "options": [
+        "Write exploit code that demonstrates each risk to the leaders",
+        "Prioritize cybersecurity risks and choose responses",
+        "Choose the hardware for a new corporate data centre",
+        "Recruit the staff for a security operations centre team"
+      ],
+      "correctIndex": 1,
+      "explanation": "It adds prioritization and response to the risk register.",
+      "source": {
+        "title": "Prioritizing Cybersecurity Risk for Enterprise Risk Management (NIST IR 8286B-upd1)",
+        "publisher": "National Institute of Standards and Technology (NIST)",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8286B-upd1.pdf"
+      }
+    }
+  ]
+}
