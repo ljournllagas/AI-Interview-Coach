@@ -1,6 +1,6 @@
 # Knowledge Check Implementation Plan
 
-**Status:** reviewed
+**Status:** approved
 
 **Spec:** docs/superpowers/specs/2027-01-01-knowledge-check-design.md
 
