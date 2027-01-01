@@ -151,7 +151,7 @@ public void Bank_follows_the_rules(string profileKey)
 - Consumes: the bank format of Task 1.
 - Produces: `node scripts/knowledge-check-review.mjs` writes `artifacts/knowledge-check-review/{profileKey}.md`. The script exports `renderBank(bank, competencyNames)` and runs only when called as the main module.
 
-- [ ] **Step 1: Write the failing test** (`node:test`, as `scripts/replay-tombstones.test.mjs`).
+- [x] **Step 1: Write the failing test** (`node:test`, as `scripts/replay-tombstones.test.mjs`).
 
 ```js
 const text = renderBank(bank, new Map([["c1", "Collections"]]));
@@ -164,9 +164,9 @@ assert.match(text, /Because of this\./);
 assert.match(text, /\[Source title\]\(https:\/\/example\.test\/doc\)/);
 ```
 
-- [ ] **Step 2: See it fail.** Run `node --test scripts/knowledge-check-review.test.mjs`. Expected: FAIL, module not found.
-- [ ] **Step 3: Implement** the script. It reads each bank, takes competency names from the latest profile version, and groups questions by competency. It uses only Node built-ins. Add the test command to `ops-scripts` in `ci.yml`.
-- [ ] **Step 4: See it pass.** Run the command of Step 2, then `node scripts/knowledge-check-review.mjs`. Expected: PASS, then one `.md` file for each bank.
+- [x] **Step 2: See it fail.** Run `node --test scripts/knowledge-check-review.test.mjs`. Expected: FAIL, module not found.
+- [x] **Step 3: Implement** the script. It reads each bank, takes competency names from the latest profile version, and groups questions by competency. It uses only Node built-ins. Add the test command to `ops-scripts` in `ci.yml`.
+- [x] **Step 4: See it pass.** Run the command of Step 2, then `node scripts/knowledge-check-review.mjs`. Expected: PASS, then one `.md` file for each bank.
 
 ### Task 3: Attempt table and certificate kind check
 
