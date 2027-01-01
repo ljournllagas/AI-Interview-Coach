@@ -331,6 +331,64 @@ public sealed class CodingAttemptTests(ApiFactory factory) : InterviewTestBase(f
     }
 
     [Fact]
+    public async Task Examples_of_a_failed_attempt_are_stored_and_returned_and_an_old_row_has_none()
+    {
+        var examples = new[]
+        {
+            new CodeExampleResult("Solution.DistinctInOrder(new[] { 3, 1 })", "[3,1]", "[1,3]", false),
+            new CodeExampleResult("Solution.DistinctInOrder(null!)", "throws ArgumentNullException", "throws ArgumentNullException", true),
+        };
+        var runner = new FakeRunner { Result = FakeRunner.Failed() with { Examples = examples } };
+        using var host = Factory.WithCodingRunner(runner);
+        var (client, token) = await ApiClient.SignedInAsync(host);
+        var oldId = Guid.NewGuid();
+        await using (var seed = Factory.CreateDbContext())
+        {
+            seed.CodingAttempts.Add(new CodingAttempt
+            {
+                Id = oldId,
+                ChallengeKey = "distinct-in-order",
+                Language = "csharp",
+                CareerProfileKey = "dotnet-backend-engineer",
+                Code = "code",
+                Status = "failed",
+                PassedTests = 0,
+                TotalTests = 4,
+                Result = """{"status":"failed","passedTests":0,"totalTests":4,"tests":[],"compileError":null,"runtimeError":null,"timedOut":false}""",
+                CreatedAt = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero),
+            });
+            await seed.SaveChangesAsync(Ct);
+        }
+
+        var created = await ApiClient.ReadJson(await ApiClient.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/api/v1/coding-attempts",
+            token,
+            new { challengeKey = "distinct-in-order", code = "public static class Solution { }" }));
+        var read = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/coding-attempts/{created.GetProperty("id").GetGuid()}", Ct));
+        var history = (await ApiClient.ReadJson(await client.GetAsync("/api/v1/coding-attempts/history?challengeKey=distinct-in-order", Ct))).EnumerateArray().ToList();
+
+        foreach (var view in new[] { created, read, history[0] })
+        {
+            Assert.Equal("failed", view.GetProperty("status").GetString());
+            var returned = view.GetProperty("examples").EnumerateArray().ToList();
+            Assert.Equal(
+                examples,
+                returned.Select(item => new CodeExampleResult(
+                    item.GetProperty("input").GetString()!,
+                    item.GetProperty("expected").GetString()!,
+                    item.GetProperty("actual").GetString()!,
+                    item.GetProperty("passed").GetBoolean())));
+        }
+
+        Assert.Equal(oldId, history[1].GetProperty("id").GetGuid());
+        Assert.Equal(0, history[1].GetProperty("examples").GetArrayLength());
+        var oldRow = await ApiClient.ReadJson(await client.GetAsync($"/api/v1/coding-attempts/{oldId}", Ct));
+        Assert.Equal(0, oldRow.GetProperty("examples").GetArrayLength());
+    }
+
+    [Fact]
     public async Task History_endpoint_auth_validation_filter_limit_order_feedback_and_previous_attempt()
     {
         using var host = Factory.WithCodingRunner(new FakeRunner());

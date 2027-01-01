@@ -35,7 +35,43 @@ public sealed class ProcessCodeExecutionRunner : ICodeExecutionRunner
 
         var toolSignature = await EnsureToolAsync(entry.Challenge.Language, cancellationToken);
         await EnsureHarnessAsync(entry, toolSignature, cancellationToken);
-        return await ExecuteAsync(entry, request.Code, _options.TimeoutSeconds, cancellationToken);
+        var result = await ExecuteAsync(entry, request.Code, _options.TimeoutSeconds, cancellationToken);
+        return result.Status == CodeExecutionStatus.Failed
+            ? result with { Examples = await RunExamplesAsync(entry, request.Code, cancellationToken) }
+            : result;
+    }
+
+    // A second process, so that code cannot return the hidden inputs that it kept in memory.
+    private async Task<IReadOnlyList<CodeExampleResult>> RunExamplesAsync(
+        CatalogEntry entry,
+        string code,
+        CancellationToken cancellationToken)
+    {
+        if (CodingLearningCatalog.Find(entry.Challenge.Key) is not { } learning)
+        {
+            return [];
+        }
+
+        var (source, testNames) = CodingExampleHarness.Build(entry, learning.Examples);
+        CodeExecutionResult result;
+        try
+        {
+            var examples = entry with { Harness = entry.Harness with { TestNames = testNames, Source = source } };
+            result = await ExecuteAsync(examples, code, _options.TimeoutSeconds, cancellationToken);
+        }
+        catch (Exception error) when (error is CodeRunnerUnavailableException or IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+
+        // Tests is empty after a timeout or a crash, so the zip is empty too.
+        return learning.Examples
+            .Zip(result.Tests, (example, test) => new CodeExampleResult(
+                example.Input,
+                example.Output,
+                test.Passed ? example.Output : test.Message,
+                test.Passed))
+            .ToList();
     }
 
     internal Task<CodeExecutionResult> RunHarnessForTestAsync(
