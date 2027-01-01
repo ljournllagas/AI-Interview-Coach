@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { apiJson, signIn } from "./helpers";
 import { resetAppState } from "./reset";
@@ -289,6 +290,60 @@ test("the certificate page stays responsive and accessible", async ({ page }) =>
   await assertAccessibleNames(page, route);
   await assertHeadings(page, "#main-content", route);
   await assertNoOverflow(page, route);
+  expect(errors).toEqual([]);
+});
+
+test("the Certificates and Knowledge Check pages stay accessible", async ({ page }) => {
+  const errors = collectErrors(page);
+  // The entrance fade would make axe read a half-transparent colour.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page);
+
+  async function check(route: string, ready: Locator) {
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(route);
+      await expect(ready).toBeVisible();
+      await assertAccessibleNames(page, route);
+      await assertHeadings(page, "#main-content", route);
+      const axe = await new AxeBuilder({ page }).include("#main-content").analyze();
+      expect(axe.violations, `${route} at ${width}px`).toEqual([]);
+    }
+    await assertNoOverflow(page, route);
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
+
+  await check(
+    "/certificates?profile=dotnet-backend-engineer",
+    page.getByRole("button", { name: "Start the Knowledge Check" }),
+  );
+
+  const attempt = await apiJson<{ id: string; questions: { id: string }[] }>(
+    page,
+    "/api/v1/knowledge-checks/dotnet-backend-engineer/attempts",
+    { method: "POST" },
+  );
+  const route = `/certificates/attempts/${attempt.id}`;
+  await check(route, page.getByRole("button", { name: "Submit" }));
+
+  // The keyboard alone answers a question and reaches Submit.
+  await page.goto(route);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("radio").first().focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("1 of 30 answered")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio").nth(1)).toBeChecked();
+  await page.getByRole("button", { name: "Submit" }).focus();
+  await expect(page.getByRole("button", { name: "Submit" })).toBeFocused();
+  await page.waitForLoadState("networkidle");
+
+  await apiJson(page, `/api/v1/knowledge-check-attempts/${attempt.id}/submit`, {
+    method: "POST",
+    data: { answers: attempt.questions.map(({ id }) => ({ questionId: id, option: 0 })) },
+  });
+  await check(route, page.getByRole("heading", { level: 2, name: "Your result" }));
   expect(errors).toEqual([]);
 });
 

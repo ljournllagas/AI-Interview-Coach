@@ -734,7 +734,7 @@ Move each assertion of `certificates-card.test.tsx` that Task 11 did not cover i
 - Create: `web/e2e/knowledge-check.spec.ts`
 - Modify: `web/e2e/certificate.spec.ts`, `web/e2e/accessibility-responsive.spec.ts`, `web/package.json`, `web/package-lock.json`
 
-- [ ] **Step 1: Add axe and write the tests.** Run `npm install --save-dev @axe-core/playwright`.
+- [x] **Step 1: Add axe and write the tests.** Run `npm install --save-dev @axe-core/playwright`.
 
 `knowledge-check.spec.ts`, with the `beforeEach` reset and the AI request watch of `certificate.spec.ts`:
 
@@ -771,8 +771,8 @@ await page.getByRole("button", { name: "Submit" }).focus();
 await expect(page.getByRole("button", { name: "Submit" })).toBeFocused();
 ```
 
-- [ ] **Step 2: Start the API.** Run `pwsh scripts/e2e-up.ps1` from the repo root. Playwright starts the web server.
-- [ ] **Step 3: Run the tests.** In `web/`, run `npx playwright test knowledge-check certificate accessibility-responsive`. Expected: PASS. If a test fails, fix the code.
+- [x] **Step 2: Start the API.** Run `pwsh scripts/e2e-up.ps1` from the repo root. Playwright starts the web server.
+- [x] **Step 3: Run the tests.** In `web/`, run `npx playwright test knowledge-check certificate accessibility-responsive`. Expected: PASS. If a test fails, fix the code.
 
 ### Task 15: Documents
 

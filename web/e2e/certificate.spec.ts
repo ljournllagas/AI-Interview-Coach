@@ -59,9 +59,10 @@ test("a learner earns, prints and deletes a certificate without AI", async ({ pa
 
   // The run is saved, so leaving the page asks nothing.
   await card.getByRole("link", { name: "Create my certificate" }).click();
-  await expect(page).toHaveURL(/\/progress\?profile=dotnet-backend-engineer#certificates$/);
-  const section = page.getByRole("region", { name: "Certificates" });
-  await expect(section).toBeInViewport();
+  await expect(page).toHaveURL(/\/certificates\?profile=dotnet-backend-engineer$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Coding Lab" })).toBeVisible();
+  // No Knowledge Check is passed, so these belong to the Coding Lab part.
+  const section = page.locator("#main-content");
   await section.getByRole("button", { name: "Create my certificate" }).click();
   await section.getByRole("textbox", { name: /Your name/ }).fill("Ada Tester");
   await section.getByRole("button", { name: "Create my certificate" }).click();
@@ -83,10 +84,10 @@ test("a learner earns, prints and deletes a certificate without AI", async ({ pa
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // A move inside the app must take the landscape rule away with the page.
-  await page.locator('nav[aria-label="Main"]:visible').getByRole("link", { name: "Progress & Insights" }).click();
-  await expect(page.getByRole("region", { name: "Certificates" })).toBeVisible();
-  const progress = (await printedPages(page, "A4"))[0];
-  expect(progress.height, "Progress prints upright").toBeGreaterThan(progress.width);
+  await page.locator('nav[aria-label="Main"]:visible').getByRole("link", { name: "Certificates" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Certificates" })).toBeVisible();
+  const list = (await printedPages(page, "A4"))[0];
+  expect(list.height, "Certificates prints upright").toBeGreaterThan(list.width);
 
   await page.goto("/certificates/00000000-0000-0000-0000-000000000000");
   await expect(page.getByRole("heading", { name: "This page doesn't exist" })).toBeVisible();
@@ -96,8 +97,8 @@ test("a learner earns, prints and deletes a certificate without AI", async ({ pa
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page).toHaveURL(/\/progress$/);
-  await expect(page.getByRole("region", { name: "Certificates" }).getByText(/^You passed all /)).toBeVisible();
+  await expect(page).toHaveURL(/\/certificates\?profile=dotnet-backend-engineer$/);
+  await expect(page.getByText(/^You passed all /)).toBeVisible();
 
   expect(aiRequests).toEqual([]);
 });
