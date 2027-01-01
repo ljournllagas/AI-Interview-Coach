@@ -140,6 +140,9 @@ A learner who makes a mistake often gets no useful explanation, and the next ste
 - (default) Word forms use the ending rule in R16, not a search library.
 - (default) 7.5 is the limit in R47, because `scoreBand` calls 7.5 a "Strong performance".
 - (default) F12 is not built. `prep-bank-panel.tsx` has the H2 at 390, hidden only visually. The evaluator must check it again.
+- (default) For R23, the interview review page sets the arrival path, not `new-interview-form.tsx`. A new interview opens its review first, and "Start interview" there opens the room.
+- (default) For R24, the report heading is "Overall score", now an `h2`. The report had no heading of its own.
+- (default) For R24, focus on a control in the status message ("Refresh now", "Try again") counts as focus on the message, because the control goes away with it.
 
 ## Out of scope
 

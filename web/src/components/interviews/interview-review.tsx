@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScoreBar } from "@/components/ui/score-bar";
 import { AI_COST_NOTE } from "@/lib/ai/cost-copy";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { setArrival } from "@/lib/arrival";
 import { ApiError, userMessage } from "@/lib/api/errors";
 import { planShares } from "@/lib/interviews/plan-shares";
 import type { BudgetStatus, InterviewDetail, InterviewEnvelope } from "@/lib/interviews/types";
@@ -158,6 +159,7 @@ export function InterviewReview({
       }
       // The room replaces this page at the same scroll position. On a phone that hides the first question.
       window.scrollTo({ top: 0 });
+      setArrival(`/interviews/${interview.id}`);
       router.refresh();
     } catch (caught) {
       if (action === "start") setStartFailed(true);

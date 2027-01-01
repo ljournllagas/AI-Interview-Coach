@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { takeArrival } from "@/lib/arrival";
 import { BANNED_WORDS } from "@/lib/certificates/texts";
 import type { CertificateListView, CertificateView, CodingTrackView } from "@/lib/certificates/types";
 
@@ -185,6 +186,7 @@ describe("CertificatesCard", () => {
     submit();
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/certificates/c1"));
+    expect(takeArrival("/certificates/c1")).toBe(true);
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/certificates", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

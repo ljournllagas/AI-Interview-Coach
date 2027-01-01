@@ -23,6 +23,7 @@ import { SignalWave } from "@/components/ui/signal-wave";
 import { sessionStatus } from "@/lib/interviews/status";
 import { aiErrorMessage, isKeyStateError } from "@/lib/api/ai-errors";
 import { apiFetch, invalidateBootstrap } from "@/lib/api/client";
+import { takeArrival } from "@/lib/arrival";
 import type { CareerProfileRubricStudy } from "@/lib/career-profiles/types";
 import { formatManilaDate } from "@/lib/dates";
 import { ApiError, userMessage } from "@/lib/api/errors";
@@ -136,6 +137,10 @@ export function InterviewRoom({
   // A declined AI consent locks the answer form, so its Retry button becomes the focus target.
   const retryRef = useRef<HTMLButtonElement>(null);
   const focusRetryRef = useRef(false);
+  const questionRef = useRef<HTMLParagraphElement>(null);
+  // Set while the learner waits for a question: the control they left, and the question before it.
+  const focusQuestionRef = useRef<{ from: Element | null; turnId: string | null } | null>(null);
+  const focusReportRef = useRef(false);
 
   const { interview, turns } = state;
   const id = interview.id;
@@ -308,6 +313,7 @@ export function InterviewRoom({
     if (aiBlocked) return;
     setError(null);
     setBoardError(null);
+    focusQuestionRef.current = { from: document.activeElement, turnId: currentTurnId };
     let sent = showBoard ? boardDraft : null;
 
     try {
@@ -362,6 +368,7 @@ export function InterviewRoom({
     } catch (caught) {
       // The answer was saved before the AI call, so the reload makes it visible.
       await refresh();
+      focusQuestionRef.current = null;
       if (isKeyStateError(caught)) void refreshAiAccess();
       const boardMessage =
         caught instanceof ApiError && caught.status === 400 ? caught.fieldErrors?.board?.[0] : undefined;
@@ -416,6 +423,10 @@ export function InterviewRoom({
     }
   };
 
+  useEffect(() => {
+    if (takeArrival(`/interviews/${id}`)) focusQuestionRef.current = { from: null, turnId: null };
+  }, [id]);
+
   const act = async (action: Action) => {
     setBusy(action);
     setError(null);
@@ -428,6 +439,7 @@ export function InterviewRoom({
           : await apiFetch<InterviewEnvelope>(path, { method: "POST" });
 
       invalidateBootstrap();
+      if (action === "complete") focusReportRef.current = true;
       applyResponse(response);
       router.refresh();
     } catch (caught) {
@@ -437,6 +449,7 @@ export function InterviewRoom({
         (action === "complete" || action === "abandon")
       ) {
         // A retried close after a lost response is success.
+        if (action === "complete") focusReportRef.current = true;
         await refresh();
         router.refresh();
         return;
@@ -485,6 +498,20 @@ export function InterviewRoom({
   const voiceActive =
     interview.channel === "voice" &&
     (interview.status === "active" || interview.status === "paused" || interview.status === "interrupted");
+  const questionShown = answering && !voiceActive;
+
+  // Opening the room and sending an answer both remove the control in use, so the question takes the focus.
+  useEffect(() => {
+    const waiting = focusQuestionRef.current;
+    if (!waiting || !questionShown || waiting.turnId === currentTurnId) return;
+
+    focusQuestionRef.current = null;
+    const focused = document.activeElement;
+    if (focused === null || focused === document.body || focused === waiting.from) {
+      questionRef.current?.focus();
+    }
+  }, [questionShown, currentTurnId]);
+
   const priorTurns = answering && newest !== null ? turns.slice(0, -1) : turns;
   const shares = planShares(interview.coverage);
   const showHints =
@@ -637,6 +664,7 @@ export function InterviewRoom({
             competencyGuidance={competencyGuidance}
             studyHubCompetencyKeys={studyHubCompetencyKeys}
             rubric={rubric}
+            focusRef={focusReportRef}
           />
         )}
 
@@ -722,7 +750,8 @@ export function InterviewRoom({
         {voiceActive && (
           <VoiceRoom
             transcript={state}
-            onEnvelope={(envelope) => {
+            onEnvelope={(envelope, endedByLearner = false) => {
+              if (endedByLearner) focusReportRef.current = true;
               const statusChanged = envelope.interview.status !== interview.status;
               applyResponse(envelope);
               if (envelope.ended || statusChanged) router.refresh();
@@ -750,7 +779,11 @@ export function InterviewRoom({
                   </span>
                 )}
               </div>
-              <p className="font-heading text-2xl leading-[1.12] font-semibold text-balance whitespace-pre-line text-text-primary sm:text-3xl">
+              <p
+                ref={questionRef}
+                tabIndex={-1}
+                className="scroll-mt-36 rounded-field font-heading text-2xl leading-[1.12] font-semibold text-balance whitespace-pre-line text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] sm:text-3xl"
+              >
                 {newest.question}
               </p>
               <div className="h-7 w-full sm:hidden">

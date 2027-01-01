@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
+import { setArrival } from "@/lib/arrival";
 import { certificateTitle, challengeHref } from "@/lib/certificates/texts";
 import type { CertificateListView, CertificateView, CodingTrackView } from "@/lib/certificates/types";
 
@@ -27,7 +28,9 @@ function TrackPart({ track }: { track: CodingTrackView }) {
         holderName,
       }),
     });
-    router.push(`/certificates/${certificate.id}`);
+    const path = `/certificates/${certificate.id}`;
+    setArrival(path);
+    router.push(path);
   }
 
   // The list above holds the certificate.
