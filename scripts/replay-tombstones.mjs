@@ -345,6 +345,7 @@ DELETE FROM interview_drill_progress WHERE user_id = ${user};
 DELETE FROM interview_drill_drafts WHERE user_id = ${user};
 DELETE FROM prep_bank_progress WHERE user_id = ${user};
 DELETE FROM project_progress_items WHERE user_id = ${user};
+DELETE FROM knowledge_check_attempts WHERE user_id = ${user};
 DELETE FROM certificates WHERE user_id = ${user};
 DELETE FROM glossary_term_progress WHERE user_id = ${user};
 DELETE FROM answer_coach_evaluations WHERE user_id = ${user};
