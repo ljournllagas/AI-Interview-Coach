@@ -841,7 +841,7 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
 
                     b.ToTable("certificates", null, t =>
                         {
-                            t.HasCheckConstraint("ck_certificates_kind", "kind IN ('coding_track', 'practice_interview')");
+                            t.HasCheckConstraint("ck_certificates_kind", "kind IN ('coding_track', 'practice_interview', 'knowledge_check')");
 
                             t.HasCheckConstraint("ck_certificates_target_level", "(kind = 'practice_interview') = (target_level IS NOT NULL)");
                         });
@@ -2710,6 +2710,60 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_job_interview_questions_job_interview_id_sequence");
 
                     b.ToTable("job_interview_questions", (string)null);
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.KnowledgeChecks.KnowledgeCheckAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Answers")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("answers");
+
+                    b.Property<string>("CareerProfileKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("career_profile_key");
+
+                    b.Property<int?>("CorrectCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("correct_count");
+
+                    b.Property<string>("Questions")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("questions");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_knowledge_check_attempts");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_knowledge_check_attempts_user_id");
+
+                    b.HasIndex("UserId", "CareerProfileKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_knowledge_check_attempts_open")
+                        .HasFilter("submitted_at IS NULL");
+
+                    b.ToTable("knowledge_check_attempts", (string)null);
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.CodingSolutionOpen", b =>
@@ -4917,6 +4971,16 @@ namespace InterviewCoach.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_job_interview_questions_users_user_id");
+                });
+
+            modelBuilder.Entity("InterviewCoach.Domain.KnowledgeChecks.KnowledgeCheckAttempt", b =>
+                {
+                    b.HasOne("InterviewCoach.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_knowledge_check_attempts_users_user_id");
                 });
 
             modelBuilder.Entity("InterviewCoach.Domain.Leaderboards.CodingSolutionOpen", b =>

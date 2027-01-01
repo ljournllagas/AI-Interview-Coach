@@ -46,6 +46,7 @@ public sealed class InitialMigrationTests(ApiFactory api)
                 "job_descriptions",
                 "job_interview_questions",
                 "job_interviews",
+                "knowledge_check_attempts",
                 "leaderboard_blocks",
                 "leaderboard_follows",
                 "leaderboard_kudos",
