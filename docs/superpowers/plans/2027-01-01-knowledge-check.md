@@ -781,7 +781,7 @@ await expect(page.getByRole("button", { name: "Submit" })).toBeFocused();
 **Files:**
 - Modify: `GLOSSARY.md`, `docs/DATABASE_SCHEMA.md`, `docs/database/schema.sql`, `docs/API_SPEC.md`, `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/DEPLOYMENT_OPERATIONS.md`, `docs/runbooks/restore-drill.md`, `docs/DECISION_LOG.md`
 
-- [ ] **Step 1: Write** each item.
+- [x] **Step 1: Write** each item.
 
 | File | Content |
 |---|---|
@@ -795,7 +795,7 @@ await expect(page.getByRole("button", { name: "Submit" })).toBeFocused();
 | `restore-drill.md` | Count `knowledge_check_attempts`; apply migrations before the replay script; the manual delete after a rollback. |
 | `DECISION_LOG.md` | Row D-176: Knowledge Check certificate and Certificates page, with the `(user)` Decisions. |
 
-- [ ] **Step 2: Check.** Run `git diff --stat` and `rg -n "Progress.*Certificates|#certificates" docs/DESIGN_SYSTEM.md docs/PRODUCT_SPEC.md`. Expected: 9 files changed; no line still puts the card on Progress.
+- [x] **Step 2: Check.** Run `git diff --stat` and `rg -n "Progress.*Certificates|#certificates" docs/DESIGN_SYSTEM.md docs/PRODUCT_SPEC.md`. Expected: 9 files changed; no line still puts the card on Progress.
 
 ### Task 16: Banks for `engineering-manager` and `ai-engineer`
 

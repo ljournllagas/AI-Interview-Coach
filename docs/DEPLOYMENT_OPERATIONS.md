@@ -158,6 +158,19 @@ Do not run production deployment while an interview is active. Before deployment
   the migration bundle (see §6). Never edit a published `content/career-profiles/*/v<N>.json`;
   add `v<N+1>.json` instead.
 
+### Knowledge Check
+
+Settings, both `false` in `appsettings.json` and absent from `deploy/cloudrun.env.json`, both read on each request: `Features:KnowledgeChecks` offers a `reviewed` bank, and `Features:DraftKnowledgeChecks` also offers a `draft` bank (local and e2e only). `node scripts/knowledge-check-review.mjs` writes one review file for each bank to `artifacts/knowledge-check-review/`.
+
+Deploy and rollback (D-176, migration `KnowledgeCheckAttempts`):
+
+- Get one green weekly backup before the deploy that carries the migration.
+- Deploy with `Features:KnowledgeChecks` off. Turn it on only after all 11 banks are `reviewed`.
+- Rollback: turn the setting off. After a `knowledge_check` certificate exists, do not deploy a release older than this one, because it cannot read that certificate.
+- On an older release, "Delete all my data" leaves the attempts. Delete that user's `knowledge_check_attempts` rows by hand.
+
+The new replay script fails on a database without the new table, so a restore applies the migrations first.
+
 ## 8. Health and observability
 
 - `/health/live`: process alive.

@@ -75,7 +75,8 @@ branch, `backups/postgres/` or `deletion-ledger/`.
       replay in section 3 fails on a dump that is older than the last migration.
       Run the replay script from the same checkout. A script that does not know a tombstone type
       (for example `certificate`) stops on it, and a script that knows `certificate` stops when the
-      `certificates` table is missing.
+      `certificates` table is missing. It also stops without the `knowledge_check_attempts` table,
+      so apply the migrations before the replay.
       `RESTORE_DATABASE_URL_NPGSQL` is the same connection in the
       `Host=…;Database=…;Username=…;Password=…;SSL Mode=Require` form:
 
@@ -141,6 +142,7 @@ Run against the restored database with `psql "$DATABASE_URL" -c "..."`:
       UNION ALL SELECT 'resumes', count(*) FROM resumes
       UNION ALL SELECT 'resume_versions', count(*) FROM resume_versions
       UNION ALL SELECT 'certificates', count(*) FROM certificates
+      UNION ALL SELECT 'knowledge_check_attempts', count(*) FROM knowledge_check_attempts
       UNION ALL SELECT 'audit_events', count(*) FROM audit_events
       UNION ALL SELECT 'deletion_tombstones', count(*) FROM deletion_tombstones;
       UNION ALL SELECT 'users', count(*) FROM users;
@@ -198,6 +200,8 @@ Run against the restored database with `psql "$DATABASE_URL" -c "..."`:
 - [ ] If production was rolled back to a release without the `certificates` table, and a user ran
       "Delete all my data" there, delete that user's rows by hand:
       `DELETE FROM certificates WHERE user_id = '<user id>';`
+- [ ] The same for a rollback to a release without the `knowledge_check_attempts` table:
+      `DELETE FROM knowledge_check_attempts WHERE user_id = '<user id>';`
 
 ## 5. Health and smoke checks
 

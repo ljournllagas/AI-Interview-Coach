@@ -1,6 +1,6 @@
 # Database Design
 
-**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.20 | **Application spec:** 2.1.0
+**Engine:** PostgreSQL on Neon | **ORM:** EF Core + Npgsql | **Schema version:** 2.21 | **Application spec:** 2.1.0
 
 ## 1. Design rules
 
@@ -30,7 +30,8 @@
 | Practice drills | `practice_drills` | Isolated re-answer attempts of graded Turns, Prep Brief likely questions or real interview questions, with one stored answer and normalized evaluation JSON |
 | Interview drills | `interview_drill_progress`, `interview_drill_drafts` | Per-user self-ratings and answer drafts for curated Interview Drills, keyed by Career Profile and drill id |
 | Guided projects | `project_progress_items` | Per-user ticked checks and saved answers of a guided project, keyed by project and item id |
-| Certificates | `certificates` | Per-user Coding Lab certificates of practice: the typed name, a unique code and a copy of the facts at the time of issue |
+| Certificates | `certificates` | Per-user certificates of practice (Coding Lab track or Knowledge Check): the typed name, a unique code and a copy of the facts at the time of issue |
+| Knowledge Check | `knowledge_check_attempts` | Per-user attempts: a copy of the 30 questions, the learner's answers and the number correct |
 | Real interviews | `job_interviews` | Per-user real interview dates that the plan is computed from, with the result and notes of the record |
 | Real interview questions | `job_interview_questions` | The questions of a real interview record |
 | Prep Bank practice | `prep_bank_progress` | Per-user Prep Bank draft answers, optional self-rating, saved flag and review rating timestamp, keyed by Career Profile and question id |
@@ -167,12 +168,21 @@ Migration `CodingCertificates` (schema 2.20, D-173) adds one table. It has no ba
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `certificates` | `id`, `user_id` (cascades from `users`), `kind` checked `coding_track`/`practice_interview`, `career_profile_key`, `target_level` (null for `coding_track`, not null for `practice_interview`, checked), `holder_name varchar(60)`, `code varchar(19)` unique, `facts jsonb`, `rules_version`, `issued_at` | `code` is 16 random characters in 4 groups, with no `0`, `1`, `I` or `O`. `facts` holds the track name, languages, number of challenges, number of own passes and the times of the earliest and latest first pass. It holds no code, answer, score or attempt id. Only `coding_track` rows are written; `practice_interview` waits for a later step |
+| `certificates` | `id`, `user_id` (cascades from `users`), `kind` checked `coding_track`/`practice_interview`, `career_profile_key`, `target_level` (null for `coding_track`, not null for `practice_interview`, checked), `holder_name varchar(60)`, `code varchar(19)` unique, `facts jsonb`, `rules_version`, `issued_at` | `kind` also allows `knowledge_check` from schema 2.21. `code` is 16 random characters in 4 groups, with no `0`, `1`, `I` or `O`. `facts` holds the track name, languages, number of challenges, number of own passes and the times of the earliest and latest first pass. It holds no code, answer, score or attempt id. `coding_track` and `knowledge_check` rows are written; `practice_interview` waits for a later step |
+
+### Knowledge Check (`KnowledgeCheckAttempts`)
+
+Migration `KnowledgeCheckAttempts` (schema 2.21, D-176) adds one table and lets `certificates.kind` also be `knowledge_check`. It has no backfill. `Down` deletes every `knowledge_check` certificate, drops the table with every attempt and restores the old check.
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `knowledge_check_attempts` | `id`, `user_id` (cascades from `users`), `career_profile_key varchar(80)`, `questions jsonb`, `answers jsonb`, `correct_count int` (null while open), `started_at`, `submitted_at` (null while open) | `questions` is a copy of the 30 questions with their competency names, shuffled options, correct option, explanation and source, so a later change to the bank does not change the attempt. The facts of a `knowledge_check` certificate are the profile name, the question count, the correct count and the submit time of the pass |
 
 ## 6. Indexing
 
 - Enforce one open interview with the partial unique index `ux_interviews_one_open` on `interviews ((true)) WHERE status IN ('ready','active','paused','interrupted')`.
 - Enforce one Score Event per `(user_id, career_profile_key, source, source_key)` with `ux_score_events_source`, and index `score_events` on `(career_profile_key, week_start)` and `interview_id`. Nicknames are unique without regard to case (`ux_leaderboard_members_nickname_normalized` on `lower(nickname)`).
+- Enforce one open Knowledge Check attempt for a user and a Career Profile with the partial unique index `ux_knowledge_check_attempts_open` on `(user_id, career_profile_key) WHERE submitted_at IS NULL`; index `knowledge_check_attempts` by `user_id`.
 - Enforce one certificate of each kind for a user and a track with `ux_certificates_user_kind_profile_level` on `(user_id, kind, career_profile_key, coalesce(target_level, ''))`, and unique codes with `ux_certificates_code`; index `certificates` by `user_id`.
 - Index turns uniquely by `(interview_id, sequence)` and, where set, by `(interview_id, answer_id)`; that second index is partial (`answer_id IS NOT NULL`).
 - Index evaluations uniquely by `turn_id` (one row per Turn, re-evaluation upserts) and reports uniquely by `(interview_id, version)`.
@@ -215,6 +225,8 @@ A deletion writes its tombstone before it deletes rows, but only after every exi
 `job_interview_questions` rows follow their `job_interviews` row in the same paths and are exported as `jobInterviewQuestions`. `job_interviews` rows are deleted explicitly by `DELETE /data` inside its transaction, cascade when the account row or the job description is deleted, are truncated by test reset, are included in account export (`jobInterviews`) and are deleted for the tombstone's user by the all-data replay reset (`scripts/replay-tombstones.mjs`) before `job_descriptions`. The `AddJobInterviews` migration only creates the table and its indexes; `Down` drops the table.
 
 `certificates` rows are deleted by their owner one at a time (a `certificate` tombstone and the audit event `certificate.deleted`), are deleted explicitly by `DELETE /data`, cascade when the account row is deleted, are truncated by test reset and are included in account export (`certificates`). The replay deletes a tombstoned certificate, and an `all` replay deletes the user's certificates. The replay script stops when the table is missing, so apply the migrations first.
+
+`knowledge_check_attempts` rows are deleted explicitly by `DELETE /data`, cascade when the account row is deleted, are truncated by test reset and are included in account export (`knowledgeCheckAttempts`; an open attempt holds no correct option and no explanation). The `all` tombstone replay deletes the user's attempts. The replay script stops when the table is missing, so apply the migrations first.
 
 `score_checks` and `content_reports` rows are deleted explicitly by `DELETE /data`, cascade when the account row is deleted (score checks also when the Interview or Turn is deleted), are truncated by test reset, are included in account export (`scoreChecks`, `contentReports`) and are deleted by the all-data replay reset (`scripts/replay-tombstones.mjs`). The `AddScoreChecksAndContentReports` migration only creates the two tables; `Down` drops them and loses their rows.
 
