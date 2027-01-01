@@ -259,7 +259,7 @@ public static class KnowledgeCheckRules
 
 `Pick`: order competencies by `Weight` descending, then `Key` ordinal. Take passes over that list, 1 question per competency per pass, until 30 questions or a pass adds none. Within a competency, take the unused question with the lowest `timesSeen` (absent = 0); choose at random among equals. Shuffle each question's options and move `CorrectIndex` with them. Return the questions in random order.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 // 22 competencies, 5 questions each:
@@ -274,9 +274,9 @@ Assert.Equal(30, picked.Select(q => q.Id).Distinct().Count());
 // Grade: a question with no answer counts as wrong and is not in Wrong
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeCheckRulesTests"`. Expected: build FAIL.
-- [ ] **Step 3: Implement** the signatures above. `Competencies` keeps the order in which each competency first appears in the paper.
-- [ ] **Step 4: See them pass.** Run the command of Step 2. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeCheckRulesTests"`. Expected: build FAIL.
+- [x] **Step 3: Implement** the signatures above. `Competencies` keeps the order in which each competency first appears in the paper.
+- [x] **Step 4: See them pass.** Run the command of Step 2. Expected: PASS.
 
 ### Task 5: Status and start
 
