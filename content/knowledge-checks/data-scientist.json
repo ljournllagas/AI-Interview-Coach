@@ -1,0 +1,1735 @@
+{
+  "profileKey": "data-scientist",
+  "version": 1,
+  "reviewStatus": "draft",
+  "questions": [
+    {
+      "id": "data-scientist-001",
+      "competencyKey": "data.probability-foundations",
+      "text": "Which situation is a Poisson distribution usually used to model?",
+      "options": [
+        "The height of adults drawn from one large population",
+        "The number of independent events in a fixed interval",
+        "The time of day at which a single shop first opens",
+        "The number of successes in exactly ten coin flips only"
+      ],
+      "correctIndex": 1,
+      "explanation": "A Poisson distribution counts events that occur independently at a steady average rate.",
+      "source": {
+        "title": "4.6 Poisson Distribution - Introductory Statistics 2e | OpenStax",
+        "publisher": "OpenStax",
+        "url": "https://openstax.org/books/introductory-statistics-2e/pages/4-6-poisson-distribution"
+      }
+    },
+    {
+      "id": "data-scientist-002",
+      "competencyKey": "data.probability-foundations",
+      "text": "For a Poisson distribution, how does the variance compare with the mean?",
+      "options": [
+        "The variance is equal to the mean",
+        "The variance is the square of the mean",
+        "The variance is always zero for any mean",
+        "The variance is half the size of the mean"
+      ],
+      "correctIndex": 0,
+      "explanation": "Both the mean and the variance equal the rate parameter.",
+      "source": {
+        "title": "4.6 Poisson Distribution - Introductory Statistics 2e | OpenStax",
+        "publisher": "OpenStax",
+        "url": "https://openstax.org/books/introductory-statistics-2e/pages/4-6-poisson-distribution"
+      }
+    },
+    {
+      "id": "data-scientist-003",
+      "competencyKey": "data.probability-foundations",
+      "text": "A disease is rare and a test for it is fairly accurate. A random person tests positive. What is often true?",
+      "options": [
+        "The chance that they have it equals the test's sensitivity",
+        "The chance that they have it must be above ninety percent",
+        "The chance that they have it can still be low",
+        "The chance that they have it does not depend on how rare it is"
+      ],
+      "correctIndex": 2,
+      "explanation": "With a low base rate, false positives can outnumber true positives.",
+      "source": {
+        "title": "2. Bayes’s Theorem — Think Bayes",
+        "publisher": "Think Bayes",
+        "url": "https://allendowney.github.io/ThinkBayes2/chap02.html"
+      }
+    },
+    {
+      "id": "data-scientist-004",
+      "competencyKey": "data.probability-foundations",
+      "text": "What is true of a lognormally distributed variable?",
+      "options": [
+        "The logarithm of the variable is normally distributed",
+        "The variable is the logarithm of a normally distributed one",
+        "The mean and the median of the variable are always equal",
+        "The variable takes negative and positive values equally"
+      ],
+      "correctIndex": 0,
+      "explanation": "It is a positive, right-skewed distribution whose logarithm is normal.",
+      "source": {
+        "title": "1.3.6.6.9. Lognormal Distribution",
+        "publisher": "NIST/SEMATECH e-Handbook of Statistical Methods",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda3669.htm"
+      }
+    },
+    {
+      "id": "data-scientist-005",
+      "competencyKey": "data.statistical-inference",
+      "text": "What does a 95% confidence interval procedure promise?",
+      "options": [
+        "Over repeated samples, about 95% of such intervals cover the true value",
+        "The true value moves around and is inside the interval 95% of the time",
+        "95% of the values in the observed sample lie between the two end points",
+        "There is a 95% probability that the next observation falls inside the interval"
+      ],
+      "correctIndex": 0,
+      "explanation": "The 95% describes the long-run behaviour of the method, not one computed interval.",
+      "source": {
+        "title": "7.1.4. What are confidence intervals?",
+        "publisher": "NIST/SEMATECH e-Handbook of Statistical Methods",
+        "url": "https://www.itl.nist.gov/div898/handbook/prc/section1/prc14.htm"
+      }
+    },
+    {
+      "id": "data-scientist-006",
+      "competencyKey": "data.statistical-inference",
+      "text": "What usually happens to a confidence interval for a mean when the sample size grows?",
+      "options": [
+        "It becomes much wider",
+        "It no longer includes the mean",
+        "It becomes narrower",
+        "It stays exactly as wide"
+      ],
+      "correctIndex": 2,
+      "explanation": "The standard error falls roughly with the square root of the sample size.",
+      "source": {
+        "title": "7.1.4. What are confidence intervals?",
+        "publisher": "NIST/SEMATECH e-Handbook of Statistical Methods",
+        "url": "https://www.itl.nist.gov/div898/handbook/prc/section1/prc14.htm"
+      }
+    },
+    {
+      "id": "data-scientist-007",
+      "competencyKey": "data.statistical-inference",
+      "text": "What makes a published \"significant\" finding less likely to be true?",
+      "options": [
+        "Small studies, many tested relationships and flexible analysis",
+        "Independent teams that repeated the study and found the same result",
+        "A strong prior reason to expect the effect that was then observed",
+        "Large studies that registered one hypothesis before collecting data"
+      ],
+      "correctIndex": 0,
+      "explanation": "Low power, low prior odds and analytic flexibility raise the share of false positives.",
+      "source": {
+        "title": "Why Most Published Research Findings Are False",
+        "publisher": "PLOS Medicine (Ioannidis, 2005)",
+        "url": "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124"
+      }
+    },
+    {
+      "id": "data-scientist-008",
+      "competencyKey": "data.statistical-inference",
+      "text": "Twenty independent hypotheses are all truly null and each is tested at 0.05. What should be expected?",
+      "options": [
+        "The same overall error rate as when only one test is performed",
+        "A false positive in every one of the twenty tests that are run",
+        "A real chance of at least one false positive, well above 0.05",
+        "Exactly zero false positives, because each test is held at 0.05"
+      ],
+      "correctIndex": 2,
+      "explanation": "The chance of at least one false positive grows with the number of tests.",
+      "source": {
+        "title": "statsmodels.stats.multitest.multipletests — statsmodels 0.15.0",
+        "publisher": "statsmodels",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html"
+      }
+    },
+    {
+      "id": "data-scientist-009",
+      "competencyKey": "data.statistical-inference",
+      "text": "How does the bootstrap estimate the uncertainty of a statistic?",
+      "options": [
+        "By removing outliers until the statistic no longer changes at all",
+        "By recomputing it on many resamples drawn with replacement",
+        "By collecting a brand new dataset from the population each time",
+        "By assuming that the statistic always follows a normal distribution"
+      ],
+      "correctIndex": 1,
+      "explanation": "Resampling the observed data approximates the sampling distribution.",
+      "source": {
+        "title": "bootstrap — SciPy v1.18.0 Manual",
+        "publisher": "SciPy",
+        "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html"
+      }
+    },
+    {
+      "id": "data-scientist-010",
+      "competencyKey": "data.regression-analysis",
+      "text": "In logistic regression, what does the exponential of a coefficient give?",
+      "options": [
+        "The odds ratio for a one-unit increase in that predictor",
+        "The change in probability for a one-unit increase in that predictor",
+        "The share of the outcome's variance explained by that predictor",
+        "The correlation between that predictor and the observed outcome"
+      ],
+      "correctIndex": 0,
+      "explanation": "Coefficients are changes in log-odds, so exponentiating gives a multiplicative change in odds.",
+      "source": {
+        "title": "FAQ: How do I interpret odds ratios in logistic regression? – OARC Stats",
+        "publisher": "UCLA Office of Advanced Research Computing",
+        "url": "https://stats.oarc.ucla.edu/other/mult-pkg/faq/general/faq-how-do-i-interpret-odds-ratios-in-logistic-regression/"
+      }
+    },
+    {
+      "id": "data-scientist-011",
+      "competencyKey": "data.regression-analysis",
+      "text": "A model's residuals show a clear curve when plotted against a predictor. What does this suggest?",
+      "options": [
+        "The model fits well and no further change is needed",
+        "The functional form is missing a non-linear pattern",
+        "The sample is far too large for a regression to be used",
+        "The outcome was measured with no random error at all"
+      ],
+      "correctIndex": 1,
+      "explanation": "Structure left in the residuals is information that the model has not captured.",
+      "source": {
+        "title": "4.1.4.1. Linear Least Squares Regression",
+        "publisher": "NIST/SEMATECH e-Handbook of Statistical Methods",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd141.htm"
+      }
+    },
+    {
+      "id": "data-scientist-012",
+      "competencyKey": "data.regression-analysis",
+      "text": "In a multiple linear regression, how is one predictor's coefficient read?",
+      "options": [
+        "The total effect of that predictor, ignoring every other variable",
+        "The causal effect of changing it, whatever the study design was",
+        "The percentage of observations for which the predictor matters",
+        "The expected difference in outcome per unit, holding the others fixed"
+      ],
+      "correctIndex": 3,
+      "explanation": "Each coefficient is conditional on the other predictors and is not causal by itself.",
+      "source": {
+        "title": "Regression and Other Stories (book PDF, chapter 1)",
+        "publisher": "Andrew Gelman, Jennifer Hill and Aki Vehtari (author site, Aalto University)",
+        "url": "https://users.aalto.fi/~ave/ROS.pdf"
+      }
+    },
+    {
+      "id": "data-scientist-013",
+      "competencyKey": "data.regression-analysis",
+      "text": "What does ridge regularization do to the coefficients of a linear model?",
+      "options": [
+        "Makes them larger so that the training error is lower",
+        "Sets most of them to exactly zero to select features",
+        "Shrinks them towards zero to reduce variance",
+        "Removes the need to fit an intercept or to scale inputs"
+      ],
+      "correctIndex": 2,
+      "explanation": "An L2 penalty shrinks coefficients and stabilizes estimates when predictors are correlated.",
+      "source": {
+        "title": "1.1. Linear Models — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/linear_model.html"
+      }
+    },
+    {
+      "id": "data-scientist-014",
+      "competencyKey": "data.bayesian-analysis",
+      "text": "In Bayesian inference, what is the posterior distribution?",
+      "options": [
+        "Beliefs about a parameter after combining the prior with the data",
+        "Beliefs about a parameter before any data has been looked at",
+        "The distribution of the data if the parameter were known exactly",
+        "The long-run frequency of a test statistic under the null model"
+      ],
+      "correctIndex": 0,
+      "explanation": "The posterior is proportional to the prior multiplied by the likelihood.",
+      "source": {
+        "title": "2. Bayes’s Theorem — Think Bayes",
+        "publisher": "Think Bayes",
+        "url": "https://allendowney.github.io/ThinkBayes2/chap02.html"
+      }
+    },
+    {
+      "id": "data-scientist-015",
+      "competencyKey": "data.bayesian-analysis",
+      "text": "What usually happens to the influence of a reasonable prior as a lot of data arrives?",
+      "options": [
+        "It turns the posterior into a copy of the prior itself",
+        "It stays exactly as strong as it was before any data",
+        "It becomes small compared with the influence of the data",
+        "It grows until the data no longer affects the posterior"
+      ],
+      "correctIndex": 2,
+      "explanation": "The likelihood dominates when the sample is large and the prior does not exclude the truth.",
+      "source": {
+        "title": "2. Bayes’s Theorem — Think Bayes",
+        "publisher": "Think Bayes",
+        "url": "https://allendowney.github.io/ThinkBayes2/chap02.html"
+      }
+    },
+    {
+      "id": "data-scientist-016",
+      "competencyKey": "data.bayesian-analysis",
+      "text": "What does an R-hat value well above 1 indicate after running several MCMC chains?",
+      "options": [
+        "The prior was too weak to have any effect on the posterior",
+        "The model has converged and the estimates are ready to report",
+        "The chains have not mixed, so the draws should not be trusted",
+        "The posterior mean is larger than the true parameter value"
+      ],
+      "correctIndex": 2,
+      "explanation": "R-hat compares variation between and within chains.",
+      "source": {
+        "title": "Convergence and efficiency diagnostics for Markov Chains (Rhat)",
+        "publisher": "Stan Development Team (rstan reference documentation)",
+        "url": "https://mc-stan.org/rstan/reference/Rhat.html"
+      }
+    },
+    {
+      "id": "data-scientist-017",
+      "competencyKey": "data.bayesian-analysis",
+      "text": "What does partial pooling in a hierarchical model do for a group with very little data?",
+      "options": [
+        "Gives it the same estimate as the largest group",
+        "Pulls its estimate towards the overall mean",
+        "Drops the group from the analysis altogether",
+        "Uses only that group's own data for its estimate"
+      ],
+      "correctIndex": 1,
+      "explanation": "Sparse groups borrow strength from the rest of the data.",
+      "source": {
+        "title": "Chapter 16 (Normal) Hierarchical Models without Predictors | Bayes Rules! An Introduction to Applied Bayesian Modeling",
+        "publisher": "Bayes Rules!",
+        "url": "https://www.bayesrulesbook.com/chapter-16"
+      }
+    },
+    {
+      "id": "data-scientist-018",
+      "competencyKey": "data.bayesian-analysis",
+      "text": "What is the purpose of a posterior predictive check?",
+      "options": [
+        "To see whether data simulated from the model resembles what was observed",
+        "To compute the p-value that decides whether the posterior is significant",
+        "To prove that the prior chosen for each of the parameters was correct",
+        "To replace the data with simulated values before the model is fitted"
+      ],
+      "correctIndex": 0,
+      "explanation": "Systematic mismatch between simulated and observed data reveals model problems.",
+      "source": {
+        "title": "Chapter 8 Posterior Inference & Prediction | Bayes Rules! An Introduction to Applied Bayesian Modeling",
+        "publisher": "Bayes Rules!",
+        "url": "https://www.bayesrulesbook.com/chapter-8"
+      }
+    },
+    {
+      "id": "data-scientist-019",
+      "competencyKey": "data.experiment-planning",
+      "text": "What should be fixed before an A/B test starts?",
+      "options": [
+        "The result that the team expects to announce at the end",
+        "The day on which the test stops as soon as it looks positive",
+        "The hypothesis, the primary metric and the decision rule",
+        "The list of segments that will be searched for a win later"
+      ],
+      "correctIndex": 2,
+      "explanation": "Deciding these in advance limits the freedom to fit the story to the result.",
+      "source": {
+        "title": "Patterns of Trustworthy Experimentation: Pre-Experiment Stage - Microsoft Research",
+        "publisher": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-pre-experiment-stage/"
+      }
+    },
+    {
+      "id": "data-scientist-020",
+      "competencyKey": "data.experiment-planning",
+      "text": "Why is a power analysis done before an experiment?",
+      "options": [
+        "To decide which of the two groups should receive the new version",
+        "To guarantee that the experiment will end with a significant result",
+        "To choose a sample size able to detect the smallest effect that matters",
+        "To measure the effect of the change before any user has seen it"
+      ],
+      "correctIndex": 2,
+      "explanation": "Power links sample size to the chance of detecting a real effect of a given size.",
+      "source": {
+        "title": "Patterns of Trustworthy Experimentation: Pre-Experiment Stage - Microsoft Research",
+        "publisher": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-pre-experiment-stage/"
+      }
+    },
+    {
+      "id": "data-scientist-021",
+      "competencyKey": "data.experiment-planning",
+      "text": "What is the randomization unit in an experiment?",
+      "options": [
+        "The random seed that the analysis script uses to draw its samples",
+        "The number of days for which the experiment is allowed to keep running",
+        "The metric whose value decides whether the new variant is shipped",
+        "The thing that is independently assigned to a variant, such as a user"
+      ],
+      "correctIndex": 3,
+      "explanation": "The analysis has to respect the unit at which assignment happened.",
+      "source": {
+        "title": "Statistical Challenges in Online Controlled Experiments: A Review of A/B Testing Methodology",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/html/2212.11366v5"
+      }
+    },
+    {
+      "id": "data-scientist-022",
+      "competencyKey": "data.experiment-planning",
+      "text": "What is a guardrail metric in an experiment?",
+      "options": [
+        "One that must not get worse, even if the main metric improves",
+        "One that is used only to choose which users enter the test",
+        "One that is hidden from the team until the test has finished",
+        "One that replaces the main metric when the result is negative"
+      ],
+      "correctIndex": 0,
+      "explanation": "Guardrails catch harm that the primary metric would not show.",
+      "source": {
+        "title": "Statistical Challenges in Online Controlled Experiments: A Review of A/B Testing Methodology",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/html/2212.11366v5"
+      }
+    },
+    {
+      "id": "data-scientist-023",
+      "competencyKey": "data.experiment-planning",
+      "text": "When should the evaluation of a new policy or programme ideally be planned?",
+      "options": [
+        "Only if someone later complains about its effects",
+        "Once the results are known, so that methods fit them",
+        "After it has ended and the budget has been spent",
+        "While the intervention itself is being designed"
+      ],
+      "correctIndex": 3,
+      "explanation": "Early planning secures baselines, comparison groups and data.",
+      "source": {
+        "title": "Magenta Book: Central Government guidance on evaluation (HTML)",
+        "publisher": "HM Treasury",
+        "url": "https://www.gov.uk/government/publications/the-magenta-book/magenta-book-central-government-guidance-on-evaluation-html"
+      }
+    },
+    {
+      "id": "data-scientist-024",
+      "competencyKey": "data.experiment-analysis",
+      "text": "A 50/50 test ends with clearly unequal group sizes. What should be done first?",
+      "options": [
+        "Delete users from the larger group until both are the same size",
+        "Investigate the sample ratio mismatch before trusting any result",
+        "Double the effect of the smaller group to make up the difference",
+        "Report the result, since unequal groups never affect an estimate"
+      ],
+      "correctIndex": 1,
+      "explanation": "A mismatch points to a bug in assignment, logging or filtering that can bias the result.",
+      "source": {
+        "title": "Patterns of Trustworthy Experimentation: Post-Experiment Stage - Microsoft Research",
+        "publisher": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/"
+      }
+    },
+    {
+      "id": "data-scientist-025",
+      "competencyKey": "data.experiment-analysis",
+      "text": "A result is not statistically significant. What is the most accurate reading?",
+      "options": [
+        "The test was run correctly, so nothing more could ever be learned",
+        "The data is compatible with no effect and with some other effect sizes",
+        "The change must be harmful, because otherwise it would be significant",
+        "It is proven that the change has no effect of any size on the metric"
+      ],
+      "correctIndex": 1,
+      "explanation": "Absence of evidence is not evidence of absence, and the interval shows what remains plausible.",
+      "source": {
+        "title": "Patterns of Trustworthy Experimentation: Post-Experiment Stage - Microsoft Research",
+        "publisher": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/"
+      }
+    },
+    {
+      "id": "data-scientist-026",
+      "competencyKey": "data.experiment-analysis",
+      "text": "Why is it a problem to check a fixed-horizon test daily and stop at the first p < 0.05?",
+      "options": [
+        "Stopping early always makes the measured effect smaller than real",
+        "Repeated looks raise the false positive rate above the stated level",
+        "Looking at data changes how users behave in both of the groups",
+        "The p-value can be computed only once for any set of data rows"
+      ],
+      "correctIndex": 1,
+      "explanation": "Optional stopping needs a sequential method designed for repeated looks.",
+      "source": {
+        "title": "Patterns of Trustworthy Experimentation: During-Experiment Stage",
+        "publisher": "Microsoft Research (Experimentation Platform)",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-during-experiment-stage"
+      }
+    },
+    {
+      "id": "data-scientist-027",
+      "competencyKey": "data.experiment-analysis",
+      "text": "Sessions are analysed as independent, but users were randomized. What is the likely consequence?",
+      "options": [
+        "The variance is understated, so effects look more certain than they are",
+        "The variance is overstated, so that no effect can ever be detected",
+        "The estimate of the effect is always reversed in its direction",
+        "Nothing changes, because the unit of analysis does not matter"
+      ],
+      "correctIndex": 0,
+      "explanation": "Sessions from one user are correlated, which the analysis must account for.",
+      "source": {
+        "title": "Statistical Challenges in Online Controlled Experiments: A Review of A/B Testing Methodology",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/html/2212.11366v5"
+      }
+    },
+    {
+      "id": "data-scientist-028",
+      "competencyKey": "data.causal-inference",
+      "text": "In a causal graph, what is a confounder?",
+      "options": [
+        "A variable that is caused by both treatment and outcome",
+        "A step on the path by which the treatment has its effect",
+        "A variable that has no link with the treatment or outcome",
+        "A common cause of both the treatment and the outcome"
+      ],
+      "correctIndex": 3,
+      "explanation": "A confounder opens a non-causal path between treatment and outcome.",
+      "source": {
+        "title": "4 Directed Acyclic Graphs – Causal Inference: The Remix",
+        "publisher": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/04-directed_acyclical_graphs"
+      }
+    },
+    {
+      "id": "data-scientist-029",
+      "competencyKey": "data.causal-inference",
+      "text": "What can happen when an analysis conditions on a collider?",
+      "options": [
+        "It creates a spurious association between its causes",
+        "It has no effect, since colliders can be ignored safely",
+        "It removes every source of bias from the estimate",
+        "It turns an observational study into a randomized one"
+      ],
+      "correctIndex": 0,
+      "explanation": "Selecting on a common effect links causes that were otherwise unrelated.",
+      "source": {
+        "title": "4 Directed Acyclic Graphs – Causal Inference: The Remix",
+        "publisher": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/04-directed_acyclical_graphs"
+      }
+    },
+    {
+      "id": "data-scientist-030",
+      "competencyKey": "data.causal-inference",
+      "text": "What is the key assumption of difference-in-differences?",
+      "options": [
+        "Without treatment, both groups would have followed parallel trends",
+        "The treatment was assigned to the two groups completely at random",
+        "Both groups have the same average level before the treatment starts",
+        "The outcome does not change over time in either of the two groups"
+      ],
+      "correctIndex": 0,
+      "explanation": "Levels may differ, but the untreated change over time must match.",
+      "source": {
+        "title": "9 Difference-in-Differences Fundamentals – Causal Inference: The Remix",
+        "publisher": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/09-difference_in_differences"
+      }
+    },
+    {
+      "id": "data-scientist-031",
+      "competencyKey": "data.causal-inference",
+      "text": "What is a synthetic control?",
+      "options": [
+        "The treated unit's own data with the treatment effect subtracted by an analyst",
+        "A single untreated unit that is picked at random after the results are known",
+        "A weighted mix of untreated units that matches the treated one before treatment",
+        "A group of simulated users whose behaviour is generated by a language model"
+      ],
+      "correctIndex": 2,
+      "explanation": "The weighted comparison stands in for what the treated unit would have done.",
+      "source": {
+        "title": "Causal Inference: The Mixtape, chapter on synthetic control",
+        "publisher": "Scott Cunningham (author's online book)",
+        "url": "https://mixtape.scunning.com/10-synthetic_control"
+      }
+    },
+    {
+      "id": "data-scientist-032",
+      "competencyKey": "data.causal-inference",
+      "text": "Which assumption is needed for matching on observed covariates to give a causal estimate?",
+      "options": [
+        "The outcome is normally distributed within every subgroup",
+        "The sample contains more treated units than untreated ones",
+        "There are no unmeasured confounders given those covariates",
+        "The covariates were all measured after the treatment began"
+      ],
+      "correctIndex": 2,
+      "explanation": "Matching balances only what was observed.",
+      "source": {
+        "title": "5 Unconfoundedness – Causal Inference: The Remix",
+        "publisher": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/05-causal_cross_sectional_designs"
+      }
+    },
+    {
+      "id": "data-scientist-033",
+      "competencyKey": "data.supervised-modeling",
+      "text": "Why evaluate a dummy baseline alongside a real classifier?",
+      "options": [
+        "It supplies the labels that the real classifier will be trained on",
+        "It speeds up the training of the real classifier that follows it",
+        "It is always the best model to deploy when classes are imbalanced",
+        "It shows what score can be reached without using the features"
+      ],
+      "correctIndex": 3,
+      "explanation": "A model that cannot beat a trivial baseline has learned nothing useful.",
+      "source": {
+        "title": "DummyClassifier — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html"
+      }
+    },
+    {
+      "id": "data-scientist-034",
+      "competencyKey": "data.supervised-modeling",
+      "text": "How does a random forest mainly improve on a single deep decision tree?",
+      "options": [
+        "By removing the need for any labelled data during training",
+        "By growing one tree much deeper than any single tree could be",
+        "By averaging many decorrelated trees, which reduces variance",
+        "By fitting each new tree to the errors of the trees before it"
+      ],
+      "correctIndex": 2,
+      "explanation": "Bootstrap samples and random feature subsets make the trees differ.",
+      "source": {
+        "title": "1.11. Ensembles: Gradient boosting, random forests, bagging, voting, stacking — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/ensemble.html"
+      }
+    },
+    {
+      "id": "data-scientist-035",
+      "competencyKey": "data.supervised-modeling",
+      "text": "How does gradient boosting build its model?",
+      "options": [
+        "Clusters the rows first and then fits one average to each cluster",
+        "Adds trees one after another, each correcting the current errors",
+        "Grows a single tree and prunes it until only one split remains",
+        "Trains all trees at once on separate copies and takes a majority vote"
+      ],
+      "correctIndex": 1,
+      "explanation": "Each stage fits the gradient of the loss left by the stages before it.",
+      "source": {
+        "title": "1.11. Ensembles: Gradient boosting, random forests, bagging, voting, stacking — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/ensemble.html"
+      }
+    },
+    {
+      "id": "data-scientist-036",
+      "competencyKey": "data.supervised-modeling",
+      "text": "What is a sensible first step for a new machine learning problem?",
+      "options": [
+        "Build a simple model with a solid pipeline and measure it",
+        "Train the largest model available and simplify it much later",
+        "Collect features for a year before training anything at all",
+        "Skip evaluation until the model is already serving all users"
+      ],
+      "correctIndex": 0,
+      "explanation": "A simple first model exposes pipeline problems and sets a baseline.",
+      "source": {
+        "title": "Rules of Machine Learning: | Google for Developers",
+        "publisher": "Google for Developers",
+        "url": "https://developers.google.com/machine-learning/guides/rules-of-ml"
+      }
+    },
+    {
+      "id": "data-scientist-037",
+      "competencyKey": "data.supervised-modeling",
+      "text": "What does lasso regularization tend to do that ridge does not?",
+      "options": [
+        "Work without any penalty strength",
+        "Set some coefficients exactly to zero",
+        "Increase every coefficient in size",
+        "Guarantee a lower test error always"
+      ],
+      "correctIndex": 1,
+      "explanation": "The L1 penalty produces sparse solutions.",
+      "source": {
+        "title": "1.1. Linear Models — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/linear_model.html"
+      }
+    },
+    {
+      "id": "data-scientist-038",
+      "competencyKey": "data.feature-leakage",
+      "text": "When should a preprocessing step such as imputation be fitted?",
+      "options": [
+        "On the training data only, then applied to the test data",
+        "On the test data only, since that is where it will be used",
+        "On all of the data together, before the split is ever made",
+        "Separately on each set, so each has its own fitted values"
+      ],
+      "correctIndex": 0,
+      "explanation": "Fitting on test data lets information from it reach the model.",
+      "source": {
+        "title": "12. Common pitfalls and recommended practices — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+      }
+    },
+    {
+      "id": "data-scientist-039",
+      "competencyKey": "data.feature-leakage",
+      "text": "Feature selection is done on the full dataset before cross-validation. What is the effect?",
+      "options": [
+        "Scores are pessimistic, because fewer features are then available",
+        "Scores are unchanged, since selection never looks at the labels",
+        "Cross-validation can no longer be run on the selected features",
+        "Scores are optimistic, because held-out folds influenced the features"
+      ],
+      "correctIndex": 3,
+      "explanation": "Selection must be repeated inside each training fold.",
+      "source": {
+        "title": "12. Common pitfalls and recommended practices — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+      }
+    },
+    {
+      "id": "data-scientist-040",
+      "competencyKey": "data.feature-leakage",
+      "text": "What is a benefit of putting preprocessing and model into one pipeline object?",
+      "options": [
+        "The model can then be trained without any labelled examples",
+        "Each fold then fits the transforms on its own training part only",
+        "The test set can then safely be used for tuning as often as wished",
+        "The pipeline removes outliers that the analyst has not noticed"
+      ],
+      "correctIndex": 1,
+      "explanation": "A pipeline keeps fit and transform consistent across training, validation and serving.",
+      "source": {
+        "title": "8.1. Pipelines and composite estimators — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/compose.html"
+      }
+    },
+    {
+      "id": "data-scientist-041",
+      "competencyKey": "data.feature-leakage",
+      "text": "A churn model uses \"date the account was closed\" as an input. What is wrong?",
+      "options": [
+        "Dates can never be used as inputs to any kind of model",
+        "The value is too precise for a classifier to make use of",
+        "It reveals the outcome and is not known at prediction time",
+        "It makes the model train more slowly on large datasets"
+      ],
+      "correctIndex": 2,
+      "explanation": "Features must be available at the moment the prediction would be made.",
+      "source": {
+        "title": "PROBAST+AI: an updated quality, risk of bias, and applicability assessment tool for prediction models using regression or artificial intelligence methods (BMJ 2025;388:e082505)",
+        "publisher": "The BMJ, open-access copy in the Oxford University Research Archive",
+        "url": "https://ora.ox.ac.uk/objects/uuid:8b15c087-459b-43fa-ad03-1f66ed6ba370/files/s1g05fd94g"
+      }
+    },
+    {
+      "id": "data-scientist-042",
+      "competencyKey": "data.model-validation",
+      "text": "Why use k-fold cross-validation instead of a single split?",
+      "options": [
+        "It allows the test data to be reused for fitting freely",
+        "It removes any need to think about how rows are related",
+        "It gives a less split-dependent estimate of performance",
+        "It makes the final model several times more accurate"
+      ],
+      "correctIndex": 2,
+      "explanation": "Averaging over folds reduces the dependence on one random split.",
+      "source": {
+        "title": "3.1. Cross-validation: evaluating estimator performance — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/cross_validation.html"
+      }
+    },
+    {
+      "id": "data-scientist-043",
+      "competencyKey": "data.model-validation",
+      "text": "Several rows come from the same patient. How should folds be formed to estimate performance on new patients?",
+      "options": [
+        "Keep all rows of each patient in the same fold",
+        "Put each patient's rows into as many folds as possible",
+        "Shuffle all rows and split them without any constraint",
+        "Use only the first row of the file for every patient"
+      ],
+      "correctIndex": 0,
+      "explanation": "Splitting a patient across folds leaks identity into validation.",
+      "source": {
+        "title": "3.1. Cross-validation: evaluating estimator performance — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/cross_validation.html"
+      }
+    },
+    {
+      "id": "data-scientist-044",
+      "competencyKey": "data.model-validation",
+      "text": "What does it mean for a classifier's probabilities to be well calibrated?",
+      "options": [
+        "Among cases scored 0.7, about 70% turn out to be positive",
+        "The scores are always very close to either zero or one",
+        "Every case scored above 0.5 turns out to be truly positive",
+        "The model ranks every positive above every single negative"
+      ],
+      "correctIndex": 0,
+      "explanation": "Calibration compares predicted probabilities with observed frequencies.",
+      "source": {
+        "title": "1.16. Probability calibration — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/calibration.html"
+      }
+    },
+    {
+      "id": "data-scientist-045",
+      "competencyKey": "data.model-validation",
+      "text": "Why can accuracy mislead when only 1% of cases are positive?",
+      "options": [
+        "A 99% score proves that positives are all being found",
+        "Accuracy counts only the positive cases and no others",
+        "Accuracy cannot be computed when classes are unequal",
+        "Predicting \"negative\" every time already scores 99%"
+      ],
+      "correctIndex": 3,
+      "explanation": "Precision, recall and precision-recall curves describe the rare class better.",
+      "source": {
+        "title": "3.4. Metrics and scoring: quantifying the quality of predictions — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/model_evaluation.html"
+      }
+    },
+    {
+      "id": "data-scientist-046",
+      "competencyKey": "data.unsupervised-segmentation",
+      "text": "What does k-means need to be given before it runs?",
+      "options": [
+        "The true label of every single row",
+        "The number of clusters to form",
+        "A target variable for it to predict",
+        "The shape and name of each cluster"
+      ],
+      "correctIndex": 1,
+      "explanation": "The number of clusters is chosen by the analyst, not learned.",
+      "source": {
+        "title": "Clustering (scikit-learn User Guide)",
+        "publisher": "scikit-learn developers",
+        "url": "https://scikit-learn.org/stable/modules/clustering.html"
+      }
+    },
+    {
+      "id": "data-scientist-047",
+      "competencyKey": "data.unsupervised-segmentation",
+      "text": "For which data is k-means a poor fit?",
+      "options": [
+        "Compact, round groups of similar size",
+        "Large numbers of rows with few columns",
+        "Elongated or irregularly shaped groups",
+        "Numeric columns that have been scaled"
+      ],
+      "correctIndex": 2,
+      "explanation": "It assumes roughly convex, similarly spread clusters around centroids.",
+      "source": {
+        "title": "Clustering (scikit-learn User Guide)",
+        "publisher": "scikit-learn developers",
+        "url": "https://scikit-learn.org/stable/modules/clustering.html"
+      }
+    },
+    {
+      "id": "data-scientist-048",
+      "competencyKey": "data.unsupervised-segmentation",
+      "text": "What does a high silhouette score suggest about a clustering?",
+      "options": [
+        "Points are close to their own cluster and far from others",
+        "Every cluster contains exactly the same number of data points",
+        "The clusters match the categories that the business cares about",
+        "The clustering will stay the same whatever new data arrives"
+      ],
+      "correctIndex": 0,
+      "explanation": "It measures geometric separation, not business usefulness.",
+      "source": {
+        "title": "Clustering (scikit-learn User Guide)",
+        "publisher": "scikit-learn developers",
+        "url": "https://scikit-learn.org/stable/modules/clustering.html"
+      }
+    },
+    {
+      "id": "data-scientist-049",
+      "competencyKey": "data.unsupervised-segmentation",
+      "text": "Why scale features before applying k-means or PCA?",
+      "options": [
+        "Scaling turns categorical columns into numeric ones safely",
+        "It guarantees that the clusters found are the correct ones",
+        "Features with large numeric ranges would otherwise dominate",
+        "The algorithms cannot read numbers that are larger than one"
+      ],
+      "correctIndex": 2,
+      "explanation": "Both methods depend on distances or variances, which depend on units.",
+      "source": {
+        "title": "Importance of Feature Scaling — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/auto_examples/preprocessing/plot_scaling_importance.html"
+      }
+    },
+    {
+      "id": "data-scientist-050",
+      "competencyKey": "data.time-series-forecasting",
+      "text": "How should a forecasting model be evaluated?",
+      "options": [
+        "On rows drawn at random from the whole series",
+        "On periods earlier than the training window only",
+        "On the same periods that were used to fit it",
+        "On periods later than those used to fit it"
+      ],
+      "correctIndex": 3,
+      "explanation": "Random splits let the model learn from the future.",
+      "source": {
+        "title": "Evaluating point forecast accuracy (Forecasting: Principles and Practice, 3rd edition)",
+        "publisher": "Rob J Hyndman and George Athanasopoulos, OTexts",
+        "url": "https://otexts.com/fpp3/accuracy.html"
+      }
+    },
+    {
+      "id": "data-scientist-051",
+      "competencyKey": "data.time-series-forecasting",
+      "text": "What does a seasonal naive forecast predict?",
+      "options": [
+        "A straight line drawn through the first and last observations",
+        "The largest value that was observed in the most recent cycle",
+        "The value observed in the same season of the previous cycle",
+        "The average of every value that has ever been observed so far"
+      ],
+      "correctIndex": 2,
+      "explanation": "It is a simple benchmark that any seasonal model should beat.",
+      "source": {
+        "title": "Evaluating point forecast accuracy (Forecasting: Principles and Practice, 3rd edition)",
+        "publisher": "Rob J Hyndman and George Athanasopoulos, OTexts",
+        "url": "https://otexts.com/fpp3/accuracy.html"
+      }
+    },
+    {
+      "id": "data-scientist-052",
+      "competencyKey": "data.time-series-forecasting",
+      "text": "What does it mean for a series to be stationary?",
+      "options": [
+        "It has a steady upward trend that never reverses",
+        "Its statistical properties do not change over time",
+        "Its values are the same at every point in time",
+        "It contains no random variation of any kind at all"
+      ],
+      "correctIndex": 1,
+      "explanation": "Many classical models assume stationarity, often reached by differencing.",
+      "source": {
+        "title": "Lecture 8: The machine learning workflow I, time series — Systems and Toolchains for AI Engineers",
+        "publisher": "Carnegie Mellon University",
+        "url": "https://kitchingroup.cheme.cmu.edu/f26-06763/lectures/l08/notes.html"
+      }
+    },
+    {
+      "id": "data-scientist-053",
+      "competencyKey": "data.time-series-forecasting",
+      "text": "Why report prediction intervals with a forecast?",
+      "options": [
+        "To prove that the model has no systematic error in it",
+        "To remove the need to check the forecast against actuals",
+        "To show how much the actual value could plausibly differ",
+        "To make the point forecast itself become more accurate"
+      ],
+      "correctIndex": 2,
+      "explanation": "Decisions often depend on the range of outcomes, not just the central value.",
+      "source": {
+        "title": "Forecast evaluation for data scientists: common pitfalls and best practices",
+        "publisher": "Springer",
+        "url": "https://researchmgt.monash.edu/ws/portalfiles/portal/518081226/422049139_oa.pdf"
+      }
+    },
+    {
+      "id": "data-scientist-054",
+      "competencyKey": "data.time-series-forecasting",
+      "text": "What does reconciling forecasts in a hierarchy, such as region and country totals, ensure?",
+      "options": [
+        "The forecasts no longer contain any error at any level",
+        "Only the top level of the hierarchy is ever forecast",
+        "The lower-level forecasts add up to the higher-level ones",
+        "Every level of the hierarchy receives the same forecast"
+      ],
+      "correctIndex": 2,
+      "explanation": "Coherent forecasts keep decisions at different levels consistent.",
+      "source": {
+        "title": "HierarchicalForecast: A Reference Framework for Hierarchical Forecasting",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/html/2207.03517"
+      }
+    },
+    {
+      "id": "data-scientist-055",
+      "competencyKey": "data.recommendation-ranking",
+      "text": "What risk arises when a recommender is retrained on clicks from its own recommendations?",
+      "options": [
+        "A loss of all click data after each training run",
+        "A model that can no longer be stored on one machine",
+        "A feedback loop that narrows what users are shown",
+        "A guarantee that every item receives equal exposure"
+      ],
+      "correctIndex": 2,
+      "explanation": "The system mostly observes feedback on what it chose to show.",
+      "source": {
+        "title": "How Algorithmic Confounding in Recommendation Systems Increases Homogeneity and Decreases Utility",
+        "publisher": "arXiv (Chaney, Stewart and Engelhardt)",
+        "url": "https://arxiv.org/abs/1710.11214"
+      }
+    },
+    {
+      "id": "data-scientist-056",
+      "competencyKey": "data.recommendation-ranking",
+      "text": "How can a recommender learn about items it would not otherwise show?",
+      "options": [
+        "Train again and again on the very same click log",
+        "Always show only the items with the most clicks",
+        "Delete items that have never received any click",
+        "Reserve some traffic for deliberate exploration"
+      ],
+      "correctIndex": 3,
+      "explanation": "Exploration produces data that pure exploitation never would.",
+      "source": {
+        "title": "How Algorithmic Confounding in Recommendation Systems Increases Homogeneity and Decreases Utility",
+        "publisher": "arXiv (Chaney, Stewart and Engelhardt)",
+        "url": "https://arxiv.org/abs/1710.11214"
+      }
+    },
+    {
+      "id": "data-scientist-057",
+      "competencyKey": "data.recommendation-ranking",
+      "text": "Why can optimizing only for engagement be a poor goal for a recommender?",
+      "options": [
+        "Clicks and time spent may not reflect what users value",
+        "Engagement cannot be measured in any reliable way at all",
+        "A model is not able to predict behaviour such as clicking",
+        "Engagement metrics are always flat, whatever is shown"
+      ],
+      "correctIndex": 0,
+      "explanation": "Behaviour and reflective preference can diverge.",
+      "source": {
+        "title": "Recommender Systems: A Primer",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/html/2302.02579"
+      }
+    },
+    {
+      "id": "data-scientist-058",
+      "competencyKey": "data.recommendation-ranking",
+      "text": "Why are clicks on higher positions not clean evidence of higher relevance?",
+      "options": [
+        "Position changes the content of the item that is shown",
+        "Items placed higher are never shown to the same people",
+        "People click what they see first, regardless of quality",
+        "Clicks are recorded only for items in the lowest places"
+      ],
+      "correctIndex": 2,
+      "explanation": "Position bias confounds relevance with placement.",
+      "source": {
+        "title": "Recommender Systems: A Primer",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/html/2302.02579"
+      }
+    },
+    {
+      "id": "data-scientist-059",
+      "competencyKey": "data.text-llm-analysis",
+      "text": "What does Cohen's kappa measure?",
+      "options": [
+        "The share of rows on which a single model predicts correctly",
+        "The number of labels that each rater is allowed to choose",
+        "Agreement between two raters beyond what chance would give",
+        "The correlation between the length of two pieces of text"
+      ],
+      "correctIndex": 2,
+      "explanation": "Raw agreement can be high by chance when one label dominates.",
+      "source": {
+        "title": "cohen_kappa_score — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn developers",
+        "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html"
+      }
+    },
+    {
+      "id": "data-scientist-060",
+      "competencyKey": "data.text-llm-analysis",
+      "text": "Before using an LLM to label text for a study, what should be done?",
+      "options": [
+        "Assume it is correct because it writes fluent explanations",
+        "Ask the same model whether its labels are all correct",
+        "Use its labels and report no information about error",
+        "Compare its labels with human labels on a sample"
+      ],
+      "correctIndex": 3,
+      "explanation": "Validation against humans shows whether the labels fit this task.",
+      "source": {
+        "title": "LLMs instead of Human Judges? A Large Scale Empirical Study across 20 NLP Evaluation Tasks - ACL Anthology",
+        "publisher": "Association for Computational Linguistics",
+        "url": "https://aclanthology.org/2025.acl-short.20/"
+      }
+    },
+    {
+      "id": "data-scientist-061",
+      "competencyKey": "data.text-llm-analysis",
+      "text": "How does a small change to the prompt affect LLM annotation?",
+      "options": [
+        "It can change the labels, so the prompt should be fixed and recorded",
+        "It changes only the speed of the answers and not their content",
+        "It never changes any label, provided that the model stays the same",
+        "It matters only when the text being labelled is not in English"
+      ],
+      "correctIndex": 0,
+      "explanation": "Prompt wording is part of the measurement instrument.",
+      "source": {
+        "title": "Automated Annotation with Generative AI Requires Validation",
+        "publisher": "arXiv (Pangakis, Wolken and Fasching)",
+        "url": "https://arxiv.org/pdf/2306.00176"
+      }
+    },
+    {
+      "id": "data-scientist-062",
+      "competencyKey": "data.text-llm-analysis",
+      "text": "LLM labels are used for text in several languages and groups. Why check accuracy for each separately?",
+      "options": [
+        "A model's accuracy is always identical in every language",
+        "Labels in other languages cannot be stored in one table",
+        "Errors and biases can differ between languages and groups",
+        "Checking separately makes the model label the text faster"
+      ],
+      "correctIndex": 2,
+      "explanation": "An overall score can hide systematic errors in one subset.",
+      "source": {
+        "title": "Bias in, Bias out: Annotation Bias in Multilingual Large Language Models - ACL Anthology",
+        "publisher": "Association for Computational Linguistics",
+        "url": "https://aclanthology.org/2025.ommm-1.1/"
+      }
+    },
+    {
+      "id": "data-scientist-063",
+      "competencyKey": "data.explainability-fairness",
+      "text": "What does permutation feature importance measure?",
+      "options": [
+        "How many times a feature appears in the training file",
+        "How much a model's score drops when a feature is shuffled",
+        "How much a feature causes the outcome in the real world",
+        "How strongly a feature is correlated with the row number"
+      ],
+      "correctIndex": 1,
+      "explanation": "It describes the fitted model's reliance, not causation.",
+      "source": {
+        "title": "23 Permutation Feature Importance – Interpretable Machine Learning",
+        "publisher": "Christoph Molnar",
+        "url": "https://christophm.github.io/interpretable-ml-book/feature-importance.html"
+      }
+    },
+    {
+      "id": "data-scientist-064",
+      "competencyKey": "data.explainability-fairness",
+      "text": "For a high-stakes decision, what is an argument for an inherently interpretable model?",
+      "options": [
+        "It cannot be biased by the data that it was trained on",
+        "It is always far more accurate than any complex model",
+        "It needs no testing, because people can read its rules",
+        "Its stated reasoning is the reasoning it actually uses"
+      ],
+      "correctIndex": 3,
+      "explanation": "A post-hoc explanation of a black box may not be faithful to it.",
+      "source": {
+        "title": "[1811.10154] Stop Explaining Black Box Machine Learning Models for High Stakes Decisions and Use Interpretable Models Instead",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/1811.10154"
+      }
+    },
+    {
+      "id": "data-scientist-065",
+      "competencyKey": "data.explainability-fairness",
+      "text": "When two groups have different base rates, what is true of common fairness criteria?",
+      "options": [
+        "The criteria all mean the same thing and are met together",
+        "All fairness criteria can be met by removing the group column",
+        "A calibrated model automatically has equal error rates",
+        "Calibration and balanced error rates generally cannot all hold"
+      ],
+      "correctIndex": 3,
+      "explanation": "Except in special cases these conditions are mathematically incompatible.",
+      "source": {
+        "title": "Inherent Trade-Offs in the Fair Determination of Risk Scores",
+        "publisher": "arXiv (Kleinberg, Mullainathan and Raghavan)",
+        "url": "https://arxiv.org/pdf/1609.05807"
+      }
+    },
+    {
+      "id": "data-scientist-066",
+      "competencyKey": "data.explainability-fairness",
+      "text": "A model does not use a protected attribute. Why can it still treat groups differently?",
+      "options": [
+        "Models can read attributes that were never collected",
+        "Other features can act as proxies for the attribute",
+        "Removing a column always makes a model more biased",
+        "Group differences arise only from random number seeds"
+      ],
+      "correctIndex": 1,
+      "explanation": "Correlated features carry the same information, so outcomes need to be checked by group.",
+      "source": {
+        "title": "Classification",
+        "publisher": "Fairness and Machine Learning",
+        "url": "https://fairmlbook.org/classification.html"
+      }
+    },
+    {
+      "id": "data-scientist-067",
+      "competencyKey": "data.sql-analytics",
+      "text": "How does a window function differ from GROUP BY?",
+      "options": [
+        "It computes over related rows while keeping each row",
+        "It can be used only once in any one database query",
+        "It changes the stored values of the rows that it reads",
+        "It collapses every group of rows into a single result"
+      ],
+      "correctIndex": 0,
+      "explanation": "Window results are added alongside the detail rows.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 3.5. Window Functions",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/tutorial-window.html"
+      }
+    },
+    {
+      "id": "data-scientist-068",
+      "competencyKey": "data.sql-analytics",
+      "text": "Which approach is usual for keeping only the latest row per customer?",
+      "options": [
+        "Number rows per customer by date descending and keep number one",
+        "Order the whole table by date and keep just the first row of it",
+        "Group by customer and take the maximum of every column separately",
+        "Join the table to itself on the customer with no other condition"
+      ],
+      "correctIndex": 0,
+      "explanation": "Taking maxima column by column can mix values from different rows.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 3.5. Window Functions",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/tutorial-window.html"
+      }
+    },
+    {
+      "id": "data-scientist-069",
+      "competencyKey": "data.sql-analytics",
+      "text": "A LEFT JOIN's right-table column is filtered in the WHERE clause. What often happens?",
+      "options": [
+        "Unmatched left rows are removed, as with an inner join",
+        "The filter is ignored for all of the matched rows",
+        "The query returns every row from both of the tables",
+        "Duplicate rows are added for each unmatched left row"
+      ],
+      "correctIndex": 0,
+      "explanation": "NULL values from unmatched rows fail the condition; put it in ON to keep them.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 7.2. Table Expressions",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html"
+      }
+    },
+    {
+      "id": "data-scientist-070",
+      "competencyKey": "data.sql-analytics",
+      "text": "Why can grouping events by day give different totals for two analysts?",
+      "options": [
+        "A day has no fixed start in the SQL language at all",
+        "They may assign events to days using different time zones",
+        "Timestamps cannot be grouped in any relational database",
+        "The database picks a random day for events near midnight"
+      ],
+      "correctIndex": 1,
+      "explanation": "The time zone decides which calendar day a timestamp belongs to.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 9.9. Date/Time Functions and Operators",
+        "publisher": "PostgreSQL",
+        "url": "https://www.postgresql.org/docs/current/functions-datetime.html"
+      }
+    },
+    {
+      "id": "data-scientist-071",
+      "competencyKey": "data.sql-analytics",
+      "text": "What is the main idea of an incremental model in dbt?",
+      "options": [
+        "Rebuild the whole table from the start on every run",
+        "Add one new column to the table each time it is run",
+        "Process only new or changed rows on later runs",
+        "Increase the size of the warehouse on each later run"
+      ],
+      "correctIndex": 2,
+      "explanation": "It saves time and cost, and needs care with late or updated data.",
+      "source": {
+        "title": "Configure incremental models | dbt Developer Hub",
+        "publisher": "dbt Labs",
+        "url": "https://docs.getdbt.com/docs/build/incremental-models"
+      }
+    },
+    {
+      "id": "data-scientist-072",
+      "competencyKey": "data.python-dataframes",
+      "text": "How can a pandas merge guard against unexpected duplicate keys?",
+      "options": [
+        "Call dropna on the merged result only",
+        "Pass validate, for example \"many_to_one\"",
+        "Convert every key column to a float",
+        "Sort both frames before merging them"
+      ],
+      "correctIndex": 1,
+      "explanation": "The merge raises an error if the keys do not have the stated uniqueness.",
+      "source": {
+        "title": "Merge, join, concatenate and compare — pandas 3.1.2 documentation",
+        "publisher": "pandas developers",
+        "url": "https://pandas.pydata.org/docs/user_guide/merging.html"
+      }
+    },
+    {
+      "id": "data-scientist-073",
+      "competencyKey": "data.python-dataframes",
+      "text": "A CSV is too large to load into memory. What is a reasonable first step?",
+      "options": [
+        "Read only needed columns, in chunks and with compact dtypes",
+        "Rename the file so that pandas treats it as a smaller dataset",
+        "Read every column as text so that no value has to be converted",
+        "Load it twice and keep whichever copy happens to fit in memory"
+      ],
+      "correctIndex": 0,
+      "explanation": "Loading less data and using efficient types cuts memory use.",
+      "source": {
+        "title": "Scaling to large datasets — pandas 3.1.2 documentation",
+        "publisher": "pandas developers",
+        "url": "https://pandas.pydata.org/docs/user_guide/scale.html"
+      }
+    },
+    {
+      "id": "data-scientist-074",
+      "competencyKey": "data.python-dataframes",
+      "text": "What is the difference between .loc and .iloc in pandas?",
+      "options": [
+        ".loc copies the data, and .iloc deletes the selected part",
+        ".loc selects by integer position, and .iloc by label",
+        ".loc is for columns only, and .iloc is for rows only",
+        ".loc selects by label, and .iloc by integer position"
+      ],
+      "correctIndex": 3,
+      "explanation": "One is label based and the other position based.",
+      "source": {
+        "title": "10 minutes to pandas — pandas 3.1.2 documentation",
+        "publisher": "pandas developers",
+        "url": "https://pandas.pydata.org/docs/user_guide/10min.html"
+      }
+    },
+    {
+      "id": "data-scientist-075",
+      "competencyKey": "data.python-dataframes",
+      "text": "Which is a good habit for raw input data in an analysis project?",
+      "options": [
+        "Edit values by hand in the file and save over the original",
+        "Keep only screenshots of it, to save space on the disk",
+        "Delete it once the first cleaned version has been produced",
+        "Keep it unchanged and derive cleaned versions with code"
+      ],
+      "correctIndex": 3,
+      "explanation": "Preserving raw data lets every later step be repeated and checked.",
+      "source": {
+        "title": "Good enough practices in scientific computing",
+        "publisher": "PLOS Computational Biology (Wilson and co-authors)",
+        "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1005510"
+      }
+    },
+    {
+      "id": "data-scientist-076",
+      "competencyKey": "data.exploratory-analysis",
+      "text": "A value lies far from the rest of a sample. What should happen first?",
+      "options": [
+        "Replace it with the mean without noting that this was done",
+        "Delete it at once, since outliers always distort results",
+        "Investigate whether it is an error or a real observation",
+        "Keep it and never look at where the value may have come from"
+      ],
+      "correctIndex": 2,
+      "explanation": "Removal needs a reason, and real extremes can be the most informative points.",
+      "source": {
+        "title": "1.3.5.17. Detection of Outliers",
+        "publisher": "NIST/SEMATECH e-Handbook of Statistical Methods",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm"
+      }
+    },
+    {
+      "id": "data-scientist-077",
+      "competencyKey": "data.exploratory-analysis",
+      "text": "What is a drawback of filling all missing values with the column mean?",
+      "options": [
+        "It always changes the mean of the column considerably",
+        "It cannot be applied to any column that holds numbers",
+        "It understates variability and can distort relationships",
+        "It increases the number of rows that the dataset holds"
+      ],
+      "correctIndex": 2,
+      "explanation": "Imputed constants look like certain observations.",
+      "source": {
+        "title": "Missing Data and Multiple Imputation | Columbia University Mailman School of Public Health",
+        "publisher": "Columbia University Mailman School of Public Health",
+        "url": "https://www.publichealth.columbia.edu/research/population-health-methods/missing-data-and-multiple-imputation"
+      }
+    },
+    {
+      "id": "data-scientist-078",
+      "competencyKey": "data.exploratory-analysis",
+      "text": "A survey of current customers asks why people like the product. What bias is likely?",
+      "options": [
+        "None, because current customers are a random sample of all",
+        "Too many former customers answer, so views look too harsh",
+        "Those who left are missing, so views look too favourable",
+        "The answers are biased only if the survey is long to read"
+      ],
+      "correctIndex": 2,
+      "explanation": "The sample was filtered by the very outcome of interest.",
+      "source": {
+        "title": "Selection bias | Catalog of Bias",
+        "publisher": "Catalog of Bias",
+        "url": "https://catalogofbias.org/biases/selection-bias/"
+      }
+    },
+    {
+      "id": "data-scientist-079",
+      "competencyKey": "data.exploratory-analysis",
+      "text": "What is a datasheet for a dataset meant to record?",
+      "options": [
+        "Why and how it was collected, and its intended uses and limits",
+        "A guarantee that the data is free of errors for every purpose",
+        "Only the number of rows and the total size of the files on disk",
+        "The trained weights of the models that have made use of the data"
+      ],
+      "correctIndex": 0,
+      "explanation": "Documented provenance helps users judge whether the data suits their purpose.",
+      "source": {
+        "title": "Datasheets for Datasets",
+        "publisher": "arXiv (Gebru and co-authors)",
+        "url": "https://arxiv.org/abs/1803.09010"
+      }
+    },
+    {
+      "id": "data-scientist-080",
+      "competencyKey": "data.reproducible-analysis",
+      "text": "Which practice most helps someone else reproduce a result?",
+      "options": [
+        "Script every step from raw data to the reported figures",
+        "Send only the final charts together with a short summary",
+        "Keep intermediate results but discard the code used",
+        "Describe the manual spreadsheet edits from memory later"
+      ],
+      "correctIndex": 0,
+      "explanation": "A scripted path can be rerun and inspected.",
+      "source": {
+        "title": "Ten Simple Rules for Reproducible Computational Research | PLOS Computational Biology",
+        "publisher": "PLOS Computational Biology",
+        "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003285"
+      }
+    },
+    {
+      "id": "data-scientist-081",
+      "competencyKey": "data.reproducible-analysis",
+      "text": "Why record exact package versions for an analysis?",
+      "options": [
+        "It removes the need to keep the code under version control",
+        "Recorded versions make the code run noticeably faster",
+        "A different version can change behaviour and results",
+        "Python refuses to import packages that are not listed"
+      ],
+      "correctIndex": 2,
+      "explanation": "Pinned environments make a rerun comparable.",
+      "source": {
+        "title": "12. Virtual Environments and Packages — Python 3.15.3 documentation",
+        "publisher": "Python Software Foundation",
+        "url": "https://docs.python.org/3/tutorial/venv.html"
+      }
+    },
+    {
+      "id": "data-scientist-082",
+      "competencyKey": "data.reproducible-analysis",
+      "text": "A notebook gives a result only when its cells are run in an unusual order. What is the fix?",
+      "options": [
+        "Save the outputs and ask that nobody runs it a second time",
+        "Write the unusual order on a note and send it to readers",
+        "Copy the same notebook several times under new file names",
+        "Make it run cleanly from top to bottom in a fresh session"
+      ],
+      "correctIndex": 3,
+      "explanation": "Hidden state makes results unreliable and hard to repeat.",
+      "source": {
+        "title": "Principles - Quality assurance of code for analysis and research",
+        "publisher": "Analysis Function (UK Government)",
+        "url": "https://best-practice-and-impact.github.io/qa-of-code-guidance/principles.html"
+      }
+    },
+    {
+      "id": "data-scientist-083",
+      "competencyKey": "data.reproducible-analysis",
+      "text": "To reproduce a trained model, what needs to be versioned besides the code?",
+      "options": [
+        "Nothing, since code alone determines the result",
+        "Only the name of the person who ran the training",
+        "The dashboard that displays the model's metrics",
+        "The data, the configuration and the environment"
+      ],
+      "correctIndex": 3,
+      "explanation": "A model depends on its data and settings as much as on its code.",
+      "source": {
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning | Cloud Architecture Center | Google Cloud Documentation",
+        "publisher": "Google Cloud Architecture Center",
+        "url": "https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+      }
+    },
+    {
+      "id": "data-scientist-084",
+      "competencyKey": "data.problem-framing",
+      "text": "What should be clarified first when asked to \"predict churn\"?",
+      "options": [
+        "Which chart type will be used in the final slide deck",
+        "What decision or action the prediction will support",
+        "Which deep learning library the team likes the most",
+        "How many features can be pulled from the warehouse"
+      ],
+      "correctIndex": 1,
+      "explanation": "The intended action determines the target, horizon and metric.",
+      "source": {
+        "title": "Framing Data Science Problems the Right Way From the Start",
+        "publisher": "MIT Sloan Management Review",
+        "url": "https://sloanreview.mit.edu/article/framing-data-science-problems-the-right-way-from-the-start/"
+      }
+    },
+    {
+      "id": "data-scientist-085",
+      "competencyKey": "data.problem-framing",
+      "text": "What should analytical quality assurance be matched to?",
+      "options": [
+        "The seniority of the analyst who carried out the work",
+        "The number of pages in the report that is handed over",
+        "The risk and importance of the decision it informs",
+        "The amount of code that the analysis happens to contain"
+      ],
+      "correctIndex": 2,
+      "explanation": "Assurance should be proportionate to what is at stake.",
+      "source": {
+        "title": "The Aqua Book",
+        "publisher": "GOV.UK",
+        "url": "https://www.gov.uk/guidance/the-aqua-book"
+      }
+    },
+    {
+      "id": "data-scientist-086",
+      "competencyKey": "data.problem-framing",
+      "text": "What should an analyst state alongside results used for a decision?",
+      "options": [
+        "Only the single figure that supports the preferred option",
+        "A promise that the numbers cannot turn out to be wrong",
+        "The names of all functions that were called in the code",
+        "The assumptions, limitations and remaining uncertainty"
+      ],
+      "correctIndex": 3,
+      "explanation": "Decision makers need to know how far the result can be relied on.",
+      "source": {
+        "title": "The Aqua Book",
+        "publisher": "GOV.UK",
+        "url": "https://www.gov.uk/guidance/the-aqua-book"
+      }
+    },
+    {
+      "id": "data-scientist-087",
+      "competencyKey": "data.problem-framing",
+      "text": "What does a theory of change set out?",
+      "options": [
+        "How a model's weights change during each training step",
+        "How an intervention is expected to lead to its outcomes",
+        "The order in which the charts of a report are to be shown",
+        "Which team members are allowed to change the analysis"
+      ],
+      "correctIndex": 1,
+      "explanation": "It makes the causal assumptions explicit so they can be tested.",
+      "source": {
+        "title": "Magenta Book: Central Government guidance on evaluation (HTML)",
+        "publisher": "HM Treasury",
+        "url": "https://www.gov.uk/government/publications/the-magenta-book/magenta-book-central-government-guidance-on-evaluation-html"
+      }
+    },
+    {
+      "id": "data-scientist-088",
+      "competencyKey": "data.problem-framing",
+      "text": "What is a good reason to decide against building a model at all?",
+      "options": [
+        "A simple rule or query would answer the need well enough",
+        "The data is clean and the target is clearly defined",
+        "A stakeholder has asked for the result within a quarter",
+        "The team has not yet used the newest model architecture"
+      ],
+      "correctIndex": 0,
+      "explanation": "The simplest approach that meets the need is usually preferable.",
+      "source": {
+        "title": "Guide for Project Design - The Turing Way",
+        "publisher": "The Turing Way",
+        "url": "https://book.the-turing-way.org/project-design/project-design"
+      }
+    },
+    {
+      "id": "data-scientist-089",
+      "competencyKey": "data.metric-design",
+      "text": "In the HEART framework, what is the path from a goal to a metric?",
+      "options": [
+        "Features, then code, then whatever can be logged",
+        "Metrics, then goals chosen to match them later",
+        "Dashboards, then signals, then business goals",
+        "Goals, then signals of success, then metrics"
+      ],
+      "correctIndex": 3,
+      "explanation": "Starting from goals avoids measuring only what is easy.",
+      "source": {
+        "title": "Measuring the User Experience on a Large Scale: User-Centered Metrics for Web Applications",
+        "publisher": "ACM",
+        "url": "https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/36299.pdf"
+      }
+    },
+    {
+      "id": "data-scientist-090",
+      "competencyKey": "data.metric-design",
+      "text": "What does it mean for an experiment metric to be sensitive?",
+      "options": [
+        "It reacts only after the product has been retired from use",
+        "It can move detectably when the change has a real effect",
+        "It contains personal data that has to be kept confidential",
+        "It changes a great deal from day to day with no clear cause"
+      ],
+      "correctIndex": 1,
+      "explanation": "An insensitive metric cannot show improvements within a practical test.",
+      "source": {
+        "title": "STEDII Properties of a Good Metric - Microsoft Research",
+        "publisher": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/stedii-properties-of-a-good-metric"
+      }
+    },
+    {
+      "id": "data-scientist-091",
+      "competencyKey": "data.metric-design",
+      "text": "What often happens when a measure becomes a target with strong rewards?",
+      "options": [
+        "Nobody changes behaviour, because numbers do not matter",
+        "The goal is reached faster than the measure can record it",
+        "People improve the number in ways that miss the real goal",
+        "The measure becomes a more accurate reflection of the goal"
+      ],
+      "correctIndex": 2,
+      "explanation": "Targets invite gaming, so pair them with checks on the underlying goal.",
+      "source": {
+        "title": "Corrective Policy and Goodhart’s Law: The Case of Carbon Emissions from Automobiles",
+        "publisher": "Yale University",
+        "url": "https://economics.yale.edu/sites/default/files/reynaertsallee_gaming_201611.pdf"
+      }
+    },
+    {
+      "id": "data-scientist-092",
+      "competencyKey": "data.metric-design",
+      "text": "Why can a proxy metric be risky for an AI system?",
+      "options": [
+        "Only people, and never systems, can optimize for a proxy",
+        "Proxies cannot be computed until after the system is retired",
+        "Optimizing it hard can drift away from what it stands for",
+        "A proxy is always identical to the outcome that it replaces"
+      ],
+      "correctIndex": 2,
+      "explanation": "Strong optimization exploits the gap between proxy and goal.",
+      "source": {
+        "title": "The Problem with Metrics is a Fundamental Problem for AI",
+        "publisher": "arXiv (Thomas and Uminsky)",
+        "url": "https://arxiv.org/abs/2002.08512"
+      }
+    },
+    {
+      "id": "data-scientist-093",
+      "competencyKey": "data.decision-communication",
+      "text": "What makes a figure in a report easier to understand?",
+      "options": [
+        "A clear message, labelled axes and no needless decoration",
+        "As many series as possible placed on one pair of axes",
+        "Three-dimensional bars and a different colour for each",
+        "No title or labels, so that readers look more closely"
+      ],
+      "correctIndex": 0,
+      "explanation": "A figure should be designed for its audience and its point.",
+      "source": {
+        "title": "Ten Simple Rules for Better Figures | PLOS Computational Biology",
+        "publisher": "PLOS Computational Biology",
+        "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003833"
+      }
+    },
+    {
+      "id": "data-scientist-094",
+      "competencyKey": "data.decision-communication",
+      "text": "How should the uncertainty of an estimate be shown to non-specialists?",
+      "options": [
+        "Leave it out so that the main figure looks more decisive",
+        "Give many decimal places so that the figure looks precise",
+        "Show only the formula for the standard error in a footnote",
+        "State a likely range in plain words next to the estimate"
+      ],
+      "correctIndex": 3,
+      "explanation": "A plain range helps readers judge how much weight the figure can bear.",
+      "source": {
+        "title": "Presenting and communicating uncertainty",
+        "publisher": "Uncertainty Toolkit for Analysts in Government",
+        "url": "https://analystsuncertaintytoolkit.github.io/UncertaintyWeb/chapter_6.html"
+      }
+    },
+    {
+      "id": "data-scientist-095",
+      "competencyKey": "data.decision-communication",
+      "text": "An estimate rose 0.2 points, within its margin of error. How should this be reported?",
+      "options": [
+        "Report that the figure fell, to be on the cautious side",
+        "Say that the change is too small to be sure it is real",
+        "Say nothing about the estimate until it changes a lot",
+        "Report a clear rise and leave out the margin of error"
+      ],
+      "correctIndex": 1,
+      "explanation": "Readers should not be led to see a signal in what may be noise.",
+      "source": {
+        "title": "Communicating quality, uncertainty and change – Government Analysis Function",
+        "publisher": "Government Analysis Function",
+        "url": "https://analysisfunction.civilservice.gov.uk/policy-store/communicating-quality-uncertainty-and-change/"
+      }
+    },
+    {
+      "id": "data-scientist-096",
+      "competencyKey": "data.decision-communication",
+      "text": "What does the IPCC guidance recommend when describing how certain a finding is?",
+      "options": [
+        "Use whichever words sound most persuasive",
+        "Avoid saying anything about uncertainty at all",
+        "State every finding as if it were fully certain",
+        "Use calibrated language with defined meanings"
+      ],
+      "correctIndex": 3,
+      "explanation": "Defined terms let different readers understand confidence in the same way.",
+      "source": {
+        "title": "Guidance Note for Lead Authors of the IPCC Fifth Assessment Report on Consistent Treatment of Uncertainties",
+        "publisher": "Intergovernmental Panel on Climate Change (IPCC)",
+        "url": "https://www.ipcc.ch/site/assets/uploads/2017/08/AR5_Uncertainty_Guidance_Note.pdf"
+      }
+    }
+  ]
+}

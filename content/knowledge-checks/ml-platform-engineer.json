@@ -1,0 +1,1735 @@
+{
+  "profileKey": "ml-platform-engineer",
+  "version": 1,
+  "reviewStatus": "draft",
+  "questions": [
+    {
+      "id": "ml-platform-engineer-001",
+      "competencyKey": "ml.ml-fundamentals",
+      "text": "Which metric answers \"of the items flagged positive, how many really were\"?",
+      "options": [
+        "Specificity",
+        "Recall",
+        "Accuracy",
+        "Precision"
+      ],
+      "correctIndex": 3,
+      "explanation": "Precision is true positives divided by all predicted positives.",
+      "source": {
+        "title": "Classification: Accuracy, recall, precision, and related metrics | Machine Learning | Google for Developers",
+        "publisher": "Google for Developers",
+        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-002",
+      "competencyKey": "ml.ml-fundamentals",
+      "text": "Raising the decision threshold of a binary classifier usually does what?",
+      "options": [
+        "Flags more items, trading some precision for recall",
+        "Flags fewer items, trading some recall for precision",
+        "Leaves both precision and recall exactly unchanged",
+        "Retrains the model on a smaller set of the examples"
+      ],
+      "correctIndex": 1,
+      "explanation": "The threshold turns scores into decisions and should reflect the cost of errors.",
+      "source": {
+        "title": "Tuning the decision threshold for class prediction",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/classification_threshold.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-003",
+      "competencyKey": "ml.ml-fundamentals",
+      "text": "Why hold out a final test set in addition to cross-validating?",
+      "options": [
+        "A test set makes the final model train much faster",
+        "The test set is where hyperparameters should be tuned",
+        "Cross-validation cannot be run more than a single time",
+        "Choices tuned on validation scores can overfit to them"
+      ],
+      "correctIndex": 3,
+      "explanation": "An untouched set gives an unbiased check of the final choice.",
+      "source": {
+        "title": "3.1. Cross-validation: evaluating estimator performance — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/cross_validation.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-004",
+      "competencyKey": "ml.ml-fundamentals",
+      "text": "What is data leakage?",
+      "options": [
+        "Training data is copied to a public storage location",
+        "Training uses information unavailable at prediction time",
+        "A model's weights are larger than the memory available",
+        "Some rows are lost while a dataset is being transferred"
+      ],
+      "correctIndex": 1,
+      "explanation": "Leakage inflates offline scores that then fail in production.",
+      "source": {
+        "title": "12. Common pitfalls and recommended practices - scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-005",
+      "competencyKey": "ml.deep-learning",
+      "text": "What does the attention mechanism in a transformer let a model do?",
+      "options": [
+        "Weigh which other tokens matter when processing each token",
+        "Store every training example exactly as it was first seen",
+        "Process only one token of the input for the whole request",
+        "Run without any learned parameters during the inference"
+      ],
+      "correctIndex": 0,
+      "explanation": "Attention builds context-dependent representations.",
+      "source": {
+        "title": "How do Transformers work? · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/learn/llm-course/chapter1/4"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-006",
+      "competencyKey": "ml.deep-learning",
+      "text": "How does LoRA fine-tune a large model efficiently?",
+      "options": [
+        "It deletes most layers and trains what is left over",
+        "It retrains every weight of the model on the new data",
+        "It trains small low-rank matrices and freezes the weights",
+        "It changes only the tokenizer that the model uses"
+      ],
+      "correctIndex": 2,
+      "explanation": "Far fewer parameters are trained and stored.",
+      "source": {
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/pdf/2106.09685"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-007",
+      "competencyKey": "ml.deep-learning",
+      "text": "What does a key-value cache save during autoregressive generation?",
+      "options": [
+        "Tokenizing the response before it is sent to the user",
+        "Training the model on the conversation that is in progress",
+        "Recomputing attention keys and values for earlier tokens",
+        "Downloading the model weights again for every request"
+      ],
+      "correctIndex": 2,
+      "explanation": "It trades memory for much faster decoding.",
+      "source": {
+        "title": "Cache strategies · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/docs/transformers/main/en/kv_cache"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-008",
+      "competencyKey": "ml.deep-learning",
+      "text": "What is the aim of parameter-efficient fine-tuning methods?",
+      "options": [
+        "Make the base model larger before it is trained again",
+        "Convert a model into a set of hand-written rules",
+        "Adapt a model while training only a small part of it",
+        "Remove the need for any training examples at all"
+      ],
+      "correctIndex": 2,
+      "explanation": "They cut memory and storage needs compared with full fine-tuning.",
+      "source": {
+        "title": "PEFT · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/docs/peft/index"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-009",
+      "competencyKey": "ml.train-evaluate",
+      "text": "What does supervised fine-tuning of a language model train on?",
+      "options": [
+        "Random text with no relation to the intended task",
+        "Only the scores that users gave to earlier answers",
+        "Examples of inputs paired with the desired outputs",
+        "The model's own weights, with no data being needed"
+      ],
+      "correctIndex": 2,
+      "explanation": "The model learns to imitate the demonstrated responses.",
+      "source": {
+        "title": "SFT Trainer · Hugging Face",
+        "publisher": "Hugging Face",
+        "url": "https://huggingface.co/docs/trl/sft_trainer"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-010",
+      "competencyKey": "ml.train-evaluate",
+      "text": "Why might a model's high public benchmark score overstate its ability?",
+      "options": [
+        "The test items or close copies may have been in its training data",
+        "Public benchmarks are always harder than the real-world tasks",
+        "Models are not able to answer questions that they have not seen",
+        "A benchmark score can be computed only once for any one model"
+      ],
+      "correctIndex": 0,
+      "explanation": "Contamination and overfitting to benchmarks inflate scores.",
+      "source": {
+        "title": "A Careful Examination of Large Language Model Performance on Grade School Arithmetic",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2405.00332"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-011",
+      "competencyKey": "ml.train-evaluate",
+      "text": "In RAG evaluation, what does groundedness check?",
+      "options": [
+        "Whether the question was phrased politely by the user",
+        "Whether the documents are stored in the right database",
+        "Whether the answer is supported by the retrieved context",
+        "Whether the answer was produced within the time limit"
+      ],
+      "correctIndex": 2,
+      "explanation": "It detects content that the sources do not support.",
+      "source": {
+        "title": "Retrieval-Augmented Generation (RAG) Evaluators for Generative AI - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-012",
+      "competencyKey": "ml.train-evaluate",
+      "text": "What should be done before relying on a model as a judge of outputs?",
+      "options": [
+        "Use the same model to produce and to grade every answer",
+        "Give it the longest answers first so that it stays fair",
+        "Assume that its scores are exact, because they are numbers",
+        "Check its judgments against human ratings and known biases"
+      ],
+      "correctIndex": 3,
+      "explanation": "LLM judges show position and verbosity biases.",
+      "source": {
+        "title": "[2306.05685] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2306.05685"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-013",
+      "competencyKey": "ml.mlops-lifecycle",
+      "text": "What should an experiment tracking run record?",
+      "options": [
+        "Parameters, metrics, code version and artifacts",
+        "Only the final accuracy figure of the best run",
+        "The price of each server that the company owns",
+        "The names of the people in the team meeting"
+      ],
+      "correctIndex": 0,
+      "explanation": "It lets runs be compared and reproduced.",
+      "source": {
+        "title": "ML Experiment Tracking",
+        "publisher": "MLflow",
+        "url": "https://mlflow.org/docs/latest/ml/tracking/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-014",
+      "competencyKey": "ml.mlops-lifecycle",
+      "text": "What is a model registry for?",
+      "options": [
+        "Serving predictions to users with the lowest latency",
+        "Versioning models and tracking which one is deployed",
+        "Storing the raw training data for the whole company",
+        "Writing the application code that calls the models"
+      ],
+      "correctIndex": 1,
+      "explanation": "It links each version to its lineage and stage.",
+      "source": {
+        "title": "ML Model Registry",
+        "publisher": "MLflow",
+        "url": "https://mlflow.org/docs/latest/ml/model-registry/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-015",
+      "competencyKey": "ml.mlops-lifecycle",
+      "text": "What does continuous training add to CI and CD in MLOps?",
+      "options": [
+        "Removing the need to monitor a model after it is deployed",
+        "Automatic hiring of engineers when the team is too busy",
+        "Automatic retraining of models, for example on new data",
+        "Running the same unit test repeatedly without stopping"
+      ],
+      "correctIndex": 2,
+      "explanation": "Models degrade as data changes, so retraining is part of the system.",
+      "source": {
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning | Cloud Architecture Center | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-016",
+      "competencyKey": "ml.mlops-lifecycle",
+      "text": "What is training-serving skew?",
+      "options": [
+        "A difference between how data is handled in training and serving",
+        "A delay between a request arriving and the model answering it",
+        "A model that has more parameters than its training examples",
+        "A disagreement between two engineers about which model to ship"
+      ],
+      "correctIndex": 0,
+      "explanation": "It causes production performance to differ from offline results.",
+      "source": {
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning | Cloud Architecture Center | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-017",
+      "competencyKey": "ml.training-pipelines",
+      "text": "Why split a machine learning workflow into pipeline steps?",
+      "options": [
+        "It removes the need to version the code and the data",
+        "It guarantees that the model will be more accurate",
+        "Steps can be reused, rerun and scaled on their own",
+        "A single script is not able to load any data at all"
+      ],
+      "correctIndex": 2,
+      "explanation": "Independent steps allow caching and suitable compute per step.",
+      "source": {
+        "title": "What are machine learning pipelines? - Azure Machine Learning",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/machine-learning/concept-ml-pipelines?view=azureml-api-2"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-018",
+      "competencyKey": "ml.training-pipelines",
+      "text": "What can schema-based data validation catch before training?",
+      "options": [
+        "Missing features, wrong types and unexpected values",
+        "Whether users will like the feature that is planned",
+        "The accuracy that the next model version will reach",
+        "The number of GPUs the job will need next quarter"
+      ],
+      "correctIndex": 0,
+      "explanation": "Bad data is stopped before it reaches the trainer.",
+      "source": {
+        "title": "TensorFlow Data Validation: Checking and analyzing your data | TFX",
+        "publisher": "TensorFlow",
+        "url": "https://www.tensorflow.org/tfx/guide/tfdv"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-019",
+      "competencyKey": "ml.training-pipelines",
+      "text": "Why stream data in batches through a preprocessing pipeline?",
+      "options": [
+        "To process datasets larger than memory and keep GPUs fed",
+        "To avoid ever using more than one processor at a time",
+        "To convert every dataset into a single enormous file",
+        "To make sure that each record is read at least ten times"
+      ],
+      "correctIndex": 0,
+      "explanation": "Streaming execution bounds memory while feeding training or inference.",
+      "source": {
+        "title": "Ray Data: Scalable data processing for AI workloads — Ray 2.61.0",
+        "publisher": "Ray (Anyscale)",
+        "url": "https://docs.ray.io/en/latest/data/index.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-020",
+      "competencyKey": "ml.training-pipelines",
+      "text": "What is a consequence of vacuuming old files from a versioned table?",
+      "options": [
+        "Every query against the table then becomes much slower",
+        "Time travel to versions that need them no longer works",
+        "The schema of the table is reset to its first version",
+        "The current version of the table is deleted with them"
+      ],
+      "correctIndex": 1,
+      "explanation": "Retention must cover any need to reproduce past training data.",
+      "source": {
+        "title": "Remove files no longer referenced by a Delta table (Table utility commands)",
+        "publisher": "Delta Lake documentation (Linux Foundation)",
+        "url": "https://docs.delta.io/latest/delta-utility.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-021",
+      "competencyKey": "ml.serving-inference",
+      "text": "When is batch inference a better fit than a real-time endpoint?",
+      "options": [
+        "Interactive requests that a user is waiting to see",
+        "Large volumes where results are not needed at once",
+        "A single prediction needed within a few milliseconds",
+        "Requests that must stream tokens as they are produced"
+      ],
+      "correctIndex": 1,
+      "explanation": "Batch jobs trade latency for throughput and cost.",
+      "source": {
+        "title": "Endpoints for inference - Azure Machine Learning",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/machine-learning/concept-endpoints?view=azureml-api-2"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-022",
+      "competencyKey": "ml.serving-inference",
+      "text": "What is the trade-off of dynamic batching in model serving?",
+      "options": [
+        "Faster single requests but much lower GPU utilization",
+        "Lower throughput in exchange for much better accuracy",
+        "Less memory use together with no effect on latency",
+        "Higher throughput, at the cost of some added waiting"
+      ],
+      "correctIndex": 3,
+      "explanation": "Requests wait briefly so they can be processed together.",
+      "source": {
+        "title": "Batchers - NVIDIA Triton Inference Server",
+        "publisher": "NVIDIA",
+        "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/batcher.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-023",
+      "competencyKey": "ml.serving-inference",
+      "text": "What does quantizing a model's weights usually trade?",
+      "options": [
+        "The need for a GPU in exchange for more training data",
+        "Latency for the ability to learn from each request",
+        "Some speed for a larger model that is more accurate",
+        "Some precision for lower memory use and faster serving"
+      ],
+      "correctIndex": 3,
+      "explanation": "Quality should be re-evaluated after quantization.",
+      "source": {
+        "title": "Quantization - vLLM",
+        "publisher": "vLLM",
+        "url": "https://github.com/vllm-project/vllm/blob/main/docs/features/quantization/README.md"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-024",
+      "competencyKey": "ml.serving-inference",
+      "text": "What problem does PagedAttention address?",
+      "options": [
+        "Slow downloads of model files from a remote registry",
+        "Wasted GPU memory from fragmented key-value caches",
+        "Errors in the tokenizer for languages other than English",
+        "The cost of labelling data for supervised training runs"
+      ],
+      "correctIndex": 1,
+      "explanation": "Paging the cache allows more requests to be batched together.",
+      "source": {
+        "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2309.06180"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-025",
+      "competencyKey": "ml.ai-platform-architecture",
+      "text": "Why apply token-based limits at an AI gateway rather than only request limits?",
+      "options": [
+        "Requests differ widely in how much model capacity they use",
+        "Providers charge per request and never for the tokens used",
+        "Gateways are technically unable to count individual requests",
+        "Token limits make each of the model's answers more accurate"
+      ],
+      "correctIndex": 0,
+      "explanation": "Tokens track cost and capacity more closely than request counts.",
+      "source": {
+        "title": "Azure API Management policy reference - llm-token-limit",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/api-management/llm-token-limit-policy"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-026",
+      "competencyKey": "ml.ai-platform-architecture",
+      "text": "What is a benefit of placing a gateway in front of several model deployments?",
+      "options": [
+        "Each application can then keep its own provider secret",
+        "Model responses no longer need to be validated at all",
+        "Central control of keys, quotas, logging and failover",
+        "Latency drops to zero for every request that is made"
+      ],
+      "correctIndex": 2,
+      "explanation": "Cross-cutting concerns are handled once.",
+      "source": {
+        "title": "Azure API Management policy reference - llm-token-limit",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/api-management/llm-token-limit-policy"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-027",
+      "competencyKey": "ml.ai-platform-architecture",
+      "text": "What does a control plane for an AI platform mainly provide?",
+      "options": [
+        "A replacement for identity management across the company",
+        "One place to govern, observe and manage models and agents",
+        "The user interface of each application that is built on it",
+        "The GPU hardware on which the model weights are executed"
+      ],
+      "correctIndex": 1,
+      "explanation": "It separates management concerns from the data path.",
+      "source": {
+        "title": "Microsoft Foundry governance - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/control-plane/overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-028",
+      "competencyKey": "ml.ai-platform-architecture",
+      "text": "What is a vector index used for in an AI platform?",
+      "options": [
+        "Enforcing rate limits on calls made to each deployment",
+        "Storing the prompts so that they can never be changed",
+        "Training the base model on the company's private files",
+        "Finding items whose embeddings are similar to a query's"
+      ],
+      "correctIndex": 3,
+      "explanation": "It powers semantic retrieval.",
+      "source": {
+        "title": "Vector Search Overview - Foundry IQ (Azure AI Search)",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-029",
+      "competencyKey": "ml.ai-platform-architecture",
+      "text": "How should an internal platform be treated, according to platform engineering guidance?",
+      "options": [
+        "As a product with users, whose needs shape it",
+        "As a ticket queue where each change is done by hand",
+        "As a one-off project that ends once it is launched",
+        "As a mandate that teams must use without feedback"
+      ],
+      "correctIndex": 0,
+      "explanation": "Adoption follows from usefulness and ease of use.",
+      "source": {
+        "title": "CNCF Platforms White Paper | CNCF TAG App Delivery",
+        "publisher": "CNCF TAG App Delivery",
+        "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-030",
+      "competencyKey": "ml.kubernetes-gpu-ops",
+      "text": "How does a pod usually request a GPU in Kubernetes?",
+      "options": [
+        "By adding the word \"gpu\" to the name of the container image",
+        "It cannot, as Kubernetes has no way of scheduling GPUs at all",
+        "By asking for more than one thousand millicores of CPU time",
+        "Through an extended resource limit set by a device plugin"
+      ],
+      "correctIndex": 3,
+      "explanation": "Device plugins advertise GPUs as schedulable resources.",
+      "source": {
+        "title": "Schedule GPUs | Kubernetes",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-031",
+      "competencyKey": "ml.kubernetes-gpu-ops",
+      "text": "What is the purpose of tainting GPU nodes?",
+      "options": [
+        "Encrypt the traffic that passes between the nodes",
+        "Keep pods without a matching toleration off them",
+        "Increase the memory that each GPU makes available",
+        "Force every pod in the cluster to be run on them"
+      ],
+      "correctIndex": 1,
+      "explanation": "Taints reserve expensive nodes for the workloads that need them.",
+      "source": {
+        "title": "Taints and Tolerations | Kubernetes",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-032",
+      "competencyKey": "ml.kubernetes-gpu-ops",
+      "text": "A pod tolerates a node's taint. Does that guarantee it is scheduled there?",
+      "options": [
+        "No; tolerating pods can never run on a tainted node",
+        "No; affinity or selectors are needed to draw it there",
+        "Yes; a toleration always forces the pod onto that node",
+        "Yes; tolerations override all of the resource requests"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tolerations permit scheduling but do not attract.",
+      "source": {
+        "title": "Taints and Tolerations | Kubernetes",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-033",
+      "competencyKey": "ml.kubernetes-gpu-ops",
+      "text": "What is a limitation of time-slicing a GPU between pods?",
+      "options": [
+        "It requires each pod to run on a separate physical node",
+        "It gives no memory isolation between the workloads",
+        "It doubles the amount of memory that each pod can use",
+        "It allows only one pod to ever use the GPU at a time"
+      ],
+      "correctIndex": 1,
+      "explanation": "One workload can exhaust memory and affect the others.",
+      "source": {
+        "title": "Time-Slicing GPUs in Kubernetes — NVIDIA GPU Operator",
+        "publisher": "NVIDIA",
+        "url": "https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-034",
+      "competencyKey": "ml.kubernetes-gpu-ops",
+      "text": "What does a Kueue ClusterQueue govern?",
+      "options": [
+        "The order in which container images are downloaded",
+        "Quotas for the resources that queued jobs may consume",
+        "The users who may read the logs of the control plane",
+        "The network routes between services within a cluster"
+      ],
+      "correctIndex": 1,
+      "explanation": "Jobs are admitted when quota is available.",
+      "source": {
+        "title": "Cluster Queue",
+        "publisher": "Kueue (Kubernetes SIG Scheduling)",
+        "url": "https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-035",
+      "competencyKey": "ml.ai-observability",
+      "text": "What is the benefit of standard semantic conventions for generative AI telemetry?",
+      "options": [
+        "Prompts are automatically removed from every system",
+        "Traces no longer need to be collected or stored anywhere",
+        "Each model becomes cheaper to run on the same hardware",
+        "Model calls are described consistently across tools"
+      ],
+      "correctIndex": 3,
+      "explanation": "Shared attribute names make data comparable and portable.",
+      "source": {
+        "title": "semantic-conventions-genai/docs/README.md at main · open-telemetry/semantic-conventions-genai",
+        "publisher": "OpenTelemetry (GitHub)",
+        "url": "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/README.md"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-036",
+      "competencyKey": "ml.ai-observability",
+      "text": "Which is useful to record on the span of a model call?",
+      "options": [
+        "Model name, token counts and latency",
+        "The full password of the signed-in user",
+        "The API key used to authenticate it",
+        "The source code of the calling service"
+      ],
+      "correctIndex": 0,
+      "explanation": "These explain cost and performance without exposing secrets.",
+      "source": {
+        "title": "semantic-conventions-genai/docs/README.md at main · open-telemetry/semantic-conventions-genai",
+        "publisher": "OpenTelemetry (GitHub)",
+        "url": "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/README.md"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-037",
+      "competencyKey": "ml.ai-observability",
+      "text": "Why monitor output quality in production and not only latency and errors?",
+      "options": [
+        "Error rates are impossible to collect from model APIs",
+        "Quality never changes once a model has been deployed",
+        "A call can succeed technically and still answer badly",
+        "Latency cannot be measured for any generative model"
+      ],
+      "correctIndex": 2,
+      "explanation": "Continuous evaluation of sampled traffic catches quality regressions.",
+      "source": {
+        "title": "Observability in Generative AI - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-038",
+      "competencyKey": "ml.ai-observability",
+      "text": "What is the advantage of alerting on error budget burn rate?",
+      "options": [
+        "Alerts arrive only after the whole budget has been spent",
+        "It removes the need to define any service level objective",
+        "Alerts fire for every single failed request that occurs",
+        "Alerts reflect how fast reliability targets are at risk"
+      ],
+      "correctIndex": 3,
+      "explanation": "Burn rates balance speed of detection against noise.",
+      "source": {
+        "title": "Google SRE - Prometheus Alerting: Turn SLOs into Alerts",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/workbook/alerting-on-slos/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-039",
+      "competencyKey": "ml.ai-observability",
+      "text": "What is a service level indicator?",
+      "options": [
+        "The name of the engineer who is on call during a given week",
+        "A legal penalty that is paid when a service is not available",
+        "A list of the features that a service is planned to include",
+        "A measured value of service behaviour, such as success rate"
+      ],
+      "correctIndex": 3,
+      "explanation": "An SLO sets the target for an indicator.",
+      "source": {
+        "title": "Implementing SLOs",
+        "publisher": "Google SRE Workbook",
+        "url": "https://sre.google/workbook/implementing-slos/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-040",
+      "competencyKey": "ml.eval-driven-development",
+      "text": "What makes a success criterion for an LLM feature useful?",
+      "options": [
+        "It is specific and measurable on test cases",
+        "It refers only to the size of the model used",
+        "It says that the answers should be very good",
+        "It is decided after the results have been seen"
+      ],
+      "correctIndex": 0,
+      "explanation": "Clear criteria allow changes to be judged objectively.",
+      "source": {
+        "title": "Define success criteria and build evaluations - Claude Platform Docs",
+        "publisher": "Anthropic",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-041",
+      "competencyKey": "ml.eval-driven-development",
+      "text": "Which grading method is preferred when the correct answer is exact?",
+      "options": [
+        "No grading at all",
+        "A second large model",
+        "A vote by all staff",
+        "A code-based check"
+      ],
+      "correctIndex": 3,
+      "explanation": "Deterministic checks are fast, cheap and reliable.",
+      "source": {
+        "title": "Define success criteria and build evaluations - Claude Platform Docs",
+        "publisher": "Anthropic",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-042",
+      "competencyKey": "ml.eval-driven-development",
+      "text": "How is an evaluation dataset used during development?",
+      "options": [
+        "It is used once and then discarded for good",
+        "Each new version is scored on it and compared",
+        "It is added to the prompt of every live request",
+        "It replaces the monitoring of production traffic"
+      ],
+      "correctIndex": 1,
+      "explanation": "Repeatable scoring shows whether a change helped.",
+      "source": {
+        "title": "LLM and Agent Evaluation",
+        "publisher": "MLflow",
+        "url": "https://mlflow.org/docs/latest/genai/eval-monitor/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-043",
+      "competencyKey": "ml.eval-driven-development",
+      "text": "What is a sound source of new evaluation cases?",
+      "options": [
+        "Questions unrelated to what users actually do",
+        "Real failures found in logs and user feedback",
+        "Examples copied from a competitor's marketing",
+        "Only the inputs that already pass every time"
+      ],
+      "correctIndex": 1,
+      "explanation": "Adding failures turns them into regression tests.",
+      "source": {
+        "title": "Evaluation best practices",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-044",
+      "competencyKey": "ml.eval-driven-development",
+      "text": "What is the purpose of red teaming an AI system?",
+      "options": [
+        "Probing it with adversarial inputs to find weaknesses",
+        "Reducing the price of each call made to the model",
+        "Measuring how quickly it answers ordinary questions",
+        "Translating its answers into several other languages"
+      ],
+      "correctIndex": 0,
+      "explanation": "Finding failures before attackers do allows mitigation.",
+      "source": {
+        "title": "AI Red Teaming Agent - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-045",
+      "competencyKey": "ml.ai-safety-security",
+      "text": "What is prompt injection?",
+      "options": [
+        "A database command that is hidden in a web form's input field",
+        "A way of loading model weights into memory much more quickly",
+        "Input that causes a model to ignore its intended instructions",
+        "A method of adding more training examples to a running model"
+      ],
+      "correctIndex": 2,
+      "explanation": "It can arrive directly from a user or indirectly through content.",
+      "source": {
+        "title": "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM01_PromptInjection.md"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-046",
+      "competencyKey": "ml.ai-safety-security",
+      "text": "In adversarial machine learning, what is data poisoning?",
+      "options": [
+        "Deleting the logs after an attack has been carried out",
+        "Sending so many requests that the service becomes too slow",
+        "Tampering with training data to influence model behaviour",
+        "Reading the model's weights from an unprotected disk"
+      ],
+      "correctIndex": 2,
+      "explanation": "Poisoned data can plant errors or backdoors.",
+      "source": {
+        "title": "AI 100-2 E2025, Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations",
+        "publisher": "NIST CSRC",
+        "url": "https://csrc.nist.gov/pubs/ai/100/2/e2025/final"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-047",
+      "competencyKey": "ml.ai-safety-security",
+      "text": "What does a content safety service do?",
+      "options": [
+        "Trains a new base model for each separate customer",
+        "Encrypts the model weights while they are in memory",
+        "Classifies text and images for harmful categories",
+        "Guarantees that a model never states anything false"
+      ],
+      "correctIndex": 2,
+      "explanation": "It is one layer of defence, with configurable thresholds.",
+      "source": {
+        "title": "What is Azure AI Content Safety? - Azure AI services",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-048",
+      "competencyKey": "ml.ai-safety-security",
+      "text": "Why set content filter thresholds per use case?",
+      "options": [
+        "Filters work only on the first request of each session",
+        "A single threshold cannot be stored by any such service",
+        "Higher thresholds make the model generate text faster",
+        "Acceptable content and risk differ between applications"
+      ],
+      "correctIndex": 3,
+      "explanation": "A clinical tool and a children's game need different settings.",
+      "source": {
+        "title": "What is Azure AI Content Safety? - Azure AI services",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-049",
+      "competencyKey": "ml.ai-safety-security",
+      "text": "What is the risk of filtering a streamed response asynchronously?",
+      "options": [
+        "Every token must then be generated a second time",
+        "Harmful text may be shown before it is flagged",
+        "The response can no longer be streamed at all",
+        "The filter will block all of the safe responses"
+      ],
+      "correctIndex": 1,
+      "explanation": "Lower latency is traded against immediate blocking.",
+      "source": {
+        "title": "Content Streaming in Azure OpenAI",
+        "publisher": "Microsoft Learn (Microsoft Foundry)",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-streaming"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-050",
+      "competencyKey": "ml.ai-governance",
+      "text": "What does a model card document?",
+      "options": [
+        "The price list for each of the servers that run it",
+        "Intended use, performance and limitations of a model",
+        "The private personal data used in its training set",
+        "The source code of every application that calls it"
+      ],
+      "correctIndex": 1,
+      "explanation": "It helps users decide whether the model suits their purpose.",
+      "source": {
+        "title": "[1810.03993] Model Cards for Model Reporting",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/1810.03993"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-051",
+      "competencyKey": "ml.ai-governance",
+      "text": "What does model risk management expect for important models?",
+      "options": [
+        "No documentation, to protect the model's design",
+        "Independent validation and ongoing monitoring",
+        "Review only by the people who built the model",
+        "A single test on the day the model is released"
+      ],
+      "correctIndex": 1,
+      "explanation": "Effective challenge comes from people separate from development.",
+      "source": {
+        "title": "Guidance on Model Risk Management (attachment to Supervision and Regulation letter 26-2)",
+        "publisher": "Board of Governors of the Federal Reserve System",
+        "url": "https://www.federalreserve.gov/supervisionreg/srletters/SR2602a1.pdf"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-052",
+      "competencyKey": "ml.ai-governance",
+      "text": "What is the NIST AI RMF Playbook?",
+      "options": [
+        "A fixed checklist that every organization must complete",
+        "A software library for training safer neural networks",
+        "Suggested actions for achieving the framework's outcomes",
+        "A law that requires certification of each AI system"
+      ],
+      "correctIndex": 2,
+      "explanation": "It is voluntary guidance to be adapted to context.",
+      "source": {
+        "title": "NIST AI RMF 1.0 Playbook | NIST",
+        "publisher": "NIST",
+        "url": "https://www.nist.gov/itl/si-risk-management-framework/nist-ai-rmf-10-playbook"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-053",
+      "competencyKey": "ml.ai-governance",
+      "text": "What determines the obligations on an AI system under the EU AI Act?",
+      "options": [
+        "The number of GPUs used to train it",
+        "The risk category of its intended use",
+        "The language in which it was written",
+        "The size of the company's head office"
+      ],
+      "correctIndex": 1,
+      "explanation": "Obligations scale with risk.",
+      "source": {
+        "title": "AI Act",
+        "publisher": "European Commission (Shaping Europe's digital future)",
+        "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-054",
+      "competencyKey": "ml.python-engineering",
+      "text": "What is a Python virtual environment for?",
+      "options": [
+        "Making Python code execute several times faster",
+        "Hiding the source code from everyone who uses it",
+        "Running Python code on a remote virtual machine",
+        "Isolating a project's packages from other projects"
+      ],
+      "correctIndex": 3,
+      "explanation": "Each environment has its own installed packages.",
+      "source": {
+        "title": "venv - Creation of virtual environments — Python 3.15.3 documentation",
+        "publisher": "Python Software Foundation",
+        "url": "https://docs.python.org/3/library/venv.html"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-055",
+      "competencyKey": "ml.python-engineering",
+      "text": "What does a Pydantic model do with incoming data?",
+      "options": [
+        "Stores it permanently in a database of its own choosing",
+        "Accepts anything and never changes or checks a value",
+        "Validates it against typed fields and raises on errors",
+        "Trains a classifier to guess what each field contains"
+      ],
+      "correctIndex": 2,
+      "explanation": "It turns untrusted data into typed objects.",
+      "source": {
+        "title": "Models | Pydantic Docs",
+        "publisher": "Pydantic",
+        "url": "https://pydantic.dev/docs/validation/latest/concepts/models/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-056",
+      "competencyKey": "ml.python-engineering",
+      "text": "What does mypy do?",
+      "options": [
+        "Installs the packages that a project depends upon",
+        "Formats the source code to follow a standard style",
+        "Runs the program and reports how long it has taken",
+        "Checks type annotations without running the program"
+      ],
+      "correctIndex": 3,
+      "explanation": "Static checking finds type errors before runtime.",
+      "source": {
+        "title": "mypy 2.5.0 documentation",
+        "publisher": "mypy",
+        "url": "https://mypy.readthedocs.io/en/stable/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-057",
+      "competencyKey": "ml.python-engineering",
+      "text": "Why track the support status of the Python version in use?",
+      "options": [
+        "The status sets the licence fee that must be paid",
+        "Old versions stop running on the day support ends",
+        "New versions cannot import any existing package",
+        "End-of-life versions no longer get security fixes"
+      ],
+      "correctIndex": 3,
+      "explanation": "Upgrades need planning before support ends.",
+      "source": {
+        "title": "Status of Python versions",
+        "publisher": "Python Developer's Guide (Python Software Foundation)",
+        "url": "https://devguide.python.org/versions/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-058",
+      "competencyKey": "ml.data-pipelines-ml",
+      "text": "What does a point-in-time join prevent when building training data?",
+      "options": [
+        "Reading the same row from storage more than once",
+        "Using feature values from after the labelled event",
+        "Joining two tables that share no columns at all",
+        "Training more than one model from a single dataset"
+      ],
+      "correctIndex": 1,
+      "explanation": "It avoids leaking the future into training examples.",
+      "source": {
+        "title": "Point-in-time joins | Feast",
+        "publisher": "Feast",
+        "url": "https://docs.feast.dev/getting-started/concepts/point-in-time-joins"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-059",
+      "competencyKey": "ml.data-pipelines-ml",
+      "text": "What is a feature store mainly for?",
+      "options": [
+        "Selling a company's data features to other companies",
+        "Running the user interface of machine learning tools",
+        "Keeping the source code of each model in one place",
+        "Providing the same features to training and serving"
+      ],
+      "correctIndex": 3,
+      "explanation": "It reduces skew and encourages reuse.",
+      "source": {
+        "title": "Introduction",
+        "publisher": "Feast documentation",
+        "url": "https://docs.feast.dev/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-060",
+      "competencyKey": "ml.data-pipelines-ml",
+      "text": "What does OpenLineage standardise?",
+      "options": [
+        "Metadata about jobs, runs and the datasets they use",
+        "The hardware that a data pipeline is allowed to use",
+        "The binary format in which model weights are stored",
+        "The wording of the prompts sent to language models"
+      ],
+      "correctIndex": 0,
+      "explanation": "Common lineage events let tools trace data across systems.",
+      "source": {
+        "title": "About OpenLineage | OpenLineage",
+        "publisher": "OpenLineage",
+        "url": "https://openlineage.io/docs/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-061",
+      "competencyKey": "ml.data-pipelines-ml",
+      "text": "What is data drift detection based on?",
+      "options": [
+        "Measuring the time taken to compile the training code",
+        "Checking that the file names follow the naming standard",
+        "Counting the number of engineers who edited the pipeline",
+        "Comparing current data statistics with an earlier baseline"
+      ],
+      "correctIndex": 3,
+      "explanation": "Shifts in distribution can degrade model performance.",
+      "source": {
+        "title": "TensorFlow Data Validation: Checking and analyzing your data | TFX",
+        "publisher": "TensorFlow",
+        "url": "https://www.tensorflow.org/tfx/guide/tfdv"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-062",
+      "competencyKey": "ml.llm-platform-services",
+      "text": "What do structured outputs with a JSON schema guarantee?",
+      "options": [
+        "The response matches the schema's structure",
+        "The values in the response are all factual",
+        "The request costs no output tokens at all",
+        "The model can never refuse a request"
+      ],
+      "correctIndex": 0,
+      "explanation": "Form is constrained, but content still needs checking.",
+      "source": {
+        "title": "How to use structured outputs with Azure OpenAI in Microsoft Foundry Models - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-063",
+      "competencyKey": "ml.llm-platform-services",
+      "text": "Why load balance across several deployments of a model?",
+      "options": [
+        "To make the model's answers identical on every request",
+        "To spread load and fail over when one is limited or down",
+        "To remove the need for any timeouts in the calling client",
+        "To train each deployment on a different part of the data"
+      ],
+      "correctIndex": 1,
+      "explanation": "Routing improves throughput and resilience.",
+      "source": {
+        "title": "Router - Load Balancing | LiteLLM",
+        "publisher": "LiteLLM",
+        "url": "https://docs.litellm.ai/docs/routing"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-064",
+      "competencyKey": "ml.llm-platform-services",
+      "text": "What does semantic caching at an AI gateway do?",
+      "options": [
+        "Compresses prompts by deleting every second sentence",
+        "Stores the model weights nearer to the user's browser",
+        "Caches only requests that are identical byte for byte",
+        "Reuses a response for a prompt that is close in meaning"
+      ],
+      "correctIndex": 3,
+      "explanation": "It saves cost, with a risk of returning a poor match.",
+      "source": {
+        "title": "AI gateway capabilities in Azure API Management | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-065",
+      "competencyKey": "ml.llm-platform-services",
+      "text": "A provider deprecates an API that your platform wraps. What limits the disruption?",
+      "options": [
+        "Copying the provider's old server code into your own",
+        "Letting each team call the provider in its own way",
+        "A stable internal interface, plus tests for the new one",
+        "Waiting until the old API stops working before acting"
+      ],
+      "correctIndex": 2,
+      "explanation": "Abstraction confines the change to one place.",
+      "source": {
+        "title": "Assistants migration guide",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/assistants/migration"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-066",
+      "competencyKey": "ml.inference-cost-latency",
+      "text": "What must be true for prompt caching to apply to a new request?",
+      "options": [
+        "It asks for a response in a different language",
+        "Its last sentence matches any earlier request",
+        "It is shorter than every request sent before it",
+        "Its beginning matches a recently processed prompt"
+      ],
+      "correctIndex": 3,
+      "explanation": "Caching works on identical prefixes.",
+      "source": {
+        "title": "Prompt caching with Azure OpenAI in Microsoft Foundry Models - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-067",
+      "competencyKey": "ml.inference-cost-latency",
+      "text": "What does automatic prefix caching in a serving engine reuse?",
+      "options": [
+        "Network connections between the client and the server",
+        "Finished answers for any question that looks similar",
+        "The model weights that were trained on earlier data",
+        "Key-value cache blocks for shared prompt prefixes"
+      ],
+      "correctIndex": 3,
+      "explanation": "Shared prefixes need not be recomputed.",
+      "source": {
+        "title": "Automatic Prefix Caching - vLLM",
+        "publisher": "vLLM",
+        "url": "https://github.com/vllm-project/vllm/blob/main/docs/features/automatic_prefix_caching.md"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-068",
+      "competencyKey": "ml.inference-cost-latency",
+      "text": "What is speculative decoding?",
+      "options": [
+        "Tokens are sent to the user before any model has run",
+        "The large model guesses the question before it is asked",
+        "Two large models vote on every word of the response",
+        "A small model drafts tokens that a large model verifies"
+      ],
+      "correctIndex": 3,
+      "explanation": "It can speed generation without changing the output distribution much.",
+      "source": {
+        "title": "Mastering LLM Techniques: Inference Optimization | NVIDIA Technical Blog",
+        "publisher": "NVIDIA",
+        "url": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-069",
+      "competencyKey": "ml.inference-cost-latency",
+      "text": "What does continuous batching do in LLM serving?",
+      "options": [
+        "Runs one request at a time from the start to the end",
+        "Saves all requests to be processed once at night time",
+        "Waits until every request in a batch has fully finished",
+        "Adds and removes requests from the batch as they progress"
+      ],
+      "correctIndex": 3,
+      "explanation": "Freed slots are filled immediately, raising GPU utilization.",
+      "source": {
+        "title": "Mastering LLM Techniques: Inference Optimization | NVIDIA Technical Blog",
+        "publisher": "NVIDIA",
+        "url": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-070",
+      "competencyKey": "ml.inference-cost-latency",
+      "text": "What is the idea of routing between a strong and a cheap model?",
+      "options": [
+        "Send each query to the cheaper one when it is good enough",
+        "Send every query to both models and bill for the slower one",
+        "Use the strong model only for queries that are very short",
+        "Alternate between the two so that each gets the same share"
+      ],
+      "correctIndex": 0,
+      "explanation": "A learned router trades cost against quality.",
+      "source": {
+        "title": "RouteLLM: Learning to Route LLMs with Preference Data",
+        "publisher": "arXiv (Ong et al., UC Berkeley, Anyscale and Canva)",
+        "url": "https://arxiv.org/abs/2406.18665v4"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-071",
+      "competencyKey": "ml.ml-platform-reliability",
+      "text": "Why assign clear roles during a major incident?",
+      "options": [
+        "To ensure that only one person is allowed to investigate",
+        "To delay any action until all managers have agreed to it",
+        "To decide in advance who will be blamed for the outage",
+        "To coordinate work and communication without confusion"
+      ],
+      "correctIndex": 3,
+      "explanation": "An incident commander keeps an overview while others act.",
+      "source": {
+        "title": "Google SRE - Incident Management: Key to Restore Operations",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/managing-incidents/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-072",
+      "competencyKey": "ml.ml-platform-reliability",
+      "text": "What does a circuit breaker do after repeated failures of a dependency?",
+      "options": [
+        "Stops calling it for a while and fails fast",
+        "Restarts the calling service on every failure",
+        "Deletes the requests without telling anyone",
+        "Retries at a higher rate until it recovers"
+      ],
+      "correctIndex": 0,
+      "explanation": "It protects both the caller and the struggling dependency.",
+      "source": {
+        "title": "Circuit Breaker Pattern - Azure Architecture Center | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-073",
+      "competencyKey": "ml.ml-platform-reliability",
+      "text": "What does a recovery time objective state?",
+      "options": [
+        "How often the backups have to be deleted",
+        "How quickly the service must be restored",
+        "How much recent data may safely be lost",
+        "How long a model takes to be trained again"
+      ],
+      "correctIndex": 1,
+      "explanation": "RPO concerns data loss, while RTO concerns time to restore.",
+      "source": {
+        "title": "Disaster recovery planning guide | Cloud Architecture Center | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-074",
+      "competencyKey": "ml.ml-platform-reliability",
+      "text": "How is a disaster recovery plan shown to work?",
+      "options": [
+        "By writing it in great detail and filing it",
+        "By exercising it and restoring for real",
+        "By waiting for a disaster and seeing the result",
+        "By checking that the backup job is enabled"
+      ],
+      "correctIndex": 1,
+      "explanation": "Untested recovery steps often fail when needed.",
+      "source": {
+        "title": "Disaster recovery planning guide | Cloud Architecture Center | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-075",
+      "competencyKey": "ml.ml-platform-reliability",
+      "text": "What typically happens when a service exhausts its error budget?",
+      "options": [
+        "Feature releases are sped up to win back goodwill",
+        "Monitoring is switched off until the next period",
+        "Reliability work takes priority over risky releases",
+        "The reliability target is lowered until it is met"
+      ],
+      "correctIndex": 2,
+      "explanation": "The policy balances change against reliability.",
+      "source": {
+        "title": "Example Error Budget Policy",
+        "publisher": "Google Site Reliability Engineering Workbook",
+        "url": "https://sre.google/workbook/error-budget-policy/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-076",
+      "competencyKey": "ml.platform-enablement",
+      "text": "What is a \"paved path\" on a developer platform?",
+      "options": [
+        "A supported, easy default way to get a common task done",
+        "A fast network link between two of the data centres",
+        "A rule that forbids teams from using any other approach",
+        "A manual process that requires a ticket for every step"
+      ],
+      "correctIndex": 0,
+      "explanation": "Good defaults reduce cognitive load while allowing exceptions.",
+      "source": {
+        "title": "What is Platform Engineering? | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/platform-engineering/what-is-platform-engineering"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-077",
+      "competencyKey": "ml.platform-enablement",
+      "text": "Which is a good sign that an internal platform is succeeding?",
+      "options": [
+        "Teams choose to use it and deliver faster with it",
+        "The platform team receives more tickets each month",
+        "It offers more features than any cloud provider",
+        "Teams are required to use it by a written mandate"
+      ],
+      "correctIndex": 0,
+      "explanation": "Voluntary adoption and user outcomes matter.",
+      "source": {
+        "title": "CNCF Platforms White Paper | CNCF TAG App Delivery",
+        "publisher": "CNCF TAG App Delivery",
+        "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-078",
+      "competencyKey": "ml.platform-enablement",
+      "text": "In Diátaxis, which documentation type helps a newcomer learn by doing?",
+      "options": [
+        "An explanation",
+        "A changelog",
+        "A tutorial",
+        "A reference"
+      ],
+      "correctIndex": 2,
+      "explanation": "Tutorials teach through guided practice; how-to guides solve specific tasks.",
+      "source": {
+        "title": "The map - Diátaxis",
+        "publisher": "Diátaxis",
+        "url": "https://diataxis.fr/map/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-079",
+      "competencyKey": "ml.platform-enablement",
+      "text": "What does the SPACE framework warn about developer productivity?",
+      "options": [
+        "No single metric captures it",
+        "Lines of code captures it fully",
+        "It cannot be discussed at all",
+        "Only managers can measure it"
+      ],
+      "correctIndex": 0,
+      "explanation": "It combines satisfaction, performance, activity, communication and efficiency.",
+      "source": {
+        "title": "The SPACE of Developer Productivity",
+        "publisher": "ACM Queue (Forsgren, Storey, Maddila, Zimmermann, Houck and Butler)",
+        "url": "https://queue.acm.org/detail.cfm?id=3454124"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-080",
+      "competencyKey": "ml.agent-runtime-platform",
+      "text": "What does a managed agent service typically provide?",
+      "options": [
+        "Replacement of all the application code a team may have",
+        "Hosting, tools, state and identity for running agents",
+        "A guarantee that agents will never take a wrong action",
+        "The training of a new base model for each of the agents"
+      ],
+      "correctIndex": 1,
+      "explanation": "It handles runtime concerns, while behaviour still needs evaluation.",
+      "source": {
+        "title": "What is Microsoft Foundry Agent Service? - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-081",
+      "competencyKey": "ml.agent-runtime-platform",
+      "text": "What should limit the number of steps an agent can take?",
+      "options": [
+        "The model's own sense of when it has done enough",
+        "The length of the system prompt that was written",
+        "Nothing, since more steps always improve results",
+        "Explicit caps on iterations, time and budget"
+      ],
+      "correctIndex": 3,
+      "explanation": "Hard limits stop runaway loops.",
+      "source": {
+        "title": "What is Microsoft Foundry Agent Service? - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-082",
+      "competencyKey": "ml.agent-runtime-platform",
+      "text": "Where should code generated by a model be executed?",
+      "options": [
+        "In an isolated sandbox with limited access",
+        "On the developer's own laptop with no limits",
+        "On the production host with full privileges",
+        "In the same process as the application's secrets"
+      ],
+      "correctIndex": 0,
+      "explanation": "Model-written code is untrusted.",
+      "source": {
+        "title": "Serverless Code Interpreter Sessions in Azure Container Apps | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/container-apps/sessions-code-interpreter"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-083",
+      "competencyKey": "ml.agent-runtime-platform",
+      "text": "What is a benefit of running agent code as a hosted, containerized agent?",
+      "options": [
+        "The agent's answers become deterministic for every input",
+        "The platform manages scaling while you keep your own code",
+        "The agent can no longer make any calls to external tools",
+        "No identity or permissions need to be configured for it"
+      ],
+      "correctIndex": 1,
+      "explanation": "It separates custom logic from runtime operations.",
+      "source": {
+        "title": "Hosted agents in Foundry Agent Service - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-084",
+      "competencyKey": "ml.agent-runtime-platform",
+      "text": "In a multi-tenant agent platform, what must follow each request?",
+      "options": [
+        "The administrator password, so that no tool call can fail",
+        "Nothing, because the model keeps the tenants apart itself",
+        "A copy of every other tenant's settings for comparison",
+        "The tenant and user identity, enforced at every data access"
+      ],
+      "correctIndex": 3,
+      "explanation": "Isolation cannot be left to the model.",
+      "source": {
+        "title": "Multi-tenancy",
+        "publisher": "Kubernetes documentation",
+        "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-085",
+      "competencyKey": "ml.eval-driven-release-gates",
+      "text": "Why report a confidence interval with an evaluation score?",
+      "options": [
+        "An interval proves that the benchmark is free of any mistakes",
+        "Scores cannot be stored without an interval attached to them",
+        "A small difference may be noise from the sample of questions",
+        "The interval makes the model perform better on the next run"
+      ],
+      "correctIndex": 2,
+      "explanation": "Treating the question set as a sample shows the uncertainty.",
+      "source": {
+        "title": "Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations",
+        "publisher": "arXiv (Evan Miller, Anthropic)",
+        "url": "https://arxiv.org/html/2411.00640"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-086",
+      "competencyKey": "ml.eval-driven-release-gates",
+      "text": "What can an automated analysis step in a progressive rollout do?",
+      "options": [
+        "Promote or abort based on metrics from the new version",
+        "Rewrite the application's code when the metrics are poor",
+        "Choose which engineers should be on call for the week",
+        "Delete the old version before any traffic is shifted"
+      ],
+      "correctIndex": 0,
+      "explanation": "Gates tie release progress to measured health.",
+      "source": {
+        "title": "Overview - Argo Rollouts - Kubernetes Progressive Delivery Controller",
+        "publisher": "Argo Project (CNCF)",
+        "url": "https://argo-rollouts.readthedocs.io/en/stable/features/analysis/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-087",
+      "competencyKey": "ml.eval-driven-release-gates",
+      "text": "What should gate the promotion of a new prompt or model version?",
+      "options": [
+        "Only the fact that the code compiles without any errors",
+        "The opinion of the engineer who made the latest change",
+        "Agreed quality, safety and cost thresholds on evaluations",
+        "The date that was announced to customers in advance"
+      ],
+      "correctIndex": 2,
+      "explanation": "Explicit thresholds make release decisions consistent.",
+      "source": {
+        "title": "Observability in Generative AI - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-088",
+      "competencyKey": "ml.eval-driven-release-gates",
+      "text": "Before a retrained model replaces the current one, what should happen?",
+      "options": [
+        "Monitoring is disabled to avoid noisy comparisons",
+        "It is validated and compared with the current model",
+        "The current model and its record are deleted first",
+        "It is deployed at once because it uses newer data"
+      ],
+      "correctIndex": 1,
+      "explanation": "Newer data does not guarantee a better model.",
+      "source": {
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning | Cloud Architecture Center | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-089",
+      "competencyKey": "ml.inference-finops",
+      "text": "Why is the cost of a generative AI feature hard to forecast?",
+      "options": [
+        "Providers do not charge anything for model usage",
+        "The cost is the same whatever the traffic happens to be",
+        "Usage varies with tokens, models and user behaviour",
+        "Token counts cannot be measured by any application"
+      ],
+      "correctIndex": 2,
+      "explanation": "Forecasts need usage monitoring and unit measures.",
+      "source": {
+        "title": "AI FinOps Overview: Managing AI Cost and Usage",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/wg/finops-for-ai-overview/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-090",
+      "competencyKey": "ml.inference-finops",
+      "text": "Which is a useful unit metric for an AI feature?",
+      "options": [
+        "Number of meetings about the budget",
+        "Cost per successfully completed task",
+        "Total number of GPUs in the world",
+        "Lines of prompt text in the repository"
+      ],
+      "correctIndex": 1,
+      "explanation": "It ties spending to value delivered.",
+      "source": {
+        "title": "Capability: Unit Economics",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/capabilities/unit-economics/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-091",
+      "competencyKey": "ml.inference-finops",
+      "text": "When does provisioned throughput tend to pay off?",
+      "options": [
+        "Traffic that is zero for most of every single week",
+        "Any workload whose size is completely unknown",
+        "Steady, high volume needing predictable latency",
+        "A few experimental calls made once each month"
+      ],
+      "correctIndex": 2,
+      "explanation": "Reserved capacity is paid for whether used or not.",
+      "source": {
+        "title": "Provisioned throughput for Foundry Models - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-092",
+      "competencyKey": "ml.inference-finops",
+      "text": "What does chargeback do that showback does not?",
+      "options": [
+        "Lowers the price that the cloud provider asks",
+        "Hides the costs from the teams that cause them",
+        "Shows each team a report of what it has used",
+        "Actually bills the cost to the consuming teams"
+      ],
+      "correctIndex": 3,
+      "explanation": "Showback informs, while chargeback transfers cost.",
+      "source": {
+        "title": "Invoicing & Chargeback",
+        "publisher": "FinOps Foundation (FinOps Framework)",
+        "url": "https://www.finops.org/framework/capabilities/invoicing-chargeback/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-093",
+      "competencyKey": "ml.ai-regulatory-compliance-audit",
+      "text": "What is ISO/IEC 42001?",
+      "options": [
+        "A law that bans all automated decisions",
+        "A benchmark for measuring model accuracy",
+        "A file format for sharing model weights",
+        "A standard for an AI management system"
+      ],
+      "correctIndex": 3,
+      "explanation": "It sets requirements for managing AI responsibly in an organization.",
+      "source": {
+        "title": "ISO/IEC 42001:2023 Artificial Intelligence Management System Standards - Microsoft Compliance",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/compliance/regulatory/offering-iso-42001"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-094",
+      "competencyKey": "ml.ai-regulatory-compliance-audit",
+      "text": "What is NIST AI 600-1?",
+      "options": [
+        "A generative AI profile of the AI Risk Management Framework",
+        "A certification exam for engineers who deploy AI models",
+        "A binding European regulation about high-risk AI systems",
+        "A protocol for exchanging data between two AI agents"
+      ],
+      "correctIndex": 0,
+      "explanation": "It lists risks specific to or worsened by generative AI, with actions.",
+      "source": {
+        "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile",
+        "publisher": "NIST",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-095",
+      "competencyKey": "ml.ai-regulatory-compliance-audit",
+      "text": "Which AI practice does the EU AI Act prohibit outright?",
+      "options": [
+        "Recommending films based on what a person has watched",
+        "Filtering unwanted email messages out of a user's inbox",
+        "Social scoring of people that leads to unfair treatment",
+        "Using a model to check the spelling of a written report"
+      ],
+      "correctIndex": 2,
+      "explanation": "Some uses are judged to pose unacceptable risk.",
+      "source": {
+        "title": "AI Act",
+        "publisher": "European Commission (Shaping Europe's digital future)",
+        "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-096",
+      "competencyKey": "ml.ai-regulatory-compliance-audit",
+      "text": "What helps most when an auditor asks how a model decision was governed?",
+      "options": [
+        "A verbal account from whoever remembers the project",
+        "The current code alone, with no history of changes",
+        "A marketing page that describes the product's aims",
+        "Records of versions, evaluations, approvals and logs"
+      ],
+      "correctIndex": 3,
+      "explanation": "Audit needs evidence that was captured at the time.",
+      "source": {
+        "title": "AI Act",
+        "publisher": "European Commission (Shaping Europe's digital future)",
+        "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
+      }
+    }
+  ]
+}

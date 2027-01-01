@@ -1313,7 +1313,7 @@ export function CodingLab({
                             <p className="text-sm text-text-primary">
                               That was the last one. You can create your certificate.{" "}
                               <Link
-                                href={`/progress?profile=${encodeURIComponent(result.careerProfileKey)}#certificates`}
+                                href={`/certificates?profile=${encodeURIComponent(result.careerProfileKey)}`}
                                 className="tap-link font-medium text-primary-hover hover:underline"
                               >
                                 Create my certificate

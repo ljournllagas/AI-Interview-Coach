@@ -249,8 +249,20 @@ A project of numbered steps that the learner builds on their own computer and ke
 _Avoid_: capstone, course, portfolio check
 
 **Certificate**:
-A stored record that one learner passed all coding challenges of one Track (`certificates`, D-173). Its heading is "Certificate of practice". It copies its facts when it is created, and it is not a professional certification.
+A stored record that one learner passed all coding challenges of one Track, or passed the Knowledge Check of one Career Profile (`certificates`, D-173, D-176). Its heading is "Certificate of practice". It copies its facts when it is created, and it is not a professional certification.
 _Avoid_: certification, badge, award
+
+**Knowledge Check**:
+The multiple-choice test of one Career Profile, with 30 questions and a pass mark of 24 (D-176). It is not the Ready Check at `/ready`.
+_Avoid_: exam, quiz
+
+**Bank**:
+All questions of one Knowledge Check (`content/knowledge-checks/{profileKey}.json`).
+_Avoid_: question pool
+
+**Attempt** (Knowledge Check):
+One learner's 30 questions from one Bank, with the learner's answers (`knowledge_check_attempts`). A submitted Attempt with 24 or more correct answers is a pass.
+_Avoid_: session, sitting
 
 **Track**:
 All Coding Lab challenges of one Career Profile. It names the set of challenges, not the Career Profile.

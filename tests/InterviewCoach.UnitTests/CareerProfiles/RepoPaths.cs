@@ -6,6 +6,8 @@ internal static class RepoPaths
 
     public static string InterviewPrepContent => Find("content/interview-prep");
 
+    public static string KnowledgeCheckContent => Find("content/knowledge-checks");
+
     public static string GlossaryContent => FindFile("content/glossary/glossary.json");
 
     public static string InterviewDrillsSource => FindFile("web/src/lib/drills/interview-drills.ts");

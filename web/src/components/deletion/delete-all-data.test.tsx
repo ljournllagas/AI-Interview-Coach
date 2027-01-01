@@ -129,7 +129,9 @@ it("says that it deletes certificates and names the tracks that close (R25)", as
   render(<DeleteAllData email="ada@example.com" />);
   const dialog = await openAndConfirmText();
 
-  expect(dialog.textContent).toContain("Coding Lab attempt and certificate");
+  expect(dialog.textContent).toContain(
+    "Coding Lab attempt and certificate, every Knowledge Check attempt,",
+  );
   expect(dialog.textContent).toContain(`${some} .NET Backend Engineer, AI Engineer.`);
   expect(dialog.textContent).not.toContain(general);
 });

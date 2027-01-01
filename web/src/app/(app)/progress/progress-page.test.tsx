@@ -1917,87 +1917,18 @@ it("says_design_round_on_a_recent_report_of_one", async () => {
 });
 
 describe("ProgressPage certificates", () => {
-  function setup({ readiness, fail = false }: { readiness?: ReadinessView; fail?: boolean } = {}) {
+  it("links the Certificates page of the selected profile and asks for no certificate", async () => {
     setupApi([dotnet], {
-      [dotnet.key]: {
-        overview: overview(),
-        skills: skillsOverview(),
-        recommendations: [],
-        readiness,
-      },
-    });
-    const base = serverApiJsonMock.getMockImplementation()!;
-    serverApiJsonMock.mockImplementation(async (path: string) => {
-      if (path === `/api/v1/certificates?careerProfileKey=${dotnet.key}`) {
-        if (fail) throw new Error("unavailable");
-        // A profile with no track and no certificate has no card (R41).
-        return {
-          enabled: true,
-          certificates: [],
-          track: {
-            careerProfileKey: dotnet.key,
-            trackName: "Dotnet Backend Engineer",
-            state: "none",
-            total: 8,
-            passedKeys: [],
-            ownPassed: 0,
-            ownNeeded: 6,
-            openedBeforePass: [],
-            nextChallengeKey: "first-challenge",
-          },
-          closedByDataDeletion: [],
-        } as never;
-      }
-      if (path === "/api/v1/interview-drill-progress") return [] as never;
-      if (path === "/api/v1/prep-bank-progress") return [] as never;
-      if (path === "/api/v1/coding-attempts/results") return [] as never;
-      if (path === "/api/v1/glossary" || path === "/api/v1/glossary-progress") return [] as never;
-      return base(path) as never;
-    });
-  }
-
-  const follows = (first: HTMLElement, second: HTMLElement) =>
-    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
-
-  const region = (name: string) => screen.getByRole("region", { name });
-
-  it("puts_the_card_after_the_readiness_card", async () => {
-    setup({
-      readiness: {
-        careerProfileKey: dotnet.key,
-        targetLevel: "mid",
-        rubricVersion: "1",
-        state: "not_enough_evidence",
-        met: 0,
-        total: 4,
-        requirements: [],
-        windowDays: 120,
-        computedAt: "2026-12-26T00:00:00Z",
-        rubricChanged: false,
-      },
+      [dotnet.key]: { overview: overview(), skills: skillsOverview(), recommendations: [] },
     });
 
     render(await ProgressPage());
 
-    expect(follows(region("Interview readiness"), region("Certificates"))).toBe(true);
-    expect(follows(region("Self-rated practice"), region("Interview readiness"))).toBe(true);
-  });
-
-  it("puts_the_card_after_self_rated_practice_without_readiness", async () => {
-    setup();
-
-    render(await ProgressPage());
-
-    expect(follows(region("Self-rated practice"), region("Certificates"))).toBe(true);
-    expect(region("Certificates").id).toBe("certificates");
-  });
-
-  it("works_without_the_card_when_the_request_fails", async () => {
-    setup({ fail: true });
-
-    render(await ProgressPage());
-
+    expect(screen.getByRole("link", { name: "Certificates" }).getAttribute("href")).toBe(
+      `/certificates?profile=${dotnet.key}`,
+    );
     expect(screen.queryByRole("region", { name: "Certificates" })).toBeNull();
-    expect(region("Self-rated practice")).toBeTruthy();
+    const asked = serverApiJsonMock.mock.calls.map(([path]) => path);
+    expect(asked.filter((path) => path.startsWith("/api/v1/certificates"))).toEqual([]);
   });
 });

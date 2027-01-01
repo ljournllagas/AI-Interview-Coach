@@ -8,6 +8,13 @@ public sealed record CodingCertificateFacts(
     DateTimeOffset FirstPassAt,
     DateTimeOffset LastPassAt);
 
+public sealed record KnowledgeCheckCertificateFacts(
+    string ProfileName,
+    int QuestionCount,
+    int CorrectCount,
+    DateTimeOffset PassedAt);
+
+// The facts are an object, so that the JSON holds the fields of the kind.
 public sealed record CertificateView(
     Guid Id,
     string Kind,
@@ -15,7 +22,7 @@ public sealed record CertificateView(
     string HolderName,
     string Code,
     DateTimeOffset IssuedAt,
-    CodingCertificateFacts Facts);
+    object Facts);
 
 public sealed record CodingTrackView(
     string CareerProfileKey,

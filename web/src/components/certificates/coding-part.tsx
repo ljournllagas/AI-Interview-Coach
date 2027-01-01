@@ -1,20 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { Button, LinkButton } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api/client";
 import { setArrival } from "@/lib/arrival";
-import { certificateTitle, challengeHref } from "@/lib/certificates/texts";
-import type { CertificateListView, CertificateView, CodingTrackView } from "@/lib/certificates/types";
+import { challengeHref } from "@/lib/certificates/texts";
+import type { CertificateView, CodingTrackView } from "@/lib/certificates/types";
 
-import { HowEarned } from "./how-earned";
 import { NameForm } from "./name-form";
 
-function TrackPart({ track }: { track: CodingTrackView }) {
+export function CodingPart({ track }: { track: CodingTrackView }) {
   const router = useRouter();
   const [naming, setNaming] = useState(false);
 
@@ -72,59 +69,5 @@ function TrackPart({ track }: { track: CodingTrackView }) {
         {started ? "Next challenge" : "Open Coding Lab"}
       </LinkButton>
     </div>
-  );
-}
-
-export function CertificatesCard({
-  view,
-  profileName,
-}: {
-  view: CertificateListView;
-  profileName: string;
-}) {
-  const id = useId();
-
-  if ((!view.enabled || !view.track) && view.certificates.length === 0) return null;
-
-  return (
-    <section id="certificates" aria-label="Certificates" className="scroll-mt-24">
-      <Card>
-        <CardHeader>
-          <CardTitle>Certificates</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {view.certificates.length > 0 && (
-            <ul className="flex flex-col">
-              {view.certificates.map((certificate) => (
-                <li
-                  key={certificate.id}
-                  className="flex flex-wrap items-center justify-between gap-x-3 border-t border-border first:border-t-0"
-                >
-                  <span id={`${id}-${certificate.id}`} className="font-medium text-text-primary">
-                    {certificateTitle(certificate)}
-                  </span>
-                  <Link
-                    href={`/certificates/${certificate.id}`}
-                    aria-describedby={`${id}-${certificate.id}`}
-                    className="tap-link inline-flex min-h-11 items-center font-medium text-primary hover:underline"
-                  >
-                    Open
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {view.enabled &&
-            (view.track ? (
-              <TrackPart track={view.track} />
-            ) : (
-              <p className="text-text-secondary">
-                {`${profileName} has no coding track, so it has no certificate.`}
-              </p>
-            ))}
-          <HowEarned />
-        </CardContent>
-      </Card>
-    </section>
   );
 }

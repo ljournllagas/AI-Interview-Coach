@@ -1,6 +1,8 @@
 using System.Text.Json;
 using InterviewCoach.Application.Auth;
+using InterviewCoach.Application.KnowledgeChecks;
 using InterviewCoach.Application.Settings;
+using InterviewCoach.Domain.KnowledgeChecks;
 using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -250,6 +252,10 @@ public sealed class AccountExportService(
             .OrderBy(row => row.ProjectKey, StringComparer.Ordinal)
             .ThenBy(row => row.ItemId, StringComparer.Ordinal)
             .ToList();
+        var knowledgeRows = await db.KnowledgeCheckAttempts.AsNoTracking()
+            .OrderBy(row => row.StartedAt)
+            .ToListAsync(ct);
+        var knowledgeCheckAttempts = knowledgeRows.Select(ExportAttempt).ToList();
         var certificates = await db.Certificates.AsNoTracking()
             .OrderBy(row => row.IssuedAt)
             .Select(row => new
@@ -434,6 +440,7 @@ public sealed class AccountExportService(
             interviewDrillProgress,
             interviewDrillDrafts,
             projectProgressItems,
+            knowledgeCheckAttempts,
             certificates,
             prepBankProgress,
             glossaryTermProgress,
@@ -456,5 +463,32 @@ public sealed class AccountExportService(
         };
 
         return JsonSerializer.SerializeToUtf8Bytes(export, JsonOptions);
+    }
+
+    private static object ExportAttempt(KnowledgeCheckAttempt row)
+    {
+        var paper = JsonSerializer.Deserialize<AttemptPaper>(row.Questions, JsonOptions)!;
+        return new
+        {
+            row.Id,
+            row.CareerProfileKey,
+            paper.ProfileName,
+            row.StartedAt,
+            row.SubmittedAt,
+            row.CorrectCount,
+            answers = JsonSerializer.Deserialize<Dictionary<string, int>>(row.Answers, JsonOptions),
+            // An open attempt must not give away its correct options or explanations.
+            questions = paper.Questions.Select(question => row.SubmittedAt is null
+                ? (object)new
+                {
+                    question.Id,
+                    question.CompetencyKey,
+                    question.CompetencyName,
+                    question.Text,
+                    question.Options,
+                    question.Source,
+                }
+                : question).ToList(),
+        };
     }
 }

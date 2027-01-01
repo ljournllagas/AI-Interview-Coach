@@ -15,7 +15,7 @@ export const updates: readonly Update[] = [
     publishedAt: "2027-01-01T13:00:00Z",
     title: "Get a certificate of practice",
     body: "Pass every Coding Lab challenge of a track, at least three in four of them before you open the solution. No AI key needed.",
-    link: { href: "/progress#certificates", label: "Open Certificates" },
+    link: { href: "/certificates", label: "Open Certificates" },
   },
   {
     id: "2027-01-next-step",

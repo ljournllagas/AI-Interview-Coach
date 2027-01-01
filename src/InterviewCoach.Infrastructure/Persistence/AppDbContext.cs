@@ -16,6 +16,7 @@ using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
 using InterviewCoach.Domain.JobInterviews;
+using InterviewCoach.Domain.KnowledgeChecks;
 using InterviewCoach.Domain.Leaderboards;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
@@ -154,6 +155,8 @@ public sealed class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<ProjectProgressItem> ProjectProgressItems => Set<ProjectProgressItem>();
 
     public DbSet<Certificate> Certificates => Set<Certificate>();
+
+    public DbSet<KnowledgeCheckAttempt> KnowledgeCheckAttempts => Set<KnowledgeCheckAttempt>();
 
     public DbSet<PrepBankProgress> PrepBankProgress => Set<PrepBankProgress>();
 

@@ -356,7 +356,7 @@ Design rounds (D-163): the progress overview trend, change, dimension averages a
 | POST | `/explainer/interviews/{interviewId}/report-items` | Explicit-request grounded plain-text explanation of one item from the learner's latest completed interview report (`{ mode, itemKind, dimensionKey?, turnId?, itemIndex? }`); authenticated + antiforgery |
 | GET | `/answer-library` | Read-only bounded answer-library aggregation for the signed-in user across five sources with pre-cap counts, latest 20 items per source and exact deep links (`Cache-Control: no-store`) |
 | DELETE | `/data` | Delete all application data; body `{ "confirm": "DELETE" }` |
-| GET | `/account/export` | Download the current user's data as JSON attachment `interview-coach-export.json` (`Cache-Control: no-store`; includes account/profile/settings/consent/selections/key metadata/documents/interviews (each turn nests its own `hints` ordered by level then id with `id`, `hintId`, `level`, `text`, `promptVersion`, `modelId`, `createdAt`)/practice/prep/coding/progress/interview drill progress/prep bank progress/glossary progress/answer coach evaluations/review completions/study (with `studyExplainBackAttempts` raw entity rows ordered by `createdAt` immediately after `studyQuizAttempts`)/usage; never plaintext/ciphertext keys, binary file bytes, tombstones or other users; `interviewDrillDrafts` contains raw entity rows (`id`, `userId`, `profileKey`, `drillId`, `answerDraft`, `createdAt`, `updatedAt`) ordered by `profileKey` then `drillId` ordinal in the fixed slot immediately after `interviewDrillProgress` and before `prepBankProgress`; `prepBankProgress` includes own draft answers ordered by `profileKey` then `questionId` ordinal in the fixed slot immediately after `interviewDrillDrafts` and before `reviewCompletions`; `certificates` contains the user's certificates, oldest first, between `projectProgressItems` and `prepBankProgress`; `glossaryTermProgress` contains raw entity rows (`id`, `userId`, `termId`, `rating`, `ratedAt`, `saved`, `createdAt`, `updatedAt`) ordered by `termId` ordinal in the fixed slot immediately after `prepBankProgress` and before `answerCoachEvaluations`; `answerCoachEvaluations` contains raw entity rows (`id`, `userId`, `source`, `profileKey`, `profileVersion`, `sourceItemId`, `competencyKey`, `competencyDisplayName`, `question`, `targetLevel`, `judgedLevel`, `answer`, `answerId`, `evaluation`, `modelId`, `promptVersion`, `evaluatedAt`, `createdAt`, `updatedAt`) ordered by `source`, `profileKey` then `sourceItemId` ordinal in the fixed slot immediately after `glossaryTermProgress` and before `reviewCompletions`; `reviewCompletions` is ordered by `source` then `itemKey` ordinal in the fixed slot after `answerCoachEvaluations` and before `usageLedger`; `answerCoachAttempts` contains raw entity rows (`id`, `userId`, `source`, `profileKey`, `sourceItemId`, `profileVersion`, `targetLevel`, `judgedLevel`, `answer`, `evaluation`, `weightedScore`, `modelId`, `promptVersion`, `evaluatedAt`) ordered by `source`, `profileKey`, `sourceItemId` ordinal, then `evaluatedAt` and `id`, in the fixed slot immediately after `usageLedger`; rate-limited 5/hour/user) |
+| GET | `/account/export` | Download the current user's data as JSON attachment `interview-coach-export.json` (`Cache-Control: no-store`; includes account/profile/settings/consent/selections/key metadata/documents/interviews (each turn nests its own `hints` ordered by level then id with `id`, `hintId`, `level`, `text`, `promptVersion`, `modelId`, `createdAt`)/practice/prep/coding/progress/interview drill progress/prep bank progress/glossary progress/answer coach evaluations/review completions/study (with `studyExplainBackAttempts` raw entity rows ordered by `createdAt` immediately after `studyQuizAttempts`)/usage; never plaintext/ciphertext keys, binary file bytes, tombstones or other users; `interviewDrillDrafts` contains raw entity rows (`id`, `userId`, `profileKey`, `drillId`, `answerDraft`, `createdAt`, `updatedAt`) ordered by `profileKey` then `drillId` ordinal in the fixed slot immediately after `interviewDrillProgress` and before `prepBankProgress`; `prepBankProgress` includes own draft answers ordered by `profileKey` then `questionId` ordinal in the fixed slot immediately after `interviewDrillDrafts` and before `reviewCompletions`; `knowledgeCheckAttempts` contains the user's attempts, oldest first, between `projectProgressItems` and `certificates`, with no correct option and no explanation for an open attempt; `certificates` contains the user's certificates, oldest first, between `projectProgressItems` and `prepBankProgress`; `glossaryTermProgress` contains raw entity rows (`id`, `userId`, `termId`, `rating`, `ratedAt`, `saved`, `createdAt`, `updatedAt`) ordered by `termId` ordinal in the fixed slot immediately after `prepBankProgress` and before `answerCoachEvaluations`; `answerCoachEvaluations` contains raw entity rows (`id`, `userId`, `source`, `profileKey`, `profileVersion`, `sourceItemId`, `competencyKey`, `competencyDisplayName`, `question`, `targetLevel`, `judgedLevel`, `answer`, `answerId`, `evaluation`, `modelId`, `promptVersion`, `evaluatedAt`, `createdAt`, `updatedAt`) ordered by `source`, `profileKey` then `sourceItemId` ordinal in the fixed slot immediately after `glossaryTermProgress` and before `reviewCompletions`; `reviewCompletions` is ordered by `source` then `itemKey` ordinal in the fixed slot after `answerCoachEvaluations` and before `usageLedger`; `answerCoachAttempts` contains raw entity rows (`id`, `userId`, `source`, `profileKey`, `sourceItemId`, `profileVersion`, `targetLevel`, `judgedLevel`, `answer`, `evaluation`, `weightedScore`, `modelId`, `promptVersion`, `evaluatedAt`) ordered by `source`, `profileKey`, `sourceItemId` ordinal, then `evaluatedAt` and `id`, in the fixed slot immediately after `usageLedger`; rate-limited 5/hour/user) |
 | DELETE | `/account` | Delete the current user's account: recent sign-in, CSRF, body `{ "confirm": "DELETE" }` (400 `CONFIRMATION_REQUIRED`), account tombstone + resume R2 cleanup + cascading user row delete; 204 and clears auth cookie; rate-limited 5/hour/user |
 
 ### Progress and learning recommendations
@@ -431,24 +431,43 @@ The four routes need sign-in, sit behind the onboarding gate and send `Cache-Con
 
 ### Certificates
 
-A certificate of practice says that the learner passed all Coding Lab challenges of one track (the challenges of one Career Profile). All routes need sign-in, sit behind the onboarding gate and send `Cache-Control: no-store`. The `POST`, `PUT` and `DELETE` need the antiforgery header. No route calls AI. `Features:CodingCertificates` (on since D-175) is read on each request; with it off, nobody can create a certificate, and the certificates that exist can still be read, renamed and deleted.
+A certificate of practice says that the learner passed all Coding Lab challenges of one track (the challenges of one Career Profile), or passed the Knowledge Check of one Career Profile. All routes need sign-in, sit behind the onboarding gate and send `Cache-Control: no-store`. The `POST`, `PUT` and `DELETE` need the antiforgery header. No route calls AI. `Features:CodingCertificates` (on since D-175) is read on each request; with it off, nobody can create a certificate, and the certificates that exist can still be read, renamed and deleted.
 
 | Method | Path | Does |
 |---|---|---|
 | GET | `/certificates?careerProfileKey={key}` | `{ enabled, certificates, track, closedByDataDeletion }` |
-| POST | `/certificates` | `{ kind: "coding_track", careerProfileKey, holderName }`. 201 with the certificate, or 200 with the one that exists |
+| POST | `/certificates` | `{ kind: "coding_track" \| "knowledge_check", careerProfileKey, holderName }`. 201 with the certificate, or 200 with the one that exists |
 | GET | `/certificates/{id}` | One certificate |
 | PUT | `/certificates/{id}/name` | `{ holderName }`. Returns the certificate |
 | DELETE | `/certificates/{id}` | 204. Needs a sign-in from the last 15 minutes |
 
-- A certificate is `{ id, kind, careerProfileKey, holderName, code, issuedAt, facts }`, and `facts` is `{ trackName, languages, total, ownPassed, firstPassAt, lastPassAt }`. The facts are copied at creation and never change.
+- A certificate is `{ id, kind, careerProfileKey, holderName, code, issuedAt, facts }`, and `facts` holds the fields of the `kind`: `{ trackName, languages, total, ownPassed, firstPassAt, lastPassAt }` for `coding_track`, `{ profileName, questionCount, correctCount, passedAt }` for `knowledge_check`. The facts are copied at creation and never change.
 - `track` is null when the feature is off, when no key is given or when the key has no track. Otherwise it is `{ careerProfileKey, trackName, state, total, passedKeys, ownPassed, ownNeeded, openedBeforePass, nextChallengeKey }`. `state` is the first that applies: `created`, `not_possible`, `earned`, `in_progress`, `none`. `openedBeforePass` holds the challenges whose solution was opened and that have no own pass.
 - A challenge is passed by an attempt with status `passed` and all tests passed. A pass is the learner's own when the first pass is earlier than the first view of the solution, or no view is recorded. A track is earned when every challenge is passed and at least 75% are own passes, rounded up.
 - `closedByDataDeletion` names the tracks that `DELETE /data` would close for good. It is empty when the feature is off.
-- `POST` checks in this order: the input (400: `kind` not `coding_track`, a `targetLevel`, or a wrong `holderName`), an existing certificate (200), the setting (409 `CERTIFICATE_NOT_OFFERED`), the rules (409 `CERTIFICATE_NOT_EARNED`, also for a missing or unknown `careerProfileKey`). Two calls at the same time give one row and one code.
+- For `knowledge_check`, `POST` checks in this order: the input (400), an existing certificate (200), the offer (409 `CERTIFICATE_NOT_OFFERED`), a pass of that profile (409 `CERTIFICATE_NOT_EARNED`), then 201.
+- For `coding_track`, `POST` checks in this order: the input (400: an unknown `kind`, a `targetLevel`, or a wrong `holderName`), an existing certificate (200), the setting (409 `CERTIFICATE_NOT_OFFERED`), the rules (409 `CERTIFICATE_NOT_EARNED`, also for a missing or unknown `careerProfileKey`). Two calls at the same time give one row and one code.
 - `holderName` is 2 to 60 characters after trimming: letters of any alphabet with their marks, spaces, hyphen, `'`, `’` and full stop, with at least one letter. A full stop is allowed only after a single letter, or before a space or the end. The name is never logged.
 - Another user's id, or an unknown id, is 404 `CERTIFICATE_NOT_FOUND`. `DELETE` writes a `certificate` tombstone before it removes the row (502 `DELETION_TOMBSTONE_FAILED` if it cannot).
 - Testing only: `POST /test/coding-passes` `{ challengeKeys }` adds one passed attempt for each key for the signed-in user (204; unknown key 400). It exists only when `TestReset:Enabled` is on.
+
+### Knowledge Check
+
+A multiple-choice test of 30 questions for one Career Profile; 24 right is a pass (D-176). All routes need sign-in, sit behind the onboarding gate and send `Cache-Control: no-store`; the `POST` and `PUT` need the antiforgery header. No route calls AI. A check is offered when `Features:KnowledgeChecks` is on and the bank is `reviewed`, or `Features:DraftKnowledgeChecks` is also on. Both settings are read on each request.
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/knowledge-checks/{profileKey}` | `{ offered, state, openAttempt, lastAttempt, nextAttemptAt }` |
+| POST | `/knowledge-checks/{profileKey}/attempts` | 201 with a new attempt, or 200 with the open one |
+| GET | `/knowledge-check-attempts/{id}` | One attempt |
+| PUT | `/knowledge-check-attempts/{id}/answers/{questionId}` | `{ option }` (0 to 3). 204 |
+| POST | `/knowledge-check-attempts/{id}/submit` | `{ answers: [{ questionId, option }] }`, one entry for each question. The graded attempt |
+
+- `state` is the first that applies: `created` (a certificate exists), `passed`, `in_progress`, `waiting`, `not_started`. `openAttempt` is `{ id, answered }`, and `lastAttempt` is `{ id, correctCount, passed, submittedAt }`. A profile does not need to be one of the learner's selections; an unknown key is 404 `CAREER_PROFILE_NOT_FOUND`.
+- An attempt is `{ id, careerProfileKey, profileName, offered, submittedAt, questions, answers, result }`. A question is `{ id, competencyName, text, options }`, and `answers` maps a question id to an option. No response for an open attempt holds a correct option or an explanation.
+- `result` (submitted attempts) is `{ correctCount, questionCount, passed, competencies: [{ key, name, correct, total, inLatestProfile }], wrong: [{ questionId, competencyKey, competencyName, text, options, chosen, correct, explanation, source: { title, publisher, url } }] }`.
+- Start: 409 `KNOWLEDGE_CHECK_NOT_OFFERED`, `KNOWLEDGE_CHECK_PASSED`, or `KNOWLEDGE_CHECK_WAIT` with `nextAttemptAt` (24 hours after the submit of a failed attempt).
+- Save and submit check in this order: the attempt (404 `KNOWLEDGE_CHECK_NOT_FOUND`, also for another user's id), an earlier submit (save: 409 `KNOWLEDGE_CHECK_SUBMITTED`; submit: the stored result, body ignored), the offer (409 `KNOWLEDGE_CHECK_NOT_OFFERED`), the input (400), and for a submit the missing answers (409 `KNOWLEDGE_CHECK_INCOMPLETE`).
 
 ### Prep Bank progress
 
@@ -657,6 +676,12 @@ Use standard HTTP status and Problem Details. Global search validation uses stan
 - `CERTIFICATE_NOT_FOUND`
 - `CERTIFICATE_NOT_OFFERED`
 - `CERTIFICATE_NOT_EARNED`
+- `KNOWLEDGE_CHECK_NOT_FOUND`
+- `KNOWLEDGE_CHECK_NOT_OFFERED`
+- `KNOWLEDGE_CHECK_PASSED`
+- `KNOWLEDGE_CHECK_WAIT`
+- `KNOWLEDGE_CHECK_SUBMITTED`
+- `KNOWLEDGE_CHECK_INCOMPLETE`
 - `PRACTICE_DRILL_NOT_FOUND`
 - `JOB_INTERVIEW_NOT_FOUND`
 - `JOB_INTERVIEW_LIMIT_REACHED`

@@ -7,15 +7,26 @@ export type CodingCertificateFacts = {
   lastPassAt: string;
 };
 
-export type CertificateView = {
+export type KnowledgeCheckCertificateFacts = {
+  profileName: string;
+  questionCount: number;
+  correctCount: number;
+  passedAt: string;
+};
+
+type CertificateBase = {
   id: string;
-  kind: string;
   careerProfileKey: string;
   holderName: string;
   code: string;
   issuedAt: string;
-  facts: CodingCertificateFacts;
 };
+
+export type CertificateView = CertificateBase &
+  (
+    | { kind: "coding_track"; facts: CodingCertificateFacts }
+    | { kind: "knowledge_check"; facts: KnowledgeCheckCertificateFacts }
+  );
 
 export type TrackState = "none" | "in_progress" | "earned" | "created" | "not_possible";
 

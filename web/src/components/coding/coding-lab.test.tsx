@@ -2686,7 +2686,7 @@ describe("Coding Lab certificate lines", () => {
     expect(await screen.findByText(lastOne)).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Create my certificate" }).getAttribute("href"),
-    ).toBe("/progress?profile=dotnet-backend-engineer#certificates");
+    ).toBe("/certificates?profile=dotnet-backend-engineer");
   });
 
   it("says nothing when the certificate was already earned (R41)", async () => {

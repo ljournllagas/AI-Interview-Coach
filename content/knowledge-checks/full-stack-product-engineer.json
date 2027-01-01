@@ -1,0 +1,1735 @@
+{
+  "profileKey": "full-stack-product-engineer",
+  "version": 1,
+  "reviewStatus": "draft",
+  "questions": [
+    {
+      "id": "full-stack-product-engineer-001",
+      "competencyKey": "full.typescript-types",
+      "text": "What is the main difference between unknown and any in TypeScript?",
+      "options": [
+        "unknown turns checking off; any must be narrowed before use",
+        "unknown must be narrowed before use; any turns checking off",
+        "unknown exists at runtime; any is removed when code compiles",
+        "unknown is only for numbers; any is only for string values"
+      ],
+      "correctIndex": 1,
+      "explanation": "unknown forces a check before the value is used.",
+      "source": {
+        "title": "TypeScript: Documentation - Everyday Types",
+        "publisher": "TypeScript",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-002",
+      "competencyKey": "full.typescript-types",
+      "text": "What does a union type such as string | number express?",
+      "options": [
+        "A value that is both of the types at once",
+        "A list that holds one item of each of the types",
+        "A value that may be either of the listed types",
+        "A conversion from the first type to the second"
+      ],
+      "correctIndex": 2,
+      "explanation": "Code must narrow the union before using type-specific members.",
+      "source": {
+        "title": "TypeScript: Documentation - Everyday Types",
+        "publisher": "TypeScript",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-003",
+      "competencyKey": "full.typescript-types",
+      "text": "A function receives JSON from the network typed as unknown. What makes it safe to use?",
+      "options": [
+        "Trust it, since the compiler checks network data for you",
+        "Cast it with \"as\" to the type that is expected to arrive",
+        "Declare the type as any, so that the compiler stays quiet",
+        "Validate its shape at runtime before treating it as a type"
+      ],
+      "correctIndex": 3,
+      "explanation": "Types are erased at runtime, so external data needs real checks.",
+      "source": {
+        "title": "TypeScript: Documentation - TypeScript 3.0",
+        "publisher": "TypeScript",
+        "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-0.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-004",
+      "competencyKey": "full.typescript-types",
+      "text": "What does strictNullChecks require?",
+      "options": [
+        "Objects cannot have optional properties of any kind",
+        "null and undefined must be handled where they can occur",
+        "Functions may never return a value that could be missing",
+        "Every variable must be given the value null before use"
+      ],
+      "correctIndex": 1,
+      "explanation": "They become distinct types that the compiler tracks.",
+      "source": {
+        "title": "TSConfig Option: strict",
+        "publisher": "TypeScript (Microsoft)",
+        "url": "https://www.typescriptlang.org/tsconfig/strict.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-005",
+      "competencyKey": "full.typescript-types",
+      "text": "Which change often helps a slow TypeScript type check?",
+      "options": [
+        "Putting the whole application into one very large source file",
+        "Naming complex types with interfaces and avoiding huge unions",
+        "Adding more conditional types so the compiler can infer more",
+        "Replacing every type annotation with deeply nested generics"
+      ],
+      "correctIndex": 1,
+      "explanation": "Large unions and anonymous intersections are costly to compare.",
+      "source": {
+        "title": "Performance · microsoft/TypeScript Wiki · GitHub",
+        "publisher": "Microsoft",
+        "url": "https://github.com/microsoft/TypeScript/wiki/Performance"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-006",
+      "competencyKey": "full.javascript-runtime",
+      "text": "A script calls setTimeout with 0 ms and then resolves a promise. Which callback runs first?",
+      "options": [
+        "The promise callback, because microtasks run first",
+        "Neither, until the page has been reloaded once",
+        "The timeout callback, because its delay is zero",
+        "Whichever was written first in the source file"
+      ],
+      "correctIndex": 0,
+      "explanation": "The microtask queue is drained before the next task.",
+      "source": {
+        "title": "Using microtasks in JavaScript with queueMicrotask() - Web APIs | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-007",
+      "competencyKey": "full.javascript-runtime",
+      "text": "What happens to a page while one long synchronous loop runs on the main thread?",
+      "options": [
+        "It pauses the loop whenever the user clicks on a button",
+        "It runs the loop in the background while input stays smooth",
+        "It cannot respond to input or repaint until the loop ends",
+        "It splits the loop across all processor cores automatically"
+      ],
+      "correctIndex": 2,
+      "explanation": "One task runs to completion before others are handled.",
+      "source": {
+        "title": "JavaScript execution model - JavaScript | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-008",
+      "competencyKey": "full.javascript-runtime",
+      "text": "What is a common cause of a memory leak in a single-page app?",
+      "options": [
+        "Using const instead of let for an object",
+        "Listeners or timers that are never removed",
+        "Too many comments in the shipped source",
+        "Variables declared inside a short function"
+      ],
+      "correctIndex": 1,
+      "explanation": "References kept alive stop objects from being collected.",
+      "source": {
+        "title": "Fix memory problems | Chrome DevTools | Chrome for Developers",
+        "publisher": "Chrome for Developers",
+        "url": "https://developer.chrome.com/docs/devtools/memory-problems/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-009",
+      "competencyKey": "full.javascript-runtime",
+      "text": "What is a good use of a web worker?",
+      "options": [
+        "Storing the user's password between page visits",
+        "Heavy computation that would otherwise block input",
+        "Changing elements of the DOM directly and more quickly",
+        "Making CSS animations start a little earlier"
+      ],
+      "correctIndex": 1,
+      "explanation": "Workers run off the main thread and cannot touch the DOM.",
+      "source": {
+        "title": "Use web workers to run JavaScript off the browser's main thread",
+        "publisher": "web.dev",
+        "url": "https://web.dev/articles/off-main-thread"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-010",
+      "competencyKey": "full.browser-rendering",
+      "text": "What does the browser need before it can first render page content?",
+      "options": [
+        "All deferred scripts to have finished executing",
+        "A response from each analytics service in use",
+        "The DOM and CSSOM needed to build the render tree",
+        "Every image on the page to have been fully downloaded"
+      ],
+      "correctIndex": 2,
+      "explanation": "Render-blocking resources delay the first paint.",
+      "source": {
+        "title": "Critical rendering path - Performance | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Critical_rendering_path"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-011",
+      "competencyKey": "full.browser-rendering",
+      "text": "What does the defer attribute on a classic external script do?",
+      "options": [
+        "Runs the script as soon as it arrives, in any order",
+        "Delays the download until the user scrolls the page",
+        "Blocks parsing until the script has downloaded and run",
+        "Downloads without blocking parsing and runs after it"
+      ],
+      "correctIndex": 3,
+      "explanation": "Deferred scripts execute in order after the document is parsed.",
+      "source": {
+        "title": "<script> HTML script element - HTML | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-012",
+      "competencyKey": "full.browser-rendering",
+      "text": "What causes layout thrashing?",
+      "options": [
+        "Alternating DOM writes and layout reads in a loop",
+        "Loading one large stylesheet in the document head",
+        "Using CSS grid instead of floating elements",
+        "Caching images with a very long lifetime"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each read after a write forces a synchronous layout.",
+      "source": {
+        "title": "Avoid large, complex layouts and layout thrashing | web.dev",
+        "publisher": "web.dev",
+        "url": "https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-013",
+      "competencyKey": "full.browser-rendering",
+      "text": "Why can a client-side A/B test make a page flicker?",
+      "options": [
+        "The server sends both variants at once to every visitor",
+        "The original renders before the script swaps in the variant",
+        "Random assignment slows down the network connection",
+        "Browsers refuse to cache any page that is being tested"
+      ],
+      "correctIndex": 1,
+      "explanation": "Deciding the variant before first paint avoids the visible swap.",
+      "source": {
+        "title": "Flicker-Free Client-Side A/B Testing",
+        "publisher": "Chrome for Developers",
+        "url": "https://developer.chrome.com/docs/modern-web-guidance/guides/performance/flicker-free-client-side-ab-testing"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-014",
+      "competencyKey": "full.semantic-html-css",
+      "text": "Why use a button element for an action instead of a clickable div?",
+      "options": [
+        "Screen readers ignore every div on the page",
+        "It has keyboard support and a role built in",
+        "A div cannot receive any click events at all",
+        "A button always loads faster than a div does"
+      ],
+      "correctIndex": 1,
+      "explanation": "Native elements bring focus, activation and semantics for free.",
+      "source": {
+        "title": "HTML: A good basis for accessibility - Learn web development | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-015",
+      "competencyKey": "full.semantic-html-css",
+      "text": "What do container queries let a component respond to?",
+      "options": [
+        "The speed of the network connection",
+        "The language of the operating system",
+        "The size of its containing element",
+        "The number of items in the database"
+      ],
+      "correctIndex": 2,
+      "explanation": "A component can adapt to its slot rather than the whole viewport.",
+      "source": {
+        "title": "CSS container queries - CSS | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-016",
+      "competencyKey": "full.semantic-html-css",
+      "text": "Two CSS rules in the same origin and layer target one element. Which usually wins?",
+      "options": [
+        "The one with the shorter selector text",
+        "The one whose file downloads faster",
+        "The one written first in the file",
+        "The one with the higher specificity"
+      ],
+      "correctIndex": 3,
+      "explanation": "Specificity is compared first, then source order breaks ties.",
+      "source": {
+        "title": "Introduction to the CSS cascade - CSS | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Cascade"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-017",
+      "competencyKey": "full.semantic-html-css",
+      "text": "What does it mean for a web feature to be in Baseline?",
+      "options": [
+        "It is still behind a flag in every browser",
+        "It is required by law for all of the public websites",
+        "It is supported by one vendor's browser only",
+        "It works across the core set of major browsers"
+      ],
+      "correctIndex": 3,
+      "explanation": "Baseline signals interoperability, which helps decide what to rely on.",
+      "source": {
+        "title": "How to choose your Baseline target",
+        "publisher": "web.dev",
+        "url": "https://web.dev/articles/how-to-choose-your-baseline-target"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-018",
+      "competencyKey": "full.react-components-state",
+      "text": "Why does changing a local variable not update what a React component shows?",
+      "options": [
+        "React caches every variable until the page reloads",
+        "It triggers no re-render and is reset on the next one",
+        "Only variables declared with var cause a re-render",
+        "Local variables cannot ever be changed inside a component"
+      ],
+      "correctIndex": 1,
+      "explanation": "State persists between renders and requests a new one when set.",
+      "source": {
+        "title": "State: A Component's Memory",
+        "publisher": "React",
+        "url": "https://react.dev/learn/state-a-components-memory"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-019",
+      "competencyKey": "full.react-components-state",
+      "text": "A full name can be computed from first and last name. Where should it be calculated?",
+      "options": [
+        "On the server after each single keystroke",
+        "During rendering, from the existing values",
+        "In a timer that refreshes it every second",
+        "In an effect that copies it into more state"
+      ],
+      "correctIndex": 1,
+      "explanation": "Derived values need no extra state or effect.",
+      "source": {
+        "title": "You Might Not Need an Effect",
+        "publisher": "React",
+        "url": "https://react.dev/learn/you-might-not-need-an-effect"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-020",
+      "competencyKey": "full.react-components-state",
+      "text": "What is an effect's cleanup function for?",
+      "options": [
+        "Catching errors that are thrown during rendering",
+        "Deleting the component's state after every render pass",
+        "Undoing the setup before it runs again or on unmount",
+        "Removing unused imports when the bundle is built"
+      ],
+      "correctIndex": 2,
+      "explanation": "Cleanup prevents duplicate subscriptions and leaks.",
+      "source": {
+        "title": "Lifecycle of Reactive Effects – React",
+        "publisher": "React",
+        "url": "https://react.dev/learn/lifecycle-of-reactive-effects"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-021",
+      "competencyKey": "full.react-components-state",
+      "text": "Two sibling components need the same changing value. What is the usual approach?",
+      "options": [
+        "Keep a copy of it in each and compare them",
+        "Store the value in a global DOM node",
+        "Render one sibling inside the other",
+        "Lift the state to their common parent"
+      ],
+      "correctIndex": 3,
+      "explanation": "A single source of truth passed down as props keeps them in step.",
+      "source": {
+        "title": "Sharing State Between Components",
+        "publisher": "React",
+        "url": "https://react.dev/learn/sharing-state-between-components"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-022",
+      "competencyKey": "full.react-components-state",
+      "text": "What is a controlled input in React?",
+      "options": [
+        "One whose value is set from state and updated on change",
+        "One that is validated by the server on every render",
+        "One that the user is not allowed to type anything into",
+        "One that keeps its value only inside the DOM element"
+      ],
+      "correctIndex": 0,
+      "explanation": "React state is the source of truth for its value.",
+      "source": {
+        "title": "Sharing State Between Components",
+        "publisher": "React",
+        "url": "https://react.dev/learn/sharing-state-between-components"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-023",
+      "competencyKey": "full.react-server-rendering",
+      "text": "What does hydration do?",
+      "options": [
+        "Attaches React to server-rendered HTML to make it interactive",
+        "Converts a client component into static HTML at build time",
+        "Downloads fresh data for every component on each click",
+        "Compresses the HTML before the server sends it to users"
+      ],
+      "correctIndex": 0,
+      "explanation": "The client reuses the markup and adds event handling.",
+      "source": {
+        "title": "hydrateRoot",
+        "publisher": "React",
+        "url": "https://react.dev/reference/react-dom/client/hydrateRoot"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-024",
+      "competencyKey": "full.react-server-rendering",
+      "text": "What commonly causes a hydration mismatch?",
+      "options": [
+        "Serving the page over an encrypted connection",
+        "Using semantic elements in the server markup",
+        "Rendering output that differs between server and client",
+        "Splitting the code into more than one bundle"
+      ],
+      "correctIndex": 2,
+      "explanation": "Values such as the current time or window size can differ.",
+      "source": {
+        "title": "hydrateRoot",
+        "publisher": "React",
+        "url": "https://react.dev/reference/react-dom/client/hydrateRoot"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-025",
+      "competencyKey": "full.react-server-rendering",
+      "text": "What is a property of React Server Components?",
+      "options": [
+        "They replace the need for any server at all",
+        "They may use useState just like client components",
+        "Their code is not sent to the browser bundle",
+        "They run only after the user clicks something"
+      ],
+      "correctIndex": 2,
+      "explanation": "They run on the server and cannot use client-only state or events.",
+      "source": {
+        "title": "Server Components",
+        "publisher": "React",
+        "url": "https://react.dev/reference/rsc/server-components"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-026",
+      "competencyKey": "full.react-server-rendering",
+      "text": "What is the benefit of streaming server rendering with Suspense?",
+      "options": [
+        "All data is fetched before a single byte is sent to users",
+        "The shell can be shown while slower parts are still loading",
+        "The server no longer has to handle errors during rendering",
+        "The page needs no JavaScript to become fully interactive"
+      ],
+      "correctIndex": 1,
+      "explanation": "Content arrives progressively instead of all at once.",
+      "source": {
+        "title": "renderToPipeableStream – React",
+        "publisher": "React",
+        "url": "https://react.dev/reference/react-dom/server/renderToPipeableStream"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-027",
+      "competencyKey": "full.client-data-state",
+      "text": "What must an optimistic UI update handle?",
+      "options": [
+        "Hiding every error message from the person using it",
+        "Rolling back or correcting when the request fails",
+        "Sending each request twice to be sure it arrives",
+        "Blocking the whole screen until the server replies"
+      ],
+      "correctIndex": 1,
+      "explanation": "The shown state is provisional until the server confirms it.",
+      "source": {
+        "title": "Optimistic Updates",
+        "publisher": "TanStack Query",
+        "url": "https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-028",
+      "competencyKey": "full.client-data-state",
+      "text": "A fetch in an effect may finish after the query has changed. What prevents showing stale results?",
+      "options": [
+        "Keep every response and show the one that is largest",
+        "Ignore or abort the outdated request in the cleanup",
+        "Start the next request only after a page reload",
+        "Disable the input for a fixed number of seconds"
+      ],
+      "correctIndex": 1,
+      "explanation": "Without this, responses can arrive out of order.",
+      "source": {
+        "title": "Synchronizing with Effects",
+        "publisher": "React",
+        "url": "https://react.dev/learn/synchronizing-with-effects"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-029",
+      "competencyKey": "full.client-data-state",
+      "text": "What does it mean when a query library treats cached data as stale?",
+      "options": [
+        "It will never request that data from the server again",
+        "It treats the cached value as a fatal error",
+        "It may show it and refetch in the background",
+        "It deletes it at once and shows an empty screen"
+      ],
+      "correctIndex": 2,
+      "explanation": "Stale data can be displayed while fresher data is fetched.",
+      "source": {
+        "title": "Important Defaults",
+        "publisher": "TanStack Query",
+        "url": "https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-030",
+      "competencyKey": "full.client-data-state",
+      "text": "What is the idea of a backend for frontend?",
+      "options": [
+        "A database that the browser queries with no server between",
+        "One generic API that no client is allowed to depend upon",
+        "A static folder that holds the built JavaScript and CSS",
+        "A backend tailored to the needs of one client experience"
+      ],
+      "correctIndex": 3,
+      "explanation": "Each frontend gets an API shaped for it.",
+      "source": {
+        "title": "Backends for Frontends pattern",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-031",
+      "competencyKey": "full.design-systems",
+      "text": "What is a design token?",
+      "options": [
+        "A unit test for the layout of a single page",
+        "A secret key that lets a designer sign in to a tool",
+        "An image file that shows a finished screen",
+        "A named design value, such as a colour or spacing step"
+      ],
+      "correctIndex": 3,
+      "explanation": "Tokens give design decisions a shared, reusable name.",
+      "source": {
+        "title": "Design Tokens Format Module 2025.10",
+        "publisher": "Design Tokens Community Group",
+        "url": "https://www.designtokens.org/tr/drafts/format/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-032",
+      "competencyKey": "full.design-systems",
+      "text": "Why name a token by its role, such as \"text-muted\", rather than its colour?",
+      "options": [
+        "Browsers cannot read names that contain a colour word",
+        "Role names make the stylesheet download much faster",
+        "The value can change with themes without renaming uses",
+        "It stops anyone from ever changing the value again"
+      ],
+      "correctIndex": 2,
+      "explanation": "Semantic names separate intent from the current value.",
+      "source": {
+        "title": "Design Tokens Format Module 2025.10",
+        "publisher": "Design Tokens Community Group",
+        "url": "https://www.designtokens.org/tr/drafts/format/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-033",
+      "competencyKey": "full.design-systems",
+      "text": "What lets a card component wrap any content that a caller supplies?",
+      "options": [
+        "Hard-coding every variation",
+        "Reading content from the URL",
+        "Copying the card for each use",
+        "Accepting children as a prop"
+      ],
+      "correctIndex": 3,
+      "explanation": "Composition keeps components flexible without many flags.",
+      "source": {
+        "title": "Passing Props to a Component",
+        "publisher": "React",
+        "url": "https://react.dev/learn/passing-props-to-a-component"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-034",
+      "competencyKey": "full.design-systems",
+      "text": "When should a pattern be added to a shared design system?",
+      "options": [
+        "When it is useful to more than one team and not yet covered",
+        "Whenever anyone has built it once for a single special page",
+        "Only when it looks different from everything already there",
+        "As soon as it is drawn, before anyone has tried it with users"
+      ],
+      "correctIndex": 0,
+      "explanation": "Contributions should be useful and unique.",
+      "source": {
+        "title": "Contribution criteria",
+        "publisher": "GOV.UK Design System",
+        "url": "https://design-system.service.gov.uk/community/contribution-criteria"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-035",
+      "competencyKey": "full.web-accessibility",
+      "text": "What should the alt text of a purely decorative image be?",
+      "options": [
+        "A long description of the colours",
+        "The name of the image file itself",
+        "The word \"image\" and its size",
+        "Empty, so screen readers skip it"
+      ],
+      "correctIndex": 3,
+      "explanation": "An empty alt marks the image as decoration.",
+      "source": {
+        "title": "HTML: A good basis for accessibility - Learn web development | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-036",
+      "competencyKey": "full.web-accessibility",
+      "text": "How should a form field's label be provided?",
+      "options": [
+        "With a colour that marks what the field is for",
+        "With a label element associated with the field",
+        "With placeholder text that vanishes on typing",
+        "With a nearby image that contains the words"
+      ],
+      "correctIndex": 1,
+      "explanation": "An associated label is announced and enlarges the click target.",
+      "source": {
+        "title": "HTML: A good basis for accessibility - Learn web development | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-037",
+      "competencyKey": "full.web-accessibility",
+      "text": "What should happen to focus when a modal dialog closes?",
+      "options": [
+        "It moves to the address bar of the web browser",
+        "It returns to a sensible place, usually the trigger",
+        "It jumps to the very last element on the page",
+        "It stays inside the dialog that is no longer being shown"
+      ],
+      "correctIndex": 1,
+      "explanation": "Keyboard users need to continue from where they were.",
+      "source": {
+        "title": "ARIA: dialog role - ARIA | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/dialog_role"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-038",
+      "competencyKey": "full.web-accessibility",
+      "text": "What does WCAG level AA conformance require?",
+      "options": [
+        "Meeting all level A and level AA success criteria",
+        "Passing an automated scan with no errors reported",
+        "Meeting level AA criteria but not those of level A",
+        "Meeting any half of the criteria on the home page"
+      ],
+      "correctIndex": 0,
+      "explanation": "Automated tools alone cannot show conformance.",
+      "source": {
+        "title": "Understanding Conformance",
+        "publisher": "W3C Web Accessibility Initiative (editor's draft)",
+        "url": "https://w3c.github.io/wcag/understanding/conformance.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-039",
+      "competencyKey": "full.web-accessibility",
+      "text": "How should a team judge whether a site is accessible?",
+      "options": [
+        "Count the number of ARIA attributes that the pages contain",
+        "Combine automated checks with manual testing and real users",
+        "Run one automated scan and treat a clean result as proof",
+        "Wait for complaints to arrive from people after the launch"
+      ],
+      "correctIndex": 1,
+      "explanation": "Automated tools find only part of the problems.",
+      "source": {
+        "title": "How is digital accessibility measured? | web.dev",
+        "publisher": "web.dev",
+        "url": "https://web.dev/learn/accessibility/measure"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-040",
+      "competencyKey": "full.web-performance",
+      "text": "Which three metrics are the Core Web Vitals?",
+      "options": [
+        "FPS, CPU and RAM",
+        "FCP, TTFB and TBT",
+        "LCP, INP and CLS",
+        "DNS, TCP and TLS"
+      ],
+      "correctIndex": 2,
+      "explanation": "They cover loading, responsiveness and visual stability.",
+      "source": {
+        "title": "Web Vitals | Articles | web.dev",
+        "publisher": "web.dev",
+        "url": "https://web.dev/articles/vitals"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-041",
+      "competencyKey": "full.web-performance",
+      "text": "What usually improves Interaction to Next Paint?",
+      "options": [
+        "Loading every script synchronously in the head",
+        "Breaking long tasks and doing less work per input",
+        "Delaying visual feedback until all work has ended",
+        "Adding larger images above the fold of the page"
+      ],
+      "correctIndex": 1,
+      "explanation": "The main thread must be free to respond and paint.",
+      "source": {
+        "title": "Optimize Interaction to Next Paint | web.dev",
+        "publisher": "web.dev",
+        "url": "https://web.dev/articles/optimize-inp"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-042",
+      "competencyKey": "full.web-performance",
+      "text": "At which percentile of page loads are Core Web Vitals assessed?",
+      "options": [
+        "The average of all",
+        "The 75th percentile",
+        "The single best load",
+        "The 10th percentile"
+      ],
+      "correctIndex": 1,
+      "explanation": "It reflects the experience of most visits, including slower ones.",
+      "source": {
+        "title": "How the Core Web Vitals metrics thresholds were defined",
+        "publisher": "web.dev",
+        "url": "https://web.dev/articles/defining-core-web-vitals-thresholds"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-043",
+      "competencyKey": "full.web-performance",
+      "text": "What is a performance budget?",
+      "options": [
+        "The money that is set aside to buy faster web servers",
+        "The hours a team may spend on performance each year",
+        "A limit on a metric or asset size that changes must respect",
+        "A list of pages that are allowed to be slow to load"
+      ],
+      "correctIndex": 2,
+      "explanation": "Enforcing it in the build catches regressions early.",
+      "source": {
+        "title": "Performance budgets 101 | Articles | web.dev",
+        "publisher": "web.dev",
+        "url": "https://web.dev/articles/performance-budgets-101"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-044",
+      "competencyKey": "full.forms-validation",
+      "text": "Why validate a form on the server when the client already validates it?",
+      "options": [
+        "Server checks make the page render faster",
+        "Client checks can be bypassed by anyone",
+        "It removes the need for error messages",
+        "Browsers cannot check any field at all"
+      ],
+      "correctIndex": 1,
+      "explanation": "Client validation is for convenience, not for security.",
+      "source": {
+        "title": "Client-side form validation - Learn web development | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-045",
+      "competencyKey": "full.forms-validation",
+      "text": "Which validation approach is generally preferred for input with known values?",
+      "options": [
+        "Rely on the input's type attribute alone",
+        "Accept everything and clean it up later on",
+        "Allow only the values that are expected",
+        "Block a list of characters that look risky"
+      ],
+      "correctIndex": 2,
+      "explanation": "Allow lists are harder to bypass than block lists.",
+      "source": {
+        "title": "Input Validation - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-046",
+      "competencyKey": "full.forms-validation",
+      "text": "What should an error message next to a field do?",
+      "options": [
+        "Show the internal exception and stack",
+        "Blame the user for the mistake made",
+        "Say only \"invalid input\" in red text",
+        "Say what is wrong and how to fix it"
+      ],
+      "correctIndex": 3,
+      "explanation": "Specific, actionable messages help people recover.",
+      "source": {
+        "title": "Help users to recover from validation errors",
+        "publisher": "GOV.UK Design System",
+        "url": "https://design-system.service.gov.uk/patterns/validation"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-047",
+      "competencyKey": "full.forms-validation",
+      "text": "After a failed submission, what helps keyboard and screen reader users?",
+      "options": [
+        "Reload the page and clear everything that was typed",
+        "Move focus to an error summary that links to the fields",
+        "Play a sound and leave focus on the submit button",
+        "Colour the invalid fields red and change nothing else"
+      ],
+      "correctIndex": 1,
+      "explanation": "Errors must be announced and easy to reach.",
+      "source": {
+        "title": "Accessibility | web.dev",
+        "publisher": "web.dev",
+        "url": "https://web.dev/learn/forms/accessibility"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-048",
+      "competencyKey": "full.api-contracts",
+      "text": "What does the \"problem details\" standard define?",
+      "options": [
+        "A method for versioning a database schema",
+        "A way to encrypt the body of every response",
+        "A common format for describing HTTP API errors",
+        "A protocol for streaming events to a browser"
+      ],
+      "correctIndex": 2,
+      "explanation": "Fields such as type, title, status and detail are shared.",
+      "source": {
+        "title": "RFC 9457 - Problem Details for HTTP APIs",
+        "publisher": "IETF",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9457"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-049",
+      "competencyKey": "full.api-contracts",
+      "text": "A payment request is retried after a timeout. How is a double charge prevented?",
+      "options": [
+        "Use a GET request to carry out the payment",
+        "Send a new random key with every single retry",
+        "Send the same idempotency key with each retry",
+        "Make the client wait a minute and then hope"
+      ],
+      "correctIndex": 2,
+      "explanation": "The server recognizes the key and returns the first result.",
+      "source": {
+        "title": "Idempotent requests | Stripe API Reference",
+        "publisher": "Stripe",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-050",
+      "competencyKey": "full.api-contracts",
+      "text": "What does consumer-driven contract testing check?",
+      "options": [
+        "That a provider still meets what its consumers rely on",
+        "That each database table has a primary key defined",
+        "That the provider can handle ten times the usual load",
+        "That the user interface matches the design drawings"
+      ],
+      "correctIndex": 0,
+      "explanation": "It catches breaking changes without full end-to-end tests.",
+      "source": {
+        "title": "What is Pact good for?",
+        "publisher": "Pact Foundation (Pact documentation)",
+        "url": "https://docs.pact.io/getting_started/what_is_pact_good_for"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-051",
+      "competencyKey": "full.api-contracts",
+      "text": "Which API change is usually safe for existing clients?",
+      "options": [
+        "Renaming a field that clients already read",
+        "Adding an optional field to a response",
+        "Making an optional request field required",
+        "Changing the type of an existing value"
+      ],
+      "correctIndex": 1,
+      "explanation": "Additive, optional changes are generally backward compatible.",
+      "source": {
+        "title": "Web API Design Best Practices - Azure Architecture Center | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-052",
+      "competencyKey": "full.api-contracts",
+      "text": "How should a list endpoint that can return very many items be designed?",
+      "options": [
+        "Send one request per item that is needed",
+        "Paginate and enforce a maximum page size",
+        "Refuse the request once there are ten items",
+        "Return every item in one large response"
+      ],
+      "correctIndex": 1,
+      "explanation": "Bounded pages protect both server and client.",
+      "source": {
+        "title": "Web API Design Best Practices - Azure Architecture Center | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-053",
+      "competencyKey": "full.product-data-modeling",
+      "text": "What does a foreign key constraint guarantee?",
+      "options": [
+        "The column is encrypted",
+        "The value can never be null",
+        "Every query uses an index",
+        "The referenced row exists"
+      ],
+      "correctIndex": 3,
+      "explanation": "It protects referential integrity in the database itself.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-054",
+      "competencyKey": "full.product-data-modeling",
+      "text": "How should \"each email may register only once\" be enforced reliably?",
+      "options": [
+        "With a query in the application before insert",
+        "With a unique constraint in the database",
+        "With a check in the browser before submit",
+        "With a comment in the schema definition"
+      ],
+      "correctIndex": 1,
+      "explanation": "Only the database can prevent two concurrent inserts.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-055",
+      "competencyKey": "full.product-data-modeling",
+      "text": "What is the cost of adding an index?",
+      "options": [
+        "Queries must name the index to run",
+        "Writes get slower and storage use grows",
+        "Reads that use it become much slower",
+        "The table can no longer be updated"
+      ],
+      "correctIndex": 1,
+      "explanation": "Each index must be maintained on every change.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 11.1. Introduction",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/indexes-intro.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-056",
+      "competencyKey": "full.product-data-modeling",
+      "text": "How can a column be renamed without downtime while old code is still running?",
+      "options": [
+        "Lock the table until every server has been replaced",
+        "Rename it at once and deploy the new code afterwards",
+        "Drop the column first and recreate it at some later time",
+        "Add the new one, write both, migrate, then drop the old"
+      ],
+      "correctIndex": 3,
+      "explanation": "Expand and contract keeps old and new code working together.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: ALTER TABLE",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/sql-altertable.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-057",
+      "competencyKey": "full.browser-security-sessions",
+      "text": "What does the HttpOnly attribute on a cookie do?",
+      "options": [
+        "Sends the cookie only over plain HTTP",
+        "Stops page scripts from reading the cookie",
+        "Shares the cookie with all other sites",
+        "Makes the cookie expire after just one request"
+      ],
+      "correctIndex": 1,
+      "explanation": "It limits session theft through script injection.",
+      "source": {
+        "title": "Secure cookie configuration",
+        "publisher": "MDN Web Docs (Mozilla)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/Cookies"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-058",
+      "competencyKey": "full.browser-security-sessions",
+      "text": "What should happen to the session identifier after sign-in?",
+      "options": [
+        "It should be shown to the user",
+        "The same one should be kept",
+        "A new one should be issued",
+        "It should be placed in the URL"
+      ],
+      "correctIndex": 2,
+      "explanation": "Renewing it prevents session fixation.",
+      "source": {
+        "title": "Session Management - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-059",
+      "competencyKey": "full.browser-security-sessions",
+      "text": "What does CORS control?",
+      "options": [
+        "Which other origins may read responses in a browser",
+        "Which users are allowed to sign in to the server",
+        "Which requests can be sent by command line tools",
+        "Which columns of a database a query may read"
+      ],
+      "correctIndex": 0,
+      "explanation": "It relaxes the same-origin policy; it is not authentication.",
+      "source": {
+        "title": "Cross-Origin Resource Sharing (CORS) - HTTP | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-060",
+      "competencyKey": "full.browser-security-sessions",
+      "text": "A site uses cookie sessions. What helps to prevent cross-site request forgery?",
+      "options": [
+        "Putting the session identifier into every page link",
+        "Accepting state changes through simple GET requests",
+        "SameSite cookies together with an anti-forgery token",
+        "Removing the Secure attribute from the session cookie"
+      ],
+      "correctIndex": 2,
+      "explanation": "The attacker's site cannot supply the right token.",
+      "source": {
+        "title": "Cross-Origin Resource Sharing (CORS) - HTTP | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-061",
+      "competencyKey": "full.realtime-collaboration",
+      "text": "What distinguishes server-sent events from WebSockets?",
+      "options": [
+        "They push data from server to client only",
+        "They cannot reconnect after a lost link",
+        "They require a special non-HTTP protocol",
+        "They push data from client to server only"
+      ],
+      "correctIndex": 0,
+      "explanation": "They are a simple fit for one-way updates.",
+      "source": {
+        "title": "HTML Standard: 9.2 Server-sent events",
+        "publisher": "WHATWG",
+        "url": "https://html.spec.whatwg.org/multipage/server-sent-events.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-062",
+      "competencyKey": "full.realtime-collaboration",
+      "text": "How can an event stream resume without missing events after reconnecting?",
+      "options": [
+        "The browser guesses what was sent in between",
+        "The server repeats every event since it started",
+        "The client reloads the whole application page",
+        "The client sends the last event ID it received"
+      ],
+      "correctIndex": 3,
+      "explanation": "Event IDs let the server continue from the right point.",
+      "source": {
+        "title": "Using server-sent events - Web APIs | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-063",
+      "competencyKey": "full.realtime-collaboration",
+      "text": "A socket disconnects briefly. What should a robust client do?",
+      "options": [
+        "Open many sockets at once so that one stays alive",
+        "Assume that nothing changed while it was away",
+        "Reconnect and reconcile the state it may have missed",
+        "Show the old state as current until a page reload"
+      ],
+      "correctIndex": 2,
+      "explanation": "Messages can be lost, so the client must resynchronize.",
+      "source": {
+        "title": "Connection state recovery | Socket.IO",
+        "publisher": "Socket.IO",
+        "url": "https://socket.io/docs/v4/connection-state-recovery/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-064",
+      "competencyKey": "full.realtime-collaboration",
+      "text": "What is a central idea of local-first software?",
+      "options": [
+        "The user's device holds a primary copy and syncs later",
+        "Every keystroke must be approved by a central server",
+        "Only one person may ever edit a given document",
+        "Data can be used only while a network is available"
+      ],
+      "correctIndex": 0,
+      "explanation": "It keeps working offline and supports collaboration through merging.",
+      "source": {
+        "title": "Local-first software: You own your data, in spite of the cloud",
+        "publisher": "Ink & Switch",
+        "url": "https://www.inkandswitch.com/essay/local-first/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-065",
+      "competencyKey": "full.testing-strategy",
+      "text": "What does the test pyramid suggest?",
+      "options": [
+        "Many fast low-level tests and fewer end-to-end tests",
+        "An equal number of tests at every single level",
+        "Mostly end-to-end tests and very few unit tests",
+        "Manual testing instead of any automated tests"
+      ],
+      "correctIndex": 0,
+      "explanation": "Higher-level tests are slower and more brittle, so use them sparingly.",
+      "source": {
+        "title": "The Practical Test Pyramid",
+        "publisher": "martinfowler.com (Ham Vocke)",
+        "url": "https://martinfowler.com/articles/practical-test-pyramid.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-066",
+      "competencyKey": "full.testing-strategy",
+      "text": "What is the problem with leaving flaky tests in the suite?",
+      "options": [
+        "People stop trusting failures, including real ones",
+        "They cause bugs to appear in production systems",
+        "They prevent the code from being compiled at all",
+        "They make the compiled application much larger"
+      ],
+      "correctIndex": 0,
+      "explanation": "Flaky tests should be quarantined and fixed.",
+      "source": {
+        "title": "Eradicating Non-Determinism in Tests",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/nonDeterminism.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-067",
+      "competencyKey": "full.testing-strategy",
+      "text": "How should a test wait for an asynchronous result?",
+      "options": [
+        "Assume it finished on the next line",
+        "Wait for the condition, with a timeout",
+        "Run it in a loop with no upper limit",
+        "Sleep for a long and fixed period of time"
+      ],
+      "correctIndex": 1,
+      "explanation": "Fixed sleeps are slow and still unreliable.",
+      "source": {
+        "title": "Eradicating Non-Determinism in Tests",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/nonDeterminism.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-068",
+      "competencyKey": "full.testing-strategy",
+      "text": "How should a browser test preferably locate a button?",
+      "options": [
+        "By the order of divs in the DOM",
+        "By its role and accessible name",
+        "By a long chain of CSS selectors",
+        "By its position on the screen"
+      ],
+      "correctIndex": 1,
+      "explanation": "User-facing locators survive markup changes.",
+      "source": {
+        "title": "Best Practices | Playwright",
+        "publisher": "Playwright",
+        "url": "https://playwright.dev/docs/best-practices"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-069",
+      "competencyKey": "full.testing-strategy",
+      "text": "What does an integration test with a real test database catch that mocks can miss?",
+      "options": [
+        "Slow typing by the people using the product",
+        "Colour contrast problems in the interface",
+        "Mistakes in queries, mappings and constraints",
+        "Spelling mistakes in the code's comments"
+      ],
+      "correctIndex": 2,
+      "explanation": "Mocks only behave the way the test author assumed.",
+      "source": {
+        "title": "Integration tests in ASP.NET Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-070",
+      "competencyKey": "full.release-feature-flags",
+      "text": "What does a feature flag separate?",
+      "options": [
+        "Unit tests from the end-to-end test suite",
+        "One developer's commits from another's",
+        "The frontend code from the database schema",
+        "Deploying code from releasing a feature"
+      ],
+      "correctIndex": 3,
+      "explanation": "Code can ship dark and be turned on later.",
+      "source": {
+        "title": "Feature Toggles (aka Feature Flags)",
+        "publisher": "Martin Fowler's website",
+        "url": "https://martinfowler.com/articles/feature-toggles.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-071",
+      "competencyKey": "full.release-feature-flags",
+      "text": "What is a risk of leaving old feature flags in the code?",
+      "options": [
+        "The flags become faster than the features",
+        "Growing complexity and untested combinations",
+        "The compiler can no longer build the project",
+        "Users are signed out each time they load a page"
+      ],
+      "correctIndex": 1,
+      "explanation": "Short-lived flags should be removed once decided.",
+      "source": {
+        "title": "Feature Toggles (aka Feature Flags)",
+        "publisher": "Martin Fowler's website",
+        "url": "https://martinfowler.com/articles/feature-toggles.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-072",
+      "competencyKey": "full.release-feature-flags",
+      "text": "What is a canary release?",
+      "options": [
+        "Giving a change to a small share of traffic first",
+        "Testing only on a developer's own computer",
+        "Releasing to everyone at once late at night",
+        "Keeping two databases with different schemas"
+      ],
+      "correctIndex": 0,
+      "explanation": "Its health is compared with the current version before widening.",
+      "source": {
+        "title": "Canarying Releases",
+        "publisher": "Google SRE Workbook",
+        "url": "https://sre.google/workbook/canarying-releases/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-073",
+      "competencyKey": "full.release-feature-flags",
+      "text": "What is a preview environment per pull request useful for?",
+      "options": [
+        "Reviewing the running change before it is merged",
+        "Replacing the need for any automated testing",
+        "Storing the long-term backups of the database",
+        "Serving production traffic while the site is down"
+      ],
+      "correctIndex": 0,
+      "explanation": "Reviewers can try the change, not just read it.",
+      "source": {
+        "title": "Review apps | GitLab Docs",
+        "publisher": "GitLab Docs",
+        "url": "https://docs.gitlab.com/ci/review_apps/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-074",
+      "competencyKey": "full.frontend-observability",
+      "text": "Why upload source maps to an error tracking tool?",
+      "options": [
+        "Stack traces then point to the original source",
+        "Users can then see and edit the source code",
+        "The browser then downloads a smaller bundle",
+        "The application then runs with fewer errors"
+      ],
+      "correctIndex": 0,
+      "explanation": "Minified frames are mapped back to readable locations.",
+      "source": {
+        "title": "Source Maps | Sentry for JavaScript",
+        "publisher": "Sentry Docs",
+        "url": "https://docs.sentry.io/platforms/javascript/sourcemaps/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-075",
+      "competencyKey": "full.frontend-observability",
+      "text": "Which errors can a global window error handler miss?",
+      "options": [
+        "Reference errors to variables that were never declared",
+        "Unhandled promise rejections, which have their own event",
+        "Type errors raised when calling something not a function",
+        "Errors thrown synchronously by scripts on the same page"
+      ],
+      "correctIndex": 1,
+      "explanation": "Listen for unhandledrejection as well.",
+      "source": {
+        "title": "Window: error event - Web APIs | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/error_event"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-076",
+      "competencyKey": "full.frontend-observability",
+      "text": "Why do error trackers group events by a fingerprint?",
+      "options": [
+        "So that no stack trace needs to be collected at all",
+        "So that every user is given a separate issue of their own",
+        "So that errors are deleted as soon as they arrive",
+        "So that one underlying problem appears as one issue"
+      ],
+      "correctIndex": 3,
+      "explanation": "Grouping shows frequency and impact per problem.",
+      "source": {
+        "title": "Grouping Issues | Sentry Docs",
+        "publisher": "Sentry Docs",
+        "url": "https://docs.sentry.io/product/issues/grouping-and-fingerprints/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-077",
+      "competencyKey": "full.frontend-observability",
+      "text": "What is the trade-off of sampling frontend telemetry?",
+      "options": [
+        "Higher cost, but every event is captured",
+        "Faster pages, with no loss of information",
+        "Lower cost, but rare events may be missed",
+        "Better privacy, with no data collected"
+      ],
+      "correctIndex": 2,
+      "explanation": "The sample rate should reflect what must not be missed.",
+      "source": {
+        "title": "Sampling",
+        "publisher": "OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/concepts/sampling/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-078",
+      "competencyKey": "full.ai-product-features",
+      "text": "How should a product respond when an AI feature cannot produce a good result?",
+      "options": [
+        "Hide the feature and delete the user's input",
+        "Say so and offer a way to continue without it",
+        "Show a confident guess that looks like a fact",
+        "Leave a spinner running until the user gives up"
+      ],
+      "correctIndex": 1,
+      "explanation": "Design for failure so that people can still finish their task.",
+      "source": {
+        "title": "Errors + Graceful Failure",
+        "publisher": "Google PAIR",
+        "url": "https://pair.withgoogle.com/chapter/errors-failing/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-079",
+      "competencyKey": "full.ai-product-features",
+      "text": "A model returns HTML that will be shown on the page. What is required?",
+      "options": [
+        "Trust it if the prompt asked for safe content",
+        "Insert it directly, since the model wrote it",
+        "Treat it as untrusted and sanitize or encode it",
+        "Execute any scripts so that it renders fully"
+      ],
+      "correctIndex": 2,
+      "explanation": "Unchecked model output can lead to script injection.",
+      "source": {
+        "title": "OWASP LLM05: 2025 Improper Output Handling",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-080",
+      "competencyKey": "full.ai-product-features",
+      "text": "A model returns JSON that drives the interface. What should happen first?",
+      "options": [
+        "Store it as the user's permanent profile",
+        "Validate it against the expected schema",
+        "Assume it is valid because it parsed once",
+        "Render whatever fields happen to exist"
+      ],
+      "correctIndex": 1,
+      "explanation": "Structured output can still be missing or wrong.",
+      "source": {
+        "title": "OWASP LLM05: 2025 Improper Output Handling",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-081",
+      "competencyKey": "full.ai-product-features",
+      "text": "Why let users correct or dismiss an AI suggestion?",
+      "options": [
+        "It lets the system act without anyone being aware",
+        "They stay in control and the product learns what failed",
+        "It makes the model's answers impossible to get wrong",
+        "It removes the need to evaluate the feature at all"
+      ],
+      "correctIndex": 1,
+      "explanation": "Feedback and control build appropriate trust.",
+      "source": {
+        "title": "Feedback + Control",
+        "publisher": "Google PAIR",
+        "url": "https://pair.withgoogle.com/chapter/feedback-controls/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-082",
+      "competencyKey": "full.ai-product-features",
+      "text": "What should guide whether to automate a task or assist with it?",
+      "options": [
+        "Whichever choice uses the largest number of tokens",
+        "The order in which the features were first proposed",
+        "Whichever can be demonstrated in the shortest video",
+        "Whether people want to keep control and enjoy the work"
+      ],
+      "correctIndex": 3,
+      "explanation": "Augmentation suits tasks people value or where stakes are high.",
+      "source": {
+        "title": "User Needs + Defining Success",
+        "publisher": "Google People + AI Research (People + AI Guidebook)",
+        "url": "https://pair.withgoogle.com/chapter/user-needs/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-083",
+      "competencyKey": "full.product-discovery",
+      "text": "What is the main goal of discovery?",
+      "options": [
+        "Sign off a date for the complete set of features",
+        "Understand the problem before committing to build",
+        "Write all production code for the first release",
+        "Finish the final design of every screen in detail"
+      ],
+      "correctIndex": 1,
+      "explanation": "It may even conclude that nothing should be built.",
+      "source": {
+        "title": "How the discovery phase works - Service Manual - GOV.UK",
+        "publisher": "GOV.UK",
+        "url": "https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-084",
+      "competencyKey": "full.product-discovery",
+      "text": "A problem statement is very broad. What helps to scope it?",
+      "options": [
+        "Choose the technology before looking at the users",
+        "Focus on a whole task that a user needs to complete",
+        "Build one database table for each noun mentioned",
+        "Include every request that any stakeholder has made"
+      ],
+      "correctIndex": 1,
+      "explanation": "Scope should be wide enough to solve something and small enough to deliver.",
+      "source": {
+        "title": "Getting the scope of your transaction right - Service Manual - GOV.UK",
+        "publisher": "GOV.UK",
+        "url": "https://www.gov.uk/service-manual/design/scoping-your-service"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-085",
+      "competencyKey": "full.product-discovery",
+      "text": "Which four risks are commonly weighed before building a product idea?",
+      "options": [
+        "Syntax, style, naming and formatting",
+        "Latency, traffic, errors and saturation",
+        "Hiring, salary, travel and office space",
+        "Value, usability, feasibility and viability"
+      ],
+      "correctIndex": 3,
+      "explanation": "Discovery aims to reduce these before delivery.",
+      "source": {
+        "title": "Product Risk Taxonomies",
+        "publisher": "Silicon Valley Product Group (Marty Cagan)",
+        "url": "https://svpg.com/product-risk-taxonomies"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-086",
+      "competencyKey": "full.product-discovery",
+      "text": "What is the cheapest way to test whether people can use a proposed flow?",
+      "options": [
+        "Wait for support tickets after the release",
+        "Watch a few users try a simple prototype",
+        "Ask the team members who designed the flow",
+        "Build the whole feature and ship it to all"
+      ],
+      "correctIndex": 1,
+      "explanation": "Early prototypes find usability problems cheaply.",
+      "source": {
+        "title": "Product Risk Taxonomies",
+        "publisher": "Silicon Valley Product Group (Marty Cagan)",
+        "url": "https://svpg.com/product-risk-taxonomies"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-087",
+      "competencyKey": "full.product-discovery",
+      "text": "What does it mean to keep a team lean?",
+      "options": [
+        "Keep one large release until everything is ready",
+        "Avoid talking to users so as to save their time",
+        "Plan every detail for a year before writing code",
+        "Build small, learn from use and change course quickly"
+      ],
+      "correctIndex": 3,
+      "explanation": "Small increments reduce the cost of being wrong.",
+      "source": {
+        "title": "Stay lean | 18F Guides",
+        "publisher": "18F",
+        "url": "https://guides.18f.org/ux-guide/our-approach/stay-lean"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-088",
+      "competencyKey": "full.product-analytics-experiments",
+      "text": "What makes an analytics event useful later?",
+      "options": [
+        "A screenshot of the whole page as its value",
+        "The user's full name and email address",
+        "A consistent name and documented parameters",
+        "A new random name each time that it fires"
+      ],
+      "correctIndex": 2,
+      "explanation": "Consistency allows counting and comparison, without personal data.",
+      "source": {
+        "title": "Set up events | Google Analytics | Google for Developers",
+        "publisher": "Google for Developers",
+        "url": "https://developers.google.com/analytics/devguides/collection/ga4/events"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-089",
+      "competencyKey": "full.product-analytics-experiments",
+      "text": "What should an A/B test have before it starts?",
+      "options": [
+        "A winning variant chosen by the team",
+        "A promise to stop at the first good sign",
+        "A different metric for each of the groups",
+        "A hypothesis and agreed success metrics"
+      ],
+      "correctIndex": 3,
+      "explanation": "Agreeing these first prevents picking the story afterwards.",
+      "source": {
+        "title": "Patterns of Trustworthy Experimentation: Pre-Experiment Stage - Microsoft Research",
+        "publisher": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-pre-experiment-stage/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-090",
+      "competencyKey": "full.product-analytics-experiments",
+      "text": "Why watch an experiment shortly after it starts?",
+      "options": [
+        "To declare a winner from the first hour of data",
+        "To move unhappy users into the other group",
+        "To change the metric until it looks positive",
+        "To catch serious harm or broken data early"
+      ],
+      "correctIndex": 3,
+      "explanation": "Early checks are for safety and quality, not for the final decision.",
+      "source": {
+        "title": "Patterns of Trustworthy Experimentation: During-Experiment Stage - Microsoft Research",
+        "publisher": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-during-experiment-stage"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-091",
+      "competencyKey": "full.product-analytics-experiments",
+      "text": "An A/B test planned for a 50/50 split ends at 60/40. What does this indicate?",
+      "options": [
+        "A normal outcome that never affects the conclusions",
+        "A sign that the test should be called a success now",
+        "A likely problem that makes the results unsafe to trust",
+        "Proof that users preferred the larger of the two groups"
+      ],
+      "correctIndex": 2,
+      "explanation": "A sample ratio mismatch suggests broken assignment or logging.",
+      "source": {
+        "title": "Patterns of Trustworthy Experimentation: Post-Experiment Stage",
+        "publisher": "Microsoft Research (Experimentation Platform)",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-092",
+      "competencyKey": "full.architecture-decisions",
+      "text": "What does an architecture decision record contain?",
+      "options": [
+        "Only the names of the people who agreed",
+        "The context, the decision and its consequences",
+        "A full copy of the code that implements it",
+        "A schedule of meetings for the next quarter"
+      ],
+      "correctIndex": 1,
+      "explanation": "It preserves why a choice was made.",
+      "source": {
+        "title": "Documenting Architecture Decisions",
+        "publisher": "Cognitect",
+        "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-093",
+      "competencyKey": "full.architecture-decisions",
+      "text": "A past architecture decision no longer holds. What should happen to its record?",
+      "options": [
+        "Delete it so that nobody is confused by it",
+        "Mark it superseded and link to the new one",
+        "Edit it silently to match what is done now",
+        "Leave it unchanged and record nothing new"
+      ],
+      "correctIndex": 1,
+      "explanation": "The history of decisions is itself useful.",
+      "source": {
+        "title": "Documenting Architecture Decisions",
+        "publisher": "Cognitect",
+        "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-094",
+      "competencyKey": "full.architecture-decisions",
+      "text": "Why might a new product start as a monolith?",
+      "options": [
+        "A monolith needs no tests, deployment pipeline or monitoring",
+        "Monoliths can never be split into services at a later time",
+        "Services cannot be written until there are paying users",
+        "Service boundaries are unclear and distribution adds cost"
+      ],
+      "correctIndex": 3,
+      "explanation": "Boundaries become clearer once the domain is understood.",
+      "source": {
+        "title": "Monolith First",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/bliki/MonolithFirst.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-095",
+      "competencyKey": "full.architecture-decisions",
+      "text": "What is the strangler fig approach to replacing a legacy system?",
+      "options": [
+        "Move functions to the new system piece by piece",
+        "Run two full copies that never exchange data",
+        "Rewrite everything and switch over in one night",
+        "Freeze the old system and build nothing new"
+      ],
+      "correctIndex": 0,
+      "explanation": "Incremental replacement lowers risk and delivers value sooner.",
+      "source": {
+        "title": "Strangler Fig",
+        "publisher": "martinfowler.com (Martin Fowler)",
+        "url": "https://martinfowler.com/bliki/StranglerFigApplication.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-096",
+      "competencyKey": "full.architecture-decisions",
+      "text": "When is buying a component usually better than building it?",
+      "options": [
+        "When it is a common need that does not set you apart",
+        "When no supplier is able to meet the requirements",
+        "When it is the very core of what the product offers",
+        "When the team wants to learn an unfamiliar language"
+      ],
+      "correctIndex": 0,
+      "explanation": "Build effort is best spent where it creates distinct value.",
+      "source": {
+        "title": "Define your purchasing strategy - GOV.UK",
+        "publisher": "GOV.UK",
+        "url": "https://www.gov.uk/guidance/define-your-purchasing-strategy"
+      }
+    }
+  ]
+}

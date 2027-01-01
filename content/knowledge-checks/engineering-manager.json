@@ -1,0 +1,1735 @@
+{
+  "profileKey": "engineering-manager",
+  "version": 1,
+  "reviewStatus": "draft",
+  "questions": [
+    {
+      "id": "engineering-manager-001",
+      "competencyKey": "engineering.people-management",
+      "text": "In the GROW coaching model, what do the four letters stand for?",
+      "options": [
+        "Goal, Roadmap, Ownership, Weekly",
+        "Gap, Resources, Outcomes, Work",
+        "Growth, Review, Objectives, Wins",
+        "Goal, Reality, Options, Will"
+      ],
+      "correctIndex": 3,
+      "explanation": "GROW moves a coaching conversation from the goal, to the current reality, to the options, and then to what the person will do.",
+      "source": {
+        "title": "Coach using the GROW model",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/coach-using-the-grow-model"
+      }
+    },
+    {
+      "id": "engineering-manager-002",
+      "competencyKey": "engineering.people-management",
+      "text": "A direct report asks how to handle a recurring conflict with a peer. Which response is most consistent with coaching?",
+      "options": [
+        "Suggest that they avoid working with the peer until the next reorganization",
+        "Tell them exactly what to say to the peer and check the next day that they said it",
+        "Take the conflict over yourself and speak to the peer before the report does",
+        "Ask what outcome they want and what they have tried, then help them weigh options"
+      ],
+      "correctIndex": 3,
+      "explanation": "Coaching helps the person define the outcome and choose an action, so they build the skill and own the result.",
+      "source": {
+        "title": "Coach using the GROW model",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/coach-using-the-grow-model"
+      }
+    },
+    {
+      "id": "engineering-manager-003",
+      "competencyKey": "engineering.people-management",
+      "text": "Which element is essential in a performance improvement plan?",
+      "options": [
+        "A confidential decision, made in advance, that the employment will end",
+        "A list of every mistake the employee has made since the day they joined",
+        "A general statement that the overall attitude has to improve soon",
+        "Specific expectations, a review timeline and the support that will be given"
+      ],
+      "correctIndex": 3,
+      "explanation": "A plan is only fair and useful if the employee knows what must change, by when, and what help is available.",
+      "source": {
+        "title": "8 Steps for Effective Performance Improvement Plans",
+        "publisher": "SHRM",
+        "url": "https://www.shrm.org/topics-tools/news/employee-relations/8-steps-for-effective-performance-improvement-plans"
+      }
+    },
+    {
+      "id": "engineering-manager-004",
+      "competencyKey": "engineering.people-management",
+      "text": "What most helps to reduce bias in a performance calibration meeting?",
+      "options": [
+        "Comparing evidence against written criteria that were agreed before the discussion",
+        "Letting the most senior manager give their ratings first so that others can align",
+        "Rating the employees who are discussed last more quickly to keep to the agenda",
+        "Relying on each manager's overall impression of who seemed busiest this cycle"
+      ],
+      "correctIndex": 0,
+      "explanation": "Shared written criteria and evidence make ratings comparable and limit anchoring on opinions, seniority or recent impressions.",
+      "source": {
+        "title": "How Calibration Meetings Introduce Bias into Performance Reviews",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2024/01/how-calibration-meetings-introduce-bias-into-performance-reviews"
+      }
+    },
+    {
+      "id": "engineering-manager-005",
+      "competencyKey": "engineering.hiring-team-building",
+      "text": "What defines a structured interview?",
+      "options": [
+        "A fixed time limit, with each interviewer free to choose what to ask and how to judge",
+        "A panel of five or more people who decide together after one shared discussion",
+        "The same job-related questions for each candidate, scored with a defined rubric",
+        "A free conversation that follows whatever topics interest the interviewer most"
+      ],
+      "correctIndex": 2,
+      "explanation": "Consistent questions and defined scoring let candidates be compared on job-related evidence instead of impressions.",
+      "source": {
+        "title": "A guide to structured interviewing for better hiring practices - Google re:Work",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/a-guide-to-structured-interviewing-for-better-hiring-practices"
+      }
+    },
+    {
+      "id": "engineering-manager-006",
+      "competencyKey": "engineering.hiring-team-building",
+      "text": "Why should interviewers write their scores before the debrief discussion?",
+      "options": [
+        "It ensures that the most experienced interviewer's view is recorded as the final one",
+        "It lets the hiring manager average the scores and skip the discussion of evidence",
+        "It keeps each assessment independent and limits the effect of other people's opinions",
+        "It shortens the debrief because nobody is then allowed to change a score afterwards"
+      ],
+      "correctIndex": 2,
+      "explanation": "Independent scores recorded first reduce anchoring and groupthink, and they keep the evidence that each interviewer saw.",
+      "source": {
+        "title": "A guide to structured interviewing for better hiring practices - Google re:Work",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/a-guide-to-structured-interviewing-for-better-hiring-practices"
+      }
+    },
+    {
+      "id": "engineering-manager-007",
+      "competencyKey": "engineering.hiring-team-building",
+      "text": "What should a new interviewer do before running interviews alone?",
+      "options": [
+        "Shadow trained interviewers and practise scoring against the rubric with feedback",
+        "Prepare puzzle questions of their own that other interviewers have not seen",
+        "Read the candidate's social media profiles to form an early opinion of their fit",
+        "Memorize the answers that the team's strongest engineer would give to each question"
+      ],
+      "correctIndex": 0,
+      "explanation": "Shadowing and calibrated practice make an interviewer's judgements consistent with the team's rubric.",
+      "source": {
+        "title": "Effective interviewer training for better candidate experiences - Google re:Work",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/effective-interviewer-training-for-better-candidate-experiences"
+      }
+    },
+    {
+      "id": "engineering-manager-008",
+      "competencyKey": "engineering.hiring-team-building",
+      "text": "Which practice most helps a new engineer become productive in the first weeks?",
+      "options": [
+        "Clear early goals, an assigned peer buddy and a small first change to ship",
+        "Leaving them to set their own schedule and ask for help only at the first review",
+        "A month of reading documentation before they are given access to the code base",
+        "Handing them the oldest and hardest open defect so that they learn the system fast"
+      ],
+      "correctIndex": 0,
+      "explanation": "Defined goals, a named person to ask and an early small delivery build context and confidence quickly.",
+      "source": {
+        "title": "A data-driven approach to optimizing employee onboarding - Google re:Work",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/a-data-driven-approach-to-optimizing-employee-onboarding"
+      }
+    },
+    {
+      "id": "engineering-manager-009",
+      "competencyKey": "engineering.team-health-culture",
+      "text": "In Google's research on team effectiveness, which factor mattered most?",
+      "options": [
+        "The individual performance rating of the strongest person who is on the team",
+        "Whether the members of the team work from the same office on the same days",
+        "The number of years of experience that the members of the team have in total",
+        "Psychological safety: members can take risks without fear of being embarrassed"
+      ],
+      "correctIndex": 3,
+      "explanation": "The research found that how a team works together, above all psychological safety, mattered more than who is on it.",
+      "source": {
+        "title": "Understand team effectiveness",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/understand-team-effectiveness"
+      }
+    },
+    {
+      "id": "engineering-manager-010",
+      "competencyKey": "engineering.team-health-culture",
+      "text": "A junior engineer admits in a team meeting that they caused an outage. Which response best supports psychological safety?",
+      "options": [
+        "Move to the next topic at once so that the engineer is not embarrassed any further",
+        "Thank them for raising it and examine with the team what let the change reach production",
+        "Ask them to explain why they did not test the change more carefully before merging it",
+        "Require that all their future changes are approved by the manager before release"
+      ],
+      "correctIndex": 1,
+      "explanation": "Treating the report as useful information and looking at the system encourages people to surface problems early.",
+      "source": {
+        "title": "Understand team effectiveness",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/understand-team-effectiveness"
+      }
+    },
+    {
+      "id": "engineering-manager-011",
+      "competencyKey": "engineering.team-health-culture",
+      "text": "Which is most likely to reduce the risk of burnout in a team?",
+      "options": [
+        "Adding a weekly meeting in which each person reports how many hours they worked",
+        "Keeping workload sustainable and giving people control over how they do their work",
+        "Praising in public the people who answer messages during nights and weekends",
+        "Offering free meals so that people are comfortable staying late most evenings"
+      ],
+      "correctIndex": 1,
+      "explanation": "Burnout is driven mainly by conditions such as overload and lack of control, so the conditions have to change.",
+      "source": {
+        "title": "Well-being",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/well-being/"
+      }
+    },
+    {
+      "id": "engineering-manager-012",
+      "competencyKey": "engineering.team-health-culture",
+      "text": "In a design discussion, two people speak most of the time. What is the best action for the manager?",
+      "options": [
+        "Invite input in turn or in writing first, so that quieter members can contribute",
+        "Ask the two active speakers to decide, and tell the others the result afterwards",
+        "Let the discussion continue, because the people who care most will speak up",
+        "End the meeting and make the decision alone to avoid any further imbalance"
+      ],
+      "correctIndex": 0,
+      "explanation": "Inclusive leaders change how input is collected so that the team's whole knowledge reaches the decision.",
+      "source": {
+        "title": "Why Inclusive Leaders Are Good for Organizations, and How to Become One",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2019/03/why-inclusive-leaders-are-good-for-organizations-and-how-to-become-one"
+      }
+    },
+    {
+      "id": "engineering-manager-013",
+      "competencyKey": "engineering.technical-direction",
+      "text": "What is the main purpose of an architecture decision record?",
+      "options": [
+        "To obtain a signature from each stakeholder before any code may be written at all",
+        "To list every class and method so that the design can be generated from the record",
+        "To replace code comments and tests as the description of how the system behaves",
+        "To record a decision, its context and its consequences for people who read it later"
+      ],
+      "correctIndex": 3,
+      "explanation": "A short record of the context, the decision and its consequences explains why the system is the way it is.",
+      "source": {
+        "title": "Architecture Decision Record",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/bliki/ArchitectureDecisionRecord.html"
+      }
+    },
+    {
+      "id": "engineering-manager-014",
+      "competencyKey": "engineering.technical-direction",
+      "text": "A team ships a shortcut on purpose to meet a legal deadline and plans the repair. How does Fowler's quadrant classify this debt?",
+      "options": [
+        "Reckless and deliberate",
+        "Prudent and deliberate",
+        "Reckless and inadvertent",
+        "Prudent and inadvertent"
+      ],
+      "correctIndex": 1,
+      "explanation": "The team knew the cost and accepted it for a clear reason, which is deliberate and prudent.",
+      "source": {
+        "title": "Technical Debt Quadrant",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/bliki/TechnicalDebtQuadrant.html"
+      }
+    },
+    {
+      "id": "engineering-manager-015",
+      "competencyKey": "engineering.technical-direction",
+      "text": "What does the idea of sacrificial architecture mean?",
+      "options": [
+        "Accepting that today's design may later be replaced as needs and scale change",
+        "Designing from the start for the largest load that the product could ever reach",
+        "Removing tests and reviews so that the first release reaches users much sooner",
+        "Giving up the security controls that slow the team down during early development"
+      ],
+      "correctIndex": 0,
+      "explanation": "A design can be right for now and still be meant to be replaced, and good module boundaries make that replacement possible.",
+      "source": {
+        "title": "Sacrificial Architecture",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/bliki/SacrificialArchitecture.html"
+      }
+    },
+    {
+      "id": "engineering-manager-016",
+      "competencyKey": "engineering.technical-direction",
+      "text": "A team needs sign-in for a new service. What should normally be considered first?",
+      "options": [
+        "How to store the passwords in the application database in readable form",
+        "How to write a custom authentication protocol that no attacker has seen before",
+        "Which new framework would be the most interesting for the engineers to learn",
+        "Whether an existing, supported service or product already meets the need"
+      ],
+      "correctIndex": 3,
+      "explanation": "Reusing or buying a well-supported common component usually costs less and carries less risk than building it.",
+      "source": {
+        "title": "Service Standard: 11. Choose the right tools and technology",
+        "publisher": "GOV.UK Service Manual",
+        "url": "https://www.gov.uk/service-manual/service-standard/point-11-choose-the-right-tools-and-technology"
+      }
+    },
+    {
+      "id": "engineering-manager-017",
+      "competencyKey": "engineering.engineering-standards",
+      "text": "According to Google's code review guidance, what is the most important thing to look at in a change?",
+      "options": [
+        "Whether every line has a comment that repeats what the code on that line does",
+        "Whether the author followed the reviewer's personal preference for naming things",
+        "The number of lines changed, which should be as small as it can possibly be made",
+        "The overall design: whether the pieces fit together and belong in this code base"
+      ],
+      "correctIndex": 3,
+      "explanation": "Design is reviewed first because a wrong design cannot be fixed by better style or naming.",
+      "source": {
+        "title": "What to look for in a code review",
+        "publisher": "Google",
+        "url": "https://google.github.io/eng-practices/review/reviewer/looking-for.html"
+      }
+    },
+    {
+      "id": "engineering-manager-018",
+      "competencyKey": "engineering.engineering-standards",
+      "text": "Which practice is characteristic of effective test automation?",
+      "options": [
+        "Fast, reliable tests that developers own and run on every change",
+        "A separate team that writes all the tests after each release has shipped",
+        "A large set of slow end-to-end tests that is run once before a yearly release",
+        "Rerunning any failing test until it passes so that the pipeline stays green"
+      ],
+      "correctIndex": 0,
+      "explanation": "Developers get useful feedback only when tests are quick, trustworthy and run as part of each change.",
+      "source": {
+        "title": "Test automation",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/test-automation/"
+      }
+    },
+    {
+      "id": "engineering-manager-019",
+      "competencyKey": "engineering.engineering-standards",
+      "text": "What does DORA research recommend instead of approval by an external change advisory board for most changes?",
+      "options": [
+        "Approval by two directors for each change, including small configuration edits",
+        "A monthly release window in which all waiting changes are deployed together",
+        "No review of any kind, on the condition that engineers are trusted and senior",
+        "Peer review during development, supported by automated checks in the pipeline"
+      ],
+      "correctIndex": 3,
+      "explanation": "Lightweight peer review and automation catch problems with less delay, and heavy external approval did not lower change failure rates.",
+      "source": {
+        "title": "Streamlining change approval",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/streamlining-change-approval/"
+      }
+    },
+    {
+      "id": "engineering-manager-020",
+      "competencyKey": "engineering.engineering-standards",
+      "text": "Why should automation rather than reviewers flag deprecated functions and common bad patterns?",
+      "options": [
+        "It removes any need for a person to read a change before it is merged into main",
+        "It guarantees that a change which passes the checks has no defects of any kind",
+        "It lets each engineer choose which of the team's rules apply to their own code",
+        "It applies the rule consistently and leaves reviewers free to judge harder questions"
+      ],
+      "correctIndex": 3,
+      "explanation": "Static analysis enforces mechanical rules at scale, while design and intent still need human judgement.",
+      "source": {
+        "title": "Software Engineering at Google, Chapter 15: Deprecation",
+        "publisher": "Abseil (Google)",
+        "url": "https://abseil.io/resources/swe-book/html/ch15.html"
+      }
+    },
+    {
+      "id": "engineering-manager-021",
+      "competencyKey": "engineering.ai-native-engineering",
+      "text": "An AI assistant returns text that the application then runs as a database query. What is the correct control?",
+      "options": [
+        "Ask the model in the prompt to promise that it will return only safe statements",
+        "Trust it if the model is a recent one, because recent models do not produce attacks",
+        "Run it with an administrator account so that no legitimate query is ever refused",
+        "Treat the output as untrusted input: validate it and use parameterized, limited queries"
+      ],
+      "correctIndex": 3,
+      "explanation": "Model output can carry injected or wrong content, so it needs the same validation and least privilege as user input.",
+      "source": {
+        "title": "OWASP LLM05: 2025 Improper Output Handling",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md"
+      }
+    },
+    {
+      "id": "engineering-manager-022",
+      "competencyKey": "engineering.ai-native-engineering",
+      "text": "What does a clear organizational stance on AI tools give engineers?",
+      "options": [
+        "Knowing which tools and data they may use and that experimenting is expected",
+        "Freedom to paste customer data into any public service that they find useful",
+        "A guarantee that code written with an assistant no longer needs to be reviewed",
+        "A fixed number of prompts that each engineer has to send on every working day"
+      ],
+      "correctIndex": 0,
+      "explanation": "A clear, communicated policy removes the uncertainty that causes both risky use and needless avoidance.",
+      "source": {
+        "title": "Clear and communicated AI stance",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/clear-and-communicated-ai-stance/"
+      }
+    },
+    {
+      "id": "engineering-manager-023",
+      "competencyKey": "engineering.ai-native-engineering",
+      "text": "A coding agent is to be allowed to act in your repositories. Which setup is the safest default?",
+      "options": [
+        "Give it only the permissions the task needs and require review before changes merge",
+        "Let it deploy to production directly and inspect what it did once a quarter",
+        "Turn off the audit log for its actions because they create a large volume of data",
+        "Give it the owner's credentials so that it never stops to ask for further access"
+      ],
+      "correctIndex": 0,
+      "explanation": "Least privilege, human review and logging limit the damage that a wrong or manipulated agent can do.",
+      "source": {
+        "title": "Guidelines for secure AI system development",
+        "publisher": "National Cyber Security Centre",
+        "url": "https://www.ncsc.gov.uk/collection/guidelines-secure-ai-system-development"
+      }
+    },
+    {
+      "id": "engineering-manager-024",
+      "competencyKey": "engineering.ai-native-engineering",
+      "text": "Who is accountable for a defect in code that an AI assistant generated and an engineer merged?",
+      "options": [
+        "The engineer and the team, who remain responsible for what they ship",
+        "Only the vendor of the model, because the model wrote the faulty lines",
+        "The assistant itself, which the team should record as the author to blame",
+        "Nobody, because generated code cannot be predicted by any person at all"
+      ],
+      "correctIndex": 0,
+      "explanation": "Using a tool does not transfer responsibility: people must understand and check what they release.",
+      "source": {
+        "title": "Artificial Intelligence Playbook for the UK Government",
+        "publisher": "GOV.UK (Government Digital Service)",
+        "url": "https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html"
+      }
+    },
+    {
+      "id": "engineering-manager-025",
+      "competencyKey": "engineering.delivery-planning",
+      "text": "What do story points mainly express?",
+      "options": [
+        "The exact number of hours that a named engineer will spend to finish the item",
+        "The relative size of a work item, including its effort, complexity and uncertainty",
+        "The priority of the item compared with everything else that is in the backlog",
+        "The business value in money that the item will return during its first year"
+      ],
+      "correctIndex": 1,
+      "explanation": "Story points compare items with each other and are not a promise of hours or a measure of value.",
+      "source": {
+        "title": "What are Story Points in Estimation?",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/project-management/estimation"
+      }
+    },
+    {
+      "id": "engineering-manager-026",
+      "competencyKey": "engineering.delivery-planning",
+      "text": "In the RICE prioritization method, what does the score combine?",
+      "options": [
+        "Reach, integration, compliance and estimation",
+        "Reach, impact and confidence, divided by effort",
+        "Revenue, integrations, complexity and expiry",
+        "Risk, income, cost and engineering preference"
+      ],
+      "correctIndex": 1,
+      "explanation": "RICE multiplies reach, impact and confidence and divides by effort, so cheap, high-value work rises.",
+      "source": {
+        "title": "Prioritization Frameworks: How to Choose the Right One | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/product-management/prioritization-framework"
+      }
+    },
+    {
+      "id": "engineering-manager-027",
+      "competencyKey": "engineering.delivery-planning",
+      "text": "A deadline is fixed and the team is fixed. The work no longer fits. What is the most honest lever?",
+      "options": [
+        "Keep the full scope and ask the team to skip testing during the last two weeks",
+        "Keep reporting the plan as on track and explain the gap on the delivery date",
+        "Reduce or reorder the scope with stakeholders and state what will come later",
+        "Add several new engineers in the final week so that the remaining work is shared"
+      ],
+      "correctIndex": 2,
+      "explanation": "With time and people fixed, scope is the variable that can change without hiding risk or damaging quality.",
+      "source": {
+        "title": "Prioritization Frameworks: How to Choose the Right One | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/product-management/prioritization-framework"
+      }
+    },
+    {
+      "id": "engineering-manager-028",
+      "competencyKey": "engineering.delivery-planning",
+      "text": "Which is the better key result for the objective of making onboarding easier for customers?",
+      "options": [
+        "Raise the share of new accounts that finish setup in one day from 40% to 70%",
+        "Hold a meeting each week in which the onboarding project is discussed by the team",
+        "Write the new onboarding service in the programming language the team prefers",
+        "Make the onboarding experience feel modern, friendly and much more intuitive"
+      ],
+      "correctIndex": 0,
+      "explanation": "A key result states a measurable outcome with a starting point and a target, not an activity or a wish.",
+      "source": {
+        "title": "Google re:Work - Guides: Set goals with OKRs",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/set-goals-with-okrs"
+      }
+    },
+    {
+      "id": "engineering-manager-029",
+      "competencyKey": "engineering.delivery-planning",
+      "text": "What changes when a team works in a product mode instead of a project mode?",
+      "options": [
+        "Success is judged mainly by delivering the agreed scope on the agreed date",
+        "Operations and support move to another team as soon as the first release is out",
+        "A new team is formed for each feature and disbanded on the day that it ships",
+        "A lasting team owns an outcome and keeps improving the software over its life"
+      ],
+      "correctIndex": 3,
+      "explanation": "Product teams stay with what they build, which keeps knowledge and ties their work to results.",
+      "source": {
+        "title": "Products Over Projects",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/products-over-projects.html"
+      }
+    },
+    {
+      "id": "engineering-manager-030",
+      "competencyKey": "engineering.agile-operations",
+      "text": "What should a retrospective end with?",
+      "options": [
+        "A decision on who was at fault for the items that were not completed in time",
+        "A long list of every complaint, archived so that management can read it later",
+        "A rating of each team member's performance during the period just finished",
+        "A few concrete actions, each with an owner, to try before the next one"
+      ],
+      "correctIndex": 3,
+      "explanation": "A retrospective improves the team only when what was learned becomes a small number of owned actions.",
+      "source": {
+        "title": "Sprint Retrospective: How to Hold an Effective Meeting | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/team-playbook/plays/retrospective"
+      }
+    },
+    {
+      "id": "engineering-manager-031",
+      "competencyKey": "engineering.agile-operations",
+      "text": "Why does a Kanban team limit work in progress?",
+      "options": [
+        "To stop stakeholders from adding any new item to the backlog during a quarter",
+        "To remove the need to show the state of the work on a visible shared board",
+        "To make sure that each person always has at least five items assigned to them",
+        "To expose bottlenecks and finish items sooner instead of starting more of them"
+      ],
+      "correctIndex": 3,
+      "explanation": "Limits stop work from piling up, which shortens lead time and shows where flow is blocked.",
+      "source": {
+        "title": "The Official Guide to the Kanban Method",
+        "publisher": "Kanban University",
+        "url": "https://kanban.university/kanban-guide/"
+      }
+    },
+    {
+      "id": "engineering-manager-032",
+      "competencyKey": "engineering.agile-operations",
+      "text": "Which metric measures the time from when work is committed to until it is delivered?",
+      "options": [
+        "Throughput",
+        "Velocity",
+        "Utilization",
+        "Lead time"
+      ],
+      "correctIndex": 3,
+      "explanation": "Lead time is the elapsed time for an item, while throughput counts items finished in a period.",
+      "source": {
+        "title": "The Official Guide to the Kanban Method",
+        "publisher": "Kanban University",
+        "url": "https://kanban.university/kanban-guide/"
+      }
+    },
+    {
+      "id": "engineering-manager-033",
+      "competencyKey": "engineering.agile-operations",
+      "text": "What is a main benefit of working in small batches?",
+      "options": [
+        "Each release needs no testing because the changes are small",
+        "Feedback arrives sooner and each change carries less risk",
+        "The team can delay integration until the end of the project",
+        "Every estimate becomes exact, so plans never need to change"
+      ],
+      "correctIndex": 1,
+      "explanation": "Small changes are quicker to review, test and reverse, and they show early whether the work is useful.",
+      "source": {
+        "title": "Working in small batches",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/working-in-small-batches/"
+      }
+    },
+    {
+      "id": "engineering-manager-034",
+      "competencyKey": "engineering.agile-operations",
+      "text": "Which approach to governance suits an agile delivery team best?",
+      "options": [
+        "The team sends a long status report up four levels before it changes anything",
+        "Governance stops once the project is funded, until the final delivery is made",
+        "Every design choice waits for a steering group that meets once each quarter",
+        "Reviewers look at working software and real data, and decide close to the team"
+      ],
+      "correctIndex": 3,
+      "explanation": "Good agile governance relies on seeing the actual work and does not slow decisions with layers of reporting.",
+      "source": {
+        "title": "Governance principles for agile service delivery",
+        "publisher": "GOV.UK Service Manual",
+        "url": "https://www.gov.uk/service-manual/governance/governance-principles"
+      }
+    },
+    {
+      "id": "engineering-manager-035",
+      "competencyKey": "engineering.delivery-risk",
+      "text": "What does a useful entry in a risk register contain?",
+      "options": [
+        "A promise that the risk will not occur during the current delivery period",
+        "The names of the people who will be blamed if the risk happens to occur",
+        "Only a short title, because details are added once the problem has happened",
+        "The risk, its likelihood and impact, an owner and the planned response"
+      ],
+      "correctIndex": 3,
+      "explanation": "A risk can be managed only if it is assessed, owned and has a response that can be acted on.",
+      "source": {
+        "title": "What is Project Risk Management?",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management"
+      }
+    },
+    {
+      "id": "engineering-manager-036",
+      "competencyKey": "engineering.delivery-risk",
+      "text": "A key vendor may miss a date that your launch depends on. What is the best action now?",
+      "options": [
+        "Agree early checkpoints with the vendor and prepare a fallback with a trigger date",
+        "Move your own launch date forward to put more pressure on the vendor to deliver",
+        "Wait for the vendor's date, since a problem cannot be handled before it occurs",
+        "Remove the dependency from the risk log so that leaders are not made to worry"
+      ],
+      "correctIndex": 0,
+      "explanation": "Early checkpoints give warning, and a prepared fallback with a decision date keeps the launch in your control.",
+      "source": {
+        "title": "What is Project Risk Management?",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management"
+      }
+    },
+    {
+      "id": "engineering-manager-037",
+      "competencyKey": "engineering.delivery-risk",
+      "text": "What should a team have in place before a security incident happens?",
+      "options": [
+        "A promise from each engineer that no incident will be caused by their code",
+        "A response plan with roles, contacts and decisions that has been rehearsed",
+        "A plan to delete the logs quickly so that nothing embarrassing is retained",
+        "A rule that an incident is discussed only after it has been fully resolved"
+      ],
+      "correctIndex": 1,
+      "explanation": "Preparation, including practice, lets people act quickly and consistently when an incident starts.",
+      "source": {
+        "title": "SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.SP.800-61r3"
+      }
+    },
+    {
+      "id": "engineering-manager-038",
+      "competencyKey": "engineering.delivery-risk",
+      "text": "Which practice lowers the risk of a large launch?",
+      "options": [
+        "Releasing to all users at the busiest hour to learn the limits at once",
+        "Removing monitoring during the launch to save capacity for the users",
+        "Merging all the remaining features into one change on the launch morning",
+        "Releasing to a small share of users first and watching before expanding"
+      ],
+      "correctIndex": 3,
+      "explanation": "A gradual rollout limits how many users a fault reaches and gives time to stop or reverse it.",
+      "source": {
+        "title": "Reliable Product Launches at Scale",
+        "publisher": "Google",
+        "url": "https://sre.google/sre-book/reliable-product-launches/"
+      }
+    },
+    {
+      "id": "engineering-manager-039",
+      "competencyKey": "engineering.delivery-risk",
+      "text": "What is the first step in managing the security risk of your suppliers?",
+      "options": [
+        "Require every supplier to use the same programming language as your team",
+        "Assume that a large supplier is secure and needs no assessment from you",
+        "Know who the suppliers are and what data and systems each one can reach",
+        "Ask suppliers to hide their own subcontractors from your list of risks"
+      ],
+      "correctIndex": 2,
+      "explanation": "You cannot judge or reduce a risk from a supplier until you know what they have access to.",
+      "source": {
+        "title": "Supply chain security guidance: Understand the risks",
+        "publisher": "National Cyber Security Centre",
+        "url": "https://www.ncsc.gov.uk/collection/supply-chain-security/principles-supply-chain-security/understand-the-risks"
+      }
+    },
+    {
+      "id": "engineering-manager-040",
+      "competencyKey": "engineering.product-partnership",
+      "text": "What is the purpose of product discovery?",
+      "options": [
+        "To decide which programming language and database the new product will use",
+        "To check that a problem is real and worth solving before building the solution",
+        "To write the full specification that engineering then builds without changes",
+        "To find defects in the software after it has been released to all customers"
+      ],
+      "correctIndex": 1,
+      "explanation": "Discovery reduces the risk of building something that users do not need or cannot use.",
+      "source": {
+        "title": "Product discovery | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/product-management/discovery"
+      }
+    },
+    {
+      "id": "engineering-manager-041",
+      "competencyKey": "engineering.product-partnership",
+      "text": "Product and engineering keep arguing over whose work gets priority. What helps most?",
+      "options": [
+        "Shared goals and a single prioritized list that both sides own and discuss",
+        "Two separate backlogs, with engineers choosing which one to read each day",
+        "A rule that engineering always wins because it knows what can really be built",
+        "A rule that product always wins because it speaks for the customers directly"
+      ],
+      "correctIndex": 0,
+      "explanation": "Joint ownership of outcomes and one view of priorities turns a contest into a shared trade-off.",
+      "source": {
+        "title": "Bottleneck #03: Product v Engineering",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/articles/bottlenecks-of-scaleups/03-product-v-engineering.html"
+      }
+    },
+    {
+      "id": "engineering-manager-042",
+      "competencyKey": "engineering.product-partnership",
+      "text": "A stakeholder asks for a specific feature. What should the team find out first?",
+      "options": [
+        "The problem that the stakeholder is trying to solve and how success would show",
+        "Whether another team can be made to build it so that this team need not decide",
+        "How long the request can be left unanswered before the stakeholder gives up",
+        "The exact colour and position of each button that the stakeholder has in mind"
+      ],
+      "correctIndex": 0,
+      "explanation": "Understanding the need may reveal a simpler or better solution than the one requested.",
+      "source": {
+        "title": "Bottleneck #03: Product v Engineering",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/articles/bottlenecks-of-scaleups/03-product-v-engineering.html"
+      }
+    },
+    {
+      "id": "engineering-manager-043",
+      "competencyKey": "engineering.product-partnership",
+      "text": "How should an engineering manager present technical debt to a product partner?",
+      "options": [
+        "State that all feature work stops until the code base has no debt left in it",
+        "Fix it in secret inside feature estimates so that it is never mentioned at all",
+        "List the affected classes and let the product partner rank them by their names",
+        "Describe its effect on users, risk and delivery speed and agree what to do about it"
+      ],
+      "correctIndex": 3,
+      "explanation": "Debt is prioritized well when its consequences are visible in terms that both sides care about.",
+      "source": {
+        "title": "How to track technical debt",
+        "publisher": "The GDS Way (Government Digital Service)",
+        "url": "https://gds-way.digital.cabinet-office.gov.uk/standards/technical-debt.html"
+      }
+    },
+    {
+      "id": "engineering-manager-044",
+      "competencyKey": "engineering.stakeholder-communication",
+      "text": "You must tell executives that a release will slip. How should the message start?",
+      "options": [
+        "With a detailed history of each technical problem in the order it occurred",
+        "With the conclusion: the new date, the impact and the decision you need",
+        "With praise for the team's effort, leaving the date for a later message",
+        "With a list of the other teams whose work contributed to the delay"
+      ],
+      "correctIndex": 1,
+      "explanation": "Leaders need the main point and what it means for them first, with detail available on request.",
+      "source": {
+        "title": "15 Ways to Improve Leadership Communication Skills",
+        "publisher": "Center for Creative Leadership",
+        "url": "https://www.ccl.org/articles/leading-effectively-articles/communication-1-idea-3-facts-5-tips/"
+      }
+    },
+    {
+      "id": "engineering-manager-045",
+      "competencyKey": "engineering.stakeholder-communication",
+      "text": "In the DACI framework, how many people should hold the Approver role for a decision?",
+      "options": [
+        "One",
+        "Two",
+        "Every contributor",
+        "Every informed party"
+      ],
+      "correctIndex": 0,
+      "explanation": "A single approver makes it clear who decides, while others drive, contribute or are informed.",
+      "source": {
+        "title": "DACI: A Decision-Making Framework | Atlassian Team Playbook",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/team-playbook/plays/daci"
+      }
+    },
+    {
+      "id": "engineering-manager-046",
+      "competencyKey": "engineering.stakeholder-communication",
+      "text": "In a negotiation, what is a BATNA?",
+      "options": [
+        "A written summary of the points both sides agreed on",
+        "The first offer that you put on the table in a meeting",
+        "The lowest price that the other party will ever accept",
+        "The best course open to you if no agreement is reached"
+      ],
+      "correctIndex": 3,
+      "explanation": "Knowing your best alternative tells you when an offer is worse than walking away.",
+      "source": {
+        "title": "What Is Negotiation? Understanding the Seven Elements of Successful Negotiation",
+        "publisher": "Program on Negotiation at Harvard Law School",
+        "url": "https://www.pon.harvard.edu/daily/negotiation-skills-daily/what-is-negotiation/"
+      }
+    },
+    {
+      "id": "engineering-manager-047",
+      "competencyKey": "engineering.stakeholder-communication",
+      "text": "What should a communication plan for a change be built around?",
+      "options": [
+        "One identical weekly email that is sent to every person in the whole company",
+        "What each audience needs to know, when, through which channel and from whom",
+        "Whatever the team has time to write in the hours after the change has shipped",
+        "Only the good news, so that the confidence of sponsors is never put at risk"
+      ],
+      "correctIndex": 1,
+      "explanation": "Different audiences have different needs, so a plan names the audience, message, timing, channel and owner.",
+      "source": {
+        "title": "Chapter 27: Communications (The Teal Book)",
+        "publisher": "UK Government Project Delivery Function",
+        "url": "https://projectdelivery.gov.uk/teal-book/home/part-e-planning-and-control/chapter-27-communications/"
+      }
+    },
+    {
+      "id": "engineering-manager-048",
+      "competencyKey": "engineering.budget-cost-leadership",
+      "text": "What is the central idea of FinOps?",
+      "options": [
+        "Engineers are forbidden to see prices so that cost does not influence a design",
+        "The finance team alone approves each cloud resource before an engineer creates it",
+        "Engineering, finance and business share accountability for the value of cloud spend",
+        "Cloud cost is reduced to the lowest possible figure, whatever the effect on users"
+      ],
+      "correctIndex": 2,
+      "explanation": "FinOps is a collaborative practice that gets the most business value from cloud spending.",
+      "source": {
+        "title": "What is FinOps?",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/introduction/what-is-finops/"
+      }
+    },
+    {
+      "id": "engineering-manager-049",
+      "competencyKey": "engineering.budget-cost-leadership",
+      "text": "What are the three phases in the FinOps lifecycle?",
+      "options": [
+        "Forecast, Approve, Audit",
+        "Measure, Merge, Monitor",
+        "Plan, Purchase, Payment",
+        "Inform, Optimize, Operate"
+      ],
+      "correctIndex": 3,
+      "explanation": "Teams first make cost visible, then improve efficiency, and then run the practice continuously.",
+      "source": {
+        "title": "FinOps Phases",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/phases/"
+      }
+    },
+    {
+      "id": "engineering-manager-050",
+      "competencyKey": "engineering.budget-cost-leadership",
+      "text": "What is needed before teams can be held accountable for their cloud costs?",
+      "options": [
+        "A ban on creating new resources until the yearly budget has been fully spent",
+        "Costs allocated to the teams and products that create them, visible to those teams",
+        "One shared account with no tags so that the monthly invoice is short and simple",
+        "A single company-wide total that only the chief financial officer may look at"
+      ],
+      "correctIndex": 1,
+      "explanation": "Allocation and visibility let a team see what it spends and act on it.",
+      "source": {
+        "title": "FinOps Framework Overview",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/"
+      }
+    },
+    {
+      "id": "engineering-manager-051",
+      "competencyKey": "engineering.budget-cost-leadership",
+      "text": "Which measure best shows whether cloud spending is growing in a healthy way?",
+      "options": [
+        "Cost per unit of value, such as cost per customer or per transaction",
+        "The number of virtual machines that are running at any given time",
+        "The count of cost reports that were produced during the past month",
+        "The total monthly invoice compared with that of another company"
+      ],
+      "correctIndex": 0,
+      "explanation": "A rising total can be healthy if the cost of each unit of business value is stable or falling.",
+      "source": {
+        "title": "Unit Economics",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/framework/capabilities/unit-economics/"
+      }
+    },
+    {
+      "id": "engineering-manager-052",
+      "competencyKey": "engineering.service-operations-ownership",
+      "text": "What is the aim of a blameless postmortem?",
+      "options": [
+        "To identify the person at fault so that a formal warning can be placed on file",
+        "To show customers that the incident was small and needed no further attention",
+        "To record the time of the incident without looking into why the incident happened",
+        "To learn how the system and process allowed the incident and to prevent a repeat"
+      ],
+      "correctIndex": 3,
+      "explanation": "Assuming that people acted reasonably with what they knew brings out the information needed to improve the system.",
+      "source": {
+        "title": "Postmortems: Enhance Incident Management Processes | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/incident-management/handbook/postmortems"
+      }
+    },
+    {
+      "id": "engineering-manager-053",
+      "competencyKey": "engineering.service-operations-ownership",
+      "text": "What is a service level objective?",
+      "options": [
+        "The raw measurement of latency or errors that a monitoring system collects",
+        "A target value for a measured level of service, such as 99.9% successful requests",
+        "A contract clause that states the money paid to a customer after an outage",
+        "A goal that a service will never fail at any time or for any single user"
+      ],
+      "correctIndex": 1,
+      "explanation": "An SLO is the target, a service level indicator is the measurement, and an agreement adds consequences.",
+      "source": {
+        "title": "Service Level Objectives",
+        "publisher": "Google",
+        "url": "https://sre.google/sre-book/service-level-objectives/"
+      }
+    },
+    {
+      "id": "engineering-manager-054",
+      "competencyKey": "engineering.service-operations-ownership",
+      "text": "A service has used up its error budget for the period. What is the usual response?",
+      "options": [
+        "Shift effort toward reliability and slow risky releases until it recovers",
+        "Stop measuring errors until the next period begins and the budget resets",
+        "Raise the objective to 100% so that the team takes the problem seriously",
+        "Release faster so that the new features make up for the lost availability"
+      ],
+      "correctIndex": 0,
+      "explanation": "The error budget is the agreed amount of unreliability, and using it up signals that reliability now comes first.",
+      "source": {
+        "title": "Service Level Objectives",
+        "publisher": "Google",
+        "url": "https://sre.google/sre-book/service-level-objectives/"
+      }
+    },
+    {
+      "id": "engineering-manager-055",
+      "competencyKey": "engineering.service-operations-ownership",
+      "text": "During a major incident, what is the incident commander's main job?",
+      "options": [
+        "To answer every customer message personally as soon as each one arrives",
+        "To coordinate the response, assign roles and keep the overall picture",
+        "To write the fix in the code alone while the others wait for the result",
+        "To decide who caused the incident while the service is still unavailable"
+      ],
+      "correctIndex": 1,
+      "explanation": "Separating coordination from hands-on repair keeps the response organized and the communication clear.",
+      "source": {
+        "title": "Incident Response",
+        "publisher": "Google",
+        "url": "https://sre.google/workbook/incident-response/"
+      }
+    },
+    {
+      "id": "engineering-manager-056",
+      "competencyKey": "engineering.metrics-okrs",
+      "text": "In OKRs, what is the difference between an objective and a key result?",
+      "options": [
+        "The objective states what to achieve and a key result measures progress toward it",
+        "The objective is measured in money and a key result is measured in hours spent",
+        "The objective is a task list and a key result is the date each task is finished",
+        "The objective belongs to managers and a key result belongs to individual staff"
+      ],
+      "correctIndex": 0,
+      "explanation": "An objective gives direction, and measurable key results show whether it is being reached.",
+      "source": {
+        "title": "OKRs: The Ultimate Guide to Objectives and Key Results",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/agile-at-scale/okr"
+      }
+    },
+    {
+      "id": "engineering-manager-057",
+      "competencyKey": "engineering.metrics-okrs",
+      "text": "Which set contains DORA software delivery metrics?",
+      "options": [
+        "Open tickets, closed tickets, meeting hours and number of code review comments",
+        "Lines of code, commits per person, hours logged and story points per engineer",
+        "Server count, memory use, network traffic and storage cost of each environment",
+        "Deployment frequency, change lead time, change failure rate and recovery time"
+      ],
+      "correctIndex": 3,
+      "explanation": "DORA measures how quickly and how safely a team delivers changes, not how busy people are.",
+      "source": {
+        "title": "DORA’s software delivery performance metrics",
+        "publisher": "DORA",
+        "url": "https://dora.dev/guides/dora-metrics/"
+      }
+    },
+    {
+      "id": "engineering-manager-058",
+      "competencyKey": "engineering.metrics-okrs",
+      "text": "Why is it a mistake to rank engineers by lines of code written?",
+      "options": [
+        "It rewards volume, is easy to game and says little about the value delivered",
+        "It measures quality so well that other signals would then be ignored by leads",
+        "It is accurate for juniors and becomes wrong only for the most senior people",
+        "It cannot be collected, because version control does not record changed lines"
+      ],
+      "correctIndex": 0,
+      "explanation": "Output counts change behaviour in harmful ways, so productivity needs several measures tied to outcomes.",
+      "source": {
+        "title": "Measuring enterprise developer productivity",
+        "publisher": "GitHub",
+        "url": "https://blog.github.com/enterprise-software/devops/measuring-enterprise-developer-productivity/"
+      }
+    },
+    {
+      "id": "engineering-manager-059",
+      "competencyKey": "engineering.metrics-okrs",
+      "text": "A metric has become a target, and teams now improve the number without improving the service. What should a manager do?",
+      "options": [
+        "Keep the metric and reward the teams that show the biggest gain in the number",
+        "Stop measuring anything, because every measure can be gamed by someone",
+        "Pair it with balancing measures and check it against the outcome it stands for",
+        "Raise the target so that it becomes too hard for the teams to manipulate it"
+      ],
+      "correctIndex": 2,
+      "explanation": "A single target invites gaming, while counter-measures and a check on the real outcome keep it honest.",
+      "source": {
+        "title": "DORA’s software delivery performance metrics",
+        "publisher": "DORA",
+        "url": "https://dora.dev/guides/dora-metrics/"
+      }
+    },
+    {
+      "id": "engineering-manager-060",
+      "competencyKey": "engineering.security-compliance-leadership",
+      "text": "Which control addresses broken access control?",
+      "options": [
+        "Check authorization on the server for each request, and deny by default",
+        "Check the user's role once in the browser when the page is first loaded",
+        "Hide the administration links in the user interface from ordinary users",
+        "Use long, random identifiers so that no check on the server is needed"
+      ],
+      "correctIndex": 0,
+      "explanation": "Only a server-side check on each request stops a user who calls the endpoint directly.",
+      "source": {
+        "title": "A01 Broken Access Control - OWASP Top 10:2025",
+        "publisher": "OWASP Foundation",
+        "url": "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/"
+      }
+    },
+    {
+      "id": "engineering-manager-061",
+      "competencyKey": "engineering.security-compliance-leadership",
+      "text": "What does the principle of data minimization require?",
+      "options": [
+        "Store personal data in the smallest number of large shared tables",
+        "Keep all data that might one day be useful for training a model",
+        "Compress stored personal data so that it takes up less disk space",
+        "Collect and keep only the personal data needed for a stated purpose"
+      ],
+      "correctIndex": 3,
+      "explanation": "Data that is never collected or is deleted when no longer needed cannot be leaked or misused.",
+      "source": {
+        "title": "NIST Privacy Framework 1.1",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.CSWP.40"
+      }
+    },
+    {
+      "id": "engineering-manager-062",
+      "competencyKey": "engineering.security-compliance-leadership",
+      "text": "Which function did version 2.0 of the NIST Cybersecurity Framework add to Identify, Protect, Detect, Respond and Recover?",
+      "options": [
+        "Comply",
+        "Audit",
+        "Govern",
+        "Encrypt"
+      ],
+      "correctIndex": 2,
+      "explanation": "Version 2.0 added Govern to set out strategy, roles and oversight for cybersecurity risk.",
+      "source": {
+        "title": "The NIST Cybersecurity Framework (CSF) 2.0",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.CSWP.29"
+      }
+    },
+    {
+      "id": "engineering-manager-063",
+      "competencyKey": "engineering.security-compliance-leadership",
+      "text": "Before using personal data in a new AI system that is likely to pose a high risk to people, what does UK GDPR require?",
+      "options": [
+        "A statement from the model vendor that its product cannot make any mistake",
+        "Nothing further, provided that the data is processed by software and not staff",
+        "A public notice published within a year after the system has gone into use",
+        "A data protection impact assessment carried out before the processing starts"
+      ],
+      "correctIndex": 3,
+      "explanation": "A DPIA identifies and reduces risks to individuals before high-risk processing begins.",
+      "source": {
+        "title": "What are the accountability and governance implications of AI?",
+        "publisher": "Information Commissioner's Office (ICO)",
+        "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/artificial-intelligence/guidance-on-ai-and-data-protection/what-are-the-accountability-and-governance-implications-of-ai/"
+      }
+    },
+    {
+      "id": "engineering-manager-064",
+      "competencyKey": "engineering.cross-org-influence",
+      "text": "You need another team's help and have no authority over them. What works best?",
+      "options": [
+        "Understand their goals and show how the work serves interests you both share",
+        "Announce a deadline for them in a company-wide channel to create pressure",
+        "Escalate to their director before you have spoken to anyone in the team",
+        "Promise something that you cannot deliver in order to obtain their agreement"
+      ],
+      "correctIndex": 0,
+      "explanation": "Influence without authority rests on understanding the other party and finding mutual benefit.",
+      "source": {
+        "title": "How to Influence Without Authority in the Workplace",
+        "publisher": "Harvard Business School Online",
+        "url": "https://online.hbs.edu/blog/post/influence-without-authority"
+      }
+    },
+    {
+      "id": "engineering-manager-065",
+      "competencyKey": "engineering.cross-org-influence",
+      "text": "Which habit builds the most durable influence with peers?",
+      "options": [
+        "Keeping your commitments and helping them before you need anything",
+        "Attending their meetings only when you have a request to put to them",
+        "Sending them frequent reminders that your team's work is more urgent",
+        "Keeping your plans private so that they cannot object to them early"
+      ],
+      "correctIndex": 0,
+      "explanation": "Trust earned through reliability and help is what makes later requests persuasive.",
+      "source": {
+        "title": "How to Influence Without Authority in the Workplace",
+        "publisher": "Harvard Business School Online",
+        "url": "https://online.hbs.edu/blog/post/influence-without-authority"
+      }
+    },
+    {
+      "id": "engineering-manager-066",
+      "competencyKey": "engineering.cross-org-influence",
+      "text": "What makes a person more persuasive when they want others to change their view?",
+      "options": [
+        "Being willing to listen and to change their own view when there is good reason",
+        "Repeating their position more often and more loudly than anyone else does",
+        "Refusing to discuss the weaknesses of their proposal when people raise them",
+        "Presenting the decision as final before asking others what they think of it"
+      ],
+      "correctIndex": 0,
+      "explanation": "Influence works in both directions, and people are more open to someone who is open to them.",
+      "source": {
+        "title": "Why Influence Is a Two-Way Street",
+        "publisher": "MIT Sloan Management Review",
+        "url": "https://sloanreview.mit.edu/article/why-influence-is-a-two-way-street/"
+      }
+    },
+    {
+      "id": "engineering-manager-067",
+      "competencyKey": "engineering.cross-org-influence",
+      "text": "In InnerSource, what does a trusted committer do for a shared code base?",
+      "options": [
+        "Grants each contributor full rights to merge without any review at all",
+        "Blocks all changes from other teams to keep the code under one team's control",
+        "Helps outside contributors and reviews their work so that it can be accepted",
+        "Writes every change that other teams ask for and accepts no code from them"
+      ],
+      "correctIndex": 2,
+      "explanation": "The role lowers the barrier for contributors from other teams while protecting the quality of the shared code.",
+      "source": {
+        "title": "Trusted Committer",
+        "publisher": "InnerSource Commons",
+        "url": "https://patterns.innersourcecommons.org/p/trusted-committer"
+      }
+    },
+    {
+      "id": "engineering-manager-068",
+      "competencyKey": "engineering.cross-org-influence",
+      "text": "Your team waits on another team for every database change. What is the most lasting improvement?",
+      "options": [
+        "Ask your engineers to message the other team several times each day",
+        "Add a weekly meeting in which the waiting requests are read out loud",
+        "Keep a private copy of their database that your team changes as it likes",
+        "Give teams a self-service way to make safe changes, owned by a platform"
+      ],
+      "correctIndex": 3,
+      "explanation": "Removing the hand-off with a self-service capability cuts the dependency instead of managing it forever.",
+      "source": {
+        "title": "Key Concepts",
+        "publisher": "Team Topologies",
+        "url": "https://teamtopologies.com/key-concepts"
+      }
+    },
+    {
+      "id": "engineering-manager-069",
+      "competencyKey": "engineering.org-change",
+      "text": "In the ADKAR model of change, what do the letters stand for?",
+      "options": [
+        "Awareness, Decision, Kickoff, Adoption, Review",
+        "Analysis, Design, Kickoff, Adoption, Review",
+        "Awareness, Desire, Knowledge, Ability, Reinforcement",
+        "Alignment, Delivery, Keeping, Accountability, Results"
+      ],
+      "correctIndex": 2,
+      "explanation": "ADKAR describes the stages that each individual goes through for a change to last.",
+      "source": {
+        "title": "The Prosci ADKAR® Model",
+        "publisher": "Prosci",
+        "url": "https://www.prosci.com/methodology/adkar"
+      }
+    },
+    {
+      "id": "engineering-manager-070",
+      "competencyKey": "engineering.org-change",
+      "text": "What is the first step in Kotter's 8-step model for leading change?",
+      "options": [
+        "Remove all of the barriers",
+        "Generate short-term wins",
+        "Anchor the new way in culture",
+        "Create a sense of urgency"
+      ],
+      "correctIndex": 3,
+      "explanation": "People need to see why change is needed now before a coalition and a vision can take hold.",
+      "source": {
+        "title": "The 8-Step Process for Leading Change",
+        "publisher": "Kotter",
+        "url": "https://www.kotterinc.com/methodology/8-steps/"
+      }
+    },
+    {
+      "id": "engineering-manager-071",
+      "competencyKey": "engineering.org-change",
+      "text": "What does Conway's Law observe?",
+      "options": [
+        "A system's design tends to mirror the communication structure of the organization",
+        "Adding people to a late software project tends to make the project even later",
+        "A measure that becomes a target tends to stop being a useful measure at all",
+        "Work tends to expand until it fills all of the time that was made available"
+      ],
+      "correctIndex": 0,
+      "explanation": "Teams build interfaces that match how they communicate, so team design and architecture affect each other.",
+      "source": {
+        "title": "Conway's Law",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/ConwaysLaw.html"
+      }
+    },
+    {
+      "id": "engineering-manager-072",
+      "competencyKey": "engineering.org-change",
+      "text": "You must tell your team about a restructuring that changes some roles. Which approach is best?",
+      "options": [
+        "Announce it in a short chat message and take no questions from the team",
+        "Wait until every detail is final, even if rumours have spread for weeks",
+        "Say what is known, what is not yet decided and when more will be shared",
+        "Assure everyone that nothing will change for them, whatever the plan says"
+      ],
+      "correctIndex": 2,
+      "explanation": "Honest and timely information with a clear next date keeps trust when not everything is settled.",
+      "source": {
+        "title": "Conway's Law",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/ConwaysLaw.html"
+      }
+    },
+    {
+      "id": "engineering-manager-073",
+      "competencyKey": "engineering.manager-growth",
+      "text": "What is a good way for a new manager to find out what to improve?",
+      "options": [
+        "Judge their own skill by how seldom the team disagrees with them openly",
+        "Copy the routine of the most senior manager without asking your team",
+        "Ask the team for structured, regular feedback and act on what recurs",
+        "Wait for the yearly review and change nothing before it has taken place"
+      ],
+      "correctIndex": 2,
+      "explanation": "Feedback from the people being managed shows behaviour that a manager cannot see alone.",
+      "source": {
+        "title": "Developing great managers at Google",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/developing-great-managers-at-google"
+      }
+    },
+    {
+      "id": "engineering-manager-074",
+      "competencyKey": "engineering.manager-growth",
+      "text": "What mainly distinguishes a manager who coaches from one who only directs?",
+      "options": [
+        "They ask questions that help people reach their own solutions",
+        "They avoid giving any opinion on work, even when asked for one",
+        "They hold longer status meetings with a more detailed agenda",
+        "They solve each problem first and explain the solution later"
+      ],
+      "correctIndex": 0,
+      "explanation": "Coaching develops people's judgement, which directing alone does not do.",
+      "source": {
+        "title": "The Leader as Coach",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2019/11/the-leader-as-coach"
+      }
+    },
+    {
+      "id": "engineering-manager-075",
+      "competencyKey": "engineering.manager-growth",
+      "text": "Which approach develops management skill most reliably?",
+      "options": [
+        "Reading a single book and applying each rule in it without any change",
+        "Practice on the job, feedback and peer learning repeated over time",
+        "Being left alone for a year with no feedback so as to learn by instinct",
+        "One long lecture on leadership that is attended once in a whole career"
+      ],
+      "correctIndex": 1,
+      "explanation": "Skills grow through repeated use with feedback and reflection, not through a single event.",
+      "source": {
+        "title": "Building manager capability at scale: an integrated approach - Google re:Work",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/building-manager-capability-at-scale-an-integrated-approach"
+      }
+    },
+    {
+      "id": "engineering-manager-076",
+      "competencyKey": "engineering.manager-growth",
+      "text": "A senior engineer becomes a manager and keeps writing the hardest code alone. What is the main risk?",
+      "options": [
+        "Code quality will fall because the manager writes it between meetings",
+        "The team will gain too much skill and then leave for other firms",
+        "The team's growth stalls and the manager becomes a bottleneck",
+        "The manager will spend so long in meetings that no code is written"
+      ],
+      "correctIndex": 2,
+      "explanation": "A manager's results come through the team, so delegating hard work is how others grow.",
+      "source": {
+        "title": "Software Engineering at Google, Chapter 6: Leading at Scale",
+        "publisher": "Abseil (Google)",
+        "url": "https://abseil.io/resources/swe-book/html/ch06.html"
+      }
+    },
+    {
+      "id": "engineering-manager-077",
+      "competencyKey": "engineering.ai-augmented-org-design",
+      "text": "What did the 2025 DORA report find about AI in software delivery?",
+      "options": [
+        "It removes the need for tests, reviews and a working delivery pipeline",
+        "It makes no measurable difference to individuals, teams or organizations",
+        "It mainly amplifies an organization's existing strengths and weaknesses",
+        "It improves every team by the same amount, whatever their practices are"
+      ],
+      "correctIndex": 2,
+      "explanation": "Teams with sound practices gain more from AI, while weak systems see their problems magnified.",
+      "source": {
+        "title": "State of AI-assisted Software Development 2025",
+        "publisher": "DORA",
+        "url": "https://dora.dev/research/2025/dora-report/"
+      }
+    },
+    {
+      "id": "engineering-manager-078",
+      "competencyKey": "engineering.ai-augmented-org-design",
+      "text": "How does a good internal platform help engineers who use AI coding tools?",
+      "options": [
+        "It lets generated code skip the pipeline that hand-written code must pass",
+        "It gives fast, consistent paths with built-in checks that catch faulty changes",
+        "It requires each engineer to build and secure their own deployment scripts",
+        "It removes all logging so that the agents can work without being slowed"
+      ],
+      "correctIndex": 1,
+      "explanation": "More generated change needs reliable guardrails, and a platform provides them to all teams.",
+      "source": {
+        "title": "Platform engineering",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/platform-engineering/"
+      }
+    },
+    {
+      "id": "engineering-manager-079",
+      "competencyKey": "engineering.ai-augmented-org-design",
+      "text": "What is commonly the hardest part of adopting AI across an organization?",
+      "options": [
+        "Finding any vendor at all that is willing to sell licences for the tools",
+        "Changing ways of working, skills and collaboration, not just buying tools",
+        "Choosing which single vendor's model will be used by every team",
+        "Writing one prompt that every role in the company can then reuse as it is"
+      ],
+      "correctIndex": 1,
+      "explanation": "Value comes when workflows, roles and culture change, which takes more effort than the technology.",
+      "source": {
+        "title": "Building the AI-Powered Organization",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2019/07/building-the-ai-powered-organization"
+      }
+    },
+    {
+      "id": "engineering-manager-080",
+      "competencyKey": "engineering.ai-augmented-org-design",
+      "text": "AI tools make routine coding faster. What should a manager watch when planning team capacity?",
+      "options": [
+        "Whether junior engineers can be removed from the hiring plan for good",
+        "Only the number of lines that each engineer now produces in a working day",
+        "Only the number of licences that are active at the end of each month",
+        "Whether review, testing and release can absorb the larger flow of changes"
+      ],
+      "correctIndex": 3,
+      "explanation": "Faster coding moves the constraint downstream, so capacity depends on the whole delivery system.",
+      "source": {
+        "title": "Introducing DORA's inaugural AI Capabilities Model",
+        "publisher": "Google Cloud (DORA research team)",
+        "url": "https://cloud.google.com/blog/products/ai-machine-learning/introducing-doras-inaugural-ai-capabilities-model"
+      }
+    },
+    {
+      "id": "engineering-manager-081",
+      "competencyKey": "engineering.ai-portfolio-investment",
+      "text": "What makes the cost of a generative AI feature hard to predict?",
+      "options": [
+        "It is paid only by the people who trained the model, never by those who call it",
+        "It is always a single fixed yearly fee that is agreed before the first release",
+        "It falls to zero as soon as the model has been chosen and tested by the team",
+        "It often varies with usage, such as the number of tokens processed per request"
+      ],
+      "correctIndex": 3,
+      "explanation": "Usage-based pricing ties cost to traffic and prompt size, so it must be monitored per use case.",
+      "source": {
+        "title": "AI FinOps Overview: Managing AI Cost and Usage",
+        "publisher": "FinOps Foundation",
+        "url": "https://www.finops.org/wg/finops-for-ai-overview/"
+      }
+    },
+    {
+      "id": "engineering-manager-082",
+      "competencyKey": "engineering.ai-portfolio-investment",
+      "text": "Which risk is specific to generative AI and should be covered in due diligence?",
+      "options": [
+        "The vendor may raise its prices when the contract comes up for renewal",
+        "The service can be unreachable when the network connection is lost",
+        "The system can state false information in a confident and fluent way",
+        "The system stores its data on disks that can fill up over a long time"
+      ],
+      "correctIndex": 2,
+      "explanation": "Confidently stated false content, often called confabulation, is one of the risks named in NIST's generative AI profile.",
+      "source": {
+        "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile (NIST AI 600-1)",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.AI.600-1"
+      }
+    },
+    {
+      "id": "engineering-manager-083",
+      "competencyKey": "engineering.ai-portfolio-investment",
+      "text": "What should a business case for an AI initiative define before work starts?",
+      "options": [
+        "A statement that the return is certain and does not need to be measured",
+        "The list of features that a competitor has announced for this year",
+        "The name of the model to be used and the number of prompts to be written",
+        "The outcome it should change, the current baseline and how it will be measured"
+      ],
+      "correctIndex": 3,
+      "explanation": "Without a baseline and a measure, nobody can tell whether the investment paid off.",
+      "source": {
+        "title": "Three Approaches to Measuring and Managing AI ROI",
+        "publisher": "MIT Sloan Management Review",
+        "url": "https://sloanreview.mit.edu/article/three-approaches-to-measuring-and-managing-ai-roi/"
+      }
+    },
+    {
+      "id": "engineering-manager-084",
+      "competencyKey": "engineering.ai-portfolio-investment",
+      "text": "When buying an AI product, what should the contract and evaluation cover?",
+      "options": [
+        "The right of the supplier to change how your data is used without notice",
+        "Use of your data, testing on your own cases and a way to leave the supplier",
+        "Only the price, the term and the uptime promised by the supplier",
+        "A promise that your team will never test the outputs after the purchase"
+      ],
+      "correctIndex": 1,
+      "explanation": "Data rights, evidence of performance on your task and an exit path limit the main risks of buying.",
+      "source": {
+        "title": "Guidelines for AI procurement",
+        "publisher": "GOV.UK (Office for Artificial Intelligence)",
+        "url": "https://www.gov.uk/government/publications/guidelines-for-ai-procurement/guidelines-for-ai-procurement"
+      }
+    },
+    {
+      "id": "engineering-manager-085",
+      "competencyKey": "engineering.human-ai-collaboration",
+      "text": "What should an AI feature give users so that they stay in control?",
+      "options": [
+        "A message stating that the system is always right and needs no checking",
+        "An automatic action that cannot be stopped once it has been started",
+        "A hidden setting that only the system's developers are able to change",
+        "A way to correct, reject or undo what the system suggests or does"
+      ],
+      "correctIndex": 3,
+      "explanation": "Feedback and controls let people recover from errors and help the system improve.",
+      "source": {
+        "title": "Feedback + Control",
+        "publisher": "Google PAIR",
+        "url": "https://pair.withgoogle.com/chapter/feedback-controls/"
+      }
+    },
+    {
+      "id": "engineering-manager-086",
+      "competencyKey": "engineering.human-ai-collaboration",
+      "text": "How can a team keep learning while it relies on AI assistants?",
+      "options": [
+        "Stop reviewing generated code so that nobody spends time reading it",
+        "Share what works and fails, and have authors explain the code they submit",
+        "Let only one person use the assistant and have the others wait for them",
+        "Forbid any talk about mistakes made while a person was using the tools"
+      ],
+      "correctIndex": 1,
+      "explanation": "Explaining and sharing keeps understanding in the team and spreads good practice.",
+      "source": {
+        "title": "Learning culture",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/learning-culture/"
+      }
+    },
+    {
+      "id": "engineering-manager-087",
+      "competencyKey": "engineering.human-ai-collaboration",
+      "text": "In Westrum's typology, how does a generative culture treat a messenger who brings bad news?",
+      "options": [
+        "It punishes them for creating trouble for the team",
+        "It passes the news to a committee and drops it",
+        "It ignores them until the problem becomes public",
+        "It trains and encourages people to report problems"
+      ],
+      "correctIndex": 3,
+      "explanation": "Generative, performance-oriented cultures seek information and treat failure as a chance to learn.",
+      "source": {
+        "title": "Generative organizational culture",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/generative-organizational-culture/"
+      }
+    },
+    {
+      "id": "engineering-manager-088",
+      "competencyKey": "engineering.human-ai-collaboration",
+      "text": "A study of knowledge workers found that higher confidence in generative AI was linked with what?",
+      "options": [
+        "Less critical thinking effort when checking the work",
+        "More critical thinking effort when checking the work",
+        "A complete end of mistakes in the finished documents",
+        "No change of any kind in how the workers behaved"
+      ],
+      "correctIndex": 0,
+      "explanation": "Workers who trusted the tool more reported scrutinizing its output less, which is why verification habits matter.",
+      "source": {
+        "title": "The Impact of Generative AI on Critical Thinking: Self-Reported Reductions in Cognitive Effort and Confidence Effects From a Survey of Knowledge Workers",
+        "publisher": "Microsoft Research (CHI 2025)",
+        "url": "https://www.microsoft.com/en-us/research/publication/the-impact-of-generative-ai-on-critical-thinking-self-reported-reductions-in-cognitive-effort-and-confidence-effects-from-a-survey-of-knowledge-workers/"
+      }
+    },
+    {
+      "id": "engineering-manager-089",
+      "competencyKey": "engineering.crisis-communication-board",
+      "text": "What should a good first status update during an outage contain?",
+      "options": [
+        "What users are seeing, that it is being worked on and when the next update comes",
+        "A confirmed root cause, even if the team is still guessing at what happened",
+        "Nothing at all until the service has been restored and the review is complete",
+        "The names of the engineers whose change is believed to have caused the outage"
+      ],
+      "correctIndex": 0,
+      "explanation": "Early, factual updates with a next update time keep trust while the cause is still unknown.",
+      "source": {
+        "title": "Incident Communication Best Practices & Channels | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/incident-management/incident-communication"
+      }
+    },
+    {
+      "id": "engineering-manager-090",
+      "competencyKey": "engineering.crisis-communication-board",
+      "text": "Why does a large incident benefit from a separate communications lead?",
+      "options": [
+        "The communications lead can make the technical decisions for the engineers",
+        "Stakeholders stay informed while the people fixing the fault are not interrupted",
+        "It means that nobody has to keep any written record of what was done and when",
+        "It allows the company to delay every statement until a lawyer is available"
+      ],
+      "correctIndex": 1,
+      "explanation": "A dedicated role gives steady updates and shields the operations work from questions.",
+      "source": {
+        "title": "Managing Incidents",
+        "publisher": "Google",
+        "url": "https://sre.google/sre-book/managing-incidents/"
+      }
+    },
+    {
+      "id": "engineering-manager-091",
+      "competencyKey": "engineering.crisis-communication-board",
+      "text": "How should serious bad news reach a board?",
+      "options": [
+        "Early, plainly stated, with the facts, the impact and the plan",
+        "Late in the meeting, after a long run of unrelated good results",
+        "Through rumour first, so that the formal report is no surprise",
+        "Only once it has been solved, so that directors are not worried"
+      ],
+      "correctIndex": 0,
+      "explanation": "A board can help and fulfil its duty only if it hears the truth early, together with what is being done.",
+      "source": {
+        "title": "Delivering Bad News to Your Board",
+        "publisher": "Harvard Business Review",
+        "url": "https://hbr.org/2025/05/delivering-bad-news-to-your-board"
+      }
+    },
+    {
+      "id": "engineering-manager-092",
+      "competencyKey": "engineering.crisis-communication-board",
+      "text": "Early in a cyber incident, which statement is the most responsible?",
+      "options": [
+        "State that no data was taken, before anyone has finished looking",
+        "State nothing to staff or customers until reporters ask a question",
+        "State a firm time for full recovery that nobody has yet estimated",
+        "State what is confirmed, what is still unknown and what is being done"
+      ],
+      "correctIndex": 3,
+      "explanation": "Claims made before the facts are known may have to be withdrawn, which damages trust more than admitting uncertainty.",
+      "source": {
+        "title": "Guidance on effective communications in a cyber incident",
+        "publisher": "National Cyber Security Centre (NCSC)",
+        "url": "https://www.ncsc.gov.uk/guidance/effective-communications-in-a-cyber-incident"
+      }
+    },
+    {
+      "id": "engineering-manager-093",
+      "competencyKey": "engineering.delivery-forecasting-risk",
+      "text": "In Scrum, what makes a forecast for a Sprint more reliable?",
+      "options": [
+        "Skipping the Definition of Done so that more items can be counted as done",
+        "Knowledge of past performance, upcoming capacity and the Definition of Done",
+        "The assumption that nobody will be ill, on leave or interrupted at all",
+        "A fixed number of points that management sets at the start of each year"
+      ],
+      "correctIndex": 1,
+      "explanation": "The Scrum Guide links confident forecasting to what the team knows about its performance, capacity and standard of done.",
+      "source": {
+        "title": "Scrum Guide | Scrum Guides",
+        "publisher": "Scrum Guides",
+        "url": "https://scrumguides.org/scrum-guide.html"
+      }
+    },
+    {
+      "id": "engineering-manager-094",
+      "competencyKey": "engineering.delivery-forecasting-risk",
+      "text": "A team forecasts from its past throughput. What is the most useful way to state the result?",
+      "options": [
+        "As a percentage of the budget that has already been spent so far",
+        "As the best week the team ever had, multiplied over the whole plan",
+        "As a range with a confidence level, updated as new data arrives",
+        "As one exact date that is not revised once it has been announced"
+      ],
+      "correctIndex": 2,
+      "explanation": "Delivery varies, so a range with a likelihood tells decision makers more than a single date.",
+      "source": {
+        "title": "The Official Guide to the Kanban Method",
+        "publisher": "Kanban University",
+        "url": "https://kanban.university/kanban-guide/"
+      }
+    },
+    {
+      "id": "engineering-manager-095",
+      "competencyKey": "engineering.delivery-forecasting-risk",
+      "text": "Why make the flow of work visible from request to customer?",
+      "options": [
+        "So that each team can improve its own step and ignore all others",
+        "So that requests can be hidden from customers until they are done",
+        "So that the team can see where work waits and act on the delays",
+        "So that managers can count how many hours each person was typing"
+      ],
+      "correctIndex": 2,
+      "explanation": "Seeing the whole stream shows queues and hand-offs, which are often where most of the time goes.",
+      "source": {
+        "title": "Visibility of work in the value stream",
+        "publisher": "DORA",
+        "url": "https://dora.dev/capabilities/work-visibility-in-value-stream/"
+      }
+    },
+    {
+      "id": "engineering-manager-096",
+      "competencyKey": "engineering.delivery-forecasting-risk",
+      "text": "What is optimism bias in project forecasting?",
+      "options": [
+        "A refusal to start a project unless success is guaranteed beforehand",
+        "A preference for the newest technology over a well understood one",
+        "A habit of adding so much buffer that projects always finish very early",
+        "A tendency to underestimate cost and time and to overestimate benefits"
+      ],
+      "correctIndex": 3,
+      "explanation": "Adjusting estimates with evidence from similar past projects helps to correct this tendency.",
+      "source": {
+        "title": "Green Book supplementary guidance: optimism bias",
+        "publisher": "HM Treasury (GOV.UK)",
+        "url": "https://www.gov.uk/government/publications/green-book-supplementary-guidance-optimism-bias"
+      }
+    }
+  ]
+}

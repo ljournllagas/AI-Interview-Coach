@@ -34,7 +34,23 @@ const certificate: CertificateView = {
   },
 };
 
-const show = () => render(<CertificateActions certificate={certificate} />);
+const knowledge: CertificateView = {
+  id: "c2",
+  kind: "knowledge_check",
+  careerProfileKey: "data-engineer",
+  holderName: "Ada",
+  code: "ABCD-EFGH-JKLM-NPQR",
+  issuedAt: "2026-12-30T00:00:00Z",
+  facts: {
+    profileName: "Data Engineer",
+    questionCount: 30,
+    correctCount: 26,
+    passedAt: "2026-12-29T00:00:00Z",
+  },
+};
+
+const show = (shown: CertificateView = certificate) =>
+  render(<CertificateActions certificate={shown} />);
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
@@ -103,7 +119,7 @@ describe("CertificateActions", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("deletes after a confirmation and opens Progress", async () => {
+  it("deletes after a confirmation and opens Certificates on the profile", async () => {
     apiFetchMock.mockResolvedValue(undefined as never);
     show();
     press("Delete");
@@ -115,8 +131,34 @@ describe("CertificateActions", () => {
     const buttons = screen.getAllByRole("button", { name: "Delete" });
     fireEvent.click(buttons[buttons.length - 1]);
 
-    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/progress"));
+    await vi.waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/certificates?profile=data-engineer"),
+    );
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/certificates/c1", { method: "DELETE" });
+  });
+
+  it("copies the Knowledge Check line and deletes with its own text", async () => {
+    writeText.mockResolvedValue(undefined);
+    apiFetchMock.mockResolvedValue(undefined as never);
+    show(knowledge);
+    press("Copy a line for your CV");
+
+    expect((await screen.findByRole("status")).textContent).toBe("Copied.");
+    expect(writeText).toHaveBeenCalledWith(
+      "Certificate of practice, Knowledge Check, Data Engineer, AI Interview Coach, December 2026",
+    );
+
+    press("Delete");
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "This removes the certificate, your name on it and its code. Your Knowledge Check result stays.",
+    );
+    const buttons = screen.getAllByRole("button", { name: "Delete" });
+    fireEvent.click(buttons[buttons.length - 1]);
+
+    await vi.waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/certificates?profile=data-engineer"),
+    );
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/certificates/c2", { method: "DELETE" });
   });
 
   it("uses no banned word", () => {

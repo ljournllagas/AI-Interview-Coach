@@ -72,7 +72,7 @@ describe("PrivacyPage", () => {
     const { container } = render(<PrivacyPage />);
 
     expect(container.textContent).toContain(
-      "Certificates: a certificate of practice and the name that you type on it. The app sends nothing of a certificate to Google Gemini.",
+      "Certificates and Knowledge Check: your attempts with their answers, each certificate of practice and the name that you type on it. The app sends nothing of them to Google Gemini.",
     );
   });
 });

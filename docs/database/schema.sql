@@ -1551,7 +1551,7 @@ CREATE TABLE certificates (
     rules_version integer NOT NULL,
     issued_at timestamp with time zone NOT NULL,
     CONSTRAINT pk_certificates PRIMARY KEY (id),
-    CONSTRAINT ck_certificates_kind CHECK (kind IN ('coding_track', 'practice_interview')),
+    CONSTRAINT ck_certificates_kind CHECK (kind IN ('coding_track', 'practice_interview', 'knowledge_check')),
     CONSTRAINT ck_certificates_target_level CHECK ((kind = 'practice_interview') = (target_level IS NOT NULL)),
     CONSTRAINT fk_certificates_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
@@ -1561,3 +1561,21 @@ CREATE INDEX ix_certificates_user_id ON certificates (user_id);
 CREATE UNIQUE INDEX ux_certificates_code ON certificates (code);
 
 CREATE UNIQUE INDEX ux_certificates_user_kind_profile_level ON certificates (user_id, kind, career_profile_key, coalesce(target_level, ''));
+
+-- Knowledge Check (D-176).
+CREATE TABLE knowledge_check_attempts (
+    id uuid NOT NULL DEFAULT (gen_random_uuid()),
+    user_id uuid NOT NULL,
+    career_profile_key character varying(80) NOT NULL,
+    questions jsonb NOT NULL,
+    answers jsonb NOT NULL,
+    correct_count integer,
+    started_at timestamp with time zone NOT NULL,
+    submitted_at timestamp with time zone,
+    CONSTRAINT pk_knowledge_check_attempts PRIMARY KEY (id),
+    CONSTRAINT fk_knowledge_check_attempts_users_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_knowledge_check_attempts_user_id ON knowledge_check_attempts (user_id);
+
+CREATE UNIQUE INDEX ux_knowledge_check_attempts_open ON knowledge_check_attempts (user_id, career_profile_key) WHERE submitted_at IS NULL;

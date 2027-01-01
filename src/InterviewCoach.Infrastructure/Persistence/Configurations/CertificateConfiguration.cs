@@ -11,7 +11,7 @@ public sealed class CertificateConfiguration : IEntityTypeConfiguration<Certific
     {
         builder.ToTable("certificates", table =>
         {
-            table.HasCheckConstraint("ck_certificates_kind", "kind IN ('coding_track', 'practice_interview')");
+            table.HasCheckConstraint("ck_certificates_kind", "kind IN ('coding_track', 'practice_interview', 'knowledge_check')");
             table.HasCheckConstraint(
                 "ck_certificates_target_level",
                 "(kind = 'practice_interview') = (target_level IS NOT NULL)");

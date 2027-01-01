@@ -73,8 +73,9 @@ export default function PrivacyPage() {
             encrypted form.
           </li>
           <li>
-            Certificates: a certificate of practice and the name that you type on it. The app sends
-            nothing of a certificate to Google Gemini.
+            Certificates and Knowledge Check: your attempts with their answers, each certificate of
+            practice and the name that you type on it. The app sends nothing of them to Google
+            Gemini.
           </li>
           <li>Records of AI requests without their content, and of deletions.</li>
         </ul>

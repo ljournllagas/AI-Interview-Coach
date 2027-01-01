@@ -2,7 +2,9 @@ using System.Text.Json;
 using InterviewCoach.Application.Certificates;
 using InterviewCoach.Application.Coding;
 using InterviewCoach.Application.Documents;
+using InterviewCoach.Application.KnowledgeChecks;
 using InterviewCoach.Domain.Certificates;
+using InterviewCoach.Infrastructure.KnowledgeChecks;
 using InterviewCoach.Infrastructure.Leaderboards;
 using InterviewCoach.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -67,14 +69,14 @@ public sealed class CertificateService(AppDbContext db, TimeProvider clock, ICon
     {
         var name = CodingCertificateRules.NormalizeName(input?.HolderName);
         var errors = new Dictionary<string, string[]>();
-        if (input?.Kind != Certificate.CodingTrack)
+        if (input?.Kind is not (Certificate.CodingTrack or Certificate.KnowledgeCheck))
         {
-            errors["kind"] = ["Only a coding track certificate can be created."];
+            errors["kind"] = ["Only a coding track or Knowledge Check certificate can be created."];
         }
 
         if (input?.TargetLevel is not null)
         {
-            errors["targetLevel"] = ["A coding track certificate has no target level."];
+            errors["targetLevel"] = ["This certificate has no target level."];
         }
 
         if (name is null)
@@ -87,47 +89,31 @@ public sealed class CertificateService(AppDbContext db, TimeProvider clock, ICon
             return new DocumentOutcome<CreatedCertificate>.Invalid(errors);
         }
 
-        // PostgreSQL refuses a NUL character, and no track has one.
+        var kind = input!.Kind!;
+        // PostgreSQL refuses a NUL character, and no profile has one.
         var profileKey = input!.CareerProfileKey is { } key && !key.Contains('\0') ? key : null;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await ScoreEventWriter.LockAsync(db, db.RequireUserId(), ct);
         var existing = await db.Certificates.AsNoTracking().FirstOrDefaultAsync(
-            row => row.Kind == Certificate.CodingTrack && row.CareerProfileKey == profileKey,
+            row => row.Kind == kind && row.CareerProfileKey == profileKey,
             ct);
         if (existing is not null)
         {
             return new DocumentOutcome<CreatedCertificate>.Ok(new CreatedCertificate(ToView(existing), false));
         }
 
-        if (!Enabled)
+        var (facts, refused) = kind == Certificate.CodingTrack
+            ? await EarnCodingTrackAsync(profileKey, ct)
+            : await EarnKnowledgeCheckAsync(profileKey, ct);
+        if (refused is { } error)
         {
-            return Failed<CreatedCertificate>(CertificateErrors.NotOffered);
+            return Failed<CreatedCertificate>(error);
         }
 
-        var track = Tracks().FirstOrDefault(item => item.ProfileKey == profileKey);
-        if (track is null)
-        {
-            return Failed<CreatedCertificate>(CertificateErrors.NotEarned);
-        }
-
-        var (passes, views) = await ReadEvidenceAsync(ct);
-        var result = CodingCertificateRules.Evaluate(track.Keys, passes, views);
-        if (!result.Earned)
-        {
-            return Failed<CreatedCertificate>(CertificateErrors.NotEarned);
-        }
-
-        var facts = new CodingCertificateFacts(
-            track.Name,
-            track.Languages,
-            result.Total,
-            result.OwnPassed,
-            result.FirstPassAt!.Value,
-            result.LastPassAt!.Value);
         var certificate = new Certificate
         {
-            Kind = Certificate.CodingTrack,
-            CareerProfileKey = track.ProfileKey,
+            Kind = kind,
+            CareerProfileKey = profileKey!,
             HolderName = name!,
             Code = CodingCertificateRules.NewCode(),
             Facts = JsonSerializer.Serialize(facts, Json),
@@ -138,6 +124,59 @@ public sealed class CertificateService(AppDbContext db, TimeProvider clock, ICon
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return new DocumentOutcome<CreatedCertificate>.Ok(new CreatedCertificate(ToView(certificate), true));
+    }
+
+    private async Task<(object? Facts, (int Status, string Code, string Detail)? Refused)> EarnCodingTrackAsync(
+        string? profileKey,
+        CancellationToken ct)
+    {
+        if (!Enabled)
+        {
+            return (null, CertificateErrors.NotOffered);
+        }
+
+        var track = Tracks().FirstOrDefault(item => item.ProfileKey == profileKey);
+        if (track is null)
+        {
+            return (null, CertificateErrors.NotEarned);
+        }
+
+        var (passes, views) = await ReadEvidenceAsync(ct);
+        var result = CodingCertificateRules.Evaluate(track.Keys, passes, views);
+        return result.Earned
+            ? (new CodingCertificateFacts(
+                track.Name,
+                track.Languages,
+                result.Total,
+                result.OwnPassed,
+                result.FirstPassAt!.Value,
+                result.LastPassAt!.Value), null)
+            : (null, CertificateErrors.NotEarned);
+    }
+
+    private async Task<(object? Facts, (int Status, string Code, string Detail)? Refused)> EarnKnowledgeCheckAsync(
+        string? profileKey,
+        CancellationToken ct)
+    {
+        var bank = profileKey is null ? null : KnowledgeCheckCatalog.ForProfile(profileKey);
+        if (!KnowledgeCheckCatalog.IsOffered(configuration, bank))
+        {
+            return (null, CertificateErrors.NotOffered);
+        }
+
+        var pass = await db.KnowledgeCheckAttempts.AsNoTracking()
+            .Where(row => row.CareerProfileKey == profileKey
+                && row.SubmittedAt != null
+                && row.CorrectCount >= KnowledgeCheckRules.PassMark)
+            .OrderBy(row => row.SubmittedAt)
+            .FirstOrDefaultAsync(ct);
+        return pass is null
+            ? (null, CertificateErrors.NotEarned)
+            : (new KnowledgeCheckCertificateFacts(
+                JsonSerializer.Deserialize<AttemptPaper>(pass.Questions, Json)!.ProfileName,
+                KnowledgeCheckRules.QuestionCount,
+                pass.CorrectCount!.Value,
+                pass.SubmittedAt!.Value), null);
     }
 
     public async Task<DocumentOutcome<CertificateView>> GetAsync(Guid id, CancellationToken ct)
@@ -178,7 +217,9 @@ public sealed class CertificateService(AppDbContext db, TimeProvider clock, ICon
         row.HolderName,
         row.Code,
         row.IssuedAt,
-        JsonSerializer.Deserialize<CodingCertificateFacts>(row.Facts, Json)!);
+        row.Kind == Certificate.KnowledgeCheck
+            ? JsonSerializer.Deserialize<KnowledgeCheckCertificateFacts>(row.Facts, Json)!
+            : (object)JsonSerializer.Deserialize<CodingCertificateFacts>(row.Facts, Json)!);
 
     private static DocumentOutcome<T> Failed<T>((int Status, string Code, string Detail) error) =>
         new DocumentOutcome<T>.Failed(error.Status, error.Code, error.Detail);

@@ -61,6 +61,8 @@ $env:Features__DraftDesignProblems = "true"
 $env:Features__GuidedProject = "true"
 $env:Features__DraftProjects = "true"
 $env:Features__CodingCertificates = "true"
+$env:Features__KnowledgeChecks = "true"
+$env:Features__DraftKnowledgeChecks = "true"
 # The specs share one account and one IP address, and run fast enough to reach the default limits.
 $env:RateLimiting__Auth__PermitLimit = "100000"
 $env:RateLimiting__Fallback__PermitLimit = "100000"

@@ -11,6 +11,7 @@ using InterviewCoach.Domain.Documents;
 using InterviewCoach.Domain.Drills;
 using InterviewCoach.Domain.Glossary;
 using InterviewCoach.Domain.Interviews;
+using InterviewCoach.Domain.KnowledgeChecks;
 using InterviewCoach.Domain.PrepBank;
 using InterviewCoach.Domain.PrepBriefs;
 using InterviewCoach.Domain.Projects;
@@ -330,6 +331,12 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
                 RulesVersion = 1,
                 IssuedAt = seededAt,
             });
+            db.KnowledgeCheckAttempts.Add(new KnowledgeCheckAttempt
+            {
+                Id = Guid.NewGuid(),
+                CareerProfileKey = "ai-engineer",
+                StartedAt = seededAt,
+            });
             db.PrepBankProgress.Add(new PrepBankProgress
             {
                 Id = Guid.NewGuid(),
@@ -571,6 +578,7 @@ public sealed class TestResetEndpointTests(ApiFactory factory) : IAsyncLifetime
             Assert.False(await db.PrepBankProgress.AnyAsync(Ct));
             Assert.False(await db.ProjectProgressItems.AnyAsync(Ct));
             Assert.False(await db.Certificates.AnyAsync(Ct));
+            Assert.False(await db.KnowledgeCheckAttempts.AnyAsync(Ct));
             Assert.False(await db.GlossaryTermProgresses.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachEvaluations.AnyAsync(Ct));
             Assert.False(await db.AnswerCoachAttempts.AnyAsync(Ct));

@@ -9,6 +9,8 @@ public sealed class Certificate : IUserOwned
 
     public const string PracticeInterview = "practice_interview";
 
+    public const string KnowledgeCheck = "knowledge_check";
+
     public Guid UserId { get; set; }
 
     public Guid Id { get; set; }

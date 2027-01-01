@@ -1,0 +1,55 @@
+using System.Text.Json;
+using InterviewCoach.Application.KnowledgeChecks;
+using InterviewCoach.Infrastructure.KnowledgeChecks;
+using InterviewCoach.UnitTests.GradingChecks;
+using Microsoft.Extensions.Configuration;
+
+namespace InterviewCoach.UnitTests.KnowledgeChecks;
+
+public sealed class KnowledgeCheckSettingsTests
+{
+    [Theory]
+    [InlineData("appsettings.json", false)]
+    [InlineData("appsettings.Development.json", true)]
+    public void The_app_settings_are_off_in_production_and_on_in_development(string file, bool expected)
+    {
+        using var settings = JsonDocument.Parse(Read("src", "InterviewCoach.Api", file));
+        var features = settings.RootElement.GetProperty("Features");
+
+        Assert.Equal(expected, features.GetProperty("KnowledgeChecks").GetBoolean());
+        Assert.Equal(expected, features.GetProperty("DraftKnowledgeChecks").GetBoolean());
+    }
+
+    [Fact]
+    public void The_e2e_scripts_turn_both_settings_on()
+    {
+        var bash = Read("scripts", "e2e-up.sh");
+        var powerShell = Read("scripts", "e2e-up.ps1");
+
+        foreach (var name in new[] { "KnowledgeChecks", "DraftKnowledgeChecks" })
+        {
+            Assert.Contains($"Features__{name}=true", bash);
+            Assert.Contains($"$env:Features__{name} = \"true\"", powerShell);
+        }
+    }
+
+    [Fact]
+    public void The_deployed_settings_do_not_name_the_feature() =>
+        Assert.DoesNotContain("KnowledgeChecks", Read("deploy", "cloudrun.env.json"));
+
+    // The setup of production: the draft setting is off.
+    [Theory]
+    [InlineData("reviewed", "true", true)]
+    [InlineData("draft", "true", false)]
+    [InlineData("reviewed", "false", false)]
+    public void Production_offers_only_a_reviewed_bank(string reviewStatus, string setting, bool offered)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Features:KnowledgeChecks"] = setting })
+            .Build();
+
+        Assert.Equal(offered, KnowledgeCheckCatalog.IsOffered(configuration, new KnowledgeBank("x", 1, reviewStatus, [])));
+    }
+
+    private static string Read(params string[] path) => File.ReadAllText(Path.Combine([TempRepo.Real, .. path]));
+}
