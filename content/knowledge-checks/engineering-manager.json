@@ -1060,9 +1060,9 @@
       "correctIndex": 2,
       "explanation": "A single target invites gaming, while counter-measures and a check on the real outcome keep it honest.",
       "source": {
-        "title": "UK Corporate Governance Code (January 2024)",
-        "publisher": "Financial Reporting Council",
-        "url": "https://media.frc.org.uk/documents/UK_Corporate_Governance_Code_2024_a2hmQmY.pdf"
+        "title": "DORA’s software delivery performance metrics",
+        "publisher": "DORA",
+        "url": "https://dora.dev/guides/dora-metrics/"
       }
     },
     {

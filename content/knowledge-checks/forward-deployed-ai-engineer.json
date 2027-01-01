@@ -618,15 +618,15 @@
     {
       "id": "forward-deployed-ai-engineer-035",
       "competencyKey": "forward.cost-latency-capacity",
-      "text": "How is the cost of most hosted language model calls calculated?",
+      "text": "Several tenants share one model deployment. What is needed to attribute its cost fairly?",
       "options": [
-        "By input and output tokens, priced per model",
-        "By the number of users who have an account",
-        "By the disk space that the application uses",
-        "By the number of lines in the calling code"
+        "Record the token usage of each tenant on every call",
+        "Divide the whole bill by the number of source files",
+        "Charge every tenant for the total amount that was used",
+        "Count how many times each tenant has opened the home page"
       ],
       "correctIndex": 0,
-      "explanation": "Token volume and model choice drive the bill.",
+      "explanation": "Shared capacity needs per-tenant metering at the application or gateway.",
       "source": {
         "title": "Multitenancy and Azure OpenAI",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -708,15 +708,15 @@
     {
       "id": "forward-deployed-ai-engineer-040",
       "competencyKey": "forward.enterprise-integration",
-      "text": "Messages may be redelivered by a queue. What should the consumer be?",
+      "text": "What matters when choosing an encoding for messages between services?",
       "options": [
-        "Single-use, so that it stops after the first message",
-        "Idempotent, so that repeats cause no extra effect",
-        "Stateless, so that it never stores any of the results",
-        "Synchronous, so that the sender waits for each reply"
+        "Whether the messages can be read by eye with no tool at all ever",
+        "Whether both sides can still read it as the schema changes",
+        "Whether the field names are written in the team's own language",
+        "Whether the encoding was invented most recently of all options"
       ],
       "correctIndex": 1,
-      "explanation": "At-least-once delivery means duplicates will occur.",
+      "explanation": "Producers and consumers are updated at different times, so compatibility matters.",
       "source": {
         "title": "Message Encoding Considerations - Azure Architecture Center | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -1392,15 +1392,15 @@
     {
       "id": "forward-deployed-ai-engineer-078",
       "competencyKey": "forward.responsible-ai-obligations",
-      "text": "What does data protection by design require?",
+      "text": "Under the EU AI Act, when can another company take on a provider's duties for a high-risk system?",
       "options": [
-        "Leaving protection entirely to the end users",
-        "Adding a privacy notice after complaints arrive",
-        "Building safeguards into processing from the start",
-        "Collecting as much data as the storage can hold"
+        "When it stores the system's logs on servers that it controls",
+        "When it pays the provider for a licence to use the system",
+        "When it substantially modifies it or puts its own name on it",
+        "When it trains its own staff in how to use the system well"
       ],
       "correctIndex": 2,
-      "explanation": "Measures such as minimization belong in the design.",
+      "explanation": "Article 25 sets out when a distributor, deployer or third party is treated as the provider.",
       "source": {
         "title": "Article 25: Responsibilities along the AI value chain",
         "publisher": "European Commission (AI Act Service Desk)",
@@ -1536,15 +1536,15 @@
     {
       "id": "forward-deployed-ai-engineer-086",
       "competencyKey": "forward.executive-communication",
-      "text": "A project is likely to miss its date. When should sponsors hear about it?",
+      "text": "In UK government major project reporting, what does a delivery confidence assessment express?",
       "options": [
-        "As soon as it is credible, with options",
-        "Only if they happen to ask about the date",
-        "Once the team has found someone to blame",
-        "After the date has passed without delivery"
+        "How likely the project is to meet its objectives on time and cost",
+        "How many of the project's documents have been published so far",
+        "How large the project's budget is compared with other projects",
+        "How satisfied the project team is with the tools that it has used"
       ],
       "correctIndex": 0,
-      "explanation": "Early warning leaves room to act.",
+      "explanation": "It is a summary judgment that directs attention to projects at risk.",
       "source": {
         "title": "NISTA Major Projects Annual Report 2025-26",
         "publisher": "UK Government (National Infrastructure and Service Transformation Authority)",
@@ -1716,15 +1716,15 @@
     {
       "id": "forward-deployed-ai-engineer-096",
       "competencyKey": "forward.field-product-feedback",
-      "text": "Which interview question gives the most reliable evidence of a need?",
+      "text": "In the Shape Up method, why not keep a long backlog of requests?",
       "options": [
-        "\"Tell me about the last time you had to do this\"",
-        "\"How much do you love the idea that I just described?\"",
-        "\"Do you agree that the current tool is really bad?\"",
-        "\"Would you use this feature if we built it for you?\""
+        "Important ideas come back, and old lists take time to tend",
+        "A backlog can be kept only by people outside the company",
+        "Every request must be built in the same week that it arrives",
+        "Writing down any idea is forbidden for the whole of the team"
       ],
       "correctIndex": 0,
-      "explanation": "Past behaviour is better evidence than hypothetical opinion.",
+      "explanation": "Shape Up bets on a few shaped pitches rather than grooming a list.",
       "source": {
         "title": "Bets, Not Backlogs (Shape Up)",
         "publisher": "Basecamp (Ryan Singer, Shape Up)",

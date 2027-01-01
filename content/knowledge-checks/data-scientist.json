@@ -52,23 +52,23 @@
       "correctIndex": 2,
       "explanation": "With a low base rate, false positives can outnumber true positives.",
       "source": {
-        "title": "Chapter 12 Poisson & Negative Binomial Regression | Bayes Rules! An Introduction to Applied Bayesian Modeling",
-        "publisher": "Bayes Rules!",
-        "url": "https://www.bayesrulesbook.com/chapter-12"
+        "title": "2. Bayes’s Theorem — Think Bayes",
+        "publisher": "Think Bayes",
+        "url": "https://allendowney.github.io/ThinkBayes2/chap02.html"
       }
     },
     {
       "id": "data-scientist-004",
       "competencyKey": "data.probability-foundations",
-      "text": "What does the central limit theorem say about the mean of many independent draws with finite variance?",
+      "text": "What is true of a lognormally distributed variable?",
       "options": [
-        "Its distribution approaches a normal shape as the sample grows",
-        "The variance of the individual draws shrinks towards zero",
-        "The mean becomes exactly equal to the median of every sample",
-        "The draws themselves become normal as more of them are collected"
+        "The logarithm of the variable is normally distributed",
+        "The variable is the logarithm of a normally distributed one",
+        "The mean and the median of the variable are always equal",
+        "The variable takes negative and positive values equally"
       ],
       "correctIndex": 0,
-      "explanation": "The theorem is about the sampling distribution of the mean, not about the raw data.",
+      "explanation": "It is a positive, right-skewed distribution whose logarithm is normal.",
       "source": {
         "title": "1.3.6.6.9. Lognormal Distribution",
         "publisher": "NIST/SEMATECH e-Handbook of Statistical Methods",
@@ -960,15 +960,15 @@
     {
       "id": "data-scientist-054",
       "competencyKey": "data.time-series-forecasting",
-      "text": "What is usually expected of forecast uncertainty as the horizon lengthens?",
+      "text": "What does reconciling forecasts in a hierarchy, such as region and country totals, ensure?",
       "options": [
-        "It turns into certainty",
-        "It stays exactly flat",
-        "It grows",
-        "It shrinks to zero"
+        "The forecasts no longer contain any error at any level",
+        "Only the top level of the hierarchy is ever forecast",
+        "The lower-level forecasts add up to the higher-level ones",
+        "Every level of the hierarchy receives the same forecast"
       ],
       "correctIndex": 2,
-      "explanation": "Errors accumulate the further ahead a forecast reaches.",
+      "explanation": "Coherent forecasts keep decisions at different levels consistent.",
       "source": {
         "title": "HierarchicalForecast: A Reference Framework for Hierarchical Forecasting",
         "publisher": "arXiv",
@@ -1104,15 +1104,15 @@
     {
       "id": "data-scientist-062",
       "competencyKey": "data.text-llm-analysis",
-      "text": "A study reports results from LLM-generated labels. What helps others judge and repeat it?",
+      "text": "LLM labels are used for text in several languages and groups. Why check accuracy for each separately?",
       "options": [
-        "Report only the final percentages, without any of the method used",
-        "State that an AI was used, and keep all other details private",
-        "Report the model version, prompt, settings and validation results",
-        "Share the labels that agreed with the expected result of the study"
+        "A model's accuracy is always identical in every language",
+        "Labels in other languages cannot be stored in one table",
+        "Errors and biases can differ between languages and groups",
+        "Checking separately makes the model label the text faster"
       ],
       "correctIndex": 2,
-      "explanation": "Without these details the labelling step cannot be assessed or reproduced.",
+      "explanation": "An overall score can hide systematic errors in one subset.",
       "source": {
         "title": "Bias in, Bias out: Annotation Bias in Multilingual Large Language Models - ACL Anthology",
         "publisher": "Association for Computational Linguistics",
@@ -1680,15 +1680,15 @@
     {
       "id": "data-scientist-094",
       "competencyKey": "data.decision-communication",
-      "text": "How should a finding for a busy decision maker usually be structured?",
+      "text": "How should the uncertainty of an estimate be shown to non-specialists?",
       "options": [
-        "Describe every method first and put the answer at the end",
-        "Start with the history of the dataset and its columns",
-        "Send the raw output and let them work out the meaning",
-        "Lead with the answer and what to do, then the support"
+        "Leave it out so that the main figure looks more decisive",
+        "Give many decimal places so that the figure looks precise",
+        "Show only the formula for the standard error in a footnote",
+        "State a likely range in plain words next to the estimate"
       ],
       "correctIndex": 3,
-      "explanation": "The main message should be available without reading the whole document.",
+      "explanation": "A plain range helps readers judge how much weight the figure can bear.",
       "source": {
         "title": "Presenting and communicating uncertainty",
         "publisher": "Uncertainty Toolkit for Analysts in Government",

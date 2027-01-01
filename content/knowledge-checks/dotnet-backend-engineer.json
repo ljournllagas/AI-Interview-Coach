@@ -456,19 +456,19 @@
     {
       "id": "dotnet-backend-engineer-026",
       "competencyKey": "dotnet.api-design-validation",
-      "text": "Where must input from a client be validated?",
+      "text": "A request fails validation. What should an HTTP API return?",
       "options": [
-        "On the server, even if the client also validates it",
-        "In the database only, through column types",
-        "In the browser only, to save server resources",
-        "In the API gateway only, before it reaches the service"
+        "A 400 response with problem details naming the invalid fields",
+        "A 200 response whose body says that something was not right",
+        "A 500 response with the stack trace of the failed check",
+        "An empty response, after silently ignoring the bad values"
       ],
       "correctIndex": 0,
-      "explanation": "Any client can send any bytes. Client checks help the user, but only server checks protect the data.",
+      "explanation": "Problem details give clients a consistent, machine-readable account of a client error.",
       "source": {
-        "title": "Compare gRPC services with HTTP APIs",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/aspnet/core/grpc/comparison"
+        "title": "RFC 9457 - Problem Details for HTTP APIs",
+        "publisher": "IETF",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9457"
       }
     },
     {
@@ -1708,9 +1708,9 @@
       "correctIndex": 0,
       "explanation": "Azure issues and rotates the credentials. You grant the identity only the roles that it needs.",
       "source": {
-        "title": "Choose an Azure compute service",
+        "title": "Best practices for using Azure Key Vault",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree"
+        "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/best-practices"
       }
     },
     {

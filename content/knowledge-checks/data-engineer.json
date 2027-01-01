@@ -60,15 +60,15 @@
     {
       "id": "data-engineer-004",
       "competencyKey": "data.dimensional-modeling",
-      "text": "A customer moves city and reports must keep the history. Which technique is usual?",
+      "text": "What does the bus matrix in dimensional warehouse design show?",
       "options": [
-        "Deleting the customer and loading them under a new name",
-        "Storing only the newest city in each row of the fact table",
-        "A type 1 change, which overwrites the old city in place",
-        "A type 2 slowly changing dimension, which adds a new row"
+        "Which users have run which dashboards this month",
+        "Which pipelines have failed on which calendar days",
+        "Which servers are linked by which network cables",
+        "Which business processes share which dimensions"
       ],
       "correctIndex": 3,
-      "explanation": "Type 2 keeps each version with its validity period, so past facts join to the right one.",
+      "explanation": "It plans shared dimensions so that separately built areas fit together.",
       "source": {
         "title": "Enterprise Data Warehouse Bus Architecture",
         "publisher": "Kimball Group",
@@ -600,15 +600,15 @@
     {
       "id": "data-engineer-034",
       "competencyKey": "data.governance-catalog",
-      "text": "Who should be accountable for the meaning and quality of a dataset?",
+      "text": "What are tags on tables and columns useful for in data governance?",
       "options": [
-        "A named owner in the domain that produces it",
-        "Nobody, so that every team may change it freely",
-        "Whoever last ran a query against the dataset",
-        "The vendor that supplies the storage service"
+        "Tracking sensitive data and ownership for policy and reporting",
+        "Storing a backup copy of each row in the tagged table",
+        "Making every query on the tagged table run a great deal faster",
+        "Replacing the access grants that users would otherwise need"
       ],
       "correctIndex": 0,
-      "explanation": "Clear ownership gives consumers someone to ask and someone responsible for fixes.",
+      "explanation": "Tags are labels that governance tools can search, audit and attach policies to.",
       "source": {
         "title": "Introduction to object tagging",
         "publisher": "Snowflake Documentation",
@@ -1248,19 +1248,19 @@
     {
       "id": "data-engineer-070",
       "competencyKey": "data.data-architecture",
-      "text": "A team must choose between batch and streaming. What should decide it?",
+      "text": "In a medallion architecture, what does the gold layer hold?",
       "options": [
-        "How fresh the data must be for its consumers to act",
-        "Which of the two sounds more modern to the managers",
-        "The wish to use every service that the cloud offers",
-        "The number of engineers who have heard of streaming"
+        "Data modelled and aggregated for business use",
+        "Untouched copies of the files as they arrived",
+        "Only the error logs of the ingestion pipelines",
+        "Temporary rows that are deleted after each run"
       ],
       "correctIndex": 0,
-      "explanation": "Streaming adds complexity and cost that only a real latency need justifies.",
+      "explanation": "Gold tables serve reporting and analytics needs.",
       "source": {
-        "title": "About Secure Data Sharing",
-        "publisher": "Snowflake documentation",
-        "url": "https://docs.snowflake.com/en/user-guide/data-sharing-intro"
+        "title": "What is the medallion lakehouse architecture?",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/lakehouse/medallion"
       }
     },
     {
@@ -1410,15 +1410,15 @@
     {
       "id": "data-engineer-079",
       "competencyKey": "data.stakeholder-delivery",
-      "text": "Two teams define \"active customer\" differently. What should the engineer do?",
+      "text": "During a data incident, why have one person responsible for updates?",
       "options": [
-        "Average the two results and publish that as the official figure",
-        "Choose whichever definition gives the larger number of customers",
-        "Keep both under one name and let each reader guess which is used",
-        "Bring the owners together to agree or name two distinct metrics"
+        "That person can then repair every system without any help",
+        "It means that no record of the incident needs to be kept",
+        "It stops anyone outside the data team from hearing of it",
+        "Stakeholders get consistent news while others work on the fix"
       ],
       "correctIndex": 3,
-      "explanation": "Ambiguous names cause conflicting numbers and lost trust.",
+      "explanation": "A clear communication role avoids conflicting messages and interruptions.",
       "source": {
         "title": "Managing Incidents",
         "publisher": "Google SRE",
