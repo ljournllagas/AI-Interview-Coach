@@ -1,4 +1,5 @@
 import {
+  Award,
   BookMarked,
   BookOpen,
   BriefcaseBusiness,
@@ -124,6 +125,12 @@ export const navGroups: readonly NavGroup[] = [
         icon: ChartNoAxesCombined,
         match: (pathname) => pathname.startsWith("/progress"),
       },
+      {
+        href: "/certificates",
+        label: "Certificates",
+        icon: Award,
+        match: (pathname) => pathname.startsWith("/certificates"),
+      },
     ],
   },
   {
@@ -240,6 +247,8 @@ export const pageTitles: { match: (pathname: string) => boolean; title: string }
   { match: (pathname) => pathname.startsWith("/job-descriptions"), title: "Job Descriptions" },
   { match: (pathname) => pathname.startsWith("/job-interviews/"), title: "Interview plan" },
   { match: (pathname) => pathname.startsWith("/resumes"), title: "Resume" },
+  { match: (pathname) => pathname === "/certificates", title: "Certificates" },
+  { match: (pathname) => pathname.startsWith("/certificates/attempts/"), title: "Knowledge Check" },
   { match: (pathname) => pathname.startsWith("/certificates"), title: "Certificate" },
   { match: (pathname) => pathname.startsWith("/coding"), title: "Coding Lab" },
   { match: (pathname) => pathname.startsWith("/drills"), title: "Interview Drills" },
@@ -272,6 +281,7 @@ export function pageShortTitle(pathname: string): string {
   if (pathname.startsWith("/drills")) return "Drills";
   if (pathname.startsWith("/practice/")) return "Practice";
   if (pathname.startsWith("/progress")) return "Progress";
+  if (pathname.startsWith("/certificates/attempts/")) return "Check";
   if (pathname === "/answers") return "Answers";
 
   return pageTitle(pathname);

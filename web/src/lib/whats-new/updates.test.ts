@@ -23,7 +23,7 @@ describe("updates file", () => {
 
   it("starts_with_the_coding_certificate_update", () => {
     expect(updates[0].id).toBe("2027-01-coding-certificate");
-    expect(updates[0].link).toEqual({ href: "/progress#certificates", label: "Open Certificates" });
+    expect(updates[0].link).toEqual({ href: "/certificates", label: "Open Certificates" });
   });
 
   it("has_at_least_four_updates", () => {

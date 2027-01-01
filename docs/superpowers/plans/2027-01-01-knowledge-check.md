@@ -695,7 +695,7 @@ Page:
 - Modify: `web/src/lib/whats-new/updates.ts` (CRLF line ends), `updates.test.ts`
 - Delete: `web/src/components/certificates/certificates-card.tsx`, `certificates-card.test.tsx`
 
-- [ ] **Step 1: Change the tests first.**
+- [x] **Step 1: Change the tests first.**
 
 ```ts
 // app-shell: navItems has length 14; the Track group ends with { href: "/certificates", label: "Certificates" }
@@ -708,9 +708,9 @@ Page:
 
 Move each assertion of `certificates-card.test.tsx` that Task 11 did not cover into `coding-part` cases in `certificates-page.test.tsx`. Drop the "has no coding track" assertion (R66 removes that text).
 
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/components/app-shell src/components/coding src/lib/whats-new "src/app/(app)/progress"`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Add the menu item with the lucide `Award` icon after `Progress & Insights`. Add the two titles before the `/certificates` entry. On Progress, put the link where the card was. Delete the card.
-- [ ] **Step 4: See them pass.** Run the command of Step 2, `npx vitest run src/components/certificates "src/app/(app)/certificates"` and `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `npx vitest run src/components/app-shell src/components/coding src/lib/whats-new "src/app/(app)/progress"`. Expected: FAIL.
+- [x] **Step 3: Implement.** Add the menu item with the lucide `Award` icon after `Progress & Insights`. Add the two titles before the `/certificates` entry. On Progress, put the link where the card was. Delete the card.
+- [x] **Step 4: See them pass.** Run the command of Step 2, `npx vitest run src/components/certificates "src/app/(app)/certificates"` and `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 13: Names in the delete dialog and privacy texts
 

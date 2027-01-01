@@ -12,7 +12,6 @@ import { redirect } from "next/navigation";
 
 import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
 import { ProfileChips } from "@/components/career-profiles/profile-chips";
-import { CertificatesCard } from "@/components/certificates/certificates-card";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { RealInterviewsCard } from "@/components/job-interviews/real-interviews-card";
 import { LearningActivity } from "@/components/progress/learning-activity";
@@ -43,7 +42,6 @@ import {
   type CareerProfileRubricStudy,
   type LearningLevel,
 } from "@/lib/career-profiles/types";
-import type { CertificateListView } from "@/lib/certificates/types";
 import { formatManilaDate } from "@/lib/dates";
 import { scoreBand } from "@/lib/interviews/score-band";
 import { targetScoreForLevel } from "@/lib/interviews/study-prompt";
@@ -66,7 +64,6 @@ import {
   type SelfRatedCompetency,
   type SelfRatedSources,
 } from "@/lib/progress/weak-spot";
-import { cn } from "@/lib/utils";
 
 const levelLabels: Record<string, string> = {
   junior: "Junior",
@@ -264,14 +261,6 @@ export default async function ProgressPage(
   const readiness = await serverApiJson<ReadinessView>(
     `/api/v1/progress/readiness?careerProfileKey=${encodeURIComponent(selected.key)}&targetLevel=${readinessLevel}`,
   ).catch(() => null);
-  // Null when the request fails; the page then has no certificate card.
-  const certificates = await serverApiJson<CertificateListView>(
-    `/api/v1/certificates?careerProfileKey=${encodeURIComponent(selected.key)}`,
-  ).catch(() => null);
-  // Keyed by profile, so an open name form never moves to another track.
-  const certificatesCard = certificates && (
-    <CertificatesCard key={selected.key} view={certificates} profileName={selected.displayName} />
-  );
   // Null when an input failed; the card and header then keep their plain self-rated content.
   const levelRows = levelPractice(
     selected.key,
@@ -450,7 +439,15 @@ export default async function ProgressPage(
             <ReadinessCard view={readiness} level={readinessLevel} />
           </section>
         )}
-        {certificatesCard}
+        <p className="text-sm text-text-secondary">
+          Certificates of practice have their own page.{" "}
+          <Link
+            href={`/certificates?profile=${encodeURIComponent(selected.key)}`}
+            className="tap-link font-medium text-primary-hover hover:underline"
+          >
+            Certificates
+          </Link>
+        </p>
 
         {plan && (
           <section aria-label="Learning plan">

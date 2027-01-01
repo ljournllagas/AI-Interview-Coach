@@ -217,7 +217,7 @@ describe("Certificates page", () => {
     serve(list({ certificates: [certificate] }));
     await show();
 
-    for (const word of BANNED_WORDS) expect(text().toLowerCase()).not.toContain(word);
+    for (const word of [...BANNED_WORDS, "score"]) expect(text().toLowerCase()).not.toContain(word);
   });
 });
 

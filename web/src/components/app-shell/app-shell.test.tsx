@@ -51,6 +51,7 @@ describe("AppShell", () => {
       "New Interview",
       "Interview History",
       "Progress & Insights",
+      "Certificates",
       "Job Descriptions",
       "Resume",
       "Settings",
@@ -66,6 +67,7 @@ describe("AppShell", () => {
       "/interviews/new",
       "/interviews",
       "/progress",
+      "/certificates",
       "/job-descriptions",
       "/resumes",
       "/settings",
@@ -100,6 +102,7 @@ describe("AppShell", () => {
       ["/interviews", "History"],
       ["/interviews/123", "Interview"],
       ["/progress", "Progress"],
+      ["/certificates/attempts/abc", "Check"],
       ["/answers", "Answers"],
       ["/glossary", "Glossary"],
       ["/coding", "Coding Lab"],
@@ -143,7 +146,7 @@ describe("AppShell", () => {
       expect(tabletNav.className).toContain(token);
     }
     const tabletLinks = within(tabletNav).getAllByRole("link");
-    expect(tabletLinks).toHaveLength(13);
+    expect(tabletLinks).toHaveLength(14);
     expect(tabletLinks.every((link) => link.className.includes("shrink-0"))).toBe(true);
     expect(within(tabletNav).getByRole("link", { name: "Settings" }).getAttribute("href")).toBe(
       "/settings",
@@ -159,7 +162,7 @@ describe("AppShell", () => {
     }
     expect(sidebarNav.className).not.toContain("overflow-visible");
     const sidebarLinks = within(sidebarNav).getAllByRole("link");
-    expect(sidebarLinks).toHaveLength(13);
+    expect(sidebarLinks).toHaveLength(14);
     expect(within(sidebarNav).getByRole("link", { name: "Settings" })).toBeTruthy();
     expect(
       within(sidebarNav).getByRole("link", { name: "Glossary" }).getAttribute("aria-current"),
@@ -174,7 +177,7 @@ describe("AppShell", () => {
     for (const token of ["min-h-0", "flex-1", "overflow-y-auto"]) {
       expect(sidebarNav.className).toContain(token);
     }
-    expect(within(sidebarNav).getAllByRole("link")).toHaveLength(13);
+    expect(within(sidebarNav).getAllByRole("link")).toHaveLength(14);
     expect(within(sidebarNav).getByRole("link", { name: "Settings" })).toBeTruthy();
   });
 
@@ -190,10 +193,18 @@ describe("AppShell", () => {
     expect(pageShortTitle("/drills")).toBe("Drills");
   });
 
+  it("certificates_routes_have_their_titles", () => {
+    expect(navItems.find((entry) => entry.href === "/certificates")?.label).toBe("Certificates");
+    expect(pageTitle("/certificates")).toBe("Certificates");
+    expect(pageTitle("/certificates/abc")).toBe("Certificate");
+    expect(pageTitle("/certificates/attempts/abc")).toBe("Knowledge Check");
+    expect(pageShortTitle("/certificates/attempts/abc")).toBe("Check");
+  });
+
   it("answers_route_has_titles_without_a_nav_destination", () => {
     expect(pageTitle("/answers")).toBe("My Answers");
     expect(pageShortTitle("/answers")).toBe("Answers");
-    expect(navItems).toHaveLength(13);
+    expect(navItems).toHaveLength(14);
     expect(navItems.some((item) => item.href === "/answers")).toBe(false);
     for (const item of navItems) {
       expect(isCurrent(item, "/answers")).toBe(false);
@@ -203,7 +214,7 @@ describe("AppShell", () => {
   it("whats_new_route_has_titles_without_a_nav_destination", () => {
     expect(pageTitle("/whats-new")).toBe("What's new");
     expect(pageShortTitle("/whats-new")).toBe("What's new");
-    expect(navItems).toHaveLength(13);
+    expect(navItems).toHaveLength(14);
   });
 
   it("both_rails_name_the_tour_items_also_while_an_interview_is_open", () => {
@@ -342,7 +353,7 @@ describe("AppShell", () => {
       ["Dashboard", "Today's review"],
       ["Career Profiles", "Study", "Glossary"],
       ["Interview Drills", "Coding Lab", "New Interview"],
-      ["Interview History", "Progress & Insights"],
+      ["Interview History", "Progress & Insights", "Certificates"],
       ["Job Descriptions", "Resume"],
       ["Settings"],
     ]);
@@ -355,7 +366,7 @@ describe("AppShell", () => {
       ["Dashboard and Today's review", ["Dashboard", "Today's review"]],
       ["Learn", ["Career Profiles", "Study", "Glossary"]],
       ["Practice", ["Interview Drills", "Coding Lab", "New Interview"]],
-      ["Track", ["Interview History", "Progress & Insights"]],
+      ["Track", ["Interview History", "Progress & Insights", "Certificates"]],
       ["Job search", ["Job Descriptions", "Resume"]],
       ["Settings", ["Settings"]],
     ] as const) {
