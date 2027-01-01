@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
@@ -25,6 +25,22 @@ export function AttemptForm({ attempt }: { attempt: KnowledgeCheckAttemptView })
   const path = `/api/v1/knowledge-check-attempts/${attempt.id}`;
   const answered = attempt.questions.filter(({ id }) => choices[id] !== undefined).length;
   const missing = attempt.questions.length - answered;
+
+  // Browser Back shows the page data of the first load, so ask the server what it holds now.
+  useEffect(() => {
+    apiFetch<KnowledgeCheckAttemptView>(path)
+      .then((latest) => {
+        if (latest.submittedAt || !latest.offered) router.refresh();
+        else
+          setChoices((current) => ({
+            ...latest.answers,
+            // A choice made on this page is newer than the server's answer.
+            ...Object.fromEntries(Object.keys(saves.current).map((id) => [id, current[id]!])),
+          }));
+      })
+      // The page data stays on screen.
+      .catch(() => {});
+  }, [path, router]);
 
   /** True if the failure means that the page must show the new state of the attempt. */
   function reloadIfClosed(error: unknown) {

@@ -50,6 +50,12 @@ test("a learner passes the Knowledge Check and gets a certificate without AI", a
     await group.getByRole("radio", { name: answer!, exact: true }).check();
   }
   await expect(page.getByText("30 of 30 answered")).toBeVisible();
+  // Back shows the page data of the first load; the saved answers must still show.
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("link", { name: "Back to Certificates" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Certificates" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("30 of 30 answered")).toBeVisible();
   await page.getByRole("button", { name: "Submit" }).click();
   await expect(page.getByText("You got 30 of 30. You passed.")).toBeVisible();
 

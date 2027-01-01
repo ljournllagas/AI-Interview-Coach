@@ -50,6 +50,20 @@ public sealed class KnowledgeCheckRulesTests
     }
 
     [Fact]
+    public void Pick_chooses_among_equals_and_orders_the_questions_at_random()
+    {
+        var competencies = Competencies(30, _ => 0.03m);
+        var bank = Bank(competencies);
+
+        var picks = Enumerable.Range(0, 20)
+            .Select(seed => KnowledgeCheckRules.Pick(competencies, bank, NothingSeen, new Random(seed)))
+            .ToList();
+
+        Assert.True(picks.Select(p => p.Single(question => question.CompetencyKey == "c01").Id).Distinct().Count() > 1);
+        Assert.True(picks.Select(p => p[0].CompetencyKey).Distinct().Count() > 1);
+    }
+
+    [Fact]
     public void Pick_shuffles_the_options_and_keeps_the_correct_one()
     {
         var competencies = Competencies(30, _ => 0.03m);

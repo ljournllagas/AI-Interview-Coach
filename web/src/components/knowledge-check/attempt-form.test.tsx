@@ -11,7 +11,9 @@ import type { KnowledgeCheckAttemptView } from "@/lib/knowledge-check/types";
 import { AttemptForm } from "./attempt-form";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+// One object, as in Next: the form depends on the router.
+const router = { refresh };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/api/client", () => ({ apiFetch: vi.fn() }));
 
 const apiFetchMock = vi.mocked(apiFetch);
@@ -37,11 +39,14 @@ const attempt = (answered = 0): KnowledgeCheckAttemptView => ({
 const show = (answered = 0) => render(<AttemptForm attempt={attempt(answered)} />);
 const choose = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+/** The saves and submits: the form also reads the attempt when it mounts. */
+const writes = () => apiFetchMock.mock.calls.filter(([, init]) => init);
+const pending = () => new Promise<never>(() => {});
 const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
 
 beforeEach(() => {
   apiFetchMock.mockReset();
-  apiFetchMock.mockResolvedValue(undefined as never);
+  apiFetchMock.mockImplementation((_path, init) => (init ? Promise.resolve(undefined as never) : pending()));
   refresh.mockReset();
 });
 
@@ -74,7 +79,7 @@ describe("AttemptForm", () => {
     expect(screen.getByRole("button", { name: "Submit" }).getAttribute("aria-disabled")).toBe("true");
     submit();
 
-    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(writes()).toHaveLength(0);
   });
 
   it("saves a choice and counts it", async () => {
@@ -98,9 +103,38 @@ describe("AttemptForm", () => {
     expect(radio("Alpha 2").checked).toBe(true);
   });
 
+  it("shows the answers that the server holds when the page data is old", async () => {
+    apiFetchMock.mockResolvedValueOnce(attempt(3) as never);
+    show();
+
+    expect(await screen.findByText("3 of 30 answered")).toBeTruthy();
+    expect(radio("Alpha 3").checked).toBe(true);
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/knowledge-check-attempts/a1");
+  });
+
+  it("keeps a choice made before the server's answers arrive", async () => {
+    let arrive: (latest: KnowledgeCheckAttemptView) => void = () => {};
+    apiFetchMock.mockReturnValueOnce(
+      new Promise<KnowledgeCheckAttemptView>((resolve) => (arrive = resolve)) as Promise<never>,
+    );
+    show();
+    choose("Beta 1");
+    await act(async () => arrive(attempt(2)));
+
+    expect(radio("Beta 1").checked).toBe(true);
+    expect(radio("Alpha 2").checked).toBe(true);
+  });
+
+  it("loads the attempt again when the server no longer holds it open", async () => {
+    apiFetchMock.mockResolvedValueOnce({ ...attempt(), submittedAt: "2026-12-30T00:00:00Z" } as never);
+    show();
+
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
   it("keeps a choice whose save failed, says so, and still submits it", async () => {
-    apiFetchMock.mockRejectedValueOnce(new Error("offline"));
     show(29);
+    apiFetchMock.mockRejectedValueOnce(new Error("offline"));
     choose("Delta 30");
 
     expect((await screen.findByRole("alert")).textContent).toBe(
@@ -110,7 +144,7 @@ describe("AttemptForm", () => {
     submit();
 
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
-    const [path, init] = apiFetchMock.mock.calls[1];
+    const [path, init] = writes()[1];
     expect(path).toBe("/api/v1/knowledge-check-attempts/a1/submit");
     expect(init?.method).toBe("POST");
     const { answers } = JSON.parse(init?.body as string);
@@ -122,16 +156,16 @@ describe("AttemptForm", () => {
 
   it("sends the saves of one question one after another", async () => {
     let first: () => void = () => {};
-    apiFetchMock.mockReturnValueOnce(new Promise<never>((resolve) => (first = resolve as () => void)));
     show();
+    apiFetchMock.mockReturnValueOnce(new Promise<never>((resolve) => (first = resolve as () => void)));
     choose("Alpha 1");
     choose("Beta 1");
     await act(async () => {});
 
-    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(writes()).toHaveLength(1);
     await act(async () => first());
-    expect(apiFetchMock).toHaveBeenCalledTimes(2);
-    expect(apiFetchMock.mock.calls[1][1]?.body).toBe(JSON.stringify({ option: 1 }));
+    expect(writes()).toHaveLength(2);
+    expect(writes()[1][1]?.body).toBe(JSON.stringify({ option: 1 }));
   });
 
   it("loads the attempt again when a save finds it submitted", async () => {
