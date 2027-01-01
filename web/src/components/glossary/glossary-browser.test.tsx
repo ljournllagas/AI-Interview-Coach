@@ -1017,6 +1017,7 @@ describe("GlossaryBrowser practice mode", () => {
 
     fireEvent.click(within(panel).getByRole("button", { name: "Skip and finish" }));
     expect(screen.queryByRole("region", { name: "Glossary practice" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back to the glossary" }));
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice terms" })),
     );
@@ -1393,8 +1394,95 @@ describe("GlossaryBrowser practice mode", () => {
     expect(screen.queryByRole("region", { name: "Glossary practice" })).toBeNull();
     expect(saveGlossaryProgressMock).not.toHaveBeenCalled();
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Practice terms" })),
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Practice done" })),
     );
+  });
+});
+
+describe("GlossaryBrowser end card", () => {
+  function startPractice() {
+    mockSaveSuccess();
+    // An old rating must not count for this session.
+    render(
+      <GlossaryBrowser
+        initialEntries={entries}
+        loadFailed={false}
+        initialQuery=""
+        initialProgress={{
+          "target-entry": {
+            rating: "needs-practice",
+            saved: false,
+            ratedAt: "2026-12-01T00:00:00Z",
+          } as GlossaryProgress[string],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Practice terms" }));
+  }
+  const currentTerm = () =>
+    within(screen.getByRole("region", { name: "Glossary practice" })).getByRole("heading", { level: 3 })
+      .textContent;
+  async function rate(label: "Got it" | "Needs practice") {
+    fireEvent.click(screen.getByRole("button", { name: /^Reveal definition/ }));
+    fireEvent.click(screen.getByRole("button", { name: `${label} for ${currentTerm()}` }));
+    await screen.findByText(/^Saved\./);
+  }
+  const next = () => fireEvent.click(screen.getByRole("button", { name: /^(Next term|Finish practice)$/ }));
+
+  it("R20-R22 counts the session, lists Needs practice terms and practices only these again", async () => {
+    startPractice();
+    fireEvent.click(screen.getByRole("button", { name: "Skip term" }));
+    const weak = currentTerm()!;
+    await rate("Needs practice");
+    next();
+
+    const card = screen.getByRole("region", { name: "Practice done" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(card).getByRole("heading", { name: "Practice done" })),
+    );
+    expect(card.textContent).toContain("Got it: 0");
+    expect(card.textContent).toContain("Needs practice: 1");
+    expect(card.textContent).toContain("Not rated: 1");
+    expect(screen.queryByRole("button", { name: "Practice terms" })).toBeNull();
+    expect(screen.queryByLabelText("Search glossary")).toBeNull();
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(within(card).getAllByRole("link").map((link) => link.textContent)).toEqual([weak]);
+
+    const again = within(card).getByRole("button", { name: "Practice these again" });
+    expect(again.className.split(/\s+/)).toContain("bg-primary");
+    fireEvent.click(again);
+    expect(screen.getByText("Term 1 of 1")).toBeTruthy();
+    expect(currentTerm()).toBe(weak);
+  });
+
+  it("R21 opens a Needs practice term as its glossary entry", async () => {
+    window.history.replaceState(null, "", "/glossary");
+    startPractice();
+    fireEvent.click(screen.getByRole("button", { name: "Skip term" }));
+    const weak = entries.find((item) => item.term === currentTerm())!;
+    await rate("Needs practice");
+    next();
+    fireEvent.click(screen.getByRole("link", { name: weak.term }));
+
+    expect(screen.queryByRole("region", { name: "Practice done" })).toBeNull();
+    expect(window.location.hash).toBe(`#${weak.id}`);
+    await waitFor(() => expect(document.activeElement?.id).toBe(weak.id));
+  });
+
+  it("R22 offers Interview Drills when no term needs practice", async () => {
+    startPractice();
+    await rate("Got it");
+    next();
+    fireEvent.click(screen.getByRole("button", { name: "Skip and finish" }));
+
+    const drills = screen.getByRole("link", { name: "Open Interview Drills" });
+    expect(drills.getAttribute("href")).toBe("/drills");
+    expect(drills.className.split(/\s+/)).toContain("bg-primary");
+    expect(screen.queryByRole("button", { name: "Practice these again" })).toBeNull();
+
+    act(() => notifySearchNavigation("/glossary#target-entry"));
+    expect(screen.queryByRole("region", { name: "Practice done" })).toBeNull();
+    await waitFor(() => expect(document.activeElement?.id).toBe("target-entry"));
   });
 });
 

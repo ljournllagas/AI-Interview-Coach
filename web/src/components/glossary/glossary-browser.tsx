@@ -12,7 +12,7 @@ import {
 } from "@/components/drills/key-points-checklist";
 import { ReportProblem } from "@/components/content/report-problem";
 import { MissNote, missNoteText } from "@/components/drills/miss-note";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatManilaDate } from "@/lib/dates";
 import { loadGlossary } from "@/lib/glossary/client";
@@ -52,6 +52,10 @@ type PracticeState = {
   savedLine?: string;
   /** "I recalled this" ticks for the current term. */
   checklist?: ChecklistState;
+  /** Ratings saved in this session, for the end card. */
+  ratings?: Record<string, GlossaryProgressRating>;
+  /** True after the last term: the end card shows. */
+  done?: boolean;
 };
 
 const glossaryRatingLabels = ["Needs practice", "Got it"] as const;
@@ -63,6 +67,20 @@ function ratingSavedLine(nextReviewAt: string | undefined): string {
   if (!nextReviewAt) return "Saved.";
   if (Date.parse(nextReviewAt) <= Date.now()) return "Saved. It's in Today's review now.";
   return `Saved. Back in Today's review on ${formatManilaDate(nextReviewAt)}.`;
+}
+
+const isModifiedClick = (event: React.MouseEvent) =>
+  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+
+function withRating(
+  ratings: PracticeState["ratings"],
+  id: string,
+  rating: GlossaryProgressRating | null,
+): PracticeState["ratings"] {
+  const next = { ...ratings };
+  if (rating) next[id] = rating;
+  else delete next[id];
+  return next;
 }
 
 function hashEntryId(): string {
@@ -342,6 +360,7 @@ export function GlossaryBrowser({
           ? {
               ...previous,
               rated: updated.rating !== null,
+              ratings: withRating(previous.ratings, term.id, updated.rating),
               savedLine: ratingSavedLine(updated.nextReviewAt),
             }
           : previous,
@@ -397,12 +416,10 @@ export function GlossaryBrowser({
   };
 
   const advancePractice = () => {
-    if (!practice) return;
-    const finishing = practice.index >= practice.session.length - 1;
-    practiceFocusTargetRef.current = finishing ? "practice-button" : "term";
+    practiceFocusTargetRef.current = "term";
     setPractice((current) => {
       if (!current) return current;
-      if (current.index >= current.session.length - 1) return null;
+      if (current.index >= current.session.length - 1) return { ...current, done: true };
       return {
         ...current,
         index: current.index + 1,
@@ -483,9 +500,7 @@ export function GlossaryBrowser({
   }, [pendingTarget, visibleIds, practice]);
 
   const handleRelatedTermClick = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
+    if (isModifiedClick(event)) return;
     event.preventDefault();
     activateTarget(id);
   };
@@ -512,6 +527,10 @@ export function GlossaryBrowser({
     );
   }
 
+  const needsPracticeEntries = (practice?.session ?? []).filter(
+    (entry) => practice?.ratings?.[entry.id] === "needs-practice",
+  );
+  const ratedCount = Object.keys(practice?.ratings ?? {}).length;
   const practiceTerm =
     practice && practice.session.length > 0 ? practice.session[practice.index] : null;
   const practiceEntryProgress = practiceTerm ? progress?.[practiceTerm.id] : undefined;
@@ -661,7 +680,70 @@ export function GlossaryBrowser({
         </>
       )}
 
-      {practice !== null && (
+      {practice?.done && (
+        <section
+          aria-labelledby="glossary-practice-done"
+          className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-4"
+        >
+          <h2
+            ref={practicePanelHeadingRef}
+            id="glossary-practice-done"
+            tabIndex={-1}
+            className="font-heading text-xl font-semibold tracking-[-0.02em] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          >
+            Practice done
+          </h2>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-text-secondary">
+            <li>{`Got it: ${ratedCount - needsPracticeEntries.length}`}</li>
+            <li>{`Needs practice: ${needsPracticeEntries.length}`}</li>
+            <li>{`Not rated: ${practice.session.length - ratedCount}`}</li>
+          </ul>
+          {needsPracticeEntries.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-text-primary">Terms that need practice</h3>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                {needsPracticeEntries.map((entry) => (
+                  <li key={entry.id}>
+                    <Link
+                      href={`/glossary#${entry.id}`}
+                      onClick={(event) => {
+                        if (isModifiedClick(event)) return;
+                        event.preventDefault();
+                        window.history.pushState(null, "", `/glossary#${entry.id}`);
+                        setPractice(null);
+                        activateTarget(entry.id);
+                      }}
+                      className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
+                    >
+                      {entry.term}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {needsPracticeEntries.length > 0 ? (
+              <Button
+                type="button"
+                className="min-h-11"
+                onClick={() => startPracticeWith(null, progress ?? {}, needsPracticeEntries, true)}
+              >
+                Practice these again
+              </Button>
+            ) : (
+              <LinkButton href="/drills" className="min-h-11">
+                Open Interview Drills
+              </LinkButton>
+            )}
+            <Button type="button" variant="outline" className="min-h-11" onClick={exitPractice}>
+              Back to the glossary
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {practice !== null && !practice.done && (
         <section
           aria-label="Glossary practice"
           className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-4"
