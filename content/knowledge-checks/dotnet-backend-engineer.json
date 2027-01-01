@@ -1,0 +1,1735 @@
+{
+  "profileKey": "dotnet-backend-engineer",
+  "version": 1,
+  "reviewStatus": "draft",
+  "questions": [
+    {
+      "id": "dotnet-backend-engineer-001",
+      "competencyKey": "dotnet.async-concurrency",
+      "text": "What happens to the calling thread when an async method awaits an incomplete I/O operation?",
+      "options": [
+        "It is suspended by the operating system together with its stack",
+        "It is released to do other work until the operation completes",
+        "It starts a second thread that waits for the operation instead",
+        "It blocks and polls the operation at a fixed interval until a result is there"
+      ],
+      "correctIndex": 1,
+      "explanation": "Awaiting an incomplete task returns control to the caller. The continuation is scheduled when the operation finishes, so no thread waits for the I/O.",
+      "source": {
+        "title": "Asynchronous programming scenarios",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-002",
+      "competencyKey": "dotnet.async-concurrency",
+      "text": "Why is `async void` a poor choice for a method that is not an event handler?",
+      "options": [
+        "The method cannot contain more than one await expression",
+        "The compiler runs the whole method synchronously on the thread of the caller",
+        "The caller cannot await it or observe its exceptions",
+        "The garbage collector may stop the method before it finishes"
+      ],
+      "correctIndex": 2,
+      "explanation": "An `async void` method returns no task. The caller cannot tell when it finishes, and an exception is raised outside the caller's try block.",
+      "source": {
+        "title": "Asynchronous programming scenarios",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-003",
+      "competencyKey": "dotnet.async-concurrency",
+      "text": "A service slows down under load, CPU is low and the thread pool thread count keeps rising. What is the most likely cause?",
+      "options": [
+        "Code that blocks on tasks with `.Result` or `.Wait()`",
+        "A large object heap that is never compacted",
+        "Response compression that is turned on for every route",
+        "Too many generic type instantiations at run time"
+      ],
+      "correctIndex": 0,
+      "explanation": "Blocking on a task holds a pool thread while it waits. The pool adds threads slowly, so queued work waits although the CPU is idle.",
+      "source": {
+        "title": "Debug ThreadPool starvation",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/debug-threadpool-starvation"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-004",
+      "competencyKey": "dotnet.async-concurrency",
+      "text": "What does a bounded `Channel<T>` with `BoundedChannelFullMode.Wait` do when it is full?",
+      "options": [
+        "It grows its buffer and logs a warning",
+        "It throws an exception to the writer at once and discards the item",
+        "It makes the writer wait until there is space",
+        "It drops the oldest item and accepts the new one"
+      ],
+      "correctIndex": 2,
+      "explanation": "In `Wait` mode a full channel delays the writer. This gives back pressure, so a fast producer cannot fill memory.",
+      "source": {
+        "title": "System.Threading.Channels library",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/channels"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-005",
+      "competencyKey": "dotnet.async-concurrency",
+      "text": "Two threads add 1 to the same `int` field many times and the total is too low. Which change fixes it?",
+      "options": [
+        "Mark the field with the `volatile` keyword",
+        "Call `Task.Yield()` before each addition",
+        "Use `Interlocked.Increment` for each addition",
+        "Declare the field as `readonly`"
+      ],
+      "correctIndex": 2,
+      "explanation": "An increment reads, adds and writes in separate steps, so two threads can lose an update. `Interlocked.Increment` does the three steps as one atomic operation.",
+      "source": {
+        "title": "System.Threading.Channels library",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/channels"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-006",
+      "competencyKey": "dotnet.async-concurrency",
+      "text": "Several workers read messages from one queue. What must the design allow for?",
+      "options": [
+        "The queue stops new messages while one worker is busy",
+        "Every worker receives its own copy of every message and processes all of them",
+        "Workers must agree on a leader before they read",
+        "Messages can be processed out of order or more than once"
+      ],
+      "correctIndex": 3,
+      "explanation": "Competing consumers share the load of one queue. Retries and parallel work mean that order is not guaranteed and that a message can arrive again.",
+      "source": {
+        "title": "Competing Consumers pattern",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/competing-consumers"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-007",
+      "competencyKey": "dotnet.csharp-type-system",
+      "text": "Why does a `List<int>` avoid the cost of boxing that an `ArrayList` of integers has?",
+      "options": [
+        "It keeps the integers on the stack instead of the heap",
+        "It caches one boxed object for every distinct value",
+        "It stores the values as `int` and not as `object`",
+        "It converts each integer to a string when it is added"
+      ],
+      "correctIndex": 2,
+      "explanation": "A generic list is compiled for its element type. The values are stored directly, so no heap object is created for each one.",
+      "source": {
+        "title": "Generic types and methods",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-008",
+      "competencyKey": "dotnet.csharp-type-system",
+      "text": "What does the constraint `where T : class, new()` require of `T`?",
+      "options": [
+        "Any type that overrides `Equals` and `GetHashCode`",
+        "A reference type with a public parameterless constructor",
+        "A sealed type that cannot be inherited from",
+        "A class that is declared in the same assembly as the generic type that uses it"
+      ],
+      "correctIndex": 1,
+      "explanation": "`class` limits `T` to reference types. `new()` lets the generic code create an instance with a public parameterless constructor.",
+      "source": {
+        "title": "Generic types and methods",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-009",
+      "competencyKey": "dotnet.csharp-type-system",
+      "text": "When does a LINQ query built with `Where` and `Select` run over an in-memory list?",
+      "options": [
+        "When the surrounding method returns to its caller",
+        "As soon as the query variable is declared",
+        "When the list that it reads is first modified",
+        "When the result is enumerated, for example by `foreach`"
+      ],
+      "correctIndex": 3,
+      "explanation": "Most LINQ operators use deferred execution. The query runs each time its results are enumerated, so it sees the current content of the source.",
+      "source": {
+        "title": "Introduction to LINQ Queries in C#",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/linq/get-started/introduction-to-linq-queries"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-010",
+      "competencyKey": "dotnet.csharp-type-system",
+      "text": "What do nullable reference types in C# do?",
+      "options": [
+        "They wrap every reference in a `Nullable<T>` struct",
+        "They throw an exception at run time as soon as a null is assigned",
+        "They replace null references with default objects",
+        "They warn at compile time about possible null use"
+      ],
+      "correctIndex": 3,
+      "explanation": "The feature adds static analysis and annotations. It does not change run-time behaviour, so input from outside still needs checks.",
+      "source": {
+        "title": "Nullable reference types",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-011",
+      "competencyKey": "dotnet.csharp-type-system",
+      "text": "A method catches an exception, logs it and must pass it on with its stack trace. Which statement should it use?",
+      "options": [
+        "`throw;`",
+        "`throw new Exception(ex.Message);`",
+        "`return ex;`",
+        "`throw ex;`"
+      ],
+      "correctIndex": 0,
+      "explanation": "`throw;` rethrows the current exception and keeps the original stack trace. The other forms lose the trace or do not throw.",
+      "source": {
+        "title": "Exception Throwing - Framework Design Guidelines",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/exception-throwing"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-012",
+      "competencyKey": "dotnet.memory-gc",
+      "text": "Why does the .NET garbage collector split the heap into generations?",
+      "options": [
+        "Each generation belongs to one thread, which removes the need for any locking at all",
+        "Value types and reference types need separate address spaces",
+        "Most objects die young, so collecting only new objects is cheap",
+        "Older generations are written to disk to save physical memory"
+      ],
+      "correctIndex": 2,
+      "explanation": "A generation 0 collection looks at a small part of the heap. Objects that survive move up and are checked less often.",
+      "source": {
+        "title": "Fundamentals of garbage collection",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-013",
+      "competencyKey": "dotnet.memory-gc",
+      "text": "Which statement about the large object heap is correct by default?",
+      "options": [
+        "It is freed only when the process ends",
+        "It is collected on every generation 0 collection",
+        "It is collected with generation 2 and is not compacted",
+        "It holds every object that has a finalizer"
+      ],
+      "correctIndex": 2,
+      "explanation": "Large objects, from about 85,000 bytes, go to a separate heap. Moving them is expensive, so by default the collector leaves gaps instead of compacting.",
+      "source": {
+        "title": "Fundamentals of garbage collection",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-014",
+      "competencyKey": "dotnet.memory-gc",
+      "text": "Why can a method not keep a `Span<T>` in a field of a class?",
+      "options": [
+        "A `Span<T>` is read-only and fields must be writable",
+        "A `Span<T>` is disposed automatically after one use",
+        "A `Span<T>` can only point to memory that was allocated outside the managed heap",
+        "A `Span<T>` is a ref struct that lives only on the stack"
+      ],
+      "correctIndex": 3,
+      "explanation": "A ref struct cannot be stored on the heap, which keeps it from outliving the memory that it views. Use `Memory<T>` when the view must be stored.",
+      "source": {
+        "title": "Memory and Span usage guidelines",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-015",
+      "competencyKey": "dotnet.memory-gc",
+      "text": "Memory of a long-running service keeps growing. Which is a common cause in managed code?",
+      "options": [
+        "A `using` statement around a database connection",
+        "A struct that is passed by value between methods",
+        "A large number of short-lived strings in one request",
+        "A static collection or event that keeps references to objects"
+      ],
+      "correctIndex": 3,
+      "explanation": "The collector frees only objects that nothing references. A static cache or an event subscription that is never removed keeps them reachable.",
+      "source": {
+        "title": "Debug a memory leak in .NET",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/debug-memory-leak"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-016",
+      "competencyKey": "dotnet.memory-gc",
+      "text": "What is the goal of Dynamic Adaptation To Application Sizes (DATAS) in Server GC?",
+      "options": [
+        "To turn off generation 2 collections under load",
+        "To pin every object that the application allocates",
+        "To size the heap according to how much data is live",
+        "To move all allocations to unmanaged memory"
+      ],
+      "correctIndex": 2,
+      "explanation": "DATAS adjusts the heap, including the number of heaps, to the application's live data. This keeps memory use lower when the load is small.",
+      "source": {
+        "title": "Dynamic adaptation to application sizes (DATAS)",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/datas"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-017",
+      "competencyKey": "dotnet.aspnet-pipeline-di",
+      "text": "A singleton service takes a `DbContext` in its constructor. What is the problem?",
+      "options": [
+        "The scoped context is captured and lives as long as the singleton",
+        "The container cannot inject a class that has a generic base",
+        "The singleton becomes scoped and is rebuilt for each request",
+        "The context is created again by the container for every single call to the singleton"
+      ],
+      "correctIndex": 0,
+      "explanation": "A `DbContext` is scoped to one request and is not thread-safe. A singleton that holds it shares one instance between all requests.",
+      "source": {
+        "title": "Service lifetimes",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-018",
+      "competencyKey": "dotnet.aspnet-pipeline-di",
+      "text": "How long does a scoped service live in an ASP.NET Core application?",
+      "options": [
+        "For one injection",
+        "For one request",
+        "For the whole process",
+        "For one user session"
+      ],
+      "correctIndex": 1,
+      "explanation": "The container creates one scope for each request. Every resolution in that request returns the same scoped instance.",
+      "source": {
+        "title": "Service lifetimes",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-019",
+      "competencyKey": "dotnet.aspnet-pipeline-di",
+      "text": "Why does the order of middleware registration matter in ASP.NET Core?",
+      "options": [
+        "Each component runs in that order and can stop the request",
+        "Only the last registered component can read the response",
+        "Each component runs on its own thread, started in that order",
+        "The components are sorted by their type names before the first request arrives"
+      ],
+      "correctIndex": 0,
+      "explanation": "Middleware forms a pipeline. A component can pass the request on or end it, so authentication must run before authorization and the endpoint.",
+      "source": {
+        "title": "ASP.NET Core middleware",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-020",
+      "competencyKey": "dotnet.aspnet-pipeline-di",
+      "text": "A `BackgroundService` needs a scoped service for each job. What should it do?",
+      "options": [
+        "Read the service from a static field set at start-up",
+        "Create a scope from `IServiceScopeFactory` for each job",
+        "Register itself as a scoped hosted service",
+        "Inject the scoped service into its constructor"
+      ],
+      "correctIndex": 1,
+      "explanation": "A hosted service is a singleton and has no request scope. A new scope for each job gives fresh scoped services and disposes them afterwards.",
+      "source": {
+        "title": "Background tasks with hosted services in ASP.NET Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-021",
+      "competencyKey": "dotnet.aspnet-pipeline-di",
+      "text": "Which practice do the .NET dependency injection guidelines advise against?",
+      "options": [
+        "Resolving services through a static service locator",
+        "Registering a service behind an interface",
+        "Letting the container dispose the services it creates",
+        "Passing dependencies through the constructor"
+      ],
+      "correctIndex": 0,
+      "explanation": "A service locator hides what a class needs and makes it hard to test. Constructor injection states the dependencies openly.",
+      "source": {
+        "title": "Dependency injection guidelines",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-022",
+      "competencyKey": "dotnet.api-design-validation",
+      "text": "Which HTTP status code fits a successful request that created a new resource?",
+      "options": [
+        "200 OK, with the new identifier in a cookie",
+        "204 No Content, with no further headers",
+        "201 Created, usually with a `Location` header",
+        "202 Accepted, with an empty response body"
+      ],
+      "correctIndex": 2,
+      "explanation": "201 says that the request created a resource. `Location` tells the client where to find it.",
+      "source": {
+        "title": "RFC 9110 - HTTP Semantics",
+        "publisher": "IETF",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9110"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-023",
+      "competencyKey": "dotnet.api-design-validation",
+      "text": "What does RFC 9457 \"Problem Details\" standardise?",
+      "options": [
+        "The way a server logs errors to a central system",
+        "The retry timing and backoff rules that every client must apply after an error",
+        "The set of status codes that an API may return",
+        "A machine-readable body format for HTTP API errors"
+      ],
+      "correctIndex": 3,
+      "explanation": "It defines members such as `type`, `title`, `status` and `detail`. Clients can then handle errors from different APIs in one way.",
+      "source": {
+        "title": "RFC 9457 - Problem Details for HTTP APIs",
+        "publisher": "IETF",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9457"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-024",
+      "competencyKey": "dotnet.api-design-validation",
+      "text": "You must rename a response field that current clients use. Which approach avoids breaking them?",
+      "options": [
+        "Rename the field during a quiet period with few requests",
+        "Rename the field and return an error status code to requests that use the old one",
+        "Add the new field, move clients over, then remove the old one",
+        "Keep the old name and change the meaning of its value"
+      ],
+      "correctIndex": 2,
+      "explanation": "Parallel change, also called expand and contract, keeps old and new side by side. The old field goes only when no client uses it.",
+      "source": {
+        "title": "Parallel Change",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/ParallelChange.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-025",
+      "competencyKey": "dotnet.api-design-validation",
+      "text": "What is a common reason to keep a JSON HTTP API rather than gRPC for a public endpoint?",
+      "options": [
+        "Browsers and many clients can call it without special tooling",
+        "JSON messages are smaller than Protocol Buffers messages",
+        "gRPC cannot send more than one message over a connection",
+        "gRPC does not support encryption of the traffic"
+      ],
+      "correctIndex": 0,
+      "explanation": "gRPC uses HTTP/2 features that browsers do not expose directly. Plain JSON over HTTP is easy to call and to inspect.",
+      "source": {
+        "title": "Compare gRPC services with HTTP APIs",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/grpc/comparison"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-026",
+      "competencyKey": "dotnet.api-design-validation",
+      "text": "Where must input from a client be validated?",
+      "options": [
+        "On the server, even if the client also validates it",
+        "In the database only, through column types",
+        "In the browser only, to save server resources",
+        "In the API gateway only, before it reaches the service"
+      ],
+      "correctIndex": 0,
+      "explanation": "Any client can send any bytes. Client checks help the user, but only server checks protect the data.",
+      "source": {
+        "title": "Compare gRPC services with HTTP APIs",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/grpc/comparison"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-027",
+      "competencyKey": "dotnet.authn-authz",
+      "text": "What is the difference between authentication and authorization?",
+      "options": [
+        "The first proves who a caller is, the second what they may do",
+        "The first applies to people, the second applies to services",
+        "The first always uses cookies, while the second always uses signed bearer tokens",
+        "The first runs in the browser, the second on the server"
+      ],
+      "correctIndex": 0,
+      "explanation": "Authentication establishes identity. Authorization decides if that identity may do the requested action.",
+      "source": {
+        "title": "Introduction to authorization in ASP.NET Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authorization/introduction"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-028",
+      "competencyKey": "dotnet.authn-authz",
+      "text": "A signed-in user requests another user's order by changing the id in the URL. What must the server check?",
+      "options": [
+        "That the id is a valid number of the expected length and holds no other characters",
+        "That this user is allowed to access this particular order",
+        "That the request arrived over an encrypted connection",
+        "That the session cookie was issued in the last minute"
+      ],
+      "correctIndex": 1,
+      "explanation": "A role check alone does not stop this. The server must check the user against the specific resource.",
+      "source": {
+        "title": "Introduction to authorization in ASP.NET Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authorization/introduction"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-029",
+      "competencyKey": "dotnet.authn-authz",
+      "text": "Why does cookie authentication need protection against cross-site request forgery?",
+      "options": [
+        "Cookies cannot be marked to travel over HTTPS only",
+        "The browser sends the cookie even when another site starts the request",
+        "Cookies are readable by every script that runs on every other site in the browser",
+        "The server cannot expire a cookie after it is sent"
+      ],
+      "correctIndex": 1,
+      "explanation": "The browser attaches cookies automatically. An antiforgery token or a strict `SameSite` setting shows that the request came from your own pages.",
+      "source": {
+        "title": "Prevent Cross-Site Request Forgery (XSRF/CSRF) attacks in ASP.NET Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-030",
+      "competencyKey": "dotnet.authn-authz",
+      "text": "Which checks must an API make on a JWT access token before it trusts it?",
+      "options": [
+        "Signature, issuer, audience and expiry",
+        "User agent, source port and request path",
+        "Length, encoding, header order and casing",
+        "Only that the token can be decoded as JSON"
+      ],
+      "correctIndex": 0,
+      "explanation": "A JWT is readable by anyone. It is trustworthy only when the signature is valid and it was issued for this API and has not expired.",
+      "source": {
+        "title": "Configure JWT bearer authentication in ASP.NET Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-031",
+      "competencyKey": "dotnet.authn-authz",
+      "text": "Which OAuth 2.0 flow does current best practice recommend for a browser-based sign-in?",
+      "options": [
+        "Client credentials grant with a shared secret",
+        "Resource owner password credentials grant",
+        "Authorization code flow with PKCE",
+        "Implicit flow with a long-lived token"
+      ],
+      "correctIndex": 2,
+      "explanation": "RFC 9700 advises against the implicit and password grants. PKCE protects the authorization code if it is intercepted.",
+      "source": {
+        "title": "RFC 9700: Best Current Practice for OAuth 2.0 Security",
+        "publisher": "IETF",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9700"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-032",
+      "competencyKey": "dotnet.relational-modeling",
+      "text": "Two requests can insert the same email address at the same moment. What reliably prevents a duplicate?",
+      "options": [
+        "A unique constraint on the column",
+        "A `NOT NULL` constraint on the column",
+        "A nightly job that removes duplicates",
+        "A check in code before the insert"
+      ],
+      "correctIndex": 0,
+      "explanation": "A read-then-insert check has a race between the two steps. The database enforces a unique constraint atomically.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-033",
+      "competencyKey": "dotnet.relational-modeling",
+      "text": "What does a foreign key constraint guarantee?",
+      "options": [
+        "The column values are unique in this table",
+        "Queries on the column always use an index",
+        "A referenced row exists in the other table",
+        "Rows are stored next to their parent rows"
+      ],
+      "correctIndex": 2,
+      "explanation": "A foreign key keeps references valid. It does not make values unique, and in PostgreSQL it does not create an index on the referencing column.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-034",
+      "competencyKey": "dotnet.relational-modeling",
+      "text": "What does a partial index in PostgreSQL contain?",
+      "options": [
+        "Only the rows that were added or changed since the last vacuum of the table",
+        "Only the columns that are not part of the primary key",
+        "Only the rows that match its `WHERE` condition",
+        "Only the first characters of each indexed value"
+      ],
+      "correctIndex": 2,
+      "explanation": "A partial index covers a subset of rows. It is smaller, and a unique partial index can enforce a rule such as one open item per user.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: CREATE INDEX",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/sql-createindex.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-035",
+      "competencyKey": "dotnet.relational-modeling",
+      "text": "What problem does a temporal table in SQL Server solve?",
+      "options": [
+        "Deleting rows automatically after a set period",
+        "Scheduling a query to run at a given time",
+        "Holding session data that disappears on restart",
+        "Reading a row as it was at an earlier point in time"
+      ],
+      "correctIndex": 3,
+      "explanation": "A system-versioned temporal table keeps past versions of each row with their validity periods. Queries can ask for the data as of a time.",
+      "source": {
+        "title": "Temporal tables",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal/overview"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-036",
+      "competencyKey": "dotnet.relational-modeling",
+      "text": "How should schema changes be managed in a team that releases often?",
+      "options": [
+        "As manual statements that one trusted person runs directly on production",
+        "As changes made by the application when a query fails",
+        "As small versioned migrations kept with the code",
+        "As one large rewrite before each major release"
+      ],
+      "correctIndex": 2,
+      "explanation": "Versioned migrations make each change repeatable and reviewable. Every environment can be brought to the same state.",
+      "source": {
+        "title": "Evolutionary Database Design",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/evodb.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-037",
+      "competencyKey": "dotnet.sql-query-performance",
+      "text": "Why can a query with `LIMIT` but no `ORDER BY` return different rows on different runs?",
+      "options": [
+        "Rows move between tables during normal reads",
+        "The database does not promise any row order without it",
+        "The planner caches a different page for each user",
+        "`LIMIT` picks rows at random so that the read load is spread over the disk"
+      ],
+      "correctIndex": 1,
+      "explanation": "Without `ORDER BY` the order depends on the plan and the storage. Paging needs a deterministic order.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: SELECT",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/sql-select.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-038",
+      "competencyKey": "dotnet.sql-query-performance",
+      "text": "A B-tree index is on `(customer_id, created_at)`. Which query can use it most efficiently?",
+      "options": [
+        "One that filters only on `created_at` for all customers",
+        "One that filters on `customer_id` and sorts by `created_at`",
+        "One that searches `created_at` with a text pattern",
+        "One that filters on neither column but sorts by id"
+      ],
+      "correctIndex": 1,
+      "explanation": "A multicolumn B-tree works best when the leading column is constrained. The second column then gives the order inside each customer.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 11.3. Multicolumn Indexes",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/indexes-multicolumn.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-039",
+      "competencyKey": "dotnet.sql-query-performance",
+      "text": "What does `EXPLAIN ANALYZE` do that plain `EXPLAIN` does not?",
+      "options": [
+        "It rewrites the query into a faster equivalent form",
+        "It runs the query and reports actual times and row counts",
+        "It locks the tables it reads so that the estimates stay stable for later runs",
+        "It creates the indexes that the planner is missing"
+      ],
+      "correctIndex": 1,
+      "explanation": "Plain `EXPLAIN` shows estimates. `ANALYZE` executes the statement, so use care with statements that change data.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 14.1. Using EXPLAIN",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/using-explain.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-040",
+      "competencyKey": "dotnet.sql-query-performance",
+      "text": "A slow query shows a sequential scan over a large table to find a few rows. What is the usual first step?",
+      "options": [
+        "Move the table to another schema",
+        "Increase the HTTP request timeout",
+        "Replace the filter with client-side code",
+        "Consider an index on the filtered column"
+      ],
+      "correctIndex": 3,
+      "explanation": "An index lets the database read only the matching rows. Check the plan again afterwards, because a low-selectivity filter may still scan.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 14.1. Using EXPLAIN",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/using-explain.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-041",
+      "competencyKey": "dotnet.sql-query-performance",
+      "text": "When does partitioning a large table by date help most?",
+      "options": [
+        "When every query reads the whole table each time",
+        "When queries and deletions usually target a date range",
+        "When most lookups are by a random text column",
+        "When the table has only a few thousand rows"
+      ],
+      "correctIndex": 1,
+      "explanation": "The planner can skip partitions outside the range. Dropping an old partition is also far cheaper than deleting its rows.",
+      "source": {
+        "title": "Table Partitioning",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/ddl-partitioning.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-042",
+      "competencyKey": "dotnet.efcore-data-access",
+      "text": "How is a reviewed EF Core schema change best applied to a production database?",
+      "options": [
+        "With a generated script or bundle in the deployment step",
+        "By deleting the database and creating it again",
+        "By editing the model snapshot file by hand on the server that runs the app",
+        "With `EnsureCreated` each time the application starts"
+      ],
+      "correctIndex": 0,
+      "explanation": "A script or migration bundle can be reviewed and run once, with controlled permissions. `EnsureCreated` does not apply migrations.",
+      "source": {
+        "title": "Migrations Overview",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-043",
+      "competencyKey": "dotnet.efcore-data-access",
+      "text": "A page loads 50 orders and then runs one query per order for its items. What is this called?",
+      "options": [
+        "A connection leak",
+        "A dirty read",
+        "The N+1 query problem",
+        "A cartesian explosion"
+      ],
+      "correctIndex": 2,
+      "explanation": "One query for the list plus one per row multiplies round trips. Load the related data in the first query with a projection or `Include`.",
+      "source": {
+        "title": "Efficient Querying",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-044",
+      "competencyKey": "dotnet.efcore-data-access",
+      "text": "When is `AsNoTracking()` appropriate?",
+      "options": [
+        "For queries that must run inside a transaction",
+        "For entities that are updated later in the same request",
+        "For entities that are only read and will not be saved",
+        "For inserts that need generated keys returned"
+      ],
+      "correctIndex": 2,
+      "explanation": "Without tracking, EF Core skips the change tracker, which saves memory and time. Changes to such entities are not saved by `SaveChanges`.",
+      "source": {
+        "title": "Efficient Querying",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-045",
+      "competencyKey": "dotnet.efcore-data-access",
+      "text": "What is true of `ExecuteDeleteAsync` in EF Core?",
+      "options": [
+        "It deletes in the database without loading the entities first",
+        "It runs the delete on each tracked entity in memory",
+        "It moves the rows to an archive table before deletion",
+        "It waits for `SaveChanges` before it deletes anything"
+      ],
+      "correctIndex": 0,
+      "explanation": "`ExecuteDelete` and `ExecuteUpdate` send one statement at once. The change tracker does not see the change.",
+      "source": {
+        "title": "ExecuteUpdate and ExecuteDelete",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-046",
+      "competencyKey": "dotnet.efcore-data-access",
+      "text": "How should a user's search term be passed to a raw SQL query in EF Core?",
+      "options": [
+        "By encoding it as HTML before the query",
+        "By concatenating it into the SQL string",
+        "By removing all quote characters first",
+        "As a parameter, for example through `FromSql`"
+      ],
+      "correctIndex": 3,
+      "explanation": "`FromSql` turns interpolated values into parameters. The database then treats the term as data and never as SQL.",
+      "source": {
+        "title": "SQL Queries - EF Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/ef/core/querying/sql-queries"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-047",
+      "competencyKey": "dotnet.messaging-async-workflows",
+      "text": "One order event must be handled by billing and also by shipping. What fits in Azure Service Bus?",
+      "options": [
+        "A dead-letter queue that shipping reads",
+        "A queue for which billing forwards by hand",
+        "One queue that both services read from",
+        "A topic with one subscription for each service"
+      ],
+      "correctIndex": 3,
+      "explanation": "Each subscription receives its own copy of a message. Two readers of one queue would compete, and each message would reach only one.",
+      "source": {
+        "title": "Azure Service Bus queues, topics, and subscriptions",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-048",
+      "competencyKey": "dotnet.messaging-async-workflows",
+      "text": "What is a dead-letter queue for?",
+      "options": [
+        "To speed up consumers by caching recent messages",
+        "To hold messages that could not be delivered or processed",
+        "To store a backup of every message that was completed",
+        "To delay messages until a scheduled delivery time"
+      ],
+      "correctIndex": 1,
+      "explanation": "It keeps failing messages out of the main flow. Someone must monitor it, inspect the messages and decide what to do.",
+      "source": {
+        "title": "Overview of Service Bus dead-letter queues",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-049",
+      "competencyKey": "dotnet.messaging-async-workflows",
+      "text": "What problem does the transactional outbox pattern solve?",
+      "options": [
+        "A broker can be replaced without changing any code",
+        "Saving data and publishing its message can not drift apart",
+        "Consumers can process messages faster than the producers are able to send them",
+        "Messages are encrypted while they wait in the broker"
+      ],
+      "correctIndex": 1,
+      "explanation": "The message is written to a table in the same transaction as the data. A separate process publishes it later, so neither happens alone.",
+      "source": {
+        "title": "Pattern: Transactional outbox",
+        "publisher": "microservices.io",
+        "url": "https://microservices.io/patterns/data/transactional-outbox.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-050",
+      "competencyKey": "dotnet.messaging-async-workflows",
+      "text": "A consumer receives the same payment message twice. What should the design do?",
+      "options": [
+        "Reject the second delivery as a fatal error",
+        "Trust the broker never to deliver a message twice",
+        "Process both and reconcile the totals monthly",
+        "Record processed message ids and ignore repeats"
+      ],
+      "correctIndex": 3,
+      "explanation": "Most brokers deliver at least once. An idempotent consumer gives the same result however often the message arrives.",
+      "source": {
+        "title": "Pattern: Transactional outbox",
+        "publisher": "microservices.io",
+        "url": "https://microservices.io/patterns/data/transactional-outbox.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-051",
+      "competencyKey": "dotnet.messaging-async-workflows",
+      "text": "Which Azure service is designed to ingest a very high volume of telemetry events as a stream?",
+      "options": [
+        "Azure App Configuration",
+        "Azure Key Vault",
+        "Event Hubs",
+        "Service Bus queues"
+      ],
+      "correctIndex": 2,
+      "explanation": "Event Hubs is built for streaming ingestion that consumers read by position. Service Bus is aimed at business messages that are handled one by one.",
+      "source": {
+        "title": "Choose between Azure messaging services - Event Grid, Event Hubs, and Service Bus",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-052",
+      "competencyKey": "dotnet.consistency-idempotency",
+      "text": "Which HTTP method is not idempotent by definition?",
+      "options": [
+        "DELETE",
+        "PUT",
+        "POST",
+        "GET"
+      ],
+      "correctIndex": 2,
+      "explanation": "Repeating a GET, PUT or DELETE has the same intended effect as one call. Repeating a POST can create another resource or action.",
+      "source": {
+        "title": "RFC 9110 - HTTP Semantics",
+        "publisher": "IETF",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9110#section-9.2.2"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-053",
+      "competencyKey": "dotnet.consistency-idempotency",
+      "text": "A client retries a payment request after a timeout. How can the server avoid charging twice?",
+      "options": [
+        "Store an idempotency key and replay the first result",
+        "Refuse any second request from the same address",
+        "Compare only the amounts of recent payments",
+        "Make the client wait an hour before it retries"
+      ],
+      "correctIndex": 0,
+      "explanation": "The client sends the same key with each retry. The server does the work once and returns the saved response for later requests with that key.",
+      "source": {
+        "title": "Idempotent requests",
+        "publisher": "Stripe",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-054",
+      "competencyKey": "dotnet.consistency-idempotency",
+      "text": "In a saga, what happens when a later step fails?",
+      "options": [
+        "The failed step is skipped and the flow continues",
+        "The database rolls back every service's changes in one distributed transaction",
+        "All services are restarted to clear their state",
+        "Compensating actions undo the earlier completed steps"
+      ],
+      "correctIndex": 3,
+      "explanation": "A saga is a series of local transactions without a shared lock. Each step that may need reversal has a compensating action.",
+      "source": {
+        "title": "Pattern: Saga",
+        "publisher": "microservices.io",
+        "url": "https://microservices.io/patterns/data/saga.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-055",
+      "competencyKey": "dotnet.consistency-idempotency",
+      "text": "Why should a microservice avoid writing directly into another service's database?",
+      "options": [
+        "It doubles the storage that every row needs",
+        "The network protocol does not allow remote writes",
+        "Databases cannot accept connections from two services",
+        "It couples the services to each other's schema and rules"
+      ],
+      "correctIndex": 3,
+      "explanation": "Each service owns its data and exposes it through an interface. Direct writes bypass its rules and block independent changes.",
+      "source": {
+        "title": "Data considerations for microservices",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/data-considerations"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-056",
+      "competencyKey": "dotnet.consistency-idempotency",
+      "text": "A cached product price must not stay wrong for long after an update. What is a simple approach?",
+      "options": [
+        "Cache the price forever and restart the service weekly",
+        "Write the new price to the cache but not to the database",
+        "Set an expiry and remove the entry when the price changes",
+        "Give every server its own cache with no expiry"
+      ],
+      "correctIndex": 2,
+      "explanation": "Removing the entry on update keeps it fresh in the normal case. The expiry limits the damage if a removal is missed.",
+      "source": {
+        "title": "Data considerations for microservices",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/data-considerations"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-057",
+      "competencyKey": "dotnet.service-architecture",
+      "text": "What does dependency inversion ask of business logic?",
+      "options": [
+        "It calls the database classes directly so that there are fewer layers to maintain",
+        "It is written as stored procedures inside the database",
+        "It depends on abstractions that infrastructure implements",
+        "It is placed in the controller that handles the request"
+      ],
+      "correctIndex": 2,
+      "explanation": "High-level code should not depend on low-level details. Both depend on an abstraction, which makes the logic testable and the details replaceable.",
+      "source": {
+        "title": "Architectural principles",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-058",
+      "competencyKey": "dotnet.service-architecture",
+      "text": "What does an open circuit breaker do with a call to a failing dependency?",
+      "options": [
+        "It sends the call to a second copy of the caller",
+        "It fails the call at once without calling the dependency",
+        "It queues the call and holds it until an operator closes the circuit by hand",
+        "It retries the call with no delay until it succeeds"
+      ],
+      "correctIndex": 1,
+      "explanation": "Failing fast protects the caller's resources and gives the dependency time to recover. After a pause the breaker lets a few trial calls through.",
+      "source": {
+        "title": "Circuit Breaker pattern",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-059",
+      "competencyKey": "dotnet.service-architecture",
+      "text": "Why should calls to another service have a timeout?",
+      "options": [
+        "A timeout makes the remote service answer faster",
+        "It removes the need to handle errors from the call",
+        "A slow dependency could otherwise hold resources without limit",
+        "HTTP requires every request to declare a deadline"
+      ],
+      "correctIndex": 2,
+      "explanation": "Waiting requests keep connections and memory. A timeout turns a hang into a failure that the caller can handle.",
+      "source": {
+        "title": "Circuit Breaker pattern",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-060",
+      "competencyKey": "dotnet.service-architecture",
+      "text": "For a new product built by one small team, what is usually the sensible starting point?",
+      "options": [
+        "An event-driven mesh of serverless functions",
+        "A well-structured monolith",
+        "A separate service for each developer",
+        "One microservice for each database table"
+      ],
+      "correctIndex": 1,
+      "explanation": "Microservices add deployment, network and data costs that pay off mainly for large, complex systems. A modular monolith can be split later.",
+      "source": {
+        "title": "Microservice Premium",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/MicroservicePremium.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-061",
+      "competencyKey": "dotnet.service-architecture",
+      "text": "What does Conway's Law observe?",
+      "options": [
+        "Adding people to a late project makes it later",
+        "Most defects are found in a few of the modules",
+        "Software gets slower as fast as hardware gets faster",
+        "System design tends to mirror how teams communicate"
+      ],
+      "correctIndex": 3,
+      "explanation": "Teams that talk rarely tend to build parts that integrate poorly. Shaping teams around the intended architecture helps.",
+      "source": {
+        "title": "Conway's Law",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/ConwaysLaw.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-062",
+      "competencyKey": "dotnet.automated-testing",
+      "text": "What makes a good unit test?",
+      "options": [
+        "It is fast, isolated and gives the same result every run",
+        "It calls the real database to prove the whole flow works",
+        "It depends on the order in which the other tests run",
+        "It checks many unrelated behaviours to save setup code"
+      ],
+      "correctIndex": 0,
+      "explanation": "Unit tests give quick, trustworthy feedback only when they do not depend on outside state. Each should check one behaviour.",
+      "source": {
+        "title": "Unit testing best practices for .NET",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-063",
+      "competencyKey": "dotnet.automated-testing",
+      "text": "A method reads `DateTime.UtcNow` and its tests fail at midnight. What is the best fix?",
+      "options": [
+        "Run the tests only during working hours",
+        "Pass the clock in, for example as a `TimeProvider`",
+        "Add a retry to every test that touches dates",
+        "Compare the dates as strings instead of values"
+      ],
+      "correctIndex": 1,
+      "explanation": "A clock that the test controls makes the result deterministic. .NET offers `TimeProvider` for this.",
+      "source": {
+        "title": "Unit testing best practices for .NET",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-064",
+      "competencyKey": "dotnet.automated-testing",
+      "text": "Why can tests with the EF Core in-memory provider pass while production fails?",
+      "options": [
+        "It requires a network connection that CI lacks",
+        "It runs every query twice to check the results",
+        "It does not behave like the real relational database",
+        "It ignores the entity classes that the model uses"
+      ],
+      "correctIndex": 2,
+      "explanation": "The in-memory provider has no real SQL, constraints or transaction behaviour. Testing against the real database engine finds these faults.",
+      "source": {
+        "title": "Choosing a testing strategy",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-065",
+      "competencyKey": "dotnet.automated-testing",
+      "text": "What is a flaky test?",
+      "options": [
+        "One that was written before the code it tests",
+        "One that takes longer than the other tests",
+        "One that passes and fails on the same code",
+        "One that covers code that is rarely changed"
+      ],
+      "correctIndex": 2,
+      "explanation": "Flaky results teach a team to ignore failures. Common causes are timing, shared state and reliance on outside systems.",
+      "source": {
+        "title": "Flaky Tests at Google and How We Mitigate Them",
+        "publisher": "Google Testing Blog",
+        "url": "https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-066",
+      "competencyKey": "dotnet.automated-testing",
+      "text": "What does high line coverage show?",
+      "options": [
+        "Which lines ran during the tests, not that they were checked",
+        "That the tests would fail after any change in behaviour",
+        "That the code has no defects at all in any of the parts that the tests covered",
+        "That every possible input has been tried at least once"
+      ],
+      "correctIndex": 0,
+      "explanation": "A test can run a line without asserting anything about it. Coverage is useful for finding untested code, not for proving quality.",
+      "source": {
+        "title": "Code Coverage Best Practices",
+        "publisher": "Google Testing Blog",
+        "url": "https://testing.googleblog.com/2020/08/code-coverage-best-practices.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-067",
+      "competencyKey": "dotnet.secure-coding",
+      "text": "What is the primary defence against SQL injection?",
+      "options": [
+        "Hiding database error messages",
+        "Parameterized queries",
+        "Blocking requests that contain quotes",
+        "Encrypting the database files"
+      ],
+      "correctIndex": 1,
+      "explanation": "Parameters keep data separate from the SQL text. Filtering characters is easy to bypass and breaks valid input.",
+      "source": {
+        "title": "SQL Injection Prevention Cheat Sheet",
+        "publisher": "OWASP Foundation",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-068",
+      "competencyKey": "dotnet.secure-coding",
+      "text": "A database password was committed to the repository and then removed in a later commit. What must you do?",
+      "options": [
+        "Nothing, because the latest commit of the main branch no longer contains it",
+        "Add the file to `.gitignore` to remove old copies",
+        "Rotate the password, because history still holds it",
+        "Rename the file so that searches do not find it"
+      ],
+      "correctIndex": 2,
+      "explanation": "Anyone with the history or an earlier clone can read it. Only a new password makes the leaked one useless.",
+      "source": {
+        "title": "Secrets Management Cheat Sheet",
+        "publisher": "OWASP Foundation",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-069",
+      "competencyKey": "dotnet.secure-coding",
+      "text": "Where should a production service get its secrets from?",
+      "options": [
+        "A configuration file that is committed with the code",
+        "A secret store or the platform's protected settings",
+        "A constant in a source file that is compiled in",
+        "A query string that the client sends with requests"
+      ],
+      "correctIndex": 1,
+      "explanation": "Secrets stores control access, keep an audit trail and allow rotation without a code change.",
+      "source": {
+        "title": "Secrets Management Cheat Sheet",
+        "publisher": "OWASP Foundation",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-070",
+      "competencyKey": "dotnet.secure-coding",
+      "text": "What is the purpose of threat modelling?",
+      "options": [
+        "To prove that the code compiles without warnings",
+        "To replace the need for security testing later",
+        "To measure how fast the system handles normal load",
+        "To find likely attacks and decide on defences early"
+      ],
+      "correctIndex": 3,
+      "explanation": "It looks at what is built, what can go wrong and what to do about it. Doing it during design is cheaper than fixing flaws later.",
+      "source": {
+        "title": "Threat Modeling Cheat Sheet",
+        "publisher": "OWASP Foundation",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-071",
+      "competencyKey": "dotnet.secure-coding",
+      "text": "Which practice reduces the risk of a stolen deployment credential?",
+      "options": [
+        "One shared administrator account for all pipelines",
+        "Storing the credential in the build script itself",
+        "Short-lived credentials with only the needed permissions",
+        "A long password that is changed every few years"
+      ],
+      "correctIndex": 2,
+      "explanation": "A short-lived, narrow credential limits how long and how much an attacker can do with it.",
+      "source": {
+        "title": "Recommendations for securing a development lifecycle",
+        "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/security/deploy"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-072",
+      "competencyKey": "dotnet.code-quality-review",
+      "text": "Which name follows the common C# convention for a private instance field?",
+      "options": [
+        "`OrderCount`",
+        "`ORDER_COUNT`",
+        "`_orderCount`",
+        "`order_count`"
+      ],
+      "correctIndex": 2,
+      "explanation": "Private fields usually use camel case with a leading underscore. Public members use Pascal case.",
+      "source": {
+        "title": "C# identifier naming rules and conventions",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/identifier-names"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-073",
+      "competencyKey": "dotnet.code-quality-review",
+      "text": "What should a code reviewer look at first?",
+      "options": [
+        "Whether the change has more lines than the last one",
+        "Whether the design and behaviour are right for the purpose",
+        "Whether every blank line matches personal preference",
+        "Whether the author used the shortest possible syntax"
+      ],
+      "correctIndex": 1,
+      "explanation": "Design and correctness matter most. Style that a tool can enforce should be left to the tool.",
+      "source": {
+        "title": "What to look for in a code review",
+        "publisher": "Google Engineering Practices",
+        "url": "https://google.github.io/eng-practices/review/reviewer/looking-for.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-074",
+      "competencyKey": "dotnet.code-quality-review",
+      "text": "A pull request mixes a large renaming with a small bug fix. What is the best request?",
+      "options": [
+        "Review only the lines that the author points out",
+        "Merge it quickly before more conflicts appear",
+        "Split it so that each change can be reviewed alone",
+        "Ask for the renaming to be added to more files"
+      ],
+      "correctIndex": 2,
+      "explanation": "A small, focused change is easier to check and to revert. The fix can otherwise hide among unrelated lines.",
+      "source": {
+        "title": "What to look for in a code review",
+        "publisher": "Google Engineering Practices",
+        "url": "https://google.github.io/eng-practices/review/reviewer/looking-for.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-075",
+      "competencyKey": "dotnet.code-quality-review",
+      "text": "What is the strangler fig approach to replacing a legacy system?",
+      "options": [
+        "Freeze the old system and rewrite every feature before the first release of the new one",
+        "Run both systems forever and let users choose one",
+        "Copy the old code into a new repository without changes",
+        "Move features to the new system gradually, then retire the old"
+      ],
+      "correctIndex": 3,
+      "explanation": "Traffic moves piece by piece behind a stable entry point. Each step delivers value and can be reversed.",
+      "source": {
+        "title": "Strangler Fig",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/StranglerFigApplication.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-076",
+      "competencyKey": "dotnet.code-quality-review",
+      "text": "In the technical debt metaphor, what is the \"interest\"?",
+      "options": [
+        "The money that is paid for software licences",
+        "The delay while a pull request waits for review",
+        "The extra effort that messy code adds to later changes",
+        "The time that a team spends writing new tests"
+      ],
+      "correctIndex": 2,
+      "explanation": "Cruft slows every future change in that area. Paying it down is worth most where the code changes often.",
+      "source": {
+        "title": "Technical Debt",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/TechnicalDebt.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-077",
+      "competencyKey": "dotnet.cloud-deployment",
+      "text": "What is the difference between a container image and a container?",
+      "options": [
+        "An image is for testing, a container is for production",
+        "An image runs on Linux, a container runs on Windows",
+        "An image holds the data, a container holds the code",
+        "An image is the packaged template, a container runs from it"
+      ],
+      "correctIndex": 3,
+      "explanation": "The image is read-only and versioned. Each container is an isolated running instance of it.",
+      "source": {
+        "title": "What is a container?",
+        "publisher": "Docker",
+        "url": "https://docs.docker.com/get-started/docker-overview/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-078",
+      "competencyKey": "dotnet.cloud-deployment",
+      "text": "What is a benefit of deploying to a staging slot and then swapping it into production?",
+      "options": [
+        "Both versions share memory, which halves the cost",
+        "The new version is warmed up before users reach it",
+        "The production database is copied automatically for each release that you swap",
+        "The swap removes the need to keep the old version"
+      ],
+      "correctIndex": 1,
+      "explanation": "The app starts and can be checked in the slot first. A swap back restores the earlier version quickly.",
+      "source": {
+        "title": "Set up staging environments in Azure App Service",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/app-service/deploy-staging-slots"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-079",
+      "competencyKey": "dotnet.cloud-deployment",
+      "text": "In a blue-green deployment, how is a bad release rolled back quickly?",
+      "options": [
+        "The new servers are patched while they serve users",
+        "Users are asked to clear their browser caches",
+        "The database is restored from the last nightly backup",
+        "Traffic is switched back to the previous environment"
+      ],
+      "correctIndex": 3,
+      "explanation": "Two production environments exist and a router picks one. The old one stays ready until the new one has proved itself.",
+      "source": {
+        "title": "Blue Green Deployment",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/BlueGreenDeployment.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-080",
+      "competencyKey": "dotnet.cloud-deployment",
+      "text": "A team wants to run containers that scale to zero, without managing a Kubernetes cluster. What fits best on Azure?",
+      "options": [
+        "Azure Virtual Machines",
+        "Azure Container Apps",
+        "Azure Service Bus",
+        "Azure Blob Storage"
+      ],
+      "correctIndex": 1,
+      "explanation": "Container Apps is a managed service for containers with event-driven scaling, including to zero. It hides the cluster.",
+      "source": {
+        "title": "Comparing Container Apps with other Azure container options",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/container-apps/compare-options"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-081",
+      "competencyKey": "dotnet.cloud-deployment",
+      "text": "Why should the same build artifact be promoted from test to production?",
+      "options": [
+        "Rebuilding is not possible once tests have run",
+        "What was tested is then exactly what is released",
+        "Each environment needs a different compiler version",
+        "It removes the need for environment settings"
+      ],
+      "correctIndex": 1,
+      "explanation": "A rebuild can pick up different dependencies. Build once and change only the configuration for each environment.",
+      "source": {
+        "title": "Comparing Container Apps with other Azure container options",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/container-apps/compare-options"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-082",
+      "competencyKey": "dotnet.observability-operations",
+      "text": "Which signal is best suited to show the path of one request through several services?",
+      "options": [
+        "A health check result",
+        "A distributed trace",
+        "A single log line",
+        "A CPU usage metric"
+      ],
+      "correctIndex": 1,
+      "explanation": "A trace links the spans of one request across services, with timings. Metrics show aggregates and not individual paths.",
+      "source": {
+        "title": "Signals",
+        "publisher": "OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/concepts/signals/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-083",
+      "competencyKey": "dotnet.observability-operations",
+      "text": "What does OpenTelemetry give a .NET service?",
+      "options": [
+        "A profiler that rewrites slow methods at run time",
+        "A vendor-neutral way to emit logs, metrics and traces",
+        "A dashboard product with built-in alert rules",
+        "A database that stores all telemetry for a year"
+      ],
+      "correctIndex": 1,
+      "explanation": "It is a standard for instrumentation and export. The backend that stores and shows the data can be chosen or changed separately.",
+      "source": {
+        "title": ".NET observability with OpenTelemetry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-084",
+      "competencyKey": "dotnet.observability-operations",
+      "text": "Why use structured logging with named properties rather than one formatted string?",
+      "options": [
+        "Logs can then be filtered and grouped by those values",
+        "It makes every log line shorter than plain text",
+        "It removes the need to choose a log level",
+        "It stops secrets and personal data from ever reaching the central log store"
+      ],
+      "correctIndex": 0,
+      "explanation": "Properties stay queryable fields. You can find all entries for one order id without parsing text.",
+      "source": {
+        "title": ".NET observability with OpenTelemetry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-085",
+      "competencyKey": "dotnet.observability-operations",
+      "text": "What should a page that wakes an on-call engineer be based on?",
+      "options": [
+        "Any CPU reading above fifty percent on one server",
+        "Symptoms that affect users and use up the error budget",
+        "The number of deployments made during that day",
+        "Every warning or error line that any service writes to its log during the night"
+      ],
+      "correctIndex": 1,
+      "explanation": "Alerts on user-facing objectives are actionable and rare. Alerts on internal causes often fire when users notice nothing.",
+      "source": {
+        "title": "Alerting on SLOs",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/workbook/alerting-on-slos/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-086",
+      "competencyKey": "dotnet.observability-operations",
+      "text": "Why do systems sample traces?",
+      "options": [
+        "To remove the need for application metrics",
+        "To limit cost while keeping a representative set",
+        "To hide failed requests from the dashboards",
+        "To make each traced request run more slowly"
+      ],
+      "correctIndex": 1,
+      "explanation": "Keeping every trace of a busy system is expensive. Sampling rules can keep all errors and a share of normal requests.",
+      "source": {
+        "title": "Sampling",
+        "publisher": "OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/concepts/sampling/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-087",
+      "competencyKey": "dotnet.performance-reliability",
+      "text": "Which set names the four \"golden signals\" of Google's SRE book?",
+      "options": [
+        "CPU, memory, disk and network cards",
+        "Logins, signups, clicks and purchases",
+        "Commits, builds, releases and rollbacks",
+        "Latency, traffic, errors and saturation"
+      ],
+      "correctIndex": 3,
+      "explanation": "These four describe how a user-facing system is doing. They are a good base for monitoring a service.",
+      "source": {
+        "title": "Monitoring Distributed Systems",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-088",
+      "competencyKey": "dotnet.performance-reliability",
+      "text": "What status code should an API return when a client exceeds its rate limit?",
+      "options": [
+        "429 Too Many Requests",
+        "301 Moved Permanently",
+        "401 Unauthorized",
+        "404 Not Found"
+      ],
+      "correctIndex": 0,
+      "explanation": "429 tells the client to slow down. A `Retry-After` header can say when to try again.",
+      "source": {
+        "title": "Rate limiting middleware in ASP.NET Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-089",
+      "competencyKey": "dotnet.performance-reliability",
+      "text": "How can client retries make an outage worse?",
+      "options": [
+        "Retries always change the order of the database rows",
+        "Retries turn synchronous calls into broken messages",
+        "Extra retries add load to a service that is already failing",
+        "A retried request cannot be logged by the server"
+      ],
+      "correctIndex": 2,
+      "explanation": "Unlimited immediate retries multiply traffic. Use a retry limit, exponential backoff and jitter.",
+      "source": {
+        "title": "Addressing Cascading Failures",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/addressing-cascading-failures/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-090",
+      "competencyKey": "dotnet.performance-reliability",
+      "text": "Why add random jitter to retry delays?",
+      "options": [
+        "So that the server can identify which client it is",
+        "So that many clients do not retry at the same instant",
+        "So that each retry takes the same time as the first",
+        "So that retries continue even after a success"
+      ],
+      "correctIndex": 1,
+      "explanation": "Clients that fail together would otherwise retry together and hit the service in waves.",
+      "source": {
+        "title": "Addressing Cascading Failures",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/addressing-cascading-failures/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-091",
+      "competencyKey": "dotnet.performance-reliability",
+      "text": "What should an overloaded service do with requests it cannot handle in time?",
+      "options": [
+        "Restart itself for every new request",
+        "Queue all of them without limit",
+        "Accept them and answer an hour later",
+        "Reject them early and cheaply"
+      ],
+      "correctIndex": 3,
+      "explanation": "Fast rejection keeps the service useful for the requests it does take. An unlimited queue grows until everything times out.",
+      "source": {
+        "title": "Handling Overload",
+        "publisher": "Google (Site Reliability Engineering book)",
+        "url": "https://sre.google/sre-book/handling-overload/"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-092",
+      "competencyKey": "dotnet.azure-services",
+      "text": "What does a Key Vault reference in an App Service setting let an application do?",
+      "options": [
+        "Create new secrets for each user who signs in",
+        "Skip authentication when it calls other services",
+        "Read a secret as a setting without storing its value there",
+        "Encrypt every response body that the application sends back to its clients"
+      ],
+      "correctIndex": 2,
+      "explanation": "The platform resolves the reference with the app's identity. The secret stays in Key Vault.",
+      "source": {
+        "title": "Use Key Vault references as app settings in Azure App Service, Azure Functions, and Azure Logic Apps (Standard)",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-093",
+      "competencyKey": "dotnet.azure-services",
+      "text": "In Service Bus peek-lock mode, what happens if a receiver crashes before it completes a message?",
+      "options": [
+        "The queue is disabled until the receiver returns",
+        "The message goes straight back to its sender",
+        "The message is deleted as soon as it is received",
+        "The lock expires and the message is delivered again"
+      ],
+      "correctIndex": 3,
+      "explanation": "Peek-lock keeps the message until the receiver settles it. Handlers must therefore cope with a repeat delivery.",
+      "source": {
+        "title": "Message transfers, locks, and settlement",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-094",
+      "competencyKey": "dotnet.azure-services",
+      "text": "Short code must run only when a blob arrives, with no server to manage. What fits best?",
+      "options": [
+        "A virtual machine that polls storage",
+        "A self-managed Kubernetes cluster",
+        "An Always On App Service plan with a cron job",
+        "Azure Functions with a blob trigger"
+      ],
+      "correctIndex": 3,
+      "explanation": "Functions runs code in response to events and can bill by execution. The other options keep machines running while nothing happens.",
+      "source": {
+        "title": "Choose an Azure compute service",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-095",
+      "competencyKey": "dotnet.azure-services",
+      "text": "What is the main benefit of a managed identity for an Azure resource?",
+      "options": [
+        "It calls other Azure services without stored credentials",
+        "It makes the resource reachable only from the office",
+        "It gives the resource owner rights on the subscription",
+        "It keeps a backup of the resource in another region"
+      ],
+      "correctIndex": 0,
+      "explanation": "Azure issues and rotates the credentials. You grant the identity only the roles that it needs.",
+      "source": {
+        "title": "Choose an Azure compute service",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-096",
+      "competencyKey": "dotnet.azure-services",
+      "text": "Which Key Vault setting protects against permanent loss of a deleted secret?",
+      "options": [
+        "Soft delete with purge protection",
+        "A short expiry date on each secret",
+        "A second name for the same secret",
+        "Public network access for all clients"
+      ],
+      "correctIndex": 0,
+      "explanation": "Soft delete keeps deleted items for a retention period. Purge protection stops anyone from removing them before it ends.",
+      "source": {
+        "title": "Best practices for using Azure Key Vault",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/best-practices"
+      }
+    }
+  ]
+}

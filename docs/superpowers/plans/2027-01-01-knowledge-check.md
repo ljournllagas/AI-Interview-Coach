@@ -99,7 +99,7 @@ public static class KnowledgeCheckCatalog
 - Do not refer to the order or letter of options, in an option or an explanation.
 - Write the explanation as 1 to 3 sentences that say why the correct option is correct.
 
-- [ ] **Step 1: Write the failing tests** in `KnowledgeBankTests`.
+- [x] **Step 1: Write the failing tests** in `KnowledgeBankTests`.
 
 The test class holds `static List<string> Problems(KnowledgeBank bank, IReadOnlyCollection<string> competencyKeys, IReadOnlyCollection<string> sourceUrls)`. It returns one line for each broken rule.
 
@@ -128,15 +128,15 @@ public void Bank_follows_the_rules(string profileKey)
 // KnowledgeCheckCatalog.All profile keys == file names
 ```
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeBankTests"`. Expected: build FAIL, `KnowledgeCheckCatalog` does not exist.
-- [ ] **Step 3: Implement** the records and the catalog. Load resources as `ProjectCatalog` does, with the prefix `InterviewCoach.Infrastructure.KnowledgeChecks.BankSeeds.`. Add to the csproj:
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeBankTests"`. Expected: build FAIL, `KnowledgeCheckCatalog` does not exist.
+- [x] **Step 3: Implement** the records and the catalog. Load resources as `ProjectCatalog` does, with the prefix `InterviewCoach.Infrastructure.KnowledgeChecks.BankSeeds.`. Add to the csproj:
 
 ```xml
 <EmbeddedResource Include="..\..\content\knowledge-checks\*.json" LogicalName="InterviewCoach.Infrastructure.KnowledgeChecks.BankSeeds.%(Filename)%(Extension)" />
 ```
 
-- [ ] **Step 4: Draft** `content/knowledge-checks/dotnet-backend-engineer.json` by the drafting rules.
-- [ ] **Step 5: See them pass.** Run the command of Step 2. Expected: PASS.
+- [x] **Step 4: Draft** `content/knowledge-checks/dotnet-backend-engineer.json` by the drafting rules.
+- [x] **Step 5: See them pass.** Run the command of Step 2. Expected: PASS.
 
 ### Task 2: Review script
 
