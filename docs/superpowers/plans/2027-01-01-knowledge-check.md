@@ -826,9 +826,9 @@ await expect(page.getByRole("button", { name: "Submit" })).toBeFocused();
 **Files:**
 - Create: `content/knowledge-checks/data-scientist.json`, `forward-deployed-ai-engineer.json`
 
-- [ ] **Step 1: Draft** `data-scientist.json` by the drafting rules of Task 1, then review it as in Task 16.
-- [ ] **Step 2: Draft** `forward-deployed-ai-engineer.json` in the same way.
-- [ ] **Step 3: Check.** Run the commands of Task 16, Step 3. Expected: PASS.
+- [x] **Step 1: Draft** `data-scientist.json` by the drafting rules of Task 1, then review it as in Task 16.
+- [x] **Step 2: Draft** `forward-deployed-ai-engineer.json` in the same way.
+- [x] **Step 3: Check.** Run the commands of Task 16, Step 3. Expected: PASS.
 
 ### Task 19: Banks for `full-stack-product-engineer` and `ml-platform-engineer`
 
