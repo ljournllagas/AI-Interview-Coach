@@ -563,7 +563,7 @@ Texts:
 
 Both kinds: the sheet foot says `How this is earned: see Certificates in the app.` The heading, code line and "What this does not say" box do not change.
 
-- [ ] **Step 1: Write the failing tests** with a `knowledge_check` fixture (`correctCount: 26`).
+- [x] **Step 1: Write the failing tests** with a `knowledge_check` fixture (`correctCount: 26`).
 
 ```ts
 // sheet: textContent contains each sheet text above with 26 and "Data Engineer", and the new foot; not "coding challenges"
@@ -573,9 +573,9 @@ Both kinds: the sheet foot says `How this is earned: see Certificates in the app
 // BANNED_WORDS: none in the sheet outside the "What this does not say" box
 ```
 
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/components/certificates`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Branch on `certificate.kind` in `copyLine`, `certificateTitle`, the sheet and the actions. The certificate page passes `certificate.kind` to `HowEarned`.
-- [ ] **Step 4: See them pass.** Run `npx vitest run src/components/certificates` and `npx tsc --noEmit`. Expected: PASS. The card passes `kind="coding_track"`.
+- [x] **Step 2: See them fail.** Run `npx vitest run src/components/certificates`. Expected: FAIL.
+- [x] **Step 3: Implement.** Branch on `certificate.kind` in `copyLine`, `certificateTitle`, the sheet and the actions. The certificate page passes `certificate.kind` to `HowEarned`.
+- [x] **Step 4: See them pass.** Run `npx vitest run src/components/certificates` and `npx tsc --noEmit`. Expected: PASS. The card passes `kind="coding_track"`.
 
 ### Task 10: Attempt page
 

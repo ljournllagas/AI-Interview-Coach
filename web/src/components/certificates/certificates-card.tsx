@@ -122,7 +122,7 @@ export function CertificatesCard({
                 {`${profileName} has no coding track, so it has no certificate.`}
               </p>
             ))}
-          <HowEarned />
+          <HowEarned kind="coding_track" />
         </CardContent>
       </Card>
     </section>

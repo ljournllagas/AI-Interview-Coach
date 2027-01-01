@@ -73,8 +73,10 @@ export function CertificateActions({ certificate }: { certificate: CertificateVi
         <DeleteDialog
           path={path}
           title="Delete this certificate?"
-          body="This removes the certificate, your name on it and its code. Your Coding Lab results stay."
-          onDeleted={() => router.push("/progress")}
+          body={`This removes the certificate, your name on it and its code. Your ${certificate.kind === "knowledge_check" ? "Knowledge Check result stays" : "Coding Lab results stay"}.`}
+          onDeleted={() =>
+            router.push(`/certificates?profile=${encodeURIComponent(certificate.careerProfileKey)}`)
+          }
         />
       </div>
       {copy === "copied" && (

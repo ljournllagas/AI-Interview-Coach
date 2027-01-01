@@ -21,12 +21,20 @@ export function datesText(facts: CodingCertificateFacts): string {
 }
 
 /** The line that the learner copies into a CV. */
-export function copyLine({ facts, issuedAt }: CertificateView): string {
-  return `Certificate of practice, Coding Lab, ${facts.trackName} track (${languagesText(facts.languages)}), AI Interview Coach, ${manilaMonth.format(new Date(issuedAt))}`;
+export function copyLine({ kind, facts, issuedAt }: CertificateView): string {
+  const subject =
+    kind === "knowledge_check"
+      ? `Knowledge Check, ${facts.profileName}`
+      : `Coding Lab, ${facts.trackName} track (${languagesText(facts.languages)})`;
+
+  return `Certificate of practice, ${subject}, AI Interview Coach, ${manilaMonth.format(new Date(issuedAt))}`;
 }
 
-export function certificateTitle(certificate: CertificateView): string {
-  return `Certificate of practice, ${certificate.facts.trackName} track, ${formatManilaDate(certificate.issuedAt)}`;
+export function certificateTitle({ kind, facts, issuedAt }: CertificateView): string {
+  const subject =
+    kind === "knowledge_check" ? `${facts.profileName} Knowledge Check` : `${facts.trackName} track`;
+
+  return `Certificate of practice, ${subject}, ${formatManilaDate(issuedAt)}`;
 }
 
 export function challengeHref(challengeKey: string | null): string {

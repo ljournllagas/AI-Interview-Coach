@@ -2,10 +2,12 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { BANNED_WORDS, copyLine, datesText, languagesText } from "@/lib/certificates/texts";
+import { BANNED_WORDS, certificateTitle, copyLine, datesText, languagesText } from "@/lib/certificates/texts";
 import type { CertificateView } from "@/lib/certificates/types";
+import { formatManilaDateTime } from "@/lib/dates";
 
 import { CertificateSheet } from "./certificate-sheet";
+import { HowEarned } from "./how-earned";
 
 const certificate: CertificateView = {
   id: "c1",
@@ -21,6 +23,22 @@ const certificate: CertificateView = {
     ownPassed: 7,
     firstPassAt: "2026-12-01T00:00:00Z",
     lastPassAt: "2026-12-30T00:00:00Z",
+  },
+};
+
+const knowledge: CertificateView = {
+  id: "c2",
+  kind: "knowledge_check",
+  careerProfileKey: "data-engineer",
+  holderName: "Ada",
+  code: "ABCD-EFGH-JKLM-NPQR",
+  issuedAt: "2026-12-30T00:00:00Z",
+  facts: {
+    profileName: "Data Engineer",
+    questionCount: 30,
+    correctCount: 26,
+    // 20:00 UTC on 28 December is 29 December in Manila.
+    passedAt: "2026-12-28T20:00:00Z",
   },
 };
 
@@ -47,7 +65,7 @@ describe("CertificateSheet", () => {
       "Issued Dec 31, 2026 · Code ABCD-EFGH-JKLM-NPQR",
       "What this does not say",
       boxText,
-      "How this is earned: see Progress in the app.",
+      "How this is earned: see Certificates in the app.",
     ]) {
       expect(text).toContain(part);
     }
@@ -84,4 +102,60 @@ describe("CertificateSheet", () => {
       "Certificate of practice, Coding Lab, .NET Backend Engineer track (C#), AI Interview Coach, January 2027",
     );
   });
+});
+
+describe("CertificateSheet of a Knowledge Check", () => {
+  it("states the result, the pass mark and the day", () => {
+    const { container } = render(<CertificateSheet certificate={knowledge} />);
+    const text = container.textContent ?? "";
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Certificate of practice");
+    for (const part of [
+      "Ada",
+      "answered 26 of 30 multiple-choice questions correctly in the Data Engineer Knowledge Check.",
+      "The pass mark is 24 of 30. Passed on Dec 29, 2026.",
+      "Issued Dec 30, 2026 · Code ABCD-EFGH-JKLM-NPQR",
+      boxText,
+      "How this is earned: see Certificates in the app.",
+    ]) {
+      expect(text).toContain(part);
+    }
+    expect(text).not.toContain("coding challenges");
+    expect(container.querySelector("strong")?.textContent).toBe("Data Engineer");
+  });
+
+  it("uses no banned word outside the box", () => {
+    const { container } = render(<CertificateSheet certificate={knowledge} />);
+    const shown = [container.textContent!.replace(boxText, ""), copyLine(knowledge)]
+      .join(" ")
+      .toLowerCase();
+
+    for (const word of BANNED_WORDS) expect(shown).not.toContain(word);
+  });
+
+  it("has its own line for a CV and its own title", () => {
+    expect(copyLine(knowledge)).toBe(
+      "Certificate of practice, Knowledge Check, Data Engineer, AI Interview Coach, December 2026",
+    );
+    expect(certificateTitle(knowledge)).toBe(
+      "Certificate of practice, Data Engineer Knowledge Check, Dec 30, 2026",
+    );
+  });
+});
+
+describe("HowEarned", () => {
+  it("states the three rules of a Knowledge Check", () => {
+    render(<HowEarned kind="knowledge_check" />);
+
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Each attempt has 30 multiple-choice questions, with at least one for each competency of the Career Profile.",
+      "You need 24 of 30 to pass.",
+      "After a try that does not pass, you can try again 24 hours later.",
+    ]);
+  });
+});
+
+it("formats a Manila date with its time", () => {
+  // Newer ICU data puts a narrow no-break space before PM.
+  expect(formatManilaDateTime("2026-12-31T20:05:00Z").replace(/\s/g, " ")).toBe("Jan 1, 2027, 4:05 AM");
 });

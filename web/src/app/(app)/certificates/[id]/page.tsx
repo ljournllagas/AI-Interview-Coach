@@ -39,7 +39,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
       <div className="flex w-full max-w-4xl flex-col items-start gap-3 print:hidden">
         <p className="text-sm text-text-secondary">Only you can see this.</p>
         <CertificateActions certificate={certificate} />
-        <HowEarned />
+        <HowEarned kind={certificate.kind} />
       </div>
     </div>
   );
