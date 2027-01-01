@@ -1,6 +1,6 @@
 # Knowledge Check certificate and Certificates page
 
-**Tier:** Full · **Status:** reviewed · **Branch:** feat/knowledge-check (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feat/knowledge-check (from main)
 
 ## Goal
 
