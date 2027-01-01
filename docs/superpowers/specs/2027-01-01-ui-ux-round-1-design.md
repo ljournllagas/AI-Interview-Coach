@@ -1,12 +1,14 @@
 # UI/UX round 1: teach more after a mistake, show the next step first
 
-**Tier:** Spec-only · **Status:** approved · **Branch:** feat/ui-ux-continuous-improvement (from main)
+**Tier:** Spec-only · **Status:** built · **Branch:** feat/ui-ux-continuous-improvement (from main)
 
 Source: an independent audit on 2027-01-01 with the [scoring guide](../../design/2026-12-25-ui-ux-scoring-guide.md). Scores before this work: overall 7.8, learning effectiveness 8.0. F1 to F13 are the audit findings.
 
 ## Goal
 
 A learner who makes a mistake often gets no useful explanation, and the next step is often below the first screen. This work fixes 12 of the 13 findings. The evaluator must check F12 again, because the code does not confirm it. Success: the same evaluator checks each finding again with the same guide and finds F1 to F11 and F13 fixed, with no lost function. A score is a measurement, not a requirement.
+
+The user changed the goal on 2027-01-01: the 9.5 target is dropped. The question is now whether the UI is good enough for a first version.
 
 ## Requirements
 
@@ -140,6 +142,7 @@ A learner who makes a mistake often gets no useful explanation, and the next ste
 - (default) Word forms use the ending rule in R16, not a search library.
 - (default) 7.5 is the limit in R47, because `scoreBand` calls 7.5 a "Strong performance".
 - (default) F12 is not built. `prep-bank-panel.tsx` has the H2 at 390, hidden only visually. The evaluator must check it again.
+- (default) For R12, a disclosure that opened because no challenge matched stays open after a challenge matches, until the learner closes it. Closing it alone hid the select in use and lost the focus.
 - (default) For R23, the interview review page sets the arrival path, not `new-interview-form.tsx`. A new interview opens its review first, and "Start interview" there opens the room.
 - (default) For R24, the report heading is "Overall score", now an `h2`. The report had no heading of its own.
 - (default) For R24, focus on a control in the status message ("Refresh now", "Try again") counts as focus on the message, because the control goes away with it.
