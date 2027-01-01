@@ -59,7 +59,8 @@ Success:
 - **R19:** `POST /api/v1/knowledge-check-attempts/{id}/submit` with `{ answers: [{ questionId, option }] }`, one entry for each question, must store those answers and grade them on the server.
 - **R69:** A submit of a submitted attempt must return the stored result and ignore its body, also while the check is not offered.
 - **R57:** A submit with no answer for one or more questions must return 409 `KNOWLEDGE_CHECK_INCOMPLETE`.
-- **R76:** A submit with a repeated or unknown question id, or an option outside 0 to 3, must return 400. This check comes before R57.
+- **R76:** A submit with a repeated or unknown question id, or an option outside 0 to 3, must return 400.
+- **R79:** A save and a submit must check in this order: the attempt (404), an earlier submit (R56 or R69), the offer (R26), the input (R56 or R76), then for a submit the missing answers (R57).
 - **R20:** An attempt with 24 or more correct answers must be a pass.
 - **R21:** A start less than 24 hours after the submit of a failed attempt must return 409 `KNOWLEDGE_CHECK_WAIT` with the time of the next start.
 - **R22:** A start after a pass must return 409 `KNOWLEDGE_CHECK_PASSED`.
@@ -113,11 +114,11 @@ Success:
 
 - **R40:** `/certificates/attempts/{id}` must show an open attempt as 30 groups of radio buttons on one page, with "{n} of 30 answered". The count is the choices on the page.
 - **R67:** The page must save each choice when the learner makes it. If a save fails for a reason outside R77, it must say "Your answer was not saved. Submit still sends it." and keep the choice.
-- **R77:** When a save or a submit returns 409 `KNOWLEDGE_CHECK_SUBMITTED` or `KNOWLEDGE_CHECK_NOT_OFFERED`, the page must load the attempt again and show its state.
+- **R77:** When a save or a submit returns 409 `KNOWLEDGE_CHECK_SUBMITTED` or `KNOWLEDGE_CHECK_NOT_OFFERED`, the page must load the attempt again and show its state. Choices that the server does not hold are lost.
 - **R78:** When a submit fails for another reason, the page must keep the choices and say "Your answers were not submitted. Try again."
 - **R41:** While fewer than 30 questions have a choice, the page must say "Answer {n} more to submit." and must not submit.
 - **R42:** For a submitted attempt, the page must show the result of R23 and R58, and a link to the competency page for each competency with a wrong answer. A competency that the latest profile version does not have shows its name with no link.
-- **R75:** For an open attempt that is not offered, the page must say "The Knowledge Check is not available right now. Your answers stay saved." and show no questions.
+- **R75:** For an open attempt that is not offered, the page must say "The Knowledge Check is not available right now. Answers that were saved stay." and show no questions.
 - **R43:** Both pages must work at 320 px with no horizontal scroll, work by keyboard and pass axe in `accessibility-responsive.spec.ts`.
 
 ### Personal data, documents and tests
