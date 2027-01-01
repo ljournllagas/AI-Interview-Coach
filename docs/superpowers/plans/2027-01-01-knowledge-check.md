@@ -342,6 +342,8 @@ Rules of the service:
 - The stored paper takes `ProfileName` from `GetAsync(...).DisplayName` and competency names from `GetCompetenciesAsync`.
 - The attempt view of an open attempt has `Result = null`.
 
+**Ruling:** the service has no `\0` check — `profileKey` comes only from the path, and the server refuses `%00` there with 400 before any route runs.
+
 - [ ] **Step 1: Write the failing tests.** Use the host and sign-in pattern of `CertificateEndpointTests`, with `factory.WithConfig(("Features:KnowledgeChecks","true"), ("Features:DraftKnowledgeChecks","true"))`, and the profile `dotnet-backend-engineer`.
 
 ```csharp
