@@ -1,0 +1,1735 @@
+{
+  "profileKey": "ai-engineer",
+  "version": 1,
+  "reviewStatus": "draft",
+  "questions": [
+    {
+      "id": "ai-engineer-001",
+      "competencyKey": "ai.llm-mechanics",
+      "text": "What is a token in a large language model?",
+      "options": [
+        "A single character, so the token count always equals the number of characters",
+        "A credential that the client sends to prove that it may call the model",
+        "A unit of text, such as a word or part of a word, that the model processes",
+        "A whole sentence, which the model reads and writes as one indivisible unit"
+      ],
+      "correctIndex": 2,
+      "explanation": "Models split text into tokens, which may be whole words, word pieces or punctuation.",
+      "source": {
+        "title": "Understanding and counting tokens",
+        "publisher": "OpenAI Help Center",
+        "url": "https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens"
+      }
+    },
+    {
+      "id": "ai-engineer-002",
+      "competencyKey": "ai.llm-mechanics",
+      "text": "What does a model's context window limit?",
+      "options": [
+        "The number of separate conversations that an application can keep in its database",
+        "The total number of tokens it can consider in one request, input and output together",
+        "The number of requests that one API key is allowed to send in each minute",
+        "The amount of training data that the model was able to learn from originally"
+      ],
+      "correctIndex": 1,
+      "explanation": "Everything the model sees and generates for a request has to fit within the window.",
+      "source": {
+        "title": "Understanding and counting tokens",
+        "publisher": "OpenAI Help Center",
+        "url": "https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens"
+      }
+    },
+    {
+      "id": "ai-engineer-003",
+      "competencyKey": "ai.llm-mechanics",
+      "text": "What is the effect of lowering the temperature of a model?",
+      "options": [
+        "The output becomes more focused and less varied",
+        "The maximum length of the response is made shorter",
+        "The model becomes able to cite sources that it has used",
+        "The model learns new facts more slowly from the prompt"
+      ],
+      "correctIndex": 0,
+      "explanation": "A low temperature concentrates probability on the likeliest tokens, which reduces variation but does not add knowledge.",
+      "source": {
+        "title": "Content generation parameters",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/capabilities/content-generation-parameters"
+      }
+    },
+    {
+      "id": "ai-engineer-004",
+      "competencyKey": "ai.llm-mechanics",
+      "text": "The \"Lost in the Middle\" study found what about long inputs?",
+      "options": [
+        "Longer inputs make every model more accurate, wherever the facts are placed",
+        "Models refuse to answer when the relevant fact is not in the first sentence",
+        "Information in the middle is often used less well than at the start or end",
+        "Information in the middle is always weighted above everything else in the prompt"
+      ],
+      "correctIndex": 2,
+      "explanation": "Position affects recall, so important context is better placed near the beginning or end and kept short.",
+      "source": {
+        "title": "Lost in the Middle: How Language Models Use Long Contexts",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2307.03172"
+      }
+    },
+    {
+      "id": "ai-engineer-005",
+      "competencyKey": "ai.llm-mechanics",
+      "text": "Why can having a model write code for a calculation improve accuracy?",
+      "options": [
+        "An interpreter checks that the model understood the user's question correctly",
+        "Code is shorter than prose, so the model can never make a mistake in its logic",
+        "The arithmetic is executed exactly by an interpreter, not predicted token by token",
+        "The model's weights are updated by running the code that it has just written"
+      ],
+      "correctIndex": 2,
+      "explanation": "The model handles the reasoning steps and a program does the computation, although the program itself can still be wrong.",
+      "source": {
+        "title": "PAL: Program-aided Language Models",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2211.10435"
+      }
+    },
+    {
+      "id": "ai-engineer-006",
+      "competencyKey": "ai.model-selection-cost",
+      "text": "What is a sensible way to choose a model for a task?",
+      "options": [
+        "Set an accuracy target with evaluations, then use the cheapest model that meets it",
+        "Choose whichever model was released most recently by the most popular provider",
+        "Always use the largest model available, since it is the best choice for every task",
+        "Pick the model with the highest score on a public benchmark and skip any testing"
+      ],
+      "correctIndex": 0,
+      "explanation": "Your own evaluation on your task decides quality, and cost and latency are optimized once the target is met.",
+      "source": {
+        "title": "Model selection",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/model-selection"
+      }
+    },
+    {
+      "id": "ai-engineer-007",
+      "competencyKey": "ai.model-selection-cost",
+      "text": "When is fine-tuning usually worth considering?",
+      "options": [
+        "When prompting has been tried and a consistent style or behaviour is still missing",
+        "When the team wants to avoid collecting any example inputs and desired outputs",
+        "When the model needs today's prices from a database that changes every hour",
+        "Before any prompt has been written, as the first step of every new project"
+      ],
+      "correctIndex": 0,
+      "explanation": "Fine-tuning shapes behaviour from examples and costs effort, so it follows prompting; fresh facts are better supplied by retrieval.",
+      "source": {
+        "title": "Introduction to tuning",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/capabilities/tuning"
+      }
+    },
+    {
+      "id": "ai-engineer-008",
+      "competencyKey": "ai.model-selection-cost",
+      "text": "A provider announces that the model you use will be retired. What should you do?",
+      "options": [
+        "Change the model name on the retirement date and watch for user complaints",
+        "Run your evaluation set on the replacement and fix regressions before the date",
+        "Remove the evaluation tests, because they were all written for the previous model",
+        "Keep calling the old model name, which will keep working for existing users"
+      ],
+      "correctIndex": 1,
+      "explanation": "A different model can behave differently with the same prompts, so it has to be tested before the switch.",
+      "source": {
+        "title": "Model deprecations",
+        "publisher": "Claude Platform Docs (Anthropic)",
+        "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+      }
+    },
+    {
+      "id": "ai-engineer-009",
+      "competencyKey": "ai.model-selection-cost",
+      "text": "A workload has large jobs with no one waiting for the result. Which option usually cuts cost?",
+      "options": [
+        "A batch deployment that processes the requests asynchronously",
+        "Sending every request twice and keeping whichever finishes first",
+        "A provisioned deployment reserved for the few seconds of each job",
+        "Streaming each response so that it is billed at a lower token price"
+      ],
+      "correctIndex": 0,
+      "explanation": "Batch processing trades immediate answers for a lower price, which suits offline work.",
+      "source": {
+        "title": "Deployment types for Microsoft Foundry Models",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+      }
+    },
+    {
+      "id": "ai-engineer-010",
+      "competencyKey": "ai.model-selection-cost",
+      "text": "A classifier must handle millions of short messages quickly. What is the best first candidate?",
+      "options": [
+        "The largest reasoning model with its highest effort setting",
+        "A small, fast model, checked against a labelled test set",
+        "A model trained from scratch before any baseline is measured",
+        "A multi-agent system that debates the label of each message"
+      ],
+      "correctIndex": 1,
+      "explanation": "Simple high-volume tasks often meet their quality target with a small model at far lower cost and latency.",
+      "source": {
+        "title": "Model selection",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/model-selection"
+      }
+    },
+    {
+      "id": "ai-engineer-011",
+      "competencyKey": "ai.ml-foundations",
+      "text": "What is a typical sign of overfitting?",
+      "options": [
+        "Training loss keeps falling while validation loss rises",
+        "The model gives the same output for each possible input",
+        "Validation accuracy improves together with training accuracy",
+        "Training loss and validation loss both stay very high"
+      ],
+      "correctIndex": 0,
+      "explanation": "The model is memorizing the training data instead of learning patterns that generalize.",
+      "source": {
+        "title": "Overfitting",
+        "publisher": "Google Machine Learning Crash Course",
+        "url": "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting"
+      }
+    },
+    {
+      "id": "ai-engineer-012",
+      "competencyKey": "ai.ml-foundations",
+      "text": "Why is a test set kept separate from training?",
+      "options": [
+        "To store the labels that are too noisy to be used for anything",
+        "To make training finish sooner by using a smaller amount of data",
+        "To estimate how the model performs on data it has not seen",
+        "To give the optimizer more examples in the final training epoch"
+      ],
+      "correctIndex": 2,
+      "explanation": "Performance measured on data used for training is optimistic, so the final check uses unseen data.",
+      "source": {
+        "title": "Overfitting",
+        "publisher": "Google Machine Learning Crash Course",
+        "url": "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting"
+      }
+    },
+    {
+      "id": "ai-engineer-013",
+      "competencyKey": "ai.ml-foundations",
+      "text": "What does recall measure for a classifier?",
+      "options": [
+        "The share of actual negatives that the model found",
+        "The share of all predictions that were correct",
+        "The share of predicted positives that were correct",
+        "The share of actual positives that the model found"
+      ],
+      "correctIndex": 3,
+      "explanation": "Recall is true positives divided by all actual positives, while precision is about the predicted positives.",
+      "source": {
+        "title": "Classification: Accuracy, recall, precision, and related metrics",
+        "publisher": "Google Machine Learning Crash Course",
+        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"
+      }
+    },
+    {
+      "id": "ai-engineer-014",
+      "competencyKey": "ai.ml-foundations",
+      "text": "Only 1% of transactions are fraud. Why is accuracy a poor metric here?",
+      "options": [
+        "A higher accuracy means that more real fraud cases are missed",
+        "Accuracy is always lower than recall on an imbalanced data set",
+        "Accuracy cannot be calculated when there are only two classes",
+        "A model that never predicts fraud would still be 99% accurate"
+      ],
+      "correctIndex": 3,
+      "explanation": "With imbalanced classes, accuracy is dominated by the majority class, so precision and recall are more informative.",
+      "source": {
+        "title": "Classification: Accuracy, recall, precision, and related metrics",
+        "publisher": "Google Machine Learning Crash Course",
+        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"
+      }
+    },
+    {
+      "id": "ai-engineer-015",
+      "competencyKey": "ai.ml-foundations",
+      "text": "What does Google's Rules of ML advise for a new problem?",
+      "options": [
+        "Choose the metric only after the model has been running for a year",
+        "Build the most complex deep network available before collecting data",
+        "Wait until there are billions of labelled examples before shipping",
+        "Launch a simple heuristic or model first and get the pipeline right"
+      ],
+      "correctIndex": 3,
+      "explanation": "A simple start with a reliable end-to-end pipeline gives a baseline and reveals data problems early.",
+      "source": {
+        "title": "Rules of Machine Learning",
+        "publisher": "Google for Developers",
+        "url": "https://developers.google.com/machine-learning/guides/rules-of-ml"
+      }
+    },
+    {
+      "id": "ai-engineer-016",
+      "competencyKey": "ai.rag-ingestion-chunking",
+      "text": "Why are documents split into chunks before embedding?",
+      "options": [
+        "So that retrieval can return focused passages that fit the model's context",
+        "So that the language model no longer needs the text of the passages it uses",
+        "So that each document is stored once with no vector representation at all",
+        "So that the embedding model can be replaced without indexing anything again"
+      ],
+      "correctIndex": 0,
+      "explanation": "Smaller coherent passages give more precise matches and use less of the context budget.",
+      "source": {
+        "title": "Chunk documents for retrieval",
+        "publisher": "LangChain Docs",
+        "url": "https://docs.langchain.com/oss/python/langchain/chunking"
+      }
+    },
+    {
+      "id": "ai-engineer-017",
+      "competencyKey": "ai.rag-ingestion-chunking",
+      "text": "Why do chunking strategies often overlap neighbouring chunks?",
+      "options": [
+        "So that an idea cut at a boundary still appears whole in one chunk",
+        "So that duplicate answers become impossible at the time of the query",
+        "So that the embedding vectors have fewer dimensions to compare",
+        "So that the index becomes smaller and cheaper to keep in memory"
+      ],
+      "correctIndex": 0,
+      "explanation": "Overlap keeps context that a hard boundary would split, at the price of some duplicated text.",
+      "source": {
+        "title": "Chunk documents for retrieval",
+        "publisher": "LangChain Docs",
+        "url": "https://docs.langchain.com/oss/python/langchain/chunking"
+      }
+    },
+    {
+      "id": "ai-engineer-018",
+      "competencyKey": "ai.rag-ingestion-chunking",
+      "text": "In retrieval-augmented generation, what happens at query time?",
+      "options": [
+        "The documents are converted into model weights and the originals are deleted",
+        "The model is retrained on the whole document collection for each new question",
+        "Relevant passages are retrieved and added to the prompt before the model answers",
+        "The model searches its training data and returns the matching files unchanged"
+      ],
+      "correctIndex": 2,
+      "explanation": "Retrieval supplies current, specific information in the prompt without changing the model.",
+      "source": {
+        "title": "RAG Engine overview",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/build/rag-engine/rag-overview"
+      }
+    },
+    {
+      "id": "ai-engineer-019",
+      "competencyKey": "ai.rag-ingestion-chunking",
+      "text": "What problem does Anthropic's contextual retrieval technique address?",
+      "options": [
+        "A chunk can lose the context needed to find it, such as which company it describes",
+        "Keyword search returns its results in an order that changes between identical queries",
+        "Language models cannot read any passage that is longer than a single sentence",
+        "Vector databases are unable to store more than a few thousand chunks per index"
+      ],
+      "correctIndex": 0,
+      "explanation": "Adding a short explanatory context to each chunk before indexing makes it retrievable for the right queries.",
+      "source": {
+        "title": "Introducing Contextual Retrieval",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/contextual-retrieval"
+      }
+    },
+    {
+      "id": "ai-engineer-020",
+      "competencyKey": "ai.rag-ingestion-chunking",
+      "text": "A source document is updated. What must the ingestion pipeline do?",
+      "options": [
+        "Re-chunk and re-embed it and remove the entries from the old version",
+        "Append the new chunks and keep the old ones so that nothing is lost",
+        "Retrain the language model so that it forgets the previous version",
+        "Nothing, because embeddings follow changes in the source automatically"
+      ],
+      "correctIndex": 0,
+      "explanation": "Stale chunks left in the index can be retrieved and produce outdated answers.",
+      "source": {
+        "title": "RAG Engine overview",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/build/rag-engine/rag-overview"
+      }
+    },
+    {
+      "id": "ai-engineer-021",
+      "competencyKey": "ai.retrieval-search",
+      "text": "What does hybrid search combine?",
+      "options": [
+        "Two language models that vote on answers",
+        "Keyword matching and vector similarity",
+        "A cache lookup and a database transaction",
+        "Image generation and speech recognition"
+      ],
+      "correctIndex": 1,
+      "explanation": "Keyword search finds exact terms and vector search finds similar meaning, and together they cover both.",
+      "source": {
+        "title": "Hybrid search",
+        "publisher": "Weaviate Documentation",
+        "url": "https://docs.weaviate.io/weaviate/search/hybrid"
+      }
+    },
+    {
+      "id": "ai-engineer-022",
+      "competencyKey": "ai.retrieval-search",
+      "text": "A user searches for the exact error code \"ERR_4012\". Which method is most likely to find it?",
+      "options": [
+        "Vector search on meaning alone",
+        "Keyword search such as BM25",
+        "Sorting the documents by their date",
+        "Asking the model without retrieval"
+      ],
+      "correctIndex": 1,
+      "explanation": "Rare exact identifiers are matched reliably by term-based search, while embeddings may blur them.",
+      "source": {
+        "title": "Hybrid search",
+        "publisher": "Weaviate Documentation",
+        "url": "https://docs.weaviate.io/weaviate/search/hybrid"
+      }
+    },
+    {
+      "id": "ai-engineer-023",
+      "competencyKey": "ai.retrieval-search",
+      "text": "How does reciprocal rank fusion merge two result lists?",
+      "options": [
+        "It asks a language model to read both lists and write a new list from memory",
+        "It scores each document from its rank position in each list and adds the scores",
+        "It keeps the first list and appends the second list without changing either order",
+        "It adds the raw similarity scores, which are always on exactly the same scale"
+      ],
+      "correctIndex": 1,
+      "explanation": "Using ranks avoids having to compare scores that come from different scales.",
+      "source": {
+        "title": "Reciprocal rank fusion",
+        "publisher": "Elasticsearch Reference",
+        "url": "https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion"
+      }
+    },
+    {
+      "id": "ai-engineer-024",
+      "competencyKey": "ai.retrieval-search",
+      "text": "Which metric answers \"how much of the relevant material appears in the top K results\"?",
+      "options": [
+        "Recall at K",
+        "Time to first token",
+        "Perplexity",
+        "Precision of the generated text"
+      ],
+      "correctIndex": 0,
+      "explanation": "Recall@K is the share of all relevant items that appear among the first K retrieved.",
+      "source": {
+        "title": "Evaluation Measures in Information Retrieval",
+        "publisher": "Pinecone",
+        "url": "https://www.pinecone.io/learn/offline-evaluation/"
+      }
+    },
+    {
+      "id": "ai-engineer-025",
+      "competencyKey": "ai.retrieval-search",
+      "text": "What is the trade-off of an approximate nearest neighbour index such as HNSW?",
+      "options": [
+        "Free updates in return for the loss of all metadata filtering",
+        "Much faster search in return for sometimes missing a true neighbour",
+        "A smaller index in return for support of keyword queries only",
+        "Exact results in return for a much slower search on large collections"
+      ],
+      "correctIndex": 1,
+      "explanation": "Approximate indexes search only part of the data, so speed is gained at some cost in recall.",
+      "source": {
+        "title": "pgvector/pgvector: Open-source vector similarity search for Postgres",
+        "publisher": "pgvector on GitHub",
+        "url": "https://github.com/pgvector/pgvector"
+      }
+    },
+    {
+      "id": "ai-engineer-026",
+      "competencyKey": "ai.grounding-citations",
+      "text": "Which prompt instruction most directly reduces invented answers over provided documents?",
+      "options": [
+        "Ask the model to sound more confident and to avoid any hedging words",
+        "Tell the model that it is an expert who never needs to check anything",
+        "Require the model to answer every question, whatever the documents say",
+        "Allow the model to say that the documents do not contain the answer"
+      ],
+      "correctIndex": 3,
+      "explanation": "Giving an explicit way out removes the pressure to fill gaps with guesses.",
+      "source": {
+        "title": "Reduce hallucinations",
+        "publisher": "Claude Platform Docs (Anthropic)",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+      }
+    },
+    {
+      "id": "ai-engineer-027",
+      "competencyKey": "ai.grounding-citations",
+      "text": "Why ask a model to quote the supporting passage before answering from a long document?",
+      "options": [
+        "A quoted passage is guaranteed to prove that the answer is correct",
+        "Quoting makes the model's training data larger for later questions",
+        "The request then uses fewer output tokens than a direct answer would",
+        "The answer is tied to text that can be checked against the source"
+      ],
+      "correctIndex": 3,
+      "explanation": "Extracting quotes first focuses the model on the evidence and makes errors easier to spot.",
+      "source": {
+        "title": "Reduce hallucinations",
+        "publisher": "Claude Platform Docs (Anthropic)",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+      }
+    },
+    {
+      "id": "ai-engineer-028",
+      "competencyKey": "ai.grounding-citations",
+      "text": "What does grounding a model with search add to its answers?",
+      "options": [
+        "A guarantee that each statement in the answer is true",
+        "The removal of any cost for the tokens that are used",
+        "Access to current information with sources that can be shown",
+        "A permanent update to the weights of the model"
+      ],
+      "correctIndex": 2,
+      "explanation": "Grounding brings in up-to-date evidence and references, but the answer still needs to be judged.",
+      "source": {
+        "title": "Grounding overview",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/tools/grounding"
+      }
+    },
+    {
+      "id": "ai-engineer-029",
+      "competencyKey": "ai.grounding-citations",
+      "text": "What does a faithfulness metric measure in a RAG system?",
+      "options": [
+        "Whether the answer was produced faster than the agreed latency target",
+        "Whether the retrieved documents are the newest ones that are in the index",
+        "Whether the claims in the answer are supported by the retrieved context",
+        "Whether the user liked the tone and the length of the response they saw"
+      ],
+      "correctIndex": 2,
+      "explanation": "An answer can be fluent yet unsupported, and faithfulness checks each claim against the context.",
+      "source": {
+        "title": "Faithfulness",
+        "publisher": "Ragas documentation",
+        "url": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/"
+      }
+    },
+    {
+      "id": "ai-engineer-030",
+      "competencyKey": "ai.grounding-citations",
+      "text": "A study of legal research tools that use retrieval found what?",
+      "options": [
+        "They produced no hallucination of any kind because they retrieve real sources",
+        "They could not return any citation for the answers that they generated",
+        "They still produced hallucinations, although fewer than a general chatbot",
+        "They were less accurate than guessing on every question that was tested"
+      ],
+      "correctIndex": 2,
+      "explanation": "Retrieval reduces but does not eliminate hallucination, so citations still need verification.",
+      "source": {
+        "title": "Hallucination-Free? Assessing the Reliability of Leading AI Legal Research Tools",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/html/2405.20362"
+      }
+    },
+    {
+      "id": "ai-engineer-031",
+      "competencyKey": "ai.structured-output-tools",
+      "text": "In function calling, who executes the function that the model asks for?",
+      "options": [
+        "The model itself, inside the weights while it generates text",
+        "The provider's billing system, before it counts the tokens",
+        "The application, which then returns the result to the model",
+        "The user, who has to copy the command into a terminal by hand"
+      ],
+      "correctIndex": 2,
+      "explanation": "The model only proposes a name and arguments, and your code decides whether and how to run it.",
+      "source": {
+        "title": "Function calling",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/function-calling"
+      }
+    },
+    {
+      "id": "ai-engineer-032",
+      "competencyKey": "ai.structured-output-tools",
+      "text": "What does a structured output mode with a JSON Schema guarantee?",
+      "options": [
+        "The response matches the schema and each value in it is factually correct",
+        "The response is shorter and cheaper than any free-text answer could be",
+        "The request can never be refused, truncated or stopped by the provider",
+        "The response matches the shape of the schema, though its values may be wrong"
+      ],
+      "correctIndex": 3,
+      "explanation": "Schema conformance concerns structure and types, so the content still has to be validated.",
+      "source": {
+        "title": "Structured model outputs",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/structured-outputs"
+      }
+    },
+    {
+      "id": "ai-engineer-033",
+      "competencyKey": "ai.structured-output-tools",
+      "text": "Which design reduces the risk of excessive agency in an LLM application?",
+      "options": [
+        "Give the model narrow tools with only the permissions the task requires",
+        "Give the model one tool that can run any shell command on the server",
+        "Remove confirmation steps for actions that delete or send data",
+        "Let every tool use a shared administrator account to avoid errors"
+      ],
+      "correctIndex": 0,
+      "explanation": "Fewer functions, less permission and human approval for impactful actions limit the harm a model can do.",
+      "source": {
+        "title": "LLM06:2025 Excessive Agency",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM06_ExcessiveAgency.md"
+      }
+    },
+    {
+      "id": "ai-engineer-034",
+      "competencyKey": "ai.structured-output-tools",
+      "text": "Which change to a tool's interface is most likely to break existing callers?",
+      "options": [
+        "Improving the wording of its description text",
+        "Making the response slightly faster to return",
+        "Renaming a field that callers already send",
+        "Adding a new optional field with a default"
+      ],
+      "correctIndex": 2,
+      "explanation": "Removing or renaming fields changes the contract, while optional additions are usually compatible.",
+      "source": {
+        "title": "AIP-180: Backwards compatibility",
+        "publisher": "Google API Improvement Proposals",
+        "url": "https://google.aip.dev/180"
+      }
+    },
+    {
+      "id": "ai-engineer-035",
+      "competencyKey": "ai.agent-patterns",
+      "text": "How do Anthropic's guidelines distinguish a workflow from an agent?",
+      "options": [
+        "A workflow runs on a server, while an agent runs only on a user's device",
+        "A workflow follows predefined code paths, while an agent directs its own steps",
+        "A workflow uses a language model, while an agent never calls a model at all",
+        "A workflow handles one request, while an agent is trained on many of them"
+      ],
+      "correctIndex": 1,
+      "explanation": "The difference is who decides the control flow: your code or the model.",
+      "source": {
+        "title": "Building effective agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-036",
+      "competencyKey": "ai.agent-patterns",
+      "text": "A task has three fixed steps that never change. What should you build first?",
+      "options": [
+        "A team of agents that negotiate the order",
+        "A newly trained model for the whole task",
+        "An autonomous agent with many tools",
+        "A simple chain of the three steps in code"
+      ],
+      "correctIndex": 3,
+      "explanation": "Predictable tasks are cheaper, faster and easier to debug as fixed workflows.",
+      "source": {
+        "title": "Building effective agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-037",
+      "competencyKey": "ai.agent-patterns",
+      "text": "An agent's history is approaching the context limit. What is a common technique?",
+      "options": [
+        "Summarize the history and keep key facts in notes outside the context",
+        "Raise the temperature so that the model uses fewer tokens per step",
+        "Delete the system instructions so that more of the history can fit",
+        "Repeat the whole history twice so that the model attends to it better"
+      ],
+      "correctIndex": 0,
+      "explanation": "Compaction and external notes keep the information that matters without filling the window.",
+      "source": {
+        "title": "Effective context engineering for AI agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-038",
+      "competencyKey": "ai.agent-patterns",
+      "text": "How should the autonomy of an agent be decided?",
+      "options": [
+        "By the number of tools, whatever those tools are able to change",
+        "As a design choice, matched to the risk and the user's role in the task",
+        "By giving full autonomy first and reducing it after the first incident",
+        "By the size of the model, since a larger model must be fully autonomous"
+      ],
+      "correctIndex": 1,
+      "explanation": "Capability and autonomy are separate, and autonomy should fit the consequences of mistakes.",
+      "source": {
+        "title": "Levels of Autonomy for AI Agents",
+        "publisher": "Knight First Amendment Institute at Columbia University",
+        "url": "https://knightcolumbia.org/research/levels-of-autonomy-for-ai-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-039",
+      "competencyKey": "ai.agent-patterns",
+      "text": "Which safeguard should an agent loop always have?",
+      "options": [
+        "A stopping condition, such as a maximum number of steps",
+        "A rule that it may never stop until the user closes the app",
+        "A hidden prompt that tells it to ignore all tool errors",
+        "A second loop that restarts it after every failed action"
+      ],
+      "correctIndex": 0,
+      "explanation": "Without a limit a confused agent can repeat actions and accumulate cost indefinitely.",
+      "source": {
+        "title": "Building effective agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-040",
+      "competencyKey": "ai.workflow-orchestration",
+      "text": "What is the routing workflow pattern?",
+      "options": [
+        "Repeat one prompt until the model returns the same text two times",
+        "Let the model write new application code for each incoming request",
+        "Classify the input and send it to a handler specialised for that type",
+        "Send every input to all the models and join their complete answers"
+      ],
+      "correctIndex": 2,
+      "explanation": "Routing separates concerns so that each kind of input gets a suitable prompt or model.",
+      "source": {
+        "title": "Building effective agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-041",
+      "competencyKey": "ai.workflow-orchestration",
+      "text": "What does a human-in-the-loop interrupt need in order to resume later?",
+      "options": [
+        "The workflow state saved by a persistent checkpoint",
+        "The same physical server process that started the run",
+        "A larger context window on the model that is being used",
+        "An open network connection that is held until the reply"
+      ],
+      "correctIndex": 0,
+      "explanation": "Saving state lets the run pause for any length of time and continue from where it stopped.",
+      "source": {
+        "title": "Interrupts",
+        "publisher": "LangChain Docs",
+        "url": "https://docs.langchain.com/oss/python/langgraph/interrupts"
+      }
+    },
+    {
+      "id": "ai-engineer-042",
+      "competencyKey": "ai.workflow-orchestration",
+      "text": "What is the benefit of a durable execution engine for a long multi-step job?",
+      "options": [
+        "It removes the need to handle any kind of failure in an external service",
+        "It makes each model call return the same text every time it is repeated",
+        "It runs every step in parallel, whatever the dependencies between them",
+        "After a crash it resumes from recorded progress instead of starting again"
+      ],
+      "correctIndex": 3,
+      "explanation": "Progress is persisted as an event history, so completed steps are not lost.",
+      "source": {
+        "title": "Temporal Workflow",
+        "publisher": "Temporal Documentation",
+        "url": "https://docs.temporal.io/workflows"
+      }
+    },
+    {
+      "id": "ai-engineer-043",
+      "competencyKey": "ai.workflow-orchestration",
+      "text": "A step that charges a customer may be retried. What must be true of it?",
+      "options": [
+        "It always runs for longer than the timeout of the whole workflow",
+        "It is executed by the language model instead of your code",
+        "It returns no result that the next step could depend on",
+        "It is idempotent, for example by using a unique request key"
+      ],
+      "correctIndex": 3,
+      "explanation": "Retries can repeat an operation, so a repeated charge must be detected and ignored.",
+      "source": {
+        "title": "Choosing workflow type in Step Functions",
+        "publisher": "AWS Documentation",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+      }
+    },
+    {
+      "id": "ai-engineer-044",
+      "competencyKey": "ai.python-engineering",
+      "text": "Why use a virtual environment for a Python project?",
+      "options": [
+        "It removes the need to record which package versions are used",
+        "It encrypts the source code so that other users cannot read it",
+        "It isolates the project's packages from other projects and the system",
+        "It makes Python code run several times faster without any changes"
+      ],
+      "correctIndex": 2,
+      "explanation": "Each project can have its own versions without conflicts.",
+      "source": {
+        "title": "12. Virtual Environments and Packages",
+        "publisher": "Python documentation",
+        "url": "https://docs.python.org/3/tutorial/venv.html"
+      }
+    },
+    {
+      "id": "ai-engineer-045",
+      "competencyKey": "ai.python-engineering",
+      "text": "What is a Pydantic validator used for?",
+      "options": [
+        "To compile Python type hints into machine code before the program starts",
+        "To generate random test data that satisfies each field of a class",
+        "To check or transform values according to custom rules when a model is built",
+        "To send a model instance to a database without writing any mapping code"
+      ],
+      "correctIndex": 2,
+      "explanation": "Validators enforce rules beyond the declared type, which is useful for untrusted data such as model output.",
+      "source": {
+        "title": "Validators",
+        "publisher": "Pydantic Docs",
+        "url": "https://pydantic.dev/docs/validation/latest/concepts/validators/"
+      }
+    },
+    {
+      "id": "ai-engineer-046",
+      "competencyKey": "ai.python-engineering",
+      "text": "When does asyncio give the most benefit?",
+      "options": [
+        "When the program reads no files and makes no network requests at all",
+        "When each step must finish before the next one is allowed to start",
+        "When one heavy numeric calculation has to use all processor cores",
+        "When many operations spend their time waiting on I/O, such as API calls"
+      ],
+      "correctIndex": 3,
+      "explanation": "Coroutines let other work proceed while one is waiting, but they do not parallelize CPU work.",
+      "source": {
+        "title": "Coroutines and tasks",
+        "publisher": "Python documentation",
+        "url": "https://docs.python.org/3/library/asyncio-task.html"
+      }
+    },
+    {
+      "id": "ai-engineer-047",
+      "competencyKey": "ai.python-engineering",
+      "text": "A coroutine calls time.sleep(5) directly. What is the problem?",
+      "options": [
+        "It starts a new thread on every call until memory is exhausted",
+        "It raises an error immediately, because sleeping is not allowed there",
+        "It blocks the event loop, so no other coroutine can run meanwhile",
+        "It is ignored, so the coroutine continues without any pause"
+      ],
+      "correctIndex": 2,
+      "explanation": "A blocking call holds the only thread of the loop, and asyncio.sleep should be awaited instead.",
+      "source": {
+        "title": "Coroutines and tasks",
+        "publisher": "Python documentation",
+        "url": "https://docs.python.org/3/library/asyncio-task.html"
+      }
+    },
+    {
+      "id": "ai-engineer-048",
+      "competencyKey": "ai.python-engineering",
+      "text": "Which practice makes a data or AI project easier to reproduce?",
+      "options": [
+        "Keeping every step in one notebook that is run in a changing cell order",
+        "Writing API keys into the scripts so that a new machine can run them",
+        "Keeping raw data unchanged and transforming it with code in version control",
+        "Editing the raw files by hand and saving them over the original copies"
+      ],
+      "correctIndex": 2,
+      "explanation": "If the raw input is immutable and the steps are code, results can be rebuilt.",
+      "source": {
+        "title": "Opinions - Cookiecutter Data Science",
+        "publisher": "DrivenData",
+        "url": "https://cookiecutter-data-science.drivendata.org/opinions/"
+      }
+    },
+    {
+      "id": "ai-engineer-049",
+      "competencyKey": "ai.ai-api-services",
+      "text": "Where should a model provider's API key be kept?",
+      "options": [
+        "In the JavaScript of the web page, so that the browser can call directly",
+        "In the source repository, so that every developer has the same value",
+        "In the prompt, so that the model can authenticate its own requests",
+        "In a server-side secret store or environment variable, never in client code"
+      ],
+      "correctIndex": 3,
+      "explanation": "A key shipped to clients or committed to code can be copied and abused.",
+      "source": {
+        "title": "Production best practices",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/production-best-practices"
+      }
+    },
+    {
+      "id": "ai-engineer-050",
+      "competencyKey": "ai.ai-api-services",
+      "text": "An API call fails with HTTP 429. What is the recommended response?",
+      "options": [
+        "Treat it as a permanent error and never retry it",
+        "Create a new API key for each request that follows",
+        "Retry at once in a tight loop until it succeeds",
+        "Wait and retry with exponential backoff and jitter"
+      ],
+      "correctIndex": 3,
+      "explanation": "Backing off spreads the retries out and lets the limit recover.",
+      "source": {
+        "title": "Rate limits",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/rate-limits"
+      }
+    },
+    {
+      "id": "ai-engineer-051",
+      "competencyKey": "ai.ai-api-services",
+      "text": "Rate limits on a model API are commonly expressed in what units?",
+      "options": [
+        "Requests and tokens per period of time",
+        "Users and passwords per account",
+        "Lines of code and functions per release",
+        "Bytes of disk storage per model file"
+      ],
+      "correctIndex": 0,
+      "explanation": "Providers limit both how often you call and how many tokens you process.",
+      "source": {
+        "title": "Rate limits",
+        "publisher": "Claude Platform Docs (Anthropic)",
+        "url": "https://platform.claude.com/docs/en/api/rate-limits"
+      }
+    },
+    {
+      "id": "ai-engineer-052",
+      "competencyKey": "ai.ai-api-services",
+      "text": "What is a benefit of putting an AI gateway between applications and model providers?",
+      "options": [
+        "It makes the models deterministic for all of the applications behind it",
+        "Central control of keys, quotas, logging and failover for model calls",
+        "It removes the need for applications to handle errors or time-outs",
+        "It trains the provider's model on your data to improve its accuracy"
+      ],
+      "correctIndex": 1,
+      "explanation": "A gateway gives one place to apply access, limits and monitoring across many consumers.",
+      "source": {
+        "title": "Access Foundry Models and other language models through a gateway",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/generative-ai-gateway"
+      }
+    },
+    {
+      "id": "ai-engineer-053",
+      "competencyKey": "ai.data-handling-testing",
+      "text": "What is the safest way to use JSON that a model returned?",
+      "options": [
+        "Pass it to the eval function so that every field becomes a variable",
+        "Parse it and validate it against a typed schema, and handle failures",
+        "Assume that it is correct because the prompt asked for valid JSON",
+        "Insert the raw string into a SQL statement and let the database check"
+      ],
+      "correctIndex": 1,
+      "explanation": "Model output is untrusted data, so it is validated before the program relies on it.",
+      "source": {
+        "title": "Models",
+        "publisher": "Pydantic Docs",
+        "url": "https://pydantic.dev/docs/validation/latest/concepts/models/"
+      }
+    },
+    {
+      "id": "ai-engineer-054",
+      "competencyKey": "ai.data-handling-testing",
+      "text": "What does a tool such as VCR.py do in tests?",
+      "options": [
+        "Measures how many lines of the code base are executed by the test suite",
+        "Records real HTTP responses once and replays them in later test runs",
+        "Generates new random responses from the model for each test that runs",
+        "Deploys the application to production and records what the users click"
+      ],
+      "correctIndex": 1,
+      "explanation": "Replaying recorded responses makes tests fast, repeatable and free of API cost.",
+      "source": {
+        "title": "VCR.py",
+        "publisher": "VCR.py documentation",
+        "url": "https://vcrpy.readthedocs.io/en/latest/"
+      }
+    },
+    {
+      "id": "ai-engineer-055",
+      "competencyKey": "ai.data-handling-testing",
+      "text": "How should a test assert on the output of a non-deterministic model step?",
+      "options": [
+        "Check properties, such as required facts and format, over several cases",
+        "Skip testing the step, because its output can differ between two runs",
+        "Compare the whole response with one stored string, character by character",
+        "Run it once by hand before release and record that it looked reasonable"
+      ],
+      "correctIndex": 0,
+      "explanation": "Property checks and evaluation sets tolerate harmless variation while catching real failures.",
+      "source": {
+        "title": "Evaluation best practices",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+      }
+    },
+    {
+      "id": "ai-engineer-056",
+      "competencyKey": "ai.data-handling-testing",
+      "text": "Your tests use a fake of a model provider's API. What is a contract test for?",
+      "options": [
+        "To check that the fake still behaves like the real service it stands in for",
+        "To replace all unit tests that cover the code which calls the fake",
+        "To measure the accuracy of the model on a large set of user questions",
+        "To check that the provider's legal terms have been accepted by the team"
+      ],
+      "correctIndex": 0,
+      "explanation": "A fake that drifts from the real API makes tests pass while production fails.",
+      "source": {
+        "title": "Contract Test",
+        "publisher": "Martin Fowler's website",
+        "url": "https://martinfowler.com/bliki/ContractTest.html"
+      }
+    },
+    {
+      "id": "ai-engineer-057",
+      "competencyKey": "ai.offline-online-evaluation",
+      "text": "What should the examples in an offline evaluation set reflect?",
+      "options": [
+        "Only random strings, so that no developer can predict the results",
+        "Real usage, including common cases, edge cases and past failures",
+        "Only the inputs that the current system already answers correctly",
+        "The examples in the provider's marketing material for the model"
+      ],
+      "correctIndex": 1,
+      "explanation": "An evaluation set is useful only if it resembles what the system will face.",
+      "source": {
+        "title": "Evaluation best practices",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+      }
+    },
+    {
+      "id": "ai-engineer-058",
+      "competencyKey": "ai.offline-online-evaluation",
+      "text": "What is a known weakness of using a model as a judge?",
+      "options": [
+        "It can be biased, for example by answer position or verbosity",
+        "It gives the same score to every answer that it is shown",
+        "It cannot compare two answers that were produced by models",
+        "It can only score answers that are written as numbers"
+      ],
+      "correctIndex": 0,
+      "explanation": "Judge biases are documented, so judges should be checked against human ratings.",
+      "source": {
+        "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2306.05685"
+      }
+    },
+    {
+      "id": "ai-engineer-059",
+      "competencyKey": "ai.offline-online-evaluation",
+      "text": "What is a regression evaluation for?",
+      "options": [
+        "To show that a change did not break behaviour that used to work",
+        "To find the best possible score that any model could ever reach",
+        "To predict future sales from the history of the user requests",
+        "To train the model on the cases that it previously failed"
+      ],
+      "correctIndex": 0,
+      "explanation": "Running the same cases after each change reveals what got worse.",
+      "source": {
+        "title": "Demystifying evals for AI agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-060",
+      "competencyKey": "ai.offline-online-evaluation",
+      "text": "What does online evaluation add that offline evaluation cannot?",
+      "options": [
+        "A fixed set of cases that gives the same result each time",
+        "Scores that need no logging of any request or response",
+        "Evidence from real users and live inputs after release",
+        "A way to test a prompt before anyone has ever used it"
+      ],
+      "correctIndex": 2,
+      "explanation": "Production reveals inputs and behaviour that a prepared set does not contain.",
+      "source": {
+        "title": "Evaluation best practices",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+      }
+    },
+    {
+      "id": "ai-engineer-061",
+      "competencyKey": "ai.hallucination-guardrails",
+      "text": "A coding assistant suggests a package that does not exist. Why is that dangerous?",
+      "options": [
+        "The package manager will delete other packages to make room",
+        "The build will always succeed without installing anything",
+        "The model will be retrained to depend on that name forever",
+        "An attacker can publish malicious code under the invented name"
+      ],
+      "correctIndex": 3,
+      "explanation": "People who install hallucinated package names can be targeted by squatters.",
+      "source": {
+        "title": "LLM09:2025 Misinformation",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM09_Misinformation.md"
+      }
+    },
+    {
+      "id": "ai-engineer-062",
+      "competencyKey": "ai.hallucination-guardrails",
+      "text": "Where can a content guardrail be applied around a model call?",
+      "options": [
+        "Only to the training data before the model exists",
+        "To both the user's input and the model's output",
+        "Only to the invoice that the provider sends monthly",
+        "Only inside the weights, which the customer edits"
+      ],
+      "correctIndex": 1,
+      "explanation": "Filtering both directions catches unsafe requests and unsafe responses.",
+      "source": {
+        "title": "Detect and filter harmful content by using Amazon Bedrock Guardrails",
+        "publisher": "Amazon Bedrock User Guide (AWS)",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html"
+      }
+    },
+    {
+      "id": "ai-engineer-063",
+      "competencyKey": "ai.hallucination-guardrails",
+      "text": "What term does NIST use for confidently presented false content from generative AI?",
+      "options": [
+        "Confabulation",
+        "Tokenization",
+        "Distillation",
+        "Quantization"
+      ],
+      "correctIndex": 0,
+      "explanation": "NIST AI 600-1 lists confabulation, often called hallucination, as a risk of generative AI.",
+      "source": {
+        "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile (NIST AI 600-1)",
+        "publisher": "National Institute of Standards and Technology (NIST)",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+      }
+    },
+    {
+      "id": "ai-engineer-064",
+      "competencyKey": "ai.hallucination-guardrails",
+      "text": "What are the four functions of the NIST AI Risk Management Framework?",
+      "options": [
+        "Govern, Map, Measure, Manage",
+        "Plan, Build, Test, Release",
+        "Collect, Label, Train, Serve",
+        "Detect, Block, Report, Delete"
+      ],
+      "correctIndex": 0,
+      "explanation": "The AI RMF Core organizes risk work into these four functions.",
+      "source": {
+        "title": "5 AI RMF Core",
+        "publisher": "National Institute of Standards and Technology (NIST)",
+        "url": "https://airc.nist.gov/airmf-resources/airmf/5-sec-core/"
+      }
+    },
+    {
+      "id": "ai-engineer-065",
+      "competencyKey": "ai.prompt-injection-privacy",
+      "text": "What is indirect prompt injection?",
+      "options": [
+        "An attacker guessing the API key and calling the model with it directly",
+        "A developer changing the system prompt and forgetting to test the result",
+        "Instructions hidden in content the model reads, such as a web page or email",
+        "A user typing a very long question that goes past the model's context window"
+      ],
+      "correctIndex": 2,
+      "explanation": "The attack arrives through data that the application feeds to the model.",
+      "source": {
+        "title": "LLM01:2025 Prompt Injection",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM01_PromptInjection.md"
+      }
+    },
+    {
+      "id": "ai-engineer-066",
+      "competencyKey": "ai.prompt-injection-privacy",
+      "text": "Which statement about preventing prompt injection is correct?",
+      "options": [
+        "No prompt wording fully prevents it, so limit what the model can do",
+        "It is solved by lowering the temperature of the model to zero",
+        "It can happen only when the model has been fine-tuned by you",
+        "A strong system prompt that forbids it prevents it completely"
+      ],
+      "correctIndex": 0,
+      "explanation": "Defence relies on least privilege, human approval and treating model actions as untrusted.",
+      "source": {
+        "title": "LLM01:2025 Prompt Injection",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM01_PromptInjection.md"
+      }
+    },
+    {
+      "id": "ai-engineer-067",
+      "competencyKey": "ai.prompt-injection-privacy",
+      "text": "Which three abilities together make data theft through an agent possible?",
+      "options": [
+        "Vector search, a reranker and a cache that is shared between two services",
+        "Access to private data, exposure to untrusted content and outbound communication",
+        "Streaming responses, batch processing and a provisioned throughput deployment",
+        "A large context window, a low temperature and a structured output schema"
+      ],
+      "correctIndex": 1,
+      "explanation": "With all three, injected instructions can read private data and send it out.",
+      "source": {
+        "title": "The lethal trifecta for AI agents: private data, untrusted content, and external communication",
+        "publisher": "Simon Willison's Weblog",
+        "url": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/"
+      }
+    },
+    {
+      "id": "ai-engineer-068",
+      "competencyKey": "ai.prompt-injection-privacy",
+      "text": "How should a multi-tenant RAG system stop one tenant seeing another's documents?",
+      "options": [
+        "Put all documents in the context and hide some of them in the interface",
+        "Trust the tenant name that the user types into the chat message box",
+        "Enforce access filters in the retrieval query, from the authenticated identity",
+        "Tell the model in the prompt not to mention other customers' documents"
+      ],
+      "correctIndex": 2,
+      "explanation": "Text the model never receives cannot leak, so authorization happens in code before retrieval.",
+      "source": {
+        "title": "LLM02:2025 Sensitive Information Disclosure",
+        "publisher": "OWASP Gen AI Security Project",
+        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM02_SensitiveInformationDisclosure.md"
+      }
+    },
+    {
+      "id": "ai-engineer-069",
+      "competencyKey": "ai.llmops-deployment",
+      "text": "Why should prompts be versioned like code?",
+      "options": [
+        "A prompt cannot be sent to a model unless it has a version number",
+        "A change in wording can change behaviour and may need to be rolled back",
+        "Versioned prompts use fewer tokens than unversioned ones do",
+        "It lets the provider train its models on the history of prompts"
+      ],
+      "correctIndex": 1,
+      "explanation": "Versioning with evaluation makes behaviour changes traceable and reversible.",
+      "source": {
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning",
+        "publisher": "Google Cloud Architecture Center",
+        "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+      }
+    },
+    {
+      "id": "ai-engineer-070",
+      "competencyKey": "ai.llmops-deployment",
+      "text": "What does a feature flag allow when releasing a new prompt or model?",
+      "options": [
+        "Removing the need to evaluate it before users see it",
+        "Running it without any cost for the tokens it consumes",
+        "Keeping it secret from the people who maintain the code",
+        "Turning it on or off without deploying the code again"
+      ],
+      "correctIndex": 3,
+      "explanation": "Flags separate deployment from release and give a fast way to switch back.",
+      "source": {
+        "title": "Feature Toggles (aka Feature Flags)",
+        "publisher": "Martin Fowler's website",
+        "url": "https://martinfowler.com/articles/feature-toggles.html"
+      }
+    },
+    {
+      "id": "ai-engineer-071",
+      "competencyKey": "ai.llmops-deployment",
+      "text": "What is a canary release?",
+      "options": [
+        "Replacing every instance at once during the quietest hour of the night",
+        "Keeping both versions and letting each request choose one at random forever",
+        "Running the new version only on the developer's own local machine",
+        "Sending a small share of traffic to the new version and watching it first"
+      ],
+      "correctIndex": 3,
+      "explanation": "Problems show up while they affect few users, and rollback is quick.",
+      "source": {
+        "title": "Canary Release",
+        "publisher": "Martin Fowler's website",
+        "url": "https://martinfowler.com/bliki/CanaryRelease.html"
+      }
+    },
+    {
+      "id": "ai-engineer-072",
+      "competencyKey": "ai.llmops-deployment",
+      "text": "Why pin a specific model version in production where the platform allows it?",
+      "options": [
+        "So that the model version will stay available for all time to come",
+        "So that requests are billed at the price of an older generation",
+        "So that behaviour does not change without your own testing and release",
+        "So that the rate limits of the account no longer apply to you"
+      ],
+      "correctIndex": 2,
+      "explanation": "Pinning controls when you upgrade, though versions are still eventually retired.",
+      "source": {
+        "title": "Microsoft Foundry Models lifecycle and support policy",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirements"
+      }
+    },
+    {
+      "id": "ai-engineer-073",
+      "competencyKey": "ai.ai-observability",
+      "text": "What is a span in distributed tracing?",
+      "options": [
+        "The total number of users who are active during a single day",
+        "One timed operation within a request, such as a model or tool call",
+        "The delay between two releases of the same running service",
+        "A file that stores every prompt the application has ever sent"
+      ],
+      "correctIndex": 1,
+      "explanation": "A trace is made of spans, which show where time went and how steps relate.",
+      "source": {
+        "title": "Traces",
+        "publisher": "OpenTelemetry Documentation",
+        "url": "https://opentelemetry.io/docs/concepts/signals/traces/"
+      }
+    },
+    {
+      "id": "ai-engineer-074",
+      "competencyKey": "ai.ai-observability",
+      "text": "Which data is most useful to record on the span of a model call?",
+      "options": [
+        "The user's password, home address and card number",
+        "The API key and the full set of request headers",
+        "Model name, token counts, latency and error status",
+        "Only the date on which the application was built"
+      ],
+      "correctIndex": 2,
+      "explanation": "These fields explain cost, speed and failures without storing secrets.",
+      "source": {
+        "title": "OpenTelemetry GenAI semantic conventions",
+        "publisher": "OpenTelemetry (GitHub)",
+        "url": "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/README.md"
+      }
+    },
+    {
+      "id": "ai-engineer-075",
+      "competencyKey": "ai.ai-observability",
+      "text": "What does drift monitoring look for?",
+      "options": [
+        "The number of developers who have access to the repository",
+        "A change in production data or behaviour compared with a baseline",
+        "A change in the colour scheme of the application's interface",
+        "A difference in spelling between two files of documentation"
+      ],
+      "correctIndex": 1,
+      "explanation": "Inputs and outputs that move away from what was tested can lower quality without any code change.",
+      "source": {
+        "title": "Introduction to Model Monitoring",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/model-monitoring/overview"
+      }
+    },
+    {
+      "id": "ai-engineer-076",
+      "competencyKey": "ai.ai-observability",
+      "text": "Prompts may contain personal data. What is the right approach to logging them?",
+      "options": [
+        "Write the logs to a public bucket so that the team can read them easily",
+        "Encrypt the logs and then publish the key together with the application",
+        "Log everything forever, because any of it might help to debug later",
+        "Minimize and redact what is logged, restrict access and limit retention"
+      ],
+      "correctIndex": 3,
+      "explanation": "Telemetry is a data store like any other and must follow privacy rules.",
+      "source": {
+        "title": "Handling sensitive data",
+        "publisher": "OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/security/handling-sensitive-data/"
+      }
+    },
+    {
+      "id": "ai-engineer-077",
+      "competencyKey": "ai.latency-cost-scaling",
+      "text": "Which change most improves how fast a chat response feels to the user?",
+      "options": [
+        "Adding more few-shot examples to the prompt",
+        "Streaming tokens as they are generated",
+        "Waiting for the full answer before showing it",
+        "Running a second model to check the first one"
+      ],
+      "correctIndex": 1,
+      "explanation": "Streaming shows output after the first token, although total generation time stays about the same.",
+      "source": {
+        "title": "Latency optimization",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/latency-optimization"
+      }
+    },
+    {
+      "id": "ai-engineer-078",
+      "competencyKey": "ai.latency-cost-scaling",
+      "text": "How should a prompt be ordered to benefit from prompt caching?",
+      "options": [
+        "A random ordering, so that the cache entries are spread out evenly",
+        "Stable instructions and documents first, variable user input last",
+        "A fresh timestamp at the very start of each request that is sent",
+        "The user input first, followed by the long shared instructions"
+      ],
+      "correctIndex": 1,
+      "explanation": "Caching reuses an identical prefix, so anything that changes should come after the stable part.",
+      "source": {
+        "title": "Prompt caching",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/prompt-caching"
+      }
+    },
+    {
+      "id": "ai-engineer-079",
+      "competencyKey": "ai.latency-cost-scaling",
+      "text": "When does provisioned throughput make the most sense?",
+      "options": [
+        "For a one-time script that is run on a developer's laptop",
+        "For steady, high-volume traffic that needs predictable capacity",
+        "For a prototype that receives a few requests each week",
+        "For traffic that is idle for most days of every month"
+      ],
+      "correctIndex": 1,
+      "explanation": "Reserved capacity is paid for whether used or not, so it suits consistent demand.",
+      "source": {
+        "title": "Provisioned Throughput overview",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/consumption-options/provisioned-throughput"
+      }
+    },
+    {
+      "id": "ai-engineer-080",
+      "competencyKey": "ai.latency-cost-scaling",
+      "text": "What is the simplest way to cap the cost of a single model response?",
+      "options": [
+        "Send the same request a second time",
+        "Use a longer and more detailed prompt",
+        "Raise the temperature of the model",
+        "Set a maximum number of output tokens"
+      ],
+      "correctIndex": 3,
+      "explanation": "Output tokens are billed, and a limit bounds how many can be generated.",
+      "source": {
+        "title": "Latency optimization",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/latency-optimization"
+      }
+    },
+    {
+      "id": "ai-engineer-081",
+      "competencyKey": "ai.mcp-agent-protocols",
+      "text": "What are the three main primitives that an MCP server can offer?",
+      "options": [
+        "Queues, topics and subscriptions",
+        "Tools, resources and prompts",
+        "Models, weights and datasets",
+        "Users, roles and passwords"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tools perform actions, resources provide context data and prompts are reusable templates.",
+      "source": {
+        "title": "Understanding MCP servers",
+        "publisher": "Model Context Protocol documentation",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+      }
+    },
+    {
+      "id": "ai-engineer-082",
+      "competencyKey": "ai.mcp-agent-protocols",
+      "text": "What is the main purpose of the Model Context Protocol?",
+      "options": [
+        "A format for compressing the weights of a model before download",
+        "A method for training a model on the documents of one company",
+        "A replacement for HTTPS that encrypts all traffic on the web",
+        "A standard way to connect AI applications to external tools and data"
+      ],
+      "correctIndex": 3,
+      "explanation": "One protocol lets many clients use many servers without a custom integration for each pair.",
+      "source": {
+        "title": "Understanding MCP servers",
+        "publisher": "Model Context Protocol documentation",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+      }
+    },
+    {
+      "id": "ai-engineer-083",
+      "competencyKey": "ai.mcp-agent-protocols",
+      "text": "How does an MCP client learn the inputs that a tool accepts?",
+      "options": [
+        "The user has to type the schema into the chat before each call",
+        "The server lists each tool with a description and an input schema",
+        "The client guesses the inputs from the name and retries on errors",
+        "The model reads the server's source code at the start of a session"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tool discovery returns the definitions that the model needs to form valid calls.",
+      "source": {
+        "title": "Tools",
+        "publisher": "Model Context Protocol specification",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+      }
+    },
+    {
+      "id": "ai-engineer-084",
+      "competencyKey": "ai.mcp-agent-protocols",
+      "text": "What is wrong with an MCP server passing a client's token straight to another API?",
+      "options": [
+        "The token was not issued for that API, which bypasses checks and audit",
+        "The token becomes longer each time that it is passed along a chain",
+        "The downstream API will answer more slowly because of the token size",
+        "It is fine, provided that the server also writes the token to its logs"
+      ],
+      "correctIndex": 0,
+      "explanation": "The specification forbids token passthrough: a server accepts only tokens issued to it.",
+      "source": {
+        "title": "Security Best Practices",
+        "publisher": "Model Context Protocol specification",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"
+      }
+    },
+    {
+      "id": "ai-engineer-085",
+      "competencyKey": "ai.agent-evaluation",
+      "text": "Besides the final answer, what should an agent evaluation often examine?",
+      "options": [
+        "The number of words in the system prompt that the developers wrote for it",
+        "The trajectory: which tools were called, in what order and with what input",
+        "The brand of the server hardware that the model provider is running on",
+        "The colour theme of the application in which the agent is being shown"
+      ],
+      "correctIndex": 1,
+      "explanation": "An agent can reach a right answer through unsafe or wasteful steps.",
+      "source": {
+        "title": "Evaluate Gen AI agents",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/evaluation/agents"
+      }
+    },
+    {
+      "id": "ai-engineer-086",
+      "competencyKey": "ai.agent-evaluation",
+      "text": "Why run each agent test case several times?",
+      "options": [
+        "The first run of a case is always discarded by the model provider",
+        "Runs differ, so one pass or failure does not show the true success rate",
+        "Repeating a run makes the model learn the correct answer by itself",
+        "A single run costs more than several runs of the same test case"
+      ],
+      "correctIndex": 1,
+      "explanation": "Multiple trials measure how reliably the agent succeeds.",
+      "source": {
+        "title": "Demystifying evals for AI agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-087",
+      "competencyKey": "ai.agent-evaluation",
+      "text": "What did Anthropic report about multi-agent research systems?",
+      "options": [
+        "They are cheaper than a single chat call for every kind of task",
+        "They can do better on broad tasks but use far more tokens than a chat",
+        "They remove the need for any evaluation of the final research",
+        "They work best when all the agents share one identical subtask"
+      ],
+      "correctIndex": 1,
+      "explanation": "Parallel exploration helps breadth-first questions at a considerably higher cost.",
+      "source": {
+        "title": "How we built our multi-agent research system",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      }
+    },
+    {
+      "id": "ai-engineer-088",
+      "competencyKey": "ai.agent-evaluation",
+      "text": "An agent is tested on actions that change data. What is the safest setup?",
+      "options": [
+        "The production database, so that the behaviour is completely realistic",
+        "A copy of a real user's account without that user being told",
+        "No execution at all, judging the agent only on its first message",
+        "A sandbox with test data, where effects can be inspected and reset"
+      ],
+      "correctIndex": 3,
+      "explanation": "A sandbox gives real tool behaviour without real consequences.",
+      "source": {
+        "title": "Measuring AI agent autonomy in practice",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/measuring-agent-autonomy"
+      }
+    },
+    {
+      "id": "ai-engineer-089",
+      "competencyKey": "ai.multimodal-systems",
+      "text": "What affects the token cost of sending an image to a vision model?",
+      "options": [
+        "The date on which the photo was taken",
+        "The file name that the image has",
+        "The colour of the user's interface",
+        "The size of the image in pixels"
+      ],
+      "correctIndex": 3,
+      "explanation": "Larger images are represented by more tokens, so resizing can save cost and time.",
+      "source": {
+        "title": "Vision",
+        "publisher": "Claude Platform Docs (Anthropic)",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/vision"
+      }
+    },
+    {
+      "id": "ai-engineer-090",
+      "competencyKey": "ai.multimodal-systems",
+      "text": "What does a document processing service add beyond plain OCR?",
+      "options": [
+        "Structure, such as fields, tables and document layout",
+        "A signature that proves the document is authentic",
+        "A guarantee that no character is ever read wrongly",
+        "Translation of the paper into a trained language model"
+      ],
+      "correctIndex": 0,
+      "explanation": "Extracting structure turns page images into data that an application can use.",
+      "source": {
+        "title": "Document AI overview",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/document-ai/docs/overview"
+      }
+    },
+    {
+      "id": "ai-engineer-091",
+      "competencyKey": "ai.multimodal-systems",
+      "text": "What did research on OCR in large multimodal models conclude?",
+      "options": [
+        "They need a separate fine-tuned model for each individual font",
+        "They are unable to recognise any printed text in a photograph",
+        "They read many kinds of text but have clear limits that need testing",
+        "They read every script and handwriting style without any errors"
+      ],
+      "correctIndex": 2,
+      "explanation": "Capability varies by language, layout and task, so it should be measured on your own documents.",
+      "source": {
+        "title": "OCRBench: On the Hidden Mystery of OCR in Large Multimodal Models",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2305.07895"
+      }
+    },
+    {
+      "id": "ai-engineer-092",
+      "competencyKey": "ai.multimodal-systems",
+      "text": "What is the main advantage of a speech-to-speech model over a chain of three models for a voice agent?",
+      "options": [
+        "Lower latency and more natural turn-taking",
+        "Freedom from every content safety rule",
+        "No need for any network connection at all",
+        "A full text record that is exact by design"
+      ],
+      "correctIndex": 0,
+      "explanation": "Handling audio directly removes hand-offs, while a chained pipeline gives more control over each stage.",
+      "source": {
+        "title": "Voice agents",
+        "publisher": "OpenAI API documentation",
+        "url": "https://developers.openai.com/api/docs/guides/voice-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-093",
+      "competencyKey": "ai.cloud-ai-platforms",
+      "text": "Why use a private endpoint to reach a managed model service?",
+      "options": [
+        "So that the answers of the model become more accurate",
+        "So that no identity or permission is required",
+        "So that traffic does not cross the public internet",
+        "So that the tokens are free of any usage charge"
+      ],
+      "correctIndex": 2,
+      "explanation": "Private connectivity keeps requests on the provider's network, and access control still applies.",
+      "source": {
+        "title": "Use interface VPC endpoints (AWS PrivateLink) to create a private connection between your VPC and Amazon Bedrock",
+        "publisher": "Amazon Bedrock User Guide (AWS)",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html"
+      }
+    },
+    {
+      "id": "ai-engineer-094",
+      "competencyKey": "ai.cloud-ai-platforms",
+      "text": "What is a consideration when enabling cross-region inference?",
+      "options": [
+        "Capacity is reduced to what the single smallest region is able to offer",
+        "The model becomes a different model each time that a region is changed",
+        "Data may be processed in another region, which can affect residency rules",
+        "Requests can no longer be logged or monitored by the customer at all"
+      ],
+      "correctIndex": 2,
+      "explanation": "Routing across regions improves availability but changes where data is handled.",
+      "source": {
+        "title": "Route model inference requests across AWS Regions with cross-Region inference",
+        "publisher": "Amazon Bedrock User Guide (AWS)",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html"
+      }
+    },
+    {
+      "id": "ai-engineer-095",
+      "competencyKey": "ai.cloud-ai-platforms",
+      "text": "What is the preferred way for a cloud workload to authenticate to a model service?",
+      "options": [
+        "A workload identity with short-lived credentials and least privilege",
+        "No authentication, relying on the service address being hard to guess",
+        "One administrator password that all services and developers share",
+        "A long-lived key that is copied into the container image at build time"
+      ],
+      "correctIndex": 0,
+      "explanation": "Managed identities avoid stored secrets and limit what a leaked credential can do.",
+      "source": {
+        "title": "Secrets Management Cheat Sheet",
+        "publisher": "OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "ai-engineer-096",
+      "competencyKey": "ai.cloud-ai-platforms",
+      "text": "A new application gets quota errors in one region. What should the team check first?",
+      "options": [
+        "Whether the prompt is written in British or American English spelling",
+        "The quota and capacity limits for that model and deployment in the region",
+        "The number of colours that are used in the style sheet of the user interface",
+        "The version of the operating system on the developers' own laptops"
+      ],
+      "correctIndex": 1,
+      "explanation": "Managed AI services limit throughput per model, deployment and region.",
+      "source": {
+        "title": "Deployment types for Microsoft Foundry Models",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+      }
+    }
+  ]
+}

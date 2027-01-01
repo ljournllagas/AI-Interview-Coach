@@ -804,9 +804,9 @@ await expect(page.getByRole("button", { name: "Submit" })).toBeFocused();
 **Files:**
 - Create: `content/knowledge-checks/engineering-manager.json`, `ai-engineer.json`
 
-- [ ] **Step 1: Draft** `engineering-manager.json` by the drafting rules of Task 1. Then read its review file once and fix each question that has no single defensible answer.
-- [ ] **Step 2: Draft** `ai-engineer.json` in the same way.
-- [ ] **Step 3: Check.** Run `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeBankTests"` and `node scripts/knowledge-check-review.mjs`. Expected: PASS.
+- [x] **Step 1: Draft** `engineering-manager.json` by the drafting rules of Task 1. Then read its review file once and fix each question that has no single defensible answer.
+- [x] **Step 2: Draft** `ai-engineer.json` in the same way.
+- [x] **Step 3: Check.** Run `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeBankTests"` and `node scripts/knowledge-check-review.mjs`. Expected: PASS.
 
 ### Task 17: Banks for `cloud-solutions-architect` and `data-engineer`
 
