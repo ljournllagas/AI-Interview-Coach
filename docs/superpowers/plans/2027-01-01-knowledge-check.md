@@ -513,7 +513,7 @@ A_coding_certificate_keeps_its_facts // list with one of each kind: coding facts
 **Interfaces:**
 - Produces: export property `knowledgeCheckAttempts`, one entry per attempt by `startedAt`: `id`, `careerProfileKey`, `profileName`, `startedAt`, `submittedAt`, `correctCount`, `answers`, `questions`. A question of an open attempt has `id`, `competencyKey`, `competencyName`, `text`, `options`, `source`. A submitted one also has `correctIndex` and `explanation`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```csharp
 The_export_holds_attempts_and_hides_the_open_answers
@@ -524,9 +524,9 @@ Account_deletion_removes_attempts
 
 Add a `knowledge_check_attempts` row to `TestResetEndpointTests` and assert 0 after the reset. In `replay-tombstones.test.mjs`, expect the line `` `DELETE FROM knowledge_check_attempts WHERE user_id = '${legacy}';` `` after the `project_progress_items` line and before the `certificates` line.
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckDataTests" --filter-class "*TestResetEndpointTests"` and `node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Add `await db.KnowledgeCheckAttempts.ExecuteDeleteAsync(ct);` beside the certificate delete, the table to the reset `TRUNCATE`, the SQL line to the replay script, and the export property.
-- [ ] **Step 4: See them pass.** Run the commands of Step 2. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckDataTests" --filter-class "*TestResetEndpointTests"` and `node --test scripts/replay-tombstones.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.** Add `await db.KnowledgeCheckAttempts.ExecuteDeleteAsync(ct);` beside the certificate delete, the table to the reset `TRUNCATE`, the SQL line to the replay script, and the export property.
+- [x] **Step 4: See them pass.** Run the commands of Step 2. Expected: PASS.
 
 ### Task 9: Web certificate kinds
 
