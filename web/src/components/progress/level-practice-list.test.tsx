@@ -19,6 +19,8 @@ function row(name: string, overrides: Partial<LevelPracticeRow> = {}): LevelPrac
     weakOnlyIn: [],
     href: `/drills?drill=${name}`,
     questionId: null,
+    drillId: null,
+    drillHref: null,
     levelQuestionHref: null,
     ...overrides,
   };
@@ -128,14 +130,17 @@ describe("LevelPracticeList", () => {
   });
 
   it("says when a row's link opens a drill written for other levels", () => {
-    const href = (id: string) => `/drills?profile=dotnet-backend-engineer&drill=${id}`;
     render(
       <LevelPracticeList
         level="architect"
         primary
         rows={[
-          row("Gap", { href: href("dotnet-async-threadpool") }),
-          row("Written", { href: href("dotnet-month-end-import-isolation") }),
+          row("Gap", {
+            href: "/drills?question=arch",
+            drillId: "dotnet-async-threadpool",
+            drillHref: "/drills?drill=dotnet-async-threadpool",
+          }),
+          row("Written", { drillId: "dotnet-month-end-import-isolation" }),
           row("Bank", { href: "/drills?view=prep-bank&profile=dotnet-backend-engineer&question=q" }),
         ]}
       />,
@@ -144,6 +149,15 @@ describe("LevelPracticeList", () => {
     expect(itemOf("Gap").textContent).toContain(
       "The linked drill has no Architect version. It is written for Mid-level and Senior.",
     );
+    // R37: the question comes first and the drill is the second link.
+    expect(
+      within(itemOf("Gap"))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Practice next: Gap", "/drills?question=arch"],
+      ["Open the drill: Gap", "/drills?drill=dotnet-async-threadpool"],
+    ]);
     expect(itemOf("Written").textContent).not.toContain("linked drill");
     expect(itemOf("Bank").textContent).not.toContain("linked drill");
   });

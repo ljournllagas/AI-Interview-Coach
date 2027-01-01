@@ -34,6 +34,7 @@ import {
   stripInlineCodeDelimiters,
 } from "@/lib/glossary/inline-code";
 import { nextPractice, returnSentence, reviewReturn } from "@/lib/drills/next-weak";
+import { startItem } from "@/lib/drills/start-item";
 import { loadPrepBankProgress, savePrepBankProgress } from "@/lib/prep-bank/progress";
 import {
   EMPTY_PREP_BANK_PROGRESS_ENTRY,
@@ -201,12 +202,9 @@ export function PrepBankPanel({
   const [competencyFilter, setCompetencyFilter] = useState(initialResolved?.competency ?? "all");
   const [statusFilter, setStatusFilter] = useState<"all" | PrepBankStatus>("all");
   const [savedOnly, setSavedOnly] = useState(false);
-  // Without a deep link, reopen the question typed in last, so its answer is in view.
-  const [selectedId, setSelectedId] = useState<string | null>(
-    initialPending
-      ? (initialResolved?.selectedId ?? null)
-      : (Object.keys(drafts).at(-1) ?? null),
-  );
+  const [selectedId, setSelectedId] = useState<string | null>(initialResolved?.selectedId ?? null);
+  // True until the start rule has chosen a question, or the learner has.
+  const [starting, setStarting] = useState(true);
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const [pendingPrefill, setPendingPrefill] = useState(
     initialResolved || !initialPending ? null : initialPending,
@@ -316,6 +314,7 @@ export function PrepBankPanel({
       setLevelChoice("all");
       setCompetencyFilter(resolved.competency);
       setSelectedId(resolved.selectedId);
+      setStarting(true);
       setRevealedId(null);
       setPendingPrefill(null);
       onInitialPrefillApplied?.();
@@ -376,8 +375,22 @@ export function PrepBankPanel({
       item.id === attempt?.id ||
       prepBankStatus(entryFor(item.id).rating) === statusFilter,
   );
-  const filteredIndex = selectedId ? filteredItems.findIndex((item) => item.id === selectedId) : -1;
-  const selected = filteredIndex >= 0 ? filteredItems[filteredIndex] : (filteredItems[0] ?? null);
+  // The question typed in last, so its answer is in view.
+  const lastTypedId = Object.keys(drafts).at(-1);
+  const selected = starting
+    ? startItem(filteredItems, {
+        openId: selectedId,
+        hasDraft: (questionId) => questionId === lastTypedId,
+        ratingOf: ready ? (questionId) => entryFor(questionId).rating : null,
+      })
+    : (filteredItems.find((item) => item.id === selectedId) ?? filteredItems[0] ?? null);
+  const select = (questionId: string | null) => {
+    setStarting(false);
+    setSelectedId(questionId);
+  };
+  if (starting && bank && !pendingPrefill && progressState !== "loading") {
+    select(selected?.id ?? null);
+  }
   const selectedPosition = selected
     ? filteredItems.findIndex((item) => item.id === selected.id)
     : -1;
@@ -699,7 +712,7 @@ export function PrepBankPanel({
       setListOpen(false);
       pendingQuestionFocusRef.current = true;
     }
-    setSelectedId(itemId);
+    select(itemId);
     setRevealedId(null);
     clearActionFeedback();
   };
@@ -1161,6 +1174,7 @@ export function PrepBankPanel({
                           onClick={() => {
                             pendingRevealFocusRef.current = "revealed-heading";
                             setAttempt(null);
+                            select(selected.id);
                             setRevealedId(selected.id);
                           }}
                         >

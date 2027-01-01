@@ -915,6 +915,8 @@ describe("CareerProfileExplorer", () => {
     weakOnlyIn: [],
     href: "/drills?profile=dotnet-backend-engineer&drill=d1",
     questionId: "q1",
+    drillId: null,
+    drillHref: null,
   };
 
   it("replaces_the_learning_order_with_the_level_list_and_keeps_study_and_save", () => {

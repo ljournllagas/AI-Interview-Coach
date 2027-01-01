@@ -26,6 +26,10 @@ export type LevelPracticeRow = {
   weakOnlyIn: ("coding" | "glossary")[];
   /** The item to practice next, or null when there is none. */
   href: string | null;
+  /** The weak drill of this row, or null. It can be written for other levels. */
+  drillId: string | null;
+  /** The link to that drill, set only when `href` opens this level's question in its place. */
+  drillHref: string | null;
   /** The Prep Bank question to open for this competency, or null when there is none. */
   questionId: string | null;
   /** This level's Prep Bank question, set only when `href` opens an item of another level. */
@@ -100,6 +104,12 @@ export function levelPractice(
     // Within a group, lowest first; ties keep the profile order because the sort is stable.
     const order = [weakAt, -competency.coverageWeight, entry?.lastRatedAt ?? 0, 0][group];
 
+    const weakHref = weakAtAnyLevel ? weakSpotHref(profileKey, entry) : null;
+    const levelQuestionHref = offLevel ? (question?.href ?? null) : null;
+    const drillId = entry?.weakDrillId ?? null;
+    // A drill of another level gives its place to a question of this level.
+    const replacesDrill = drillId !== null && levelQuestionHref !== null;
+
     const row: LevelPracticeRow = {
       competencyKey: competency.key,
       displayName: competency.displayName,
@@ -114,9 +124,11 @@ export function levelPractice(
               ...(entry.weakTerms > 0 ? (["glossary"] as const) : []),
             ]
           : [],
-      href: weakAtAnyLevel ? weakSpotHref(profileKey, entry) : (next?.href ?? null),
+      href: replacesDrill ? levelQuestionHref : (weakHref ?? next?.href ?? null),
+      drillId,
+      drillHref: replacesDrill ? weakHref : null,
       questionId: entry?.weakQuestionId ?? question?.id ?? null,
-      levelQuestionHref: offLevel ? (question?.href ?? null) : null,
+      levelQuestionHref: replacesDrill ? null : levelQuestionHref,
     };
     return { group, order, row };
   });

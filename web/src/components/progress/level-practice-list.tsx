@@ -67,9 +67,8 @@ export function LevelPracticeList({
             : "Rated “Needs practice” at another level"),
     ];
 
-    // "Practice next" can open a weak drill written for other levels.
-    const drillId = new URLSearchParams(row.href?.split("?")[1]).get("drill");
-    const writtenFor = otherLevelsText(drillId ?? "", level);
+    // The weak drill of a row can be written for other levels.
+    const writtenFor = otherLevelsText(row.drillId ?? "", level);
 
     return (
       <li
@@ -98,6 +97,12 @@ export function LevelPracticeList({
               size="sm"
             >
               {row === next ? "Practice next" : "Practice"}
+              <span className="sr-only">: {row.displayName}</span>
+            </LinkButton>
+          )}
+          {row.drillHref && (
+            <LinkButton href={row.drillHref} variant="link" size="sm">
+              Open the drill
               <span className="sr-only">: {row.displayName}</span>
             </LinkButton>
           )}
