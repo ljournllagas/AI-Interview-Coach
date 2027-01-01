@@ -14,5 +14,6 @@ const manilaDateTime = new Intl.DateTimeFormat("en-PH", {
 });
 
 export function formatManilaDateTime(value: string): string {
-  return manilaDateTime.format(new Date(value));
+  // The server's and the browser's ICU can differ in the space before PM: one form avoids a mismatch.
+  return manilaDateTime.format(new Date(value)).replace(/\u202f/g, " ");
 }

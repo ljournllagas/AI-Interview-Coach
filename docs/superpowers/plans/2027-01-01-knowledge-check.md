@@ -665,7 +665,7 @@ Page:
 
 `KnowledgeCheckPart` shows the table of R39, with `Start` and `Try again` posting to `/attempts` and then opening `/certificates/attempts/{id}`. `Continue` and `See your answers` are links to the open and the last submitted attempt. `Create my certificate` opens `NameForm`, posts `{ kind: "knowledge_check", careerProfileKey, holderName }`, calls `setArrival` and opens `/certificates/{id}`. A failed start shows `Couldn't start the Knowledge Check. Try again.`; a 409 also calls `router.refresh()`. `KnowledgeCheckPart` renders its own `Card`. When `offered` is false it shows only `See your answers`, and returns `null` with no `lastAttempt`, so no empty card shows. The closed `How this is earned` is `HowEarned kind="knowledge_check"`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```ts
 // part, one case per row of R39 (exact texts, button names):
@@ -680,9 +680,9 @@ Page:
 //  no BANNED_WORDS
 ```
 
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/components/certificates "src/app/(app)/certificates"`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Move code out of the card and `progress/page.tsx`; do not copy it. The card keeps its own texts until Task 12 removes it.
-- [ ] **Step 4: See them pass.** Run `npx vitest run src/components/certificates "src/app/(app)/certificates" "src/app/(app)/progress"` and `npx tsc --noEmit`. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `npx vitest run src/components/certificates "src/app/(app)/certificates"`. Expected: FAIL.
+- [x] **Step 3: Implement.** Move code out of the card and `progress/page.tsx`; do not copy it. The card keeps its own texts until Task 12 removes it.
+- [x] **Step 4: See them pass.** Run `npx vitest run src/components/certificates "src/app/(app)/certificates" "src/app/(app)/progress"` and `npx tsc --noEmit`. Expected: PASS.
 
 ### Task 12: Menu, Progress link and other links
 

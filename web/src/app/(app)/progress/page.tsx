@@ -11,6 +11,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AiAccessNotice } from "@/components/ai/ai-unavailable-notice";
+import { ProfileChips } from "@/components/career-profiles/profile-chips";
 import { CertificatesCard } from "@/components/certificates/certificates-card";
 import { ConnectingShell } from "@/components/connecting-shell";
 import { RealInterviewsCard } from "@/components/job-interviews/real-interviews-card";
@@ -312,48 +313,7 @@ export default async function ProgressPage(
     ([key]) => !selfRated?.some((item) => item.competencyKey === key),
   );
 
-  // The learner's own Career Profiles lead; the rest wait behind "Other profiles".
   const learnerKeys = new Set(bootstrap?.selectedCareerProfileKeys ?? []);
-  const orderedProfiles =
-    defaultProfileKey === null
-      ? profiles
-      : [...profiles].sort(
-          (left, right) =>
-            Number(right.key === defaultProfileKey) - Number(left.key === defaultProfileKey),
-        );
-  const myProfiles =
-    learnerKeys.size === 0
-      ? orderedProfiles
-      : orderedProfiles.filter(
-          (profile) =>
-            learnerKeys.has(profile.key) ||
-            profile.key === defaultProfileKey ||
-            profile.key === selected.key,
-        );
-  const otherProfiles = orderedProfiles.filter((profile) => !myProfiles.includes(profile));
-  const profileChip = (profile: CareerProfileSummary) => {
-    const current = profile.key === selected.key;
-    const presentation = profilePresentation(profile.key);
-    const Icon = presentation.icon;
-
-    return (
-      <Link
-        key={profile.key}
-        href={`/progress?profile=${encodeURIComponent(profile.key)}`}
-        aria-current={current ? "page" : undefined}
-        data-profile-accent={presentation.accent}
-        className={cn(
-          "inline-flex min-h-11 h-full items-center justify-start gap-1.5 rounded-full border px-3.5 py-2 text-left text-sm leading-snug transition-colors sm:whitespace-nowrap",
-          current
-            ? "border-primary bg-primary-subtle font-medium text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
-            : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
-        )}
-      >
-        <Icon aria-hidden className="size-3.5 shrink-0" />
-        {profile.displayName}
-      </Link>
-    );
-  };
 
   return (
     <div className="flex flex-col gap-6 lg:gap-7">
@@ -387,25 +347,13 @@ export default async function ProgressPage(
       />
 
       <div className="flex flex-col gap-6">
-        <nav aria-label="Career Profile" className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            {myProfiles.map((profile) => profileChip(profile))}
-          </div>
-          {otherProfiles.length > 0 && (
-            <details className="group/other">
-              <summary className="tap-link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-field text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-                <ChevronRight
-                  aria-hidden
-                  className="size-4 shrink-0 transition-transform group-open/other:rotate-90"
-                />
-                {`Other profiles (${otherProfiles.length})`}
-              </summary>
-              <div className="grid grid-cols-2 gap-2 pt-2 sm:flex sm:flex-wrap">
-                {otherProfiles.map((profile) => profileChip(profile))}
-              </div>
-            </details>
-          )}
-        </nav>
+        <ProfileChips
+          profiles={profiles}
+          selectedKey={selected.key}
+          defaultKey={defaultProfileKey}
+          learnerKeys={bootstrap?.selectedCareerProfileKeys ?? []}
+          basePath="/progress"
+        />
         {defaultProfileKey && selected.key !== defaultProfileKey && (
           <p className="max-w-prose text-sm text-text-muted">
             Viewing a track.{" "}
