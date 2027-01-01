@@ -16,6 +16,12 @@ public static class KnowledgeCheckEndpoints
         group.AddEndpointFilter(NoStore);
         group.MapGet("/{profileKey}", Status);
         group.MapPost("/{profileKey}/attempts", Start).AddEndpointFilter<AntiforgerySetup.Filter>();
+
+        var attempts = app.MapGroup(AttemptPath).RequireAuthorization();
+        attempts.AddEndpointFilter(NoStore);
+        attempts.MapGet("/{id:guid}", Get);
+        attempts.MapPut("/{id:guid}/answers/{questionId}", Save).AddEndpointFilter<AntiforgerySetup.Filter>();
+        attempts.MapPost("/{id:guid}/submit", Submit).AddEndpointFilter<AntiforgerySetup.Filter>();
     }
 
     private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -31,6 +37,29 @@ public static class KnowledgeCheckEndpoints
         DocumentResults.ToHttp(
             await service.GetStatusAsync(profileKey, cancellationToken),
             view => Results.Ok(view));
+
+    private static async Task<IResult> Get(
+        Guid id,
+        KnowledgeCheckService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(await service.GetAsync(id, cancellationToken), view => Results.Ok(view));
+
+    private static async Task<IResult> Save(
+        Guid id,
+        string questionId,
+        KnowledgeAnswerInput? input,
+        KnowledgeCheckService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(
+            await service.SaveAsync(id, questionId, input, cancellationToken),
+            _ => Results.NoContent());
+
+    private static async Task<IResult> Submit(
+        Guid id,
+        KnowledgeSubmitInput? input,
+        KnowledgeCheckService service,
+        CancellationToken cancellationToken) =>
+        DocumentResults.ToHttp(await service.SubmitAsync(id, input, cancellationToken), view => Results.Ok(view));
 
     private static async Task<IResult> Start(
         string profileKey,

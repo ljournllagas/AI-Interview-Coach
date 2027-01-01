@@ -37,6 +37,12 @@ public sealed record KnowledgeCheckAttemptView(
 /// <summary>A start gives an attempt, or the time from which the learner can try again.</summary>
 public sealed record KnowledgeCheckStart(KnowledgeCheckAttemptView? Attempt, bool IsNew, DateTimeOffset? NextAttemptAt);
 
+public sealed record KnowledgeAnswerInput(int? Option);
+
+public sealed record KnowledgeSubmitAnswer(string? QuestionId, int? Option);
+
+public sealed record KnowledgeSubmitInput(IReadOnlyList<KnowledgeSubmitAnswer?>? Answers);
+
 public static class KnowledgeCheckErrors
 {
     public static readonly (int Status, string Code, string Detail) NotFound =
