@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   checklistSuggestion,
@@ -187,7 +187,8 @@ export function GlossaryBrowser({
     if (practice?.revealed) practiceDefinitionRef.current?.focus();
   }, [practice?.revealed, practice?.index]);
 
-  useEffect(() => {
+  // A layout effect: a later effect could run after the next click and use up the target of that click.
+  useLayoutEffect(() => {
     const target = practiceFocusTargetRef.current;
     if (!target) return;
     if (target === "term") {
