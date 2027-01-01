@@ -66,6 +66,16 @@ public sealed class KnowledgeCheckCertificateTests(ApiFactory factory) : IAsyncL
     }
 
     [Fact]
+    public async Task A_pass_of_another_profile_earns_nothing()
+    {
+        using var host = Host();
+        var (client, token, userId) = await SignInAsync(host);
+        await SeedAsync(userId, correct: 24, profile: "ai-engineer");
+
+        await AssertRefusedAsync(await CreateAsync(client, token), "CERTIFICATE_NOT_EARNED");
+    }
+
+    [Fact]
     public async Task The_facts_are_those_of_the_pass_and_stay()
     {
         using var host = Host();
@@ -183,14 +193,14 @@ public sealed class KnowledgeCheckCertificateTests(ApiFactory factory) : IAsyncL
         Assert.Equal([field], errors.EnumerateObject().Select(property => property.Name));
     }
 
-    private async Task<Guid> SeedAsync(Guid userId, int correct)
+    private async Task<Guid> SeedAsync(Guid userId, int correct, string profile = DotNet)
     {
         using var scope = ApiFactory.UserScope(userId);
         await using var db = factory.CreateDbContextForUser(userId);
         var attempt = new KnowledgeCheckAttempt
         {
             Id = Guid.NewGuid(),
-            CareerProfileKey = DotNet,
+            CareerProfileKey = profile,
             Questions = JsonSerializer.Serialize(new AttemptPaper("The name at the start", []), Web),
             CorrectCount = correct,
             StartedAt = PassedAt.AddMinutes(-20),

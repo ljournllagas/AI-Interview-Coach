@@ -89,8 +89,8 @@ public sealed class CertificateService(AppDbContext db, TimeProvider clock, ICon
             return new DocumentOutcome<CreatedCertificate>.Invalid(errors);
         }
 
-        // PostgreSQL refuses a NUL character, and no profile has one.
         var kind = input!.Kind!;
+        // PostgreSQL refuses a NUL character, and no profile has one.
         var profileKey = input!.CareerProfileKey is { } key && !key.Contains('\0') ? key : null;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await ScoreEventWriter.LockAsync(db, db.RequireUserId(), ct);
