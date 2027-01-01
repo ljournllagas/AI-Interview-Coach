@@ -721,10 +721,10 @@ Move each assertion of `certificates-card.test.tsx` that Task 11 did not cover i
 - Modify: `web/src/app/privacy/page.tsx`, `docs/SECURITY_PRIVACY.md`
 - Test: `web/src/components/deletion/delete-all-data.test.tsx`, `web/src/app/privacy/page.test.tsx`
 
-- [ ] **Step 1: Write the failing tests:** the dialog text contains `Knowledge Check attempt`. In `page.test.tsx`, replace the expected certificate sentence (line 85) with the new `/privacy` text of Step 3.
-- [ ] **Step 2: See them fail.** Run `npx vitest run src/components/deletion "src/app/privacy"`. Expected: FAIL.
-- [ ] **Step 3: Implement.** In the dialog, write `Coding Lab attempt and certificate, every Knowledge Check attempt,`. On `/privacy`, change the certificate item to `Certificates and Knowledge Check: your attempts with their answers, each certificate of practice and the name that you type on it. The app sends nothing of them to Google Gemini.` In `SECURITY_PRIVACY.md`, add the table, its fields, its delete and export behaviour beside the certificates entry (line 106) and the delete-all entry.
-- [ ] **Step 4: See it pass.** Run `npx vitest run src/components/deletion "src/app/privacy"`. Expected: PASS.
+- [x] **Step 1: Write the failing tests:** the dialog text contains `Knowledge Check attempt`. In `page.test.tsx`, replace the expected certificate sentence (line 85) with the new `/privacy` text of Step 3.
+- [x] **Step 2: See them fail.** Run `npx vitest run src/components/deletion "src/app/privacy"`. Expected: FAIL.
+- [x] **Step 3: Implement.** In the dialog, write `Coding Lab attempt and certificate, every Knowledge Check attempt,`. On `/privacy`, change the certificate item to `Certificates and Knowledge Check: your attempts with their answers, each certificate of practice and the name that you type on it. The app sends nothing of them to Google Gemini.` In `SECURITY_PRIVACY.md`, add the table, its fields, its delete and export behaviour beside the certificates entry (line 106) and the delete-all entry.
+- [x] **Step 4: See it pass.** Run `npx vitest run src/components/deletion "src/app/privacy"`. Expected: PASS.
 
 ### Task 14: End-to-end and accessibility
 
