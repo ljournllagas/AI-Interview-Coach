@@ -29,6 +29,7 @@ import {
   renderInlineCode,
   stripInlineCodeDelimiters,
 } from "@/lib/glossary/inline-code";
+import { cn } from "@/lib/utils";
 
 type LoadState = "ready" | "loading" | "error";
 
@@ -322,9 +323,13 @@ export function AnswerLibraryBrowser({
             key={item.value}
             type="button"
             size="sm"
-            variant={source === item.value ? "default" : "outline"}
+            variant="outline"
             aria-pressed={source === item.value}
-            className="min-h-11"
+            className={cn(
+              "min-h-11",
+              source === item.value &&
+                "border-primary bg-primary-subtle text-primary hover:text-primary",
+            )}
             onClick={() => setSource(item.value)}
           >
             {item.label}

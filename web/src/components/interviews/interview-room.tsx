@@ -764,7 +764,8 @@ export function InterviewRoom({
             aria-label="Current question"
             className="studio-panel relative overflow-hidden p-5 sm:p-6"
           >
-            <div className="relative z-10 flex flex-col gap-3">
+            {/* The right padding keeps the text clear of the signal graphic. */}
+            <div className="relative z-10 flex flex-col gap-3 sm:pr-44">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 rounded-full border border-signal/40 bg-signal/10 px-2.5 py-1 text-xs font-semibold tracking-[0.12em] text-primary uppercase">
                   <span

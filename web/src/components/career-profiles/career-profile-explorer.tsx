@@ -591,8 +591,12 @@ export function CareerProfileExplorer({
             </p>
           </nav>
 
-          <details className="text-sm text-text-muted">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          <details className="group/details text-sm text-text-muted">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+              <ChevronRight
+                aria-hidden
+                className="size-4 shrink-0 transition-transform group-open/details:rotate-90"
+              />
               Profile details
             </summary>
             <p className="pb-1">
@@ -851,8 +855,12 @@ export function CareerProfileExplorer({
                           </span>
                         </div>
                         {showGuide && (
-                          <details className="text-sm text-text-secondary">
-                            <summary className="min-h-11 cursor-pointer py-1 text-sm font-medium text-primary">
+                          <details className="group/guide text-sm text-text-secondary">
+                            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-field text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+                              <ChevronRight
+                                aria-hidden
+                                className="size-4 shrink-0 transition-transform group-open/guide:rotate-90"
+                              />
                               Scoring guide for {dimension.displayName}
                             </summary>
                             {evidence !== "" && <p className="mb-1.5">Evidence: {evidence}</p>}

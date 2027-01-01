@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { HubSelfRated } from "@/components/progress/hub-self-rated";
@@ -58,7 +59,7 @@ function expectationFor(hub: CompetencyHubView, level: string): string | null {
 
 function evidenceSummary(mastery: CompetencyHubMasteryView): string {
   if (mastery.evidenceCount === 0) {
-    return "No evidence yet — practice or study this topic to start.";
+    return "Interviews, report drills and Coding Lab runs add scored evidence.";
   }
 
   const parts = [
@@ -150,8 +151,12 @@ export function CompetencyHub({
             <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
               {targetExpectation ?? "No level expectation is recorded for this level."}
             </p>
-            <details className="text-sm text-text-secondary">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <details className="group/levels text-sm text-text-secondary">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-field text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+                <ChevronRight
+                  aria-hidden
+                  className="size-4 shrink-0 transition-transform group-open/levels:rotate-90"
+                />
                 All level expectations
               </summary>
               <ul className="mt-2 flex flex-col gap-2">
@@ -174,7 +179,9 @@ export function CompetencyHub({
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm text-text-secondary">
             <p className="font-medium text-text-primary">
-              {masteryLabels[mastery.mastery] ?? mastery.mastery}
+              {mastery.evidenceCount === 0
+                ? "No scored evidence yet"
+                : (masteryLabels[mastery.mastery] ?? mastery.mastery)}
             </p>
             {mastery.masteryScore !== null && (
               <p className="text-xs text-text-secondary">Mastery {mastery.masteryScore}/100</p>
@@ -251,7 +258,9 @@ export function CompetencyHub({
                     {unlockLabel}
                   </LinkButton>
                 ) : (
-                  <LinkButton href={practiceHref}>Practice</LinkButton>
+                  <LinkButton href={practiceHref} variant="outline">
+                    Practice
+                  </LinkButton>
                 )}
                 {aiBlocked ? (
                   <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
@@ -273,10 +282,7 @@ export function CompetencyHub({
                 </p>
               </div>
               <div className="flex flex-col items-start gap-1.5">
-                <LinkButton
-                  href={reviewQuestionsHref}
-                  variant={aiBlocked ? "default" : "outline"}
-                >
+                <LinkButton href={reviewQuestionsHref} variant="outline">
                   Review questions
                 </LinkButton>
                 <p className="max-w-prose text-sm leading-relaxed text-text-muted">

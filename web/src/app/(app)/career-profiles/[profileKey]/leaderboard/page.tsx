@@ -14,7 +14,10 @@ import type { LeaderboardBoard, LeaderboardMe, RivalChallengesView } from "@/lib
 import { cn } from "@/lib/utils";
 
 const help =
-  "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. A completed Rival Challenge gives both members 5 points. Your first 3 of these bonuses each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key. In Limited Mode, Engineering Manager earns nothing.";
+  "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. A completed Rival Challenge gives both members 5 points. Your first 3 of these bonuses each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key.";
+// This profile has no coding track, so only Interviews earn points.
+const managerHelp =
+  "Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. A completed Rival Challenge gives both members 5 points. Your first 3 of these bonuses each week count. An Interview needs a Gemini API Key. In Limited Mode, this profile earns nothing.";
 
 const windowLabels = { week: "This week", all: "All time" } as const;
 const memberLabels = { all: "All members", following: "Following" } as const;
@@ -38,8 +41,10 @@ function Tabs<T extends string>({
           href={href(value)}
           aria-current={value === current ? "page" : undefined}
           className={cn(
-            "flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium",
-            value === current ? "bg-primary text-primary-foreground" : "text-text-secondary",
+            "flex min-h-11 items-center rounded-full border px-4 text-sm font-medium",
+            value === current
+              ? "border-primary bg-primary-subtle text-primary"
+              : "border-border text-text-secondary",
           )}
         >
           {labels[value]}
@@ -89,7 +94,10 @@ export default async function LeaderboardPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={board ? `${board.profileName} leaderboard` : "Leaderboard"} description={help} />
+      <PageHeader
+        title={board ? `${board.profileName} leaderboard` : "Leaderboard"}
+        description={profileKey === "engineering-manager" ? managerHelp : help}
+      />
       {me?.nameResetPending && <NameResetNotice />}
       <ChallengeList challenges={challenges?.received ?? []} />
       <Tabs label="Time window" labels={windowLabels} current={view} href={(next) => href(next, level, filter)} />

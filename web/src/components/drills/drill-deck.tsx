@@ -1442,19 +1442,18 @@ export function DrillDeck({
                 >
                   {currentDrill.title}
                 </CardTitle>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                <div className="flex items-center gap-2 text-xs text-text-secondary">
                   <span className="profile-icon grid size-6 shrink-0 place-items-center rounded-field">
                     <ProfileIcon aria-hidden className="size-3.5" />
                   </span>
-                  <span>{currentDrill.competencyName}</span>
-                  <span aria-hidden>·</span>
-                  <span>Rubric focus: {currentDrill.rubricFocus}</span>
-                  {!levelGap && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span>Levels: {drillLevelsText(currentDrill.id)}</span>
-                    </>
-                  )}
+                  {/* Each dot is to the left of its text; at the start of a line it is clipped. */}
+                  <span className="min-w-0 overflow-hidden">
+                    <span className="-ml-4 flex flex-wrap gap-y-1 *:relative *:pl-4 *:before:absolute *:before:left-1.5 *:before:content-['·'/'']">
+                      <span>{currentDrill.competencyName}</span>
+                      <span>Rubric focus: {currentDrill.rubricFocus}</span>
+                      {!levelGap && <span>Levels: {drillLevelsText(currentDrill.id)}</span>}
+                    </span>
+                  </span>
                 </div>
                 {levelGap && isLearningLevel(targetLevel) && (
                   <p className="text-sm text-text-secondary">

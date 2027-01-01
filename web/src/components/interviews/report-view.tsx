@@ -744,7 +744,7 @@ export function ReportView({
                     </p>
                     {ranked.length > 1 && (
                       <p className="text-text-secondary">
-                        Needs work:{" "}
+                        {ranked.at(-1)!.score! >= 7.5 ? "Lowest:" : "Needs work:"}{" "}
                         <span className="font-medium text-text-primary">
                           {ranked.at(-1)!.displayName} {ranked.at(-1)!.score?.toFixed(1)}
                         </span>

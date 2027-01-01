@@ -84,7 +84,7 @@ export function CertificatesCard({
 }) {
   const id = useId();
 
-  if (!view.enabled && view.certificates.length === 0) return null;
+  if ((!view.enabled || !view.track) && view.certificates.length === 0) return null;
 
   return (
     <section id="certificates" aria-label="Certificates" className="scroll-mt-24">

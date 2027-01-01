@@ -218,8 +218,7 @@ describe("CompetencyHub", () => {
     const practiceSection = screen.getByRole("region", { name: "Practice and study" });
     const practiceLinks = within(practiceSection).getAllByRole("link");
     const practiceSolid = practiceLinks.filter((link) => link.classList.contains("bg-primary"));
-    expect(practiceSolid).toHaveLength(1);
-    expect(practiceSolid[0].textContent).toBe("Practice");
+    expect(practiceSolid).toHaveLength(0);
     expect(
       within(practiceSection)
         .getByRole("link", { name: "Practice" })
@@ -386,10 +385,11 @@ describe("CompetencyHub", () => {
     expect(screen.getByText(/\.NET Backend Engineer/).textContent).toContain("7.5%");
     expect(screen.getAllByText("No level expectation is recorded for this level.").length).toBe(1);
     const masteryCard = cardFor("Your mastery");
-    expect(within(masteryCard).getByText("Not started")).toBeTruthy();
+    expect(within(masteryCard).queryByText("Not started")).toBeNull();
+    expect(within(masteryCard).getByText("No scored evidence yet")).toBeTruthy();
     expect(
       within(masteryCard).getByText(
-        "No evidence yet — practice or study this topic to start.",
+        "Interviews, report drills and Coding Lab runs add scored evidence.",
       ),
     ).toBeTruthy();
     expect(within(masteryCard).queryByText(/Mastery \d/)).toBeNull();
@@ -503,9 +503,9 @@ describe("CompetencyHub", () => {
     expect(unlock.classList.contains("bg-primary")).toBe(false);
     expect(unlock.className.split(/\s+/)).toContain("border-border-control");
     const practiceLinks = within(practiceSection).getAllByRole("link");
-    expect(practiceLinks.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(1);
+    expect(practiceLinks.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(0);
     const reviewBlocked = within(practiceSection).getByRole("link", { name: "Review questions" });
-    expect(reviewBlocked.classList.contains("bg-primary")).toBe(true);
+    expect(reviewBlocked.className.split(/\s+/)).toContain("border-border-control");
     expect(
       within(practiceSection).getByRole("link", { name: "Study" }).className,
     ).toContain("border-border-control");
@@ -543,12 +543,7 @@ describe("CompetencyHub", () => {
     expect(consentUnlock.classList.contains("bg-primary")).toBe(false);
     expect(consentUnlock.className.split(/\s+/)).toContain("border-border-control");
     const consentPracticeLinks = within(consentSection).getAllByRole("link");
-    expect(consentPracticeLinks.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(1);
-    expect(
-      within(consentSection)
-        .getByRole("link", { name: "Review questions" })
-        .classList.contains("bg-primary"),
-    ).toBe(true);
+    expect(consentPracticeLinks.filter((link) => link.classList.contains("bg-primary"))).toHaveLength(0);
     expect(
       within(consentSection).getByRole("link", { name: "Study" }).className,
     ).toContain("border-border-control");
@@ -561,5 +556,24 @@ describe("CompetencyHub", () => {
     expect(
       screen.getByText("Guided practice stays locked until you review AI consent."),
     ).toBeTruthy();
+  });
+});
+
+describe("CompetencyHub solid button (R42)", () => {
+  it("has one solid link, on the next step", () => {
+    renderHub();
+
+    const solid = screen
+      .getAllByRole("link")
+      .filter((link) => link.classList.contains("bg-primary"));
+    expect(solid.map((link) => link.textContent)).toEqual(["Read target expectation"]);
+  });
+
+  it("opens all level expectations with the chevron pattern (R39)", () => {
+    renderHub();
+
+    const summary = screen.getByText("All level expectations");
+    expect(summary.classList.contains("list-none")).toBe(true);
+    expect(summary.querySelector("svg")).toBeTruthy();
   });
 });

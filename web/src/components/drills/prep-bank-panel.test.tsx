@@ -2260,7 +2260,7 @@ describe("PrepBankPanel", () => {
     const next = await screen.findByRole("button", { name: "Next weak question" });
     expect(screen.getByRole("link", { name: "Today's review" }).getAttribute("href")).toBe("/review");
     expect(screen.getByRole("button", { name: "Got it" }).getAttribute("aria-pressed")).toBe("true");
-    expect(document.activeElement).toBe(next);
+    await waitFor(() => expect(document.activeElement).toBe(next));
     expect(screen.queryByText(/^Last time/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));

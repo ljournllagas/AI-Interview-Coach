@@ -101,3 +101,11 @@ describe("report a problem", () => {
     expect(note().value).toBe("Old version.");
   });
 });
+
+it("starts its text at the left edge of the column (R44)", () => {
+  render(<ReportProblem contentType="glossary_term" contentId="term-1" />);
+
+  const button = screen.getByRole("button", { name: "Report a problem" });
+  expect(button.classList.contains("px-0")).toBe(true);
+  expect(button.classList.contains("px-5")).toBe(false);
+});

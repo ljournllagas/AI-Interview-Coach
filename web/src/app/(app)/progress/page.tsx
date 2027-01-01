@@ -460,8 +460,12 @@ export default async function ProgressPage(
                     </ul>
                   )}
                   {notPractised.length > 0 && (
-                    <details>
-                      <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                    <details className="group/unpractised">
+                      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-field text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+                        <ChevronRight
+                          aria-hidden
+                          className="size-4 shrink-0 transition-transform group-open/unpractised:rotate-90"
+                        />
                         {`Not practiced yet (${notPractised.length})`}
                       </summary>
                       <ul className="flex flex-col gap-1 text-sm text-text-secondary">

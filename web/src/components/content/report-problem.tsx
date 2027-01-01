@@ -48,7 +48,13 @@ export function ReportProblem({
   if (!open) {
     return (
       <div className="print:hidden">
-        <Button type="button" variant="ghost" autoFocus={cancelled} onClick={() => setOpen(true)}>
+        <Button
+          type="button"
+          variant="link"
+          className="border-0 px-0 text-text-secondary"
+          autoFocus={cancelled}
+          onClick={() => setOpen(true)}
+        >
           Report a problem
         </Button>
       </div>

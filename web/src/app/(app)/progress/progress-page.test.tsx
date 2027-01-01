@@ -1668,6 +1668,7 @@ describe("ProgressPage self-rated practice", () => {
     expect(region.textContent).toContain("They are not an assessment");
     expect(region.textContent).toContain("2 practiced, 1 needs practice");
     expect(region.textContent).toContain("Not practiced yet (");
+    expect(within(region).getByText(/^Not practiced yet/).querySelector("svg")).toBeTruthy();
     const action = within(region).getByRole("link", { name: /Practice it/ });
     expect(action.getAttribute("href")).toBe("/drills?profile=ai-engineer&drill=weak-drill");
     expect(action.className).toContain("bg-primary");
@@ -1929,7 +1930,23 @@ describe("ProgressPage certificates", () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === `/api/v1/certificates?careerProfileKey=${dotnet.key}`) {
         if (fail) throw new Error("unavailable");
-        return { enabled: true, certificates: [], track: null, closedByDataDeletion: [] } as never;
+        // A profile with no track and no certificate has no card (R41).
+        return {
+          enabled: true,
+          certificates: [],
+          track: {
+            careerProfileKey: dotnet.key,
+            trackName: "Dotnet Backend Engineer",
+            state: "none",
+            total: 8,
+            passedKeys: [],
+            ownPassed: 0,
+            ownNeeded: 6,
+            openedBeforePass: [],
+            nextChallengeKey: "first-challenge",
+          },
+          closedByDataDeletion: [],
+        } as never;
       }
       if (path === "/api/v1/interview-drill-progress") return [] as never;
       if (path === "/api/v1/prep-bank-progress") return [] as never;

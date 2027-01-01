@@ -2415,3 +2415,23 @@ it("keeps_the_line_breaks_of_a_question", () => {
   const shown = screen.getByText((_, element) => element?.tagName === "SPAN" && element.textContent === runOn);
   expect(shown.classList.contains("whitespace-pre-line")).toBe(true);
 });
+
+it.each([
+  [7.4, "Needs work: Beta 7.4"],
+  [7.5, "Lowest: Beta 7.5"],
+])("names a lowest score of %s as %s (R47)", (score, sentence) => {
+  renderReport(
+    report({
+      report: document({
+        dimensions: [
+          dimension({ key: "a", displayName: "Alpha", score: 9 }),
+          dimension({ key: "b", displayName: "Beta", score }),
+        ],
+      }),
+    }),
+  );
+
+  expect(
+    screen.getByText((_, element) => element?.tagName === "P" && element.textContent === sentence),
+  ).toBeTruthy();
+});

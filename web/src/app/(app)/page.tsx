@@ -634,7 +634,7 @@ export default async function DashboardPage() {
 
         <SignalOrb
           live={openInterview !== undefined}
-          className="pointer-events-none absolute -top-10 -right-12 w-48 opacity-35 sm:opacity-45 lg:hidden"
+          className="pointer-events-none absolute -top-10 -right-12 w-48 opacity-45 max-sm:hidden lg:hidden"
         />
       </section>
 

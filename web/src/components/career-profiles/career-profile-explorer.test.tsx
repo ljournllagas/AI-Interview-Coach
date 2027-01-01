@@ -509,7 +509,12 @@ describe("CareerProfileExplorer", () => {
     };
     renderExplorer({ rubricStudy });
 
-    expect(screen.getByText("Scoring guide for Technical Accuracy")).toBeTruthy();
+    // R39: the chevron pattern, not the native triangle.
+    for (const label of ["Scoring guide for Technical Accuracy", "Profile details"]) {
+      const summary = screen.getByText(label);
+      expect(summary.classList.contains("list-none")).toBe(true);
+      expect(summary.querySelector("svg")).toBeTruthy();
+    }
     expect(screen.getByText("Evidence: A checkable technical claim.")).toBeTruthy();
     const items = screen
       .getByText("Scoring guide for Technical Accuracy")

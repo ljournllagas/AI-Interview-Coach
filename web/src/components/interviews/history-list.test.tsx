@@ -353,3 +353,51 @@ describe("InterviewsPage", () => {
     expect(standard.textContent).not.toContain("Design round");
   });
 });
+
+describe("InterviewsPage start button (R46)", () => {
+  const aiAccess = {
+    keyState: "none",
+    keySource: "none",
+    maskedKey: null,
+    tier: null,
+    limitedMode: true,
+    aiAvailable: false,
+  };
+  const open = async (
+    rows: InterviewHistoryItem[],
+    bootstrap: { aiAccess: Record<string, unknown>; aiConsentState: string },
+  ) => {
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/interviews") return rows as never;
+      if (path === "/api/v1/bootstrap") return bootstrap as never;
+      throw new Error(`unexpected path: ${path}`);
+    });
+    render(await InterviewsPage({ searchParams: Promise.resolve({}) }));
+  };
+
+  it.each([
+    ["Add Gemini API key", "/settings#gemini-key", aiAccess],
+    [
+      "Review AI consent",
+      "/settings#privacy",
+      { ...aiAccess, keyState: "active", keySource: "personal", limitedMode: false },
+    ],
+  ])("shows the missing step %s as an outline button", async (label, href, access) => {
+    await open([item()], { aiAccess: access, aiConsentState: "required" });
+
+    const link = screen.getByRole("link", { name: label });
+    expect(link.getAttribute("href")).toBe(href);
+    expect(link.className).toContain("border-border-control");
+    expect(screen.queryByRole("link", { name: "Start interview" })).toBeNull();
+  });
+
+  it("keeps Resume interview in Limited Mode", async () => {
+    await open([item({ status: "paused", closedAt: null })], {
+      aiAccess,
+      aiConsentState: "required",
+    });
+
+    expect(screen.getByRole("link", { name: "Resume interview" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Add Gemini API key" })).toBeNull();
+  });
+});
