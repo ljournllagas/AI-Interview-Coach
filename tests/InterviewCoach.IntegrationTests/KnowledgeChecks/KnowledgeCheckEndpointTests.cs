@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using InterviewCoach.Domain.Certificates;
 using InterviewCoach.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -202,6 +204,53 @@ public sealed class KnowledgeCheckEndpointTests(ApiFactory factory) : IAsyncLife
     }
 
     [Fact]
+    public async Task An_open_attempt_shows_its_stored_copy()
+    {
+        using var host = Host();
+        var (client, token, userId) = await SignInAsync(host);
+        var id = (await ApiClient.ReadJson(await StartAsync(client, token))).GetProperty("id").GetGuid();
+        using (ApiFactory.UserScope(userId))
+        {
+            await using var db = factory.CreateDbContextForUser(userId);
+            var row = await db.KnowledgeCheckAttempts.SingleAsync(item => item.Id == id, Ct);
+            var paper = JsonNode.Parse(row.Questions)!;
+            paper["questions"]![0]!["text"] = "The stored text.";
+            row.Questions = paper.ToJsonString();
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var again = await ApiClient.ReadJson(await StartAsync(client, token));
+
+        Assert.Equal("The stored text.", again.GetProperty("questions")[0].GetProperty("text").GetString());
+    }
+
+    [Theory]
+    [InlineData(Certificate.KnowledgeCheck, "created")]
+    [InlineData(Certificate.CodingTrack, "not_started")]
+    public async Task Only_a_knowledge_check_certificate_makes_the_state_created(string kind, string state)
+    {
+        using var host = Host();
+        var (client, _, userId) = await SignInAsync(host);
+        using (ApiFactory.UserScope(userId))
+        {
+            await using var db = factory.CreateDbContextForUser(userId);
+            db.Certificates.Add(new Certificate
+            {
+                Kind = kind,
+                CareerProfileKey = DotNet,
+                HolderName = "Ada",
+                Code = Guid.NewGuid().ToString("N")[..12],
+                Facts = "{}",
+                RulesVersion = 1,
+                IssuedAt = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        Assert.Equal(state, (await StatusAsync(client)).GetProperty("state").GetString());
+    }
+
+    [Fact]
     public async Task An_unknown_profile_is_404()
     {
         using var host = Host();
@@ -268,5 +317,6 @@ public sealed class KnowledgeCheckEndpointTests(ApiFactory factory) : IAsyncLife
     {
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"DELETE FROM knowledge_check_attempts;", Ct);
+        await db.Database.ExecuteSqlAsync($"DELETE FROM certificates;", Ct);
     }
 }

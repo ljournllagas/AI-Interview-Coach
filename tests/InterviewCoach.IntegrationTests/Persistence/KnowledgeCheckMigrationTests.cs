@@ -35,6 +35,12 @@ public sealed class KnowledgeCheckMigrationTests(ApiFactory factory)
         await InsertAttemptAsync(db, user);
         var refused = await Assert.ThrowsAsync<PostgresException>(() => InsertAttemptAsync(db, user));
         Assert.Equal(PostgresErrorCodes.UniqueViolation, refused.SqlState);
+        // One open attempt for each learner and profile, not for each of the two alone.
+        await InsertAttemptAsync(db, user, "data-engineer");
+        var other = Guid.NewGuid();
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO users (id, created_at, updated_at) VALUES ({other}, now(), now())", Ct);
+        await InsertAttemptAsync(db, other);
         await db.Database.ExecuteSqlAsync($"UPDATE knowledge_check_attempts SET submitted_at = now()", Ct);
         await InsertAttemptAsync(db, user);
 
@@ -61,11 +67,11 @@ public sealed class KnowledgeCheckMigrationTests(ApiFactory factory)
             """,
             Ct);
 
-    private static Task<int> InsertAttemptAsync(AppDbContext db, Guid user) =>
+    private static Task<int> InsertAttemptAsync(AppDbContext db, Guid user, string profile = "ai-engineer") =>
         db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO knowledge_check_attempts (user_id, career_profile_key, questions, answers, started_at)
-            VALUES ({user}, 'ai-engineer', jsonb_build_object(), jsonb_build_object(), now())
+            VALUES ({user}, {profile}, jsonb_build_object(), jsonb_build_object(), now())
             """,
             Ct);
 }

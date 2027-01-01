@@ -1,5 +1,8 @@
 using System.Text.Json;
+using InterviewCoach.Application.KnowledgeChecks;
+using InterviewCoach.Infrastructure.KnowledgeChecks;
 using InterviewCoach.UnitTests.GradingChecks;
+using Microsoft.Extensions.Configuration;
 
 namespace InterviewCoach.UnitTests.KnowledgeChecks;
 
@@ -33,6 +36,20 @@ public sealed class KnowledgeCheckSettingsTests
     [Fact]
     public void The_deployed_settings_do_not_name_the_feature() =>
         Assert.DoesNotContain("KnowledgeChecks", Read("deploy", "cloudrun.env.json"));
+
+    // The setup of production: the draft setting is off.
+    [Theory]
+    [InlineData("reviewed", "true", true)]
+    [InlineData("draft", "true", false)]
+    [InlineData("reviewed", "false", false)]
+    public void Production_offers_only_a_reviewed_bank(string reviewStatus, string setting, bool offered)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Features:KnowledgeChecks"] = setting })
+            .Build();
+
+        Assert.Equal(offered, KnowledgeCheckCatalog.IsOffered(configuration, new KnowledgeBank("x", 1, reviewStatus, [])));
+    }
 
     private static string Read(params string[] path) => File.ReadAllText(Path.Combine([TempRepo.Real, .. path]));
 }
