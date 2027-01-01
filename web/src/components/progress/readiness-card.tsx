@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { levelName } from "@/components/drills/level-gap";
@@ -76,6 +77,58 @@ export function ReadinessCard({ view, level }: { view: ReadinessView; level: Lea
         ? "All requirements met"
         : `${view.met} of ${view.total} requirements met`;
 
+  const requirements = (
+    <>
+      <nav aria-label="Readiness level" className="flex flex-wrap gap-2">
+        {learningLevels.map(({ value, label }) => (
+          <Link
+            key={value}
+            href={`/progress?profile=${encodeURIComponent(view.careerProfileKey)}&level=${value}`}
+            scroll={false}
+            aria-current={value === level ? "true" : undefined}
+            className={cn(
+              "inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm transition-colors",
+              value === level
+                ? "border-primary bg-primary-subtle font-semibold text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
+            )}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <ul aria-label="Requirements" className="flex flex-col">
+        {view.requirements.map((requirement) => {
+          const state = states[requirement.state];
+          const step = nextStep(requirement, view.careerProfileKey, level);
+
+          return (
+            <li
+              key={requirement.key}
+              className="flex flex-col gap-1 border-t border-border py-3 last:pb-0"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-text-primary">{labels[requirement.key]}</span>
+                <StatusPill tone={state.tone}>{state.label}</StatusPill>
+              </div>
+              <p className="text-sm text-text-secondary">{valueText(requirement)}</p>
+              {step && (
+                <LinkButton
+                  href={step.href}
+                  variant="link"
+                  size="sm"
+                  className="h-auto min-h-11 w-fit max-w-full justify-start px-0 text-left break-words whitespace-normal"
+                >
+                  {step.text}
+                </LinkButton>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+
   return (
     <Card>
       <CardHeader>
@@ -92,53 +145,20 @@ export function ReadinessCard({ view, level }: { view: ReadinessView; level: Lea
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <nav aria-label="Readiness level" className="flex flex-wrap gap-2">
-          {learningLevels.map(({ value, label }) => (
-            <Link
-              key={value}
-              href={`/progress?profile=${encodeURIComponent(view.careerProfileKey)}&level=${value}`}
-              scroll={false}
-              aria-current={value === level ? "true" : undefined}
-              className={cn(
-                "inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm transition-colors",
-                value === level
-                  ? "border-primary bg-primary-subtle font-semibold text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                  : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
-              )}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <ul aria-label="Requirements" className="flex flex-col">
-          {view.requirements.map((requirement) => {
-            const state = states[requirement.state];
-            const step = nextStep(requirement, view.careerProfileKey, level);
-
-            return (
-              <li
-                key={requirement.key}
-                className="flex flex-col gap-1 border-t border-border py-3 last:pb-0"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-text-primary">{labels[requirement.key]}</span>
-                  <StatusPill tone={state.tone}>{state.label}</StatusPill>
-                </div>
-                <p className="text-sm text-text-secondary">{valueText(requirement)}</p>
-                {step && (
-                  <LinkButton
-                    href={step.href}
-                    variant="link"
-                    size="sm"
-                    className="h-auto min-h-11 w-fit max-w-full justify-start px-0 text-left break-words whitespace-normal"
-                  >
-                    {step.text}
-                  </LinkButton>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        {view.state === "not_enough_evidence" ? (
+          <details className="group/requirements">
+            <summary className="tap-link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-field text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+              <ChevronRight
+                aria-hidden
+                className="size-4 shrink-0 transition-transform group-open/requirements:rotate-90"
+              />
+              See the requirements
+            </summary>
+            <div className="flex flex-col gap-3 pt-2">{requirements}</div>
+          </details>
+        ) : (
+          requirements
+        )}
       </CardContent>
     </Card>
   );

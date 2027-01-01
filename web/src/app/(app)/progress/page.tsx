@@ -386,22 +386,6 @@ export default async function ProgressPage(
         }
       />
 
-      <RealInterviewsCard
-        profiles={profiles.filter((profile) => learnerKeys.size === 0 || learnerKeys.has(profile.key))}
-        defaultProfileKey={defaultProfileKey ?? undefined}
-      />
-
-      {aiBlocked && aiAccess && (
-        <section aria-label="AI access status">
-          <AiAccessNotice
-            aiAccess={aiAccess}
-            aiConsentState={aiConsentState}
-            feature="progress"
-            compact
-          />
-        </section>
-      )}
-
       <div className="flex flex-col gap-6">
         <nav aria-label="Career Profile" className="flex flex-col gap-2">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -433,13 +417,6 @@ export default async function ProgressPage(
             </Link>
           </p>
         )}
-
-        {readiness && (
-          <section aria-label="Interview readiness">
-            <ReadinessCard view={readiness} level={readinessLevel} />
-          </section>
-        )}
-        {readiness && certificatesCard}
 
         {selfRated && (
           <section aria-label="Self-rated practice">
@@ -500,7 +477,28 @@ export default async function ProgressPage(
           </section>
         )}
 
-        {!readiness && certificatesCard}
+        {aiBlocked && aiAccess && (
+          <section aria-label="AI access status">
+            <AiAccessNotice
+              aiAccess={aiAccess}
+              aiConsentState={aiConsentState}
+              feature="progress"
+              compact
+            />
+          </section>
+        )}
+
+        <RealInterviewsCard
+          profiles={profiles.filter((profile) => learnerKeys.size === 0 || learnerKeys.has(profile.key))}
+          defaultProfileKey={defaultProfileKey ?? undefined}
+        />
+
+        {readiness && (
+          <section aria-label="Interview readiness">
+            <ReadinessCard view={readiness} level={readinessLevel} />
+          </section>
+        )}
+        {certificatesCard}
 
         {plan && (
           <section aria-label="Learning plan">

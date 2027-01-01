@@ -1790,16 +1790,42 @@ describe("ProgressPage interview readiness", () => {
       .filter((link) => link.getAttribute("aria-current") === "true")
       .map((link) => link.textContent);
 
-  it("puts_the_card_between_the_profile_chips_and_the_first_other_card", async () => {
+  it("R26 R28 puts_self_rated_practice_after_the_profile_chips_and_before_the_other_cards", async () => {
     setup();
+    const base = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path !== "/api/v1/bootstrap") return base(path) as never;
+      return {
+        aiConsentState: "current",
+        aiAccess: {
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        },
+      } as never;
+    });
 
     render(await ProgressPage());
 
-    const nav = screen.getByRole("navigation", { name: "Career Profile" });
-    const card = screen.getByRole("region", { name: "Interview readiness" });
-    const practice = screen.getByRole("region", { name: "Self-rated practice" });
-    expect(nav.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(card.compareDocumentPosition(practice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const order = [
+      screen.getByRole("navigation", { name: "Career Profile" }),
+      screen.getByRole("region", { name: "Self-rated practice" }),
+      screen.getByRole("region", { name: "AI access status" }),
+      screen.getByRole("region", { name: "Interview readiness" }),
+      screen.getByRole("region", { name: "Learning plan" }),
+    ];
+    for (const [index, item] of order.slice(1).entries()) {
+      expect(
+        order[index].compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    expect(
+      order[1].compareDocumentPosition(screen.getByRole("heading", { name: "Real interviews" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("asks_for_the_practice_level_by_default", async () => {
@@ -1937,7 +1963,7 @@ describe("ProgressPage certificates", () => {
     render(await ProgressPage());
 
     expect(follows(region("Interview readiness"), region("Certificates"))).toBe(true);
-    expect(follows(region("Certificates"), region("Self-rated practice"))).toBe(true);
+    expect(follows(region("Self-rated practice"), region("Interview readiness"))).toBe(true);
   });
 
   it("puts_the_card_after_self_rated_practice_without_readiness", async () => {

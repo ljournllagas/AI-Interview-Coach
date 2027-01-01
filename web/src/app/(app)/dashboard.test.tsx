@@ -750,7 +750,8 @@ describe("DashboardPage", () => {
   });
 
   it("shows_the_review_card_with_counts_previews_and_review_link", async () => {
-    apiReturns("Ada", {}, [interview("ended")], {
+    // An open interview keeps the hero, so the card shows (R31).
+    apiReturns("Ada", {}, [interview("paused")], {
       today: "2026-12-21",
       totalCount: 6,
       counts: { learningPlan: 2, quizMiss: 1, drill: 3, prepBank: 0, total: 6 },
@@ -891,7 +892,7 @@ describe("DashboardPage", () => {
     expect(firstWeek.compareDocumentPosition(whatsNew) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("labels a new learner's drill action from progress and marks first-week steps Done", async () => {
+  it("labels a new learner's drill action from progress and hides the first-week card", async () => {
     const limitedAccess = {
       keyState: "missing" as const,
       keySource: "none" as const,
@@ -946,16 +947,10 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: "Continue your drills" }).getAttribute("href")).toBe(
       "/drills?profile=dotnet-backend-engineer",
     );
-    const firstWeek = screen
-      .getByRole("heading", { name: "Your first week" })
-      .closest("[data-slot='card']") as HTMLElement;
-    const steps = within(firstWeek).getAllByRole("listitem");
-    expect(within(steps[0]).getByRole("link", { name: "Try an Interview Drill" })).toBeTruthy();
-    expect(within(steps[0]).getByText("Done")).toBeTruthy();
-    expect(within(steps[1]).queryByText("Done")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Your first week" })).toBeNull();
   });
 
-  it("marks study, drill and interview steps Done only when their evidence exists", async () => {
+  it("marks study and interview steps Done only when their evidence exists", async () => {
     const limitedAccess = {
       keyState: "missing" as const,
       keySource: "none" as const,
@@ -997,14 +992,7 @@ describe("DashboardPage", () => {
       if (path === "/api/v1/coding-challenges") return [];
       if (path === "/api/v1/review") return emptyReviewQueue;
       if (path === "/api/v1/interview-drill-progress") {
-        return [
-          {
-            profileKey: "dotnet-backend-engineer",
-            drillId: "dotnet-async-threadpool",
-            rating: "solid",
-            updatedAt: "2026-12-20T00:00:00Z",
-          },
-        ];
+        return [];
       }
       if (path.startsWith("/api/v1/learning-plan")) {
         return {
@@ -1027,7 +1015,7 @@ describe("DashboardPage", () => {
     const steps = within(firstWeek).getAllByRole("listitem");
     expect(steps).toHaveLength(4);
     expect(within(steps[0]).getByRole("link", { name: "Try an Interview Drill" })).toBeTruthy();
-    expect(within(steps[0]).getByText("Done")).toBeTruthy();
+    expect(within(steps[0]).queryByText("Done")).toBeNull();
     expect(
       within(steps[1]).getByRole("link", { name: "Study one competency" }).getAttribute("href"),
     ).toBe("/career-profiles?profile=dotnet-backend-engineer&level=mid");
@@ -1066,7 +1054,6 @@ describe("DashboardPage", () => {
           { careerProfileKey: "another-profile", language: language === "python" ? "csharp" : "python" },
         ];
       }
-      if (path === "/api/v1/prep-bank-progress") return [{ questionId: "q1", rating: "got-it" }];
       if (path === "/api/v1/review") return emptyReviewQueue;
       if (path.startsWith("/api/v1/learning-plan")) return { items: [], suggested: [] };
       return { ...bootstrap, primaryCareerProfileKey: key, profileComplete: true };
@@ -1080,8 +1067,7 @@ describe("DashboardPage", () => {
     expect(
       within(item).getByText("Start with Heavy topic: short steps for 10, 20 or 30 minutes."),
     ).toBeTruthy();
-    // A rated Prep Bank answer is the end of the guided path, so the step is done without a workspace.
-    expect(within(item).getByText("Done")).toBeTruthy();
+    expect(within(item).queryByText("Done")).toBeNull();
     expect(screen.getByText(copy)).toBeTruthy();
   });
 
@@ -1374,7 +1360,7 @@ describe("DashboardPage", () => {
     expect(recentEmpty.textContent).not.toMatch(/Gemini API key/);
   });
 
-  it("starts today's review and shows the due review card for a new AI learner", async () => {
+  it("starts today's review in place of the due review card for a new AI learner", async () => {
     const dueQueue: ReviewQueueView = {
       ...emptyReviewQueue,
       totalCount: 1,
@@ -1394,11 +1380,11 @@ describe("DashboardPage", () => {
       review.compareDocumentPosition(startInterview) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Progress & insights/ })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
-    expect(screen.getAllByText("Async and concurrency").length).toBeGreaterThan(0);
+    expect(screen.getByText("You have 1 item due for review today.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Due for review" })).toBeNull();
   });
 
-  it("starts today's review and shows the due review card for a blocked new learner", async () => {
+  it("starts today's review in place of the due review card for a blocked new learner", async () => {
     const limitedAccess = {
       keyState: "missing" as const,
       keySource: "none" as const,
@@ -1447,8 +1433,8 @@ describe("DashboardPage", () => {
     expect(primary.getAttribute("href")).toBe("/review");
     expect(primary.className).toContain("bg-[linear-gradient");
     expect(screen.queryByRole("link", { name: /Progress & insights/ })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
-    expect(screen.getAllByText("Async and concurrency").length).toBeGreaterThan(0);
+    expect(screen.getByText("You have 1 item due for review today.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Due for review" })).toBeNull();
   });
 
   it("keeps Resume interview primary for an AI learner with an open interview and a review due", async () => {
@@ -1478,6 +1464,8 @@ describe("DashboardPage", () => {
     render(await DashboardPage());
 
     expect(screen.queryByRole("link", { name: "Start today's review" })).toBeNull();
+    expect(screen.queryByText(/due for review today/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Due for review" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Progress & insights/ })).toBeTruthy();
     const resumeLinks = screen.getAllByRole("link", { name: "Resume interview" });
     expect(resumeLinks.some((link) => link.className.includes("bg-[linear-gradient"))).toBe(true);
@@ -1556,9 +1544,7 @@ describe("Dashboard rank card", () => {
 
     const leaderboard = screen.getByText("Leaderboard");
     const nextStep = document.querySelector("[data-tour='next-step']") as HTMLElement;
-    const review = screen.getByRole("region", { name: "Due for review" });
     expect(nextStep.compareDocumentPosition(leaderboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(review.compareDocumentPosition(leaderboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The sparse points card sits below the score cards, not above them.
     const scoreCard = screen.getByText("Interviews completed");
     expect(scoreCard.compareDocumentPosition(leaderboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1710,6 +1696,90 @@ describe("Dashboard weakest topic", () => {
       "/drills?view=prep-bank&profile=dotnet-backend-engineer&question=q1",
     );
     expect(action.className).not.toContain("bg-primary ");
+  });
+
+  it("R30 counts the items due in the hero", async () => {
+    weakApi([], [], { ...emptyReviewQueue, totalCount: 13 });
+
+    render(await DashboardPage());
+
+    expect(screen.getByText("You have 13 items due for review today.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Due for review" })).toBeNull();
+  });
+
+  describe("R32 R33 cards for a learner with a rating", () => {
+    type Viewer = { points: number; kudos?: number; openChallenges?: number };
+
+    async function dashboard(
+      sources: { drills?: unknown; prep?: unknown; coding?: unknown; glossaryProgress?: unknown },
+      { interviews = [], viewer = { points: 0 } }: { interviews?: InterviewHistoryItem[]; viewer?: Viewer } = {},
+    ) {
+      cleanup();
+      weakApi([], []);
+      const base = serverApiJsonMock.getMockImplementation()!;
+      serverApiJsonMock.mockImplementation(async (path: string) => {
+        if (path === "/api/v1/interview-drill-progress") return (sources.drills ?? null) as never;
+        if (path === "/api/v1/prep-bank-progress") return (sources.prep ?? null) as never;
+        if (path === "/api/v1/coding-attempts/results") return (sources.coding ?? null) as never;
+        if (path === "/api/v1/glossary-progress") return (sources.glossaryProgress ?? null) as never;
+        if (path === "/api/v1/interviews") return interviews as never;
+        // A workspace makes a returning learner, who has the two-column part of the page.
+        if (path === "/api/v1/study-workspaces") {
+          return [
+            { id: "w1", topic: "Queues", resourceCount: 1, lessonCount: 1, updatedAt: "2026-12-20T00:00:00Z" },
+          ] as never;
+        }
+        if (path.startsWith("/api/v1/leaderboards/")) {
+          const { openChallenges, ...row } = viewer;
+          return leaderboardBoard({
+            viewer: {
+              row: leaderboardRow({ isViewer: true, ...row }),
+              hidden: false,
+              nextAbove: null,
+              openChallenges,
+            },
+          }) as never;
+        }
+        const value = await base(path);
+        return (path === "/api/v1/bootstrap"
+          ? { ...(value as Bootstrap), primaryCareerProfileKey: "dotnet-backend-engineer" }
+          : value) as never;
+      });
+      render(await DashboardPage());
+      return ["Your first week", "Leaderboard", "Recent interviews"].filter((name) =>
+        screen.queryByText(name),
+      );
+    }
+    const all = ["Your first week", "Leaderboard", "Recent interviews"];
+    const got = (extra: Record<string, string>) => [rated("got-it", extra)];
+
+    it.each([
+      ["drills", { drills: [rated("solid", { drillId: "d" })] }],
+      ["Prep Bank", { prep: got({ questionId: "q" }) }],
+      ["coding", { coding: got({ challengeKey: "c" }) }],
+      ["glossary", { glossaryProgress: [{ termId: "t", rating: "got-it", ratedAt: "2026-12-20T00:00:00Z" }] }],
+    ])("hides the three cards after a rating in %s", async (_name, sources) => {
+      expect(await dashboard(sources)).toEqual([]);
+      // Only the budget card is left, so nothing keeps a column free.
+      expect(screen.getByText("AI budget").closest(".grid-cols-1, [class*='xl:grid-cols-']")).toBeNull();
+    });
+
+    it("shows the cards of today without a rating, or when the ratings fail to load", async () => {
+      expect(await dashboard({ drills: [], prep: [], coding: [], glossaryProgress: [] })).toEqual(all);
+      expect(await dashboard({})).toEqual(all);
+      expect(screen.getByText("AI budget").closest("[class*='xl:grid-cols-']")).toBeTruthy();
+    });
+
+    it("keeps the leaderboard with points, cheers or an open challenge, and the interviews with one", async () => {
+      const sources = { drills: [rated("solid", { drillId: "d" })] };
+      for (const viewer of [{ points: 5 }, { points: 0, kudos: 1 }, { points: 0, openChallenges: 1 }]) {
+        expect(await dashboard(sources, { viewer })).toEqual(["Leaderboard"]);
+      }
+      expect(await dashboard(sources, { interviews: [interview("ended")] })).toEqual([
+        "Recent interviews",
+      ]);
+      expect(screen.getByText("AI budget").closest("[class*='xl:grid-cols-']")).toBeNull();
+    });
   });
 
   it("shows nothing when nothing needs practice or a fetch fails", async () => {
