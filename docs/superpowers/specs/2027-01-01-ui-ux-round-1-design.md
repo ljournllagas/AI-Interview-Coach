@@ -1,6 +1,6 @@
 # UI/UX round 1: teach more after a mistake, show the next step first
 
-**Tier:** Spec-only · **Status:** reviewed · **Branch:** feat/ui-ux-continuous-improvement (from main)
+**Tier:** Spec-only · **Status:** approved · **Branch:** feat/ui-ux-continuous-improvement (from main)
 
 Source: an independent audit on 2027-01-01 with the [scoring guide](../../design/2026-12-25-ui-ux-scoring-guide.md). Scores before this work: overall 7.8, learning effectiveness 8.0. F1 to F13 are the audit findings.
 
