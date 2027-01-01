@@ -1283,6 +1283,116 @@ describe("CodingLab", () => {
     ).toBeTruthy();
   });
 
+  describe("after a failed run with examples", () => {
+    const input = "Solution.DistinctInOrder(new[] { 1, 1 })";
+
+    async function runWith(examples: CodingAttemptView["examples"]) {
+      installApiMock(() => attempt({ status: "failed", passedTests: 1, totalTests: 2, examples }));
+      render(<CodingLab challenges={challenges} />);
+      fireEvent.click(screen.getByRole("button", { name: "Run tests for Distinct values in order" }));
+      await screen.findByRole("heading", { name: "Debugging checklist" });
+    }
+
+    it("compares each failed example with the learner's result (R7)", async () => {
+      await runWith([
+        { input, expected: "[1]", actual: "[1,1]", passed: false },
+        { input: "passing input", expected: "[2]", actual: "[2]", passed: true },
+      ]);
+      const section = screen.getByRole("region", { name: "Compare with the examples" });
+      expect(within(section).getByText("1 of 2 examples pass.")).toBeTruthy();
+      const items = within(section).getAllByRole("listitem");
+      expect(items).toHaveLength(1);
+      expect(items[0]!.textContent).toBe(`Input${input}Expected[1]Your result[1,1]`);
+      expect(screen.getByText(/^Compare your output with the examples and check/)).toBeTruthy();
+      expect(screen.getByText("Compare your output with each visible example.")).toBeTruthy();
+    });
+
+    it("sends the learner to the edge cases when all examples pass (R8)", async () => {
+      await runWith([{ input, expected: "[1]", actual: "[1]", passed: true }]);
+      expect(
+        screen.getByText(
+          "All the examples pass, so the problem is in a case they do not show. Read the failed test names, then check the rules and edge cases again.",
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText(/Compare your output/)).toBeNull();
+      expect(screen.queryByText("Compare with the examples")).toBeNull();
+    });
+
+    it("keeps the guidance of today without examples (R9)", async () => {
+      await runWith([]);
+      expect(screen.queryByText("Compare with the examples")).toBeNull();
+      expect(screen.getByText(/^Compare your output with the examples and check/)).toBeTruthy();
+    });
+  });
+
+  it("shows the brief in groups with inline code (R10, R11)", () => {
+    render(
+      <CodingLab
+        challenges={[
+          {
+            ...challenges[0]!,
+            description:
+              "Implement Solution.DistinctInOrder(int[] values): return the values once. Keep the order. Null must throw ArgumentNullException.",
+          },
+        ]}
+      />,
+    );
+    for (const name of ["Task", "Rules", "Errors and edge cases"]) {
+      expect(screen.getByRole("heading", { name, level: 3 })).toBeTruthy();
+    }
+    expect(screen.getByText("Solution.DistinctInOrder(int[] values)").tagName).toBe("CODE");
+    expect(screen.getByText("ArgumentNullException").tagName).toBe("CODE");
+  });
+
+  it("folds the selects away below xl and opens them when no challenge matches (R12)", () => {
+    render(<CodingLab challenges={challenges} />);
+    const toggle = screen.getByRole("button", { name: "Change challenge" });
+    const selects = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    const expectOpen = (open: boolean) => {
+      expect(toggle.getAttribute("aria-expanded")).toBe(String(open));
+      expect(selects.classList.contains("hidden")).toBe(!open);
+    };
+    expectOpen(false);
+    expect(selects.contains(screen.getByLabelText("Challenge"))).toBe(true);
+
+    chooseProfile("engineering-manager");
+    expectOpen(true);
+
+    // The next choice finds a challenge: the select in use must not fold away.
+    const profile = screen.getByLabelText("Career Profile");
+    profile.focus();
+    chooseProfile("ai-engineer");
+    expectOpen(true);
+    expect(document.activeElement).toBe(profile);
+
+    fireEvent.click(toggle);
+    expectOpen(false);
+    fireEvent.click(toggle);
+    expectOpen(true);
+  });
+
+  it("lets the learner close the selects that opened by themselves (R12)", () => {
+    render(<CodingLab challenges={challenges} />);
+    chooseProfile("engineering-manager");
+    const toggle = screen.getByRole("button", { name: "Change challenge" });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens the selects at the start when the profile has no challenge (R12)", () => {
+    render(<CodingLab challenges={challenges} defaultProfileKey="engineering-manager" />);
+    const toggle = screen.getByRole("button", { name: "Change challenge" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("shows the selects from xl with CSS only, so the page does not move after load (R12)", () => {
+    render(<CodingLab challenges={challenges} />);
+    const toggle = screen.getByRole("button", { name: "Change challenge" });
+    expect(toggle.classList.contains("xl:hidden")).toBe(true);
+    const selects = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(selects.classList.contains("xl:block")).toBe(true);
+  });
+
   it("does not show a debugging checklist for a passed run", async () => {
     installApiMock(() => attempt());
     render(<CodingLab challenges={challenges} />);

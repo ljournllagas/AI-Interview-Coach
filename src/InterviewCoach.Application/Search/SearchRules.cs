@@ -21,6 +21,7 @@ public static class SearchRules
         "drill",
         "coding_challenge",
         "competency",
+        "glossary_term",
         "study_workspace",
         "study_lesson",
         "study_resource",
@@ -30,6 +31,9 @@ public static class SearchRules
     ];
 
     public static readonly IReadOnlyList<string> Levels = ["junior", "mid", "senior", "architect"];
+
+    // The order decides the stem: the first ending that leaves four letters is removed.
+    private static readonly string[] WordEndings = ["ing", "ies", "es", "ed", "s", "e", "y"];
 
     private static readonly HashSet<string> KnownKeys = new(StringComparer.Ordinal)
     {
@@ -165,6 +169,27 @@ public static class SearchRules
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
     }
 
+    /// <summary>
+    /// Finds other forms of a one-word query ("caching" finds "cache"), or null when the query has none.
+    /// A form is a whole word: the stem, or the stem with one of the endings.
+    /// </summary>
+    public static Func<string, string?>? WordFormMatcher(string q)
+    {
+        var ending = q.Length >= 5 && q.All(char.IsLetter)
+            ? WordEndings.FirstOrDefault(item =>
+                q.Length - item.Length >= 4 && q.EndsWith(item, StringComparison.OrdinalIgnoreCase))
+            : null;
+        if (ending is null)
+        {
+            return null;
+        }
+
+        var form = new Regex(
+            $@"(?<![\p{{L}}\p{{N}}]){q[..^ending.Length]}(?:{string.Join('|', WordEndings)})?(?![\p{{L}}\p{{N}}])",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return text => form.Match(text) is { Success: true } match ? match.Value : null;
+    }
+
     public static string ClipTitle(string? text) => ClipToLength(NormalizePlainText(text), MaxTitleLength);
 
     public static string ClipSnippet(string? text, string? query = null)
@@ -224,6 +249,7 @@ public static class SearchRules
         "drill" => $"/drills?profile={Escape(profileKey)}&drill={Escape(id)}",
         "coding_challenge" => $"/coding?challenge={Escape(id)}#challenge-{Escape(id)}",
         "competency" => $"/career-profiles/{Escape(profileKey)}/competencies/{Escape(competencyKey)}",
+        "glossary_term" => $"/glossary#{Escape(id)}",
         "study_workspace" => $"/study/{Escape(workspaceId ?? id)}",
         "study_lesson" => $"/study/{Escape(workspaceId)}#study-lesson-{Escape(id)}",
         "study_resource" => $"/study/{Escape(workspaceId)}?resource={Escape(id)}#study-resource-{Escape(id)}",

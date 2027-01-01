@@ -63,7 +63,7 @@ public sealed class SearchService(AppDbContext db)
 
     /// <summary>
     /// Primary Career Profile first, then other selected profiles, then the rest. Items with no profile are the
-    /// learner's own study content, so they are never demoted.
+    /// learner's own study content or glossary terms, so they are never demoted.
     /// </summary>
     private static Func<SearchItemView, int> ProfileRank(ProfileMetadata metadata, IReadOnlyList<Guid> selected)
     {
@@ -82,22 +82,27 @@ public sealed class SearchService(AppDbContext db)
     {
         if (SearchRules.IncludesType("prep_question", query.Type, query.Level))
         {
-            AddStatic(candidates, counts, "prep_question", PrepCandidates(query, terms, metadata), query.Profile);
+            AddStatic(candidates, counts, "prep_question", match => PrepCandidates(query, match, metadata), query, terms);
         }
 
         if (SearchRules.IncludesType("drill", query.Type, query.Level))
         {
-            AddStatic(candidates, counts, "drill", DrillCandidates(query, terms, metadata), query.Profile);
+            AddStatic(candidates, counts, "drill", match => DrillCandidates(query, match, metadata), query, terms);
         }
 
         if (SearchRules.IncludesType("coding_challenge", query.Type, query.Level))
         {
-            AddStatic(candidates, counts, "coding_challenge", CodingCandidates(query, terms, metadata), query.Profile);
+            AddStatic(candidates, counts, "coding_challenge", match => CodingCandidates(query, match, metadata), query, terms);
         }
 
         if (SearchRules.IncludesType("competency", query.Type, query.Level))
         {
-            AddStatic(candidates, counts, "competency", CompetencyCandidates(query, terms, metadata), query.Profile);
+            AddStatic(candidates, counts, "competency", match => CompetencyCandidates(query, match, metadata), query, terms);
+        }
+
+        if (SearchRules.IncludesType("glossary_term", query.Type, query.Level))
+        {
+            AddStatic(candidates, counts, "glossary_term", match => GlossaryCandidates(query, match), query, terms);
         }
     }
 
@@ -105,13 +110,18 @@ public sealed class SearchService(AppDbContext db)
         Dictionary<string, IReadOnlyList<SearchItemView>> candidates,
         Dictionary<string, int> counts,
         string type,
-        IEnumerable<SearchCandidate> source,
-        string profile)
+        Func<Func<string, string?>, IEnumerable<SearchCandidate>> source,
+        SearchQuery query,
+        IReadOnlyList<string> terms)
     {
-        var items = SearchRules.SortCandidates(
+        IEnumerable<SearchItemView> Find(Func<string, string?> match) => SearchRules.SortCandidates(
                 type,
-                source.Where(candidate => SearchRules.MatchesProfile(candidate.Item.ProfileKey, profile)))
-            .Select(candidate => candidate.Item)
+                source(match).Where(candidate => SearchRules.MatchesProfile(candidate.Item.ProfileKey, query.Profile)))
+            .Select(candidate => candidate.Item);
+
+        var exact = Find(text => SearchRules.MatchedTerm(text, terms));
+        var items = (SearchRules.WordFormMatcher(query.Q) is { } wordForm ? exact.Concat(Find(wordForm)) : exact)
+            .DistinctBy(item => item.DeepLink)
             .ToList();
         if (items.Count > 0)
         {
@@ -178,7 +188,7 @@ public sealed class SearchService(AppDbContext db)
 
     private static IEnumerable<SearchCandidate> PrepCandidates(
         SearchQuery query,
-        IReadOnlyList<string> terms,
+        Func<string, string?> match,
         ProfileMetadata metadata)
     {
         foreach (var profile in metadata.Profiles)
@@ -197,7 +207,7 @@ public sealed class SearchService(AppDbContext db)
                     continue;
                 }
 
-                if (SearchRules.MatchedTerm(item.Question, terms) is null)
+                if (match(item.Question) is null)
                 {
                     continue;
                 }
@@ -226,12 +236,12 @@ public sealed class SearchService(AppDbContext db)
 
     private static IEnumerable<SearchCandidate> DrillCandidates(
         SearchQuery query,
-        IReadOnlyList<string> terms,
+        Func<string, string?> match,
         ProfileMetadata metadata)
     {
         foreach (var entry in InterviewDrillCatalog.Entries)
         {
-            if (SearchRules.MatchedTerm(entry.Title, terms) is null)
+            if (match(entry.Title) is null)
             {
                 continue;
             }
@@ -257,13 +267,13 @@ public sealed class SearchService(AppDbContext db)
 
     private static IEnumerable<SearchCandidate> CodingCandidates(
         SearchQuery query,
-        IReadOnlyList<string> terms,
+        Func<string, string?> match,
         ProfileMetadata metadata)
     {
         foreach (var challenge in CodingChallengeCatalog.Challenges)
         {
-            var titleMatch = SearchRules.MatchedTerm(challenge.Title, terms) is not null;
-            var descriptionTerm = SearchRules.MatchedTerm(challenge.Description, terms);
+            var titleMatch = match(challenge.Title) is not null;
+            var descriptionTerm = match(challenge.Description);
             if (!titleMatch && descriptionTerm is null)
             {
                 continue;
@@ -295,17 +305,43 @@ public sealed class SearchService(AppDbContext db)
         }
     }
 
+    private static IEnumerable<SearchCandidate> GlossaryCandidates(SearchQuery query, Func<string, string?> match)
+    {
+        foreach (var entry in GlossaryCatalog.All)
+        {
+            if (match(entry.Term) is null && entry.Aliases.All(alias => match(alias) is null))
+            {
+                continue;
+            }
+
+            var view = new SearchItemView(
+                entry.Id,
+                "glossary_term",
+                SearchRules.ClipTitle(entry.Term),
+                SearchRules.ClipSnippet(entry.Definition),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                SearchRules.BuildDeepLink("glossary_term", entry.Id));
+            yield return new SearchCandidate(view, SearchRules.MatchTier(entry.Term, query.Q));
+        }
+    }
+
     private static IEnumerable<SearchCandidate> CompetencyCandidates(
         SearchQuery query,
-        IReadOnlyList<string> terms,
+        Func<string, string?> match,
         ProfileMetadata metadata)
     {
         foreach (var profile in metadata.Profiles)
         {
             foreach (var competency in profile.Competencies)
             {
-                var titleMatch = SearchRules.MatchedTerm(competency.DisplayName, terms) is not null;
-                var descriptionTerm = SearchRules.MatchedTerm(competency.Description, terms);
+                var titleMatch = match(competency.DisplayName) is not null;
+                var descriptionTerm = match(competency.Description);
                 if (!titleMatch && descriptionTerm is null)
                 {
                     continue;

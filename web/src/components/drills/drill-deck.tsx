@@ -57,6 +57,7 @@ import {
   saveDrillRating,
   type DrillProgress,
 } from "@/lib/drills/progress";
+import { startItem } from "@/lib/drills/start-item";
 import { inlineCodeHeadingClassName, renderInlineCode } from "@/lib/glossary/inline-code";
 import type { PrepBank } from "@/lib/prep-bank/types";
 import { readDraft, writeDraft } from "@/lib/unsaved-drafts";
@@ -132,16 +133,6 @@ function resolvedProfileKey(
   return profiles[0]?.key ?? "";
 }
 
-function resolvedDrillId(
-  profileKey: string,
-  requestedDrillId: string | null | undefined,
-): string | null {
-  const drills = drillsForProfile(profileKey);
-  return (
-    drills.find((drill) => drill.id === requestedDrillId)?.id ?? drills[0]?.id ?? null
-  );
-}
-
 function navigationFromSearch(
   search: string,
   hash: string,
@@ -190,11 +181,12 @@ export function DrillDeck({
   const startingProfileKey = profiles.some((profile) => profile.key === initialProfileKey)
     ? initialProfileKey
     : (profiles[0]?.key ?? "");
-  const startingDrillId = resolvedDrillId(startingProfileKey, initialDrillId);
   // A deep link to a drill opens it whatever its level.
   const deepLinkedDrill =
     initialDrillId !== null &&
     drillsForProfile(startingProfileKey).some((drill) => drill.id === initialDrillId);
+  // Null lets the start rule choose the drill once the ratings have loaded.
+  const startingDrillId = deepLinkedDrill ? initialDrillId : null;
   const [levelChoice, setLevelChoice] = useState<LevelFilter | null>(() =>
     deepLinkedDrill &&
     !drillSuitsLevel(
@@ -399,11 +391,14 @@ export function DrillDeck({
     const previousDrill = activeDrillIdRef.current;
     const profileChanged = next.profileKey !== previousProfile;
     const drills = drillsForProfile(next.profileKey);
-    const nextDrillId = next.requestedDrillId
-      ? resolvedDrillId(next.profileKey, next.requestedDrillId)
-      : previousDrill && drills.some((drill) => drill.id === previousDrill)
-        ? previousDrill
-        : (drills[0]?.id ?? null);
+    const requestedDrillId =
+      drills.find((drill) => drill.id === next.requestedDrillId)?.id ?? null;
+    // Null on a profile change without a drill: the start rule then chooses one.
+    const nextDrillId = profileChanged
+      ? requestedDrillId
+      : next.requestedDrillId
+        ? (requestedDrillId ?? drills[0]?.id ?? null)
+        : previousDrill;
     // A link to a drill outside the level shown opens it, with all levels listed.
     if (
       next.requestedDrillId &&
@@ -421,7 +416,7 @@ export function DrillDeck({
     activeKeyRef.current = nextDrillId ? `${next.profileKey}:${nextDrillId}` : "";
     setActiveProfileKey(next.profileKey);
     setView(next.view);
-    setActiveDrillId(nextDrillId);
+    if (profileChanged || next.requestedDrillId) setActiveDrillId(nextDrillId);
     const hasFocus = Boolean(next.competencyKey || next.questionId);
     setPendingPrepFocus(
       hasFocus
@@ -553,8 +548,18 @@ export function DrillDeck({
   const profileProgress = progress[activeProfileKey] ?? {};
   const drilledCount = drills.filter((drill) => profileProgress[drill.id]).length;
   const firstUnrated = visibleDrills.find((drill) => !profileProgress[drill.id]);
-  const currentDrill =
-    visibleDrills.find((drill) => drill.id === activeDrillId) ?? visibleDrills[0] ?? null;
+  const currentDrill = startItem(visibleDrills, {
+    openId: activeDrillId,
+    hasDraft: (drillId) => {
+      const text = drillAnswerDrafts[`${activeProfileKey}:${drillId}`];
+      return text !== undefined && text.trim() !== (savedDrafts[activeProfileKey]?.[drillId] ?? "");
+    },
+    ratingOf: progressState === "ready" ? (drillId) => profileProgress[drillId]?.rating : null,
+  });
+  // Hold the chosen drill, so a later rating or draft never moves the learner.
+  if (currentDrill && currentDrill.id !== activeDrillId && progressState !== "loading") {
+    setActiveDrillId(currentDrill.id);
+  }
   const currentIndex = currentDrill ? visibleDrills.indexOf(currentDrill) : -1;
   const currentKey = currentDrill ? `${activeProfileKey}:${currentDrill.id}` : "";
   const targetLevel = defaultLevel?.trim().toLowerCase() ?? "";
@@ -710,24 +715,13 @@ export function DrillDeck({
   const switchProfile = (key: string) => {
     if (resettingRef.current || key === activeProfileKey) return;
     const nextProfile = profiles.find((entry) => entry.key === key);
-    const nextProgress = progress[key] ?? {};
-    const allNextDrills = drillsForProfile(key);
-    const nextLevel = resolveLevelFilter(allNextDrills, levelChoice, defaultLevel).filter;
-    const nextDrills = allNextDrills.filter((drill) => drillSuitsLevel(drill.id, nextLevel));
-    // A drill holding an unsaved answer comes first, so the learner finds the text again.
-    const drafted = nextDrills.find((drill) => {
-      const text = drillAnswerDrafts[`${key}:${drill.id}`];
-      return text !== undefined && text.trim() !== (savedDrafts[key]?.[drill.id] ?? "");
-    });
-    const nextDrill =
-      drafted ?? nextDrills.find((drill) => !nextProgress[drill.id]) ?? nextDrills[0];
     pendingRevealFocusRef.current = null;
     activeProfileKeyRef.current = key;
-    activeDrillIdRef.current = nextDrill?.id ?? null;
+    activeDrillIdRef.current = null;
     setActiveProfileKey(key);
     setPendingPrepFocus(null);
-    setActiveDrillId(nextDrill?.id ?? null);
-    activeKeyRef.current = nextDrill ? `${key}:${nextDrill.id}` : "";
+    setActiveDrillId(null);
+    activeKeyRef.current = "";
     setRevealedFor(null);
     setConfirmingReset(false);
     setSaveError(false);
@@ -763,11 +757,9 @@ export function DrillDeck({
     if (accountKey) writeDraft(drillLevelChoiceKey(accountKey), level);
     const nextVisible = drills.filter((drill) => drillSuitsLevel(drill.id, level));
     if (currentDrill && !nextVisible.some((drill) => drill.id === currentDrill.id)) {
-      const nextDrill =
-        nextVisible.find((drill) => !profileProgress[drill.id]) ?? nextVisible[0] ?? null;
       pendingRevealFocusRef.current = null;
-      setActiveDrillId(nextDrill?.id ?? null);
-      activeKeyRef.current = nextDrill ? `${activeProfileKey}:${nextDrill.id}` : "";
+      setActiveDrillId(null);
+      activeKeyRef.current = "";
       setRevealedFor(null);
       setConfirmingReset(false);
       setCoachError(null);
@@ -839,6 +831,7 @@ export function DrillDeck({
     pointerPickRef.current = false;
     focusNextRef.current = null;
     pendingRevealFocusRef.current = "revealed-heading";
+    setActiveDrillId(currentDrill.id);
     setRevealedFor(currentKey);
     setAnnouncement("Key points revealed. Compare your answer, then rate it.");
   };
@@ -993,7 +986,7 @@ export function DrillDeck({
         setRatedThisVisit(
           (previous) => new Set([...previous].filter((key) => !key.startsWith(`${profileKey}:`))),
         );
-        const firstDrillId = drillsForProfile(profileKey)[0]?.id ?? null;
+        const firstDrillId = visibleDrills[0]?.id ?? null;
         setActiveDrillId(firstDrillId);
         activeKeyRef.current = firstDrillId ? `${profileKey}:${firstDrillId}` : "";
         pendingResetFocus.current = "progress";
@@ -1170,7 +1163,7 @@ export function DrillDeck({
   const drillList = (
     <ol className="flex flex-col gap-2">
       {visibleDrills.map((drill, index) => {
-        const current = drill.id === currentDrill.id;
+        const current = drill.id === currentDrill?.id;
         const entry = profileProgress[drill.id];
         const statusText = entry
           ? `Rated: ${drillRatingOption(entry.rating).label}`
@@ -1449,19 +1442,18 @@ export function DrillDeck({
                 >
                   {currentDrill.title}
                 </CardTitle>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                <div className="flex items-center gap-2 text-xs text-text-secondary">
                   <span className="profile-icon grid size-6 shrink-0 place-items-center rounded-field">
                     <ProfileIcon aria-hidden className="size-3.5" />
                   </span>
-                  <span>{currentDrill.competencyName}</span>
-                  <span aria-hidden>·</span>
-                  <span>Rubric focus: {currentDrill.rubricFocus}</span>
-                  {!levelGap && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span>Levels: {drillLevelsText(currentDrill.id)}</span>
-                    </>
-                  )}
+                  {/* Each dot is to the left of its text; at the start of a line it is clipped. */}
+                  <span className="min-w-0 overflow-hidden">
+                    <span className="-ml-4 flex flex-wrap gap-y-1 *:relative *:pl-4 *:before:absolute *:before:left-1.5 *:before:content-['·'/'']">
+                      <span>{currentDrill.competencyName}</span>
+                      <span>Rubric focus: {currentDrill.rubricFocus}</span>
+                      {!levelGap && <span>Levels: {drillLevelsText(currentDrill.id)}</span>}
+                    </span>
+                  </span>
                 </div>
                 {levelGap && isLearningLevel(targetLevel) && (
                   <p className="text-sm text-text-secondary">
@@ -1516,6 +1508,7 @@ export function DrillDeck({
                     value={effectiveDraft}
                     onChange={(event) => {
                       const text = event.target.value;
+                      setActiveDrillId(currentDrill.id);
                       setDrillAnswerDrafts((previous) => ({
                         ...previous,
                         [currentKey]: text,

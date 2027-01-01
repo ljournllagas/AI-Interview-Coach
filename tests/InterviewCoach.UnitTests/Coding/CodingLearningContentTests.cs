@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using InterviewCoach.Application.Coding;
@@ -11,144 +10,6 @@ public sealed class CodingLearningContentTests
 {
     private const string CSharpKey = "distinct-in-order";
     private const string PythonKey = "top-k-tokens";
-
-    private const string CSharpPrelude = """
-        using System;
-        using System.Collections;
-        using System.Collections.Generic;
-        using System.Globalization;
-        using System.IO;
-        using System.Linq;
-        using System.Runtime.CompilerServices;
-        using System.Text.Json;
-
-        public static class Harness
-        {
-            private sealed record TestResult(string Name, bool Passed, string Message);
-
-            private static string ToJson(object? value)
-            {
-                if (value is null) return "null";
-                if (value is bool flag) return flag ? "true" : "false";
-                if (value is string text) return JsonSerializer.Serialize(text);
-                if (value is char character) return JsonSerializer.Serialize(character.ToString());
-                if (value is ITuple tuple)
-                {
-                    var parts = new List<string>();
-                    for (var index = 0; index < tuple.Length; index++) parts.Add(ToJson(tuple[index]));
-                    return "[" + string.Join(",", parts) + "]";
-                }
-                if (value is IEnumerable sequence)
-                {
-                    var parts = new List<string>();
-                    foreach (var item in sequence) parts.Add(ToJson(item));
-                    return "[" + string.Join(",", parts) + "]";
-                }
-                if (value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal)
-                    return Convert.ToString(value, CultureInfo.InvariantCulture) ?? "null";
-                return JsonSerializer.Serialize(value.ToString());
-            }
-
-            private static bool JsonMatches(JsonElement expected, JsonElement actual)
-            {
-                if (expected.ValueKind != actual.ValueKind) return false;
-                switch (expected.ValueKind)
-                {
-                    case JsonValueKind.Null:
-                    case JsonValueKind.True:
-                    case JsonValueKind.False:
-                        return true;
-                    case JsonValueKind.Number:
-                        return Math.Abs(expected.GetDouble() - actual.GetDouble()) <= 1e-9;
-                    case JsonValueKind.String:
-                        return string.Equals(expected.GetString(), actual.GetString(), StringComparison.Ordinal);
-                    case JsonValueKind.Array:
-                        var expectedItems = expected.EnumerateArray().ToList();
-                        var actualItems = actual.EnumerateArray().ToList();
-                        return expectedItems.Count == actualItems.Count
-                            && expectedItems.Zip(actualItems).All(pair => JsonMatches(pair.First, pair.Second));
-                    case JsonValueKind.Object:
-                        var expectedProperties = expected.EnumerateObject().ToDictionary(property => property.Name, property => property.Value, StringComparer.Ordinal);
-                        var actualProperties = actual.EnumerateObject().ToDictionary(property => property.Name, property => property.Value, StringComparer.Ordinal);
-                        return expectedProperties.Count == actualProperties.Count
-                            && expectedProperties.All(pair => actualProperties.TryGetValue(pair.Key, out var actualValue) && JsonMatches(pair.Value, actualValue));
-                    default:
-                        return false;
-                }
-            }
-
-            public static int Main(string[] args)
-            {
-                var results = new List<TestResult>();
-                void Run(string name, Func<bool> test)
-                {
-                    var passed = false;
-                    try { passed = test(); }
-                    catch { passed = false; }
-                    results.Add(new TestResult(name, passed, passed ? string.Empty : "Output did not match expected behavior."));
-                }
-        """;
-
-    private const string CSharpEpilogue = """
-                var json = JsonSerializer.Serialize(new { nonce = args[0], expected = results.Count, tests = results }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-                File.WriteAllText(args[1], json);
-                return results.All(item => item.Passed) ? 0 : 1;
-            }
-        }
-        """;
-
-    private const string PythonPrelude = """
-        import json
-        import math
-        import sys
-
-        from solution import {FUNCTION}
-
-        def _normalize(value):
-            if value is None or isinstance(value, (bool, int, float, str)):
-                return value
-            if isinstance(value, (list, tuple)):
-                return [_normalize(item) for item in value]
-            if isinstance(value, dict):
-                return {str(key): _normalize(item) for key, item in value.items()}
-            return value
-
-        def _matches(expected, actual):
-            if isinstance(expected, bool) or isinstance(actual, bool):
-                return type(expected) is type(actual) and expected == actual
-            if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
-                return math.fabs(expected - actual) <= 1e-9
-            if isinstance(expected, str) or isinstance(actual, str):
-                return type(expected) is type(actual) and expected == actual
-            if isinstance(expected, list) and isinstance(actual, list):
-                return len(expected) == len(actual) and all(_matches(left, right) for left, right in zip(expected, actual))
-            if isinstance(expected, dict) and isinstance(actual, dict):
-                return expected.keys() == actual.keys() and all(_matches(expected[key], actual[key]) for key in expected)
-            return expected is None and actual is None
-
-        def _raises_exact(action, name):
-            try:
-                action()
-                return False
-            except Exception as error:
-                return type(error).__name__ == name
-
-        tests = []
-
-        def run(name, test):
-            try:
-                passed = bool(test())
-            except Exception:
-                passed = False
-            tests.append({"name": name, "passed": passed, "message": "" if passed else "Output did not match expected behavior."})
-        """;
-
-    private const string PythonEnd = """
-        payload = {"nonce": sys.argv[1], "expected": len(tests), "tests": tests}
-        with open(sys.argv[2], "w", encoding="utf-8") as handle:
-            json.dump(payload, handle)
-        sys.exit(0 if all(item["passed"] for item in tests) else 1)
-        """;
 
     private static ProcessCodeExecutionRunner Runner() => new(Options.Create(new CodingRunnerOptions
     {
@@ -187,69 +48,12 @@ public sealed class CodingLearningContentTests
         "O(n + u log u) time",
         "O(u) space");
 
-    private static string Literal(string value) => JsonSerializer.Serialize(value);
-
-    private static string BuildCSharpHarness(IReadOnlyList<CodingExample> examples)
-    {
-        var tests = new StringBuilder();
-        for (var index = 0; index < examples.Count; index++)
-        {
-            var example = examples[index];
-            var name = Literal($"Example {index + 1}");
-            var output = example.Output.Trim();
-            if (output.StartsWith("throws ", StringComparison.Ordinal))
-            {
-                var exceptionName = output["throws ".Length..];
-                tests.Append($"                Run({name}, () => {{ try {{ {example.Input}; return false; }} catch (Exception error) {{ return error.GetType() == typeof({exceptionName}); }} }});\n");
-            }
-            else
-            {
-                tests.Append($"                Run({name}, () => {{ using var actual = JsonDocument.Parse(ToJson({example.Input})); using var expected = JsonDocument.Parse({Literal(output)}); return JsonMatches(expected.RootElement, actual.RootElement); }});\n");
-            }
-        }
-
-        return CSharpPrelude + "\n" + tests + CSharpEpilogue;
-    }
-
-    private static string BuildPythonHarness(string functionName, IReadOnlyList<CodingExample> examples)
-    {
-        var tests = new StringBuilder();
-        for (var index = 0; index < examples.Count; index++)
-        {
-            var example = examples[index];
-            var name = Literal($"Example {index + 1}");
-            var output = example.Output.Trim();
-            if (output.StartsWith("throws ", StringComparison.Ordinal))
-            {
-                var exceptionName = output["throws ".Length..];
-                tests.Append($"run({name}, lambda: _raises_exact(lambda: {example.Input}, {Literal(exceptionName)}))\n");
-            }
-            else
-            {
-                tests.Append($"run({name}, lambda: _matches(json.loads({Literal(output)}), _normalize({example.Input})))\n");
-            }
-        }
-
-        return PythonPrelude.Replace("{FUNCTION}", functionName) + "\n" + tests + PythonEnd;
-    }
-
-    private static (string Source, IReadOnlyList<string> TestNames) BuildExampleHarness(
-        CatalogEntry entry,
-        IReadOnlyList<CodingExample> examples)
-    {
-        var testNames = examples.Select((_, index) => $"Example {index + 1}").ToArray();
-        var source = entry.Challenge.Language == "csharp"
-            ? BuildCSharpHarness(examples)
-            : BuildPythonHarness(entry.Challenge.EntryPoint, examples);
-        return (source, testNames);
-    }
-
     private static async Task<CodeExecutionResult> RunExamplesAsync(
         CatalogEntry entry,
         IReadOnlyList<CodingExample> examples,
         string code)
     {
-        var (source, testNames) = BuildExampleHarness(entry, examples);
+        var (source, testNames) = CodingExampleHarness.Build(entry, examples);
         var runner = Runner();
         return await runner.RunHarnessForTestAsync(
             entry,

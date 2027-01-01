@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   codingChallengeHref,
@@ -19,6 +19,7 @@ import {
   writeGuidedPathChecks,
 } from "@/lib/career-profiles/guided-path-progress";
 import { learningLevels, type CompetencyHubView, type LearningLevel } from "@/lib/career-profiles/types";
+import { cn } from "@/lib/utils";
 
 type GuidedDuration = 10 | 20 | 30;
 
@@ -33,6 +34,12 @@ const durations: readonly GuidedDuration[] = [10, 20, 30];
 
 const linkClass =
   "tap-link inline-flex min-h-11 items-start text-sm font-medium text-primary hover:underline lg:items-center";
+
+// A drill title can be wider than a phone, so the label wraps.
+const solidClass = cn(
+  buttonVariants({ size: "sm" }),
+  "h-auto min-h-11 max-w-full shrink py-2 whitespace-normal",
+);
 
 const GUIDED_STEPS: readonly GuidedStep[] = [
   {
@@ -126,6 +133,8 @@ export function GuidedPath({
 
   const visibleSteps = GUIDED_STEPS.filter((step) => duration >= step.visibleFrom);
   const nextStep = visibleSteps.find((step) => !completed(step.id)) ?? null;
+  // The one solid action of the hub belongs to the next step.
+  const mainClass = (id: GuidedStep["id"]) => (id === nextStep?.id ? solidClass : linkClass);
   const levelLabel = learningLevels.find((entry) => entry.value === learningLevel)?.label ?? learningLevel;
   const firstPrep =
     hub.prepQuestions.find((item) => item.level === learningLevel) ?? hub.prepQuestions[0];
@@ -222,7 +231,7 @@ export function GuidedPath({
                 {/* Links share the title row: both start at the top and are 44px high. */}
                 <div className="flex flex-wrap items-start gap-x-4 lg:justify-end">
                   {step.id === "know-target" && (
-                    <a href="#hub-target-expectation" className={linkClass}>
+                    <a href="#hub-target-expectation" className={mainClass(step.id)}>
                       Read target expectation
                     </a>
                   )}
@@ -240,12 +249,12 @@ export function GuidedPath({
                             hub.competency.key,
                             firstPrep.id,
                           )}
-                          className={linkClass}
+                          className={mainClass(step.id)}
                         >
                           Open Prep Bank question
                         </Link>
                       ) : (
-                        <Link href={profilePrepBankHref} className={linkClass}>
+                        <Link href={profilePrepBankHref} className={mainClass(step.id)}>
                           Open Prep Bank
                         </Link>
                       )}
@@ -254,7 +263,7 @@ export function GuidedPath({
                   {step.id === "check-terms" && (
                     <Link
                       href={glossaryCompetencyHref(hub.profileKey, hub.competency.key)}
-                      className={linkClass}
+                      className={mainClass(step.id)}
                     >
                       Open glossary for this competency
                     </Link>
@@ -268,25 +277,28 @@ export function GuidedPath({
                             hub.competency.key,
                             firstPrep.id,
                           )}
-                          className={linkClass}
+                          className={mainClass(step.id)}
                         >
                           Practice Prep Bank question
                         </Link>
                       ) : firstDrill || firstCoding ? null : (
-                        <Link href={profilePrepBankHref} className={linkClass}>
+                        <Link href={profilePrepBankHref} className={mainClass(step.id)}>
                           Practice Prep Bank
                         </Link>
                       )}
                       {firstDrill && (
                         <Link
                           href={interviewDrillHref(hub.profileKey, firstDrill.id)}
-                          className={linkClass}
+                          className={firstPrep ? linkClass : mainClass(step.id)}
                         >
                           {`Open Interview Drill: ${firstDrill.title}`}
                         </Link>
                       )}
                       {firstCoding && (
-                        <Link href={codingChallengeHref(firstCoding.key)} className={linkClass}>
+                        <Link
+                          href={codingChallengeHref(firstCoding.key)}
+                          className={firstPrep || firstDrill ? linkClass : mainClass(step.id)}
+                        >
                           {`Practice Coding Lab: ${firstCoding.title}`}
                         </Link>
                       )}
@@ -309,14 +321,14 @@ export function GuidedPath({
                             learningLevel,
                             hub.competency.key,
                           )}
-                          className={linkClass}
+                          className={mainClass(step.id)}
                         >
                           Start learning interview
                         </Link>
                       )}
                       <Link
                         href={studyWorkspaceFormHref(hub.profileKey, hub.competency.key)}
-                        className={linkClass}
+                        className={aiBlocked ? mainClass(step.id) : linkClass}
                       >
                         Open Study
                       </Link>

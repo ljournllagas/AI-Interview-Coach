@@ -6,6 +6,8 @@ import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { InterviewDetail } from "@/lib/interviews/types";
 
+import { takeArrival } from "@/lib/arrival";
+
 import { InterviewReview } from "./interview-review";
 
 const refresh = vi.fn();
@@ -119,6 +121,8 @@ describe("InterviewReview", () => {
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(screen.queryByText("Voice sessions")).toBeNull();
+    // R23: the room that opens now takes the focus to its first question.
+    expect(takeArrival(`/interviews/${interview.id}`)).toBe(true);
   });
 
   it("shows_the_channel_in_the_plan_summary", () => {

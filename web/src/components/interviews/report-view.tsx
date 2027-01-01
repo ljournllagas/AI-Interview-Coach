@@ -25,7 +25,7 @@ import { ReportSectionExplainer, type ReportExplainerChoice } from "./report-ite
 import { ReportNav, revealSection } from "./report-nav";
 import { ScoreCheckSection } from "./score-check";
 import { StarRow } from "./star-row";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { useAiAccess } from "@/components/ai/ai-access-provider";
 import { AiUnavailableNotice } from "@/components/ai/ai-unavailable-notice";
@@ -107,6 +107,41 @@ function hasRubricGuidance(
 ): boolean {
   const { current, next } = explainRubricBand(rubric, dimensionKey, score);
   return current !== null || next !== null;
+}
+
+/** The state shown in place of a report. It hands its focus on when something replaces it. */
+function ReportStatus({
+  focusRef,
+  children,
+}: {
+  focusRef?: RefObject<boolean>;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!focusRef || !element) return;
+    if (focusRef.current) {
+      focusRef.current = false;
+      element.focus();
+    }
+    return () => {
+      if (element.contains(document.activeElement)) focusRef.current = true;
+    };
+  }, [focusRef]);
+
+  return (
+    <div
+      ref={ref}
+      role="group"
+      aria-label="Report status"
+      tabIndex={-1}
+      className="flex scroll-mt-20 flex-col gap-5 rounded-panel outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+    >
+      {children}
+    </div>
+  );
 }
 
 /** The ended-room report (R10): scores, coverage, per-question evaluations, and the retry states. */
@@ -207,6 +242,7 @@ export function ReportView({
   studyHubCompetencyKeys,
   rubric,
   sample = false,
+  focusRef,
 }: {
   interview: InterviewDetail;
   turns?: TurnView[];
@@ -223,6 +259,8 @@ export function ReportView({
   rubric?: CareerProfileRubricStudy | null;
   /** The public sample report: no learner actions and no API call. */
   sample?: boolean;
+  /** True when the next state or report shown here must take the focus. */
+  focusRef?: RefObject<boolean>;
 }) {
   const router = useRouter();
   const { aiAccess } = useAiAccess();
@@ -242,6 +280,14 @@ export function ReportView({
   const [allDimensionGuidance, setAllDimensionGuidance] = useState(false);
   const report = live ?? initialReport;
   const pending = report?.status === "pending";
+
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const hasDocument = Boolean(report?.report);
+  useLayoutEffect(() => {
+    if (!focusRef?.current || !headingRef.current) return;
+    focusRef.current = false;
+    headingRef.current.focus();
+  }, [focusRef, hasDocument]);
 
   useEffect(() => {
     if (sample || interview.status !== "ended" || !pending) return;
@@ -459,78 +505,82 @@ export function ReportView({
     <section aria-label="Interview report" className="flex flex-col gap-5">
       {report?.status === "completed" && <ReportNav sample={sample} />}
       {canRetry && aiBlocked && <AiUnavailableNotice feature="report" compact />}
-      {error !== null && (
-        <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {!hasDocument && (
+        <ReportStatus focusRef={focusRef}>
+          {error !== null && (
+            <p role="alert" className="rounded-field border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 px-3 py-2 text-sm text-danger">
+              {error}
+            </p>
+          )}
 
-      {report?.status === "failed" && (
-        <div className="flex flex-col gap-3 rounded-panel border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <AlertTriangle aria-hidden className="size-5 text-danger" />
-            <p className="text-text-secondary">The report couldn&apos;t be generated.</p>
-            <div className="ml-auto flex items-center gap-3">
-              <Link
-                href="#report-transcript"
-                className="tap-link text-sm font-medium text-primary hover:underline"
-              >
-                View transcript
-              </Link>
-              {canRetry && <Button disabled={aiBlocked} onClick={onRetry}>Retry</Button>}
-            </div>
-          </div>
-          <p className="text-sm text-text-secondary">
-            {hasAnsweredTurn
-              ? "Your answers and transcript are saved. Retrying only rebuilds the report."
-              : "This session ended before any answers were saved, so there is no report to rebuild."}
-          </p>
-        </div>
-      )}
-      {pending && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex flex-col gap-3 rounded-panel border border-info/30 bg-info/5 p-4"
-        >
-          <div className="flex flex-wrap items-center gap-3">
-            <RefreshCw aria-hidden className="size-4 animate-spin text-info" />
-            <div className="flex flex-col">
-              <p className="text-text-primary">Generating the report.</p>
+          {report?.status === "failed" && (
+            <div className="flex flex-col gap-3 rounded-panel border border-danger/30 bg-danger/5 dark:border-danger/50 dark:bg-danger/10 p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <AlertTriangle aria-hidden className="size-5 text-danger" />
+                <p className="text-text-secondary">The report couldn&apos;t be generated.</p>
+                <div className="ml-auto flex items-center gap-3">
+                  <Link
+                    href="#report-transcript"
+                    className="tap-link text-sm font-medium text-primary hover:underline"
+                  >
+                    View transcript
+                  </Link>
+                  {canRetry && <Button disabled={aiBlocked} onClick={onRetry}>Retry</Button>}
+                </div>
+              </div>
               <p className="text-sm text-text-secondary">
-                Your answers and transcript are saved. This usually takes under two minutes.
+                {hasAnsweredTurn
+                  ? "Your answers and transcript are saved. Retrying only rebuilds the report."
+                  : "This session ended before any answers were saved, so there is no report to rebuild."}
               </p>
             </div>
-            <div className="ml-auto flex gap-2">
-              <Button variant="outline" onClick={onReload}>
-                Refresh now
-              </Button>
-              {canRetry && <Button disabled={aiBlocked} onClick={onRetry}>Retry</Button>}
-            </div>
-          </div>
-          <div aria-hidden className="flex flex-col gap-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="h-24 animate-pulse rounded-panel bg-border dark:bg-[var(--color-border-strong)]" />
-              <div className="h-24 animate-pulse rounded-panel bg-border dark:bg-[var(--color-border-strong)]" />
-            </div>
-            {[0, 1, 2, 3, 4].map((index) => (
-              <div key={index} className="flex flex-col gap-1.5">
-                <div className="h-3 w-1/3 animate-pulse rounded-full bg-border dark:bg-[var(--color-border-strong)]" />
-                <div className="h-1.5 w-full animate-pulse rounded-full bg-border dark:bg-[var(--color-border-strong)]" />
+          )}
+          {pending && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex flex-col gap-3 rounded-panel border border-info/30 bg-info/5 p-4"
+            >
+              <div className="flex flex-wrap items-center gap-3">
+                <RefreshCw aria-hidden className="size-4 animate-spin text-info" />
+                <div className="flex flex-col">
+                  <p className="text-text-primary">Generating the report.</p>
+                  <p className="text-sm text-text-secondary">
+                    Your answers and transcript are saved. This usually takes under two minutes.
+                  </p>
+                </div>
+                <div className="ml-auto flex gap-2">
+                  <Button variant="outline" onClick={onReload}>
+                    Refresh now
+                  </Button>
+                  {canRetry && <Button disabled={aiBlocked} onClick={onRetry}>Retry</Button>}
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
+              <div aria-hidden className="flex flex-col gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="h-24 animate-pulse rounded-panel bg-border dark:bg-[var(--color-border-strong)]" />
+                  <div className="h-24 animate-pulse rounded-panel bg-border dark:bg-[var(--color-border-strong)]" />
+                </div>
+                {[0, 1, 2, 3, 4].map((index) => (
+                  <div key={index} className="flex flex-col gap-1.5">
+                    <div className="h-3 w-1/3 animate-pulse rounded-full bg-border dark:bg-[var(--color-border-strong)]" />
+                    <div className="h-1.5 w-full animate-pulse rounded-full bg-border dark:bg-[var(--color-border-strong)]" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {loadFailed && report === undefined && (
+            <div>
+              <Button variant="outline" onClick={onReload}>
+                <RefreshCw aria-hidden />
+                Try again
+              </Button>
+            </div>
+          )}
+          {report === null && <p className="text-text-secondary">No report is available.</p>}
+        </ReportStatus>
       )}
-      {loadFailed && report === undefined && (
-        <div>
-          <Button variant="outline" onClick={onReload}>
-            <RefreshCw aria-hidden />
-            Try again
-          </Button>
-        </div>
-      )}
-      {report === null && <p className="text-text-secondary">No report is available.</p>}
 
       {reportDocument !== null && (
         <>
@@ -554,9 +604,13 @@ export function ReportView({
                         {`${profileName ?? interview.careerProfileKey} · Design round`}
                       </p>
                     )}
-                    <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
+                    <h2
+                      ref={headingRef}
+                      tabIndex={-1}
+                      className="scroll-mt-20 self-start rounded-sm text-xs font-semibold tracking-[0.12em] text-text-muted uppercase outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                    >
                       Overall score
-                    </p>
+                    </h2>
                     <p className="sr-only">{`Overall score: ${reportDocument.overall.toFixed(1)}`}</p>
                     <StatusPill
                       tone={scoreBand(reportDocument.overall).tone}
@@ -690,7 +744,7 @@ export function ReportView({
                     </p>
                     {ranked.length > 1 && (
                       <p className="text-text-secondary">
-                        Needs work:{" "}
+                        {ranked.at(-1)!.score! >= 7.5 ? "Lowest:" : "Needs work:"}{" "}
                         <span className="font-medium text-text-primary">
                           {ranked.at(-1)!.displayName} {ranked.at(-1)!.score?.toFixed(1)}
                         </span>

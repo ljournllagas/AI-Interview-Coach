@@ -1082,7 +1082,7 @@ describe("PrepBankPanel", () => {
     expect(
       (await screen.findByRole("status", { name: "Prep Bank practice updates" })).textContent,
     ).toBe(
-      "Saved rating: Needs practice. Next time, say your answer out loud first, then tick what you covered.",
+      "Saved rating: Needs practice. Next time, add: explains tokens with a concrete example.",
     );
     expect(screen.getByRole("region", { name: "Model answer" })).toBeTruthy();
     expect(screen.getAllByText("Needs practice").length).toBeGreaterThan(0);
@@ -1146,6 +1146,8 @@ describe("PrepBankPanel", () => {
     });
     renderPanel();
     await waitReady();
+    // A rated question is not the start question (R35).
+    fireEvent.click(screen.getByRole("button", { name: /1\. Explain how tokens/ }));
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
     expect(screen.getAllByText("Got it").length).toBeGreaterThan(0);
 
@@ -1381,6 +1383,8 @@ describe("PrepBankPanel", () => {
     first.unmount();
     renderPanel();
     await waitReady();
+    // A rated question is not the start question (R35).
+    fireEvent.click(screen.getByRole("button", { name: /1\. Explain how tokens/ }));
     expect(calls).toBe(2);
     expect(
       (screen.getByLabelText("Write your answer first (optional)") as HTMLTextAreaElement).value,
@@ -1961,6 +1965,8 @@ describe("PrepBankPanel", () => {
     });
     renderPanel();
     await waitReady();
+    // A rated question is not the start question (R35).
+    fireEvent.click(screen.getByRole("button", { name: /1\. Explain how tokens/ }));
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
     const clear = screen.getByRole("button", { name: "Clear rating" });
     clear.focus();
@@ -2254,7 +2260,7 @@ describe("PrepBankPanel", () => {
     const next = await screen.findByRole("button", { name: "Next weak question" });
     expect(screen.getByRole("link", { name: "Today's review" }).getAttribute("href")).toBe("/review");
     expect(screen.getByRole("button", { name: "Got it" }).getAttribute("aria-pressed")).toBe("true");
-    expect(document.activeElement).toBe(next);
+    await waitFor(() => expect(document.activeElement).toBe(next));
     expect(screen.queryByText(/^Last time/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
@@ -2282,7 +2288,7 @@ describe("PrepBankPanel Next time note", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" }));
     fireEvent.click(screen.getByRole("button", { name: "Needs practice" }));
 
-    const text = "Next time, say your answer out loud first, then tick what you covered.";
+    const text = "Next time, add:";
     const note = await screen.findByText(text);
     expect(note.closest('[aria-label="Rate this answer"]')).toBeTruthy();
     expect(screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent).toContain(
@@ -2296,5 +2302,68 @@ describe("PrepBankPanel Next time note", () => {
     expect(
       screen.getByRole("status", { name: "Prep Bank practice updates" }).textContent,
     ).not.toContain("Next time");
+  });
+});
+
+describe("PrepBankPanel start question (R35, R36)", () => {
+  // Three questions with easy ids; the first is junior, the last senior.
+  const three = {
+    ...bank,
+    items: ["a", "b", "c"].map((id, index) => ({
+      ...bank.items[0],
+      id,
+      question: `Question ${id}?`,
+      competencyKey: index === 0 ? "one" : "two",
+      competencyDisplayName: index === 0 ? "One" : "Two",
+    })),
+  };
+  const rated = (questionId: string, rating: "needs-practice" | "got-it") =>
+    progressRow({ questionId, rating });
+  const shown = () => screen.getByRole("heading", { level: 3, name: /^Question/ }).textContent;
+
+  it("opens the first weak question, then the first unrated one", async () => {
+    mockProgressGet([rated("a", "got-it"), rated("c", "needs-practice")]);
+    renderPanel({}, three);
+    await waitReady();
+    expect(shown()).toBe("Question c?");
+    // A later filter change works as before: the first question that the filters show.
+    fireEvent.change(screen.getByLabelText("Competency"), { target: { value: "two" } });
+    expect(shown()).toBe("Question b?");
+    cleanup();
+
+    mockProgressGet([rated("a", "got-it")]);
+    renderPanel({}, three);
+    await waitReady();
+    expect(shown()).toBe("Question b?");
+  });
+
+  it("keeps the named question, and applies a competency link before the rule", async () => {
+    mockProgressGet([rated("a", "needs-practice"), rated("c", "needs-practice")]);
+    renderPanel({ initialQuestionId: "b" }, three);
+    await waitReady();
+    expect(shown()).toBe("Question b?");
+    cleanup();
+
+    renderPanel({ initialCompetencyKey: "two" }, three);
+    await waitReady();
+    expect(shown()).toBe("Question c?");
+  });
+
+  it("does not move a learner who revealed or picked while ratings load", async () => {
+    for (const engage of [
+      () => fireEvent.click(screen.getByRole("button", { name: "Reveal model answer" })),
+      () => fireEvent.click(screen.getAllByRole("button", { name: /Question a/ })[0]),
+    ]) {
+      const held = deferred<PrepBankProgressRow[]>();
+      apiFetchMock.mockImplementation(async (path: string) =>
+        path === progressPath ? held.promise : [],
+      );
+      renderPanel({}, three);
+      engage();
+      await act(async () => held.resolve([rated("c", "needs-practice")]));
+      await waitReady();
+      expect(shown()).toBe("Question a?");
+      cleanup();
+    }
   });
 });

@@ -83,18 +83,25 @@ describe("navGroupsFor with optional coding", () => {
     const links = within(practice).getAllByRole("link");
     expect(links.at(-1)?.getAttribute("href")).toBe("/coding");
     expect(links.at(-1)?.textContent).toContain("Optional");
-    // The marker is named apart from the label, as on the rail.
-    expect(within(practice).getByRole("link", { name: "Coding Lab (optional)" })).toBe(links.at(-1));
+    // The name comes from the visible text (WCAG 2.5.3), with a space before the marker.
+    expect(within(practice).getByRole("link", { name: "Coding Lab Optional" })).toBe(links.at(-1));
+    expect(links.at(-1)?.hasAttribute("aria-label")).toBe(false);
 
     const rail = screen.getByRole("complementary", { name: "Compact navigation" });
     expect(within(rail).getByRole("link", { name: "Coding Lab (optional)" })).toBeTruthy();
+  });
+
+  it("keeps a full name and tooltip in the collapsed sidebar", () => {
+    render(<Sidebar codingOptional initialCollapsed />);
+    const link = screen.getByRole("link", { name: "Coding Lab (optional)" });
+    expect(link.getAttribute("data-tooltip")).toBe("Coding Lab (optional)");
   });
 
   it("names the marked item apart from its marker in the mobile drawer", () => {
     render(<MobileDrawer open onOpenChange={vi.fn()} codingOptional />);
     const drawer = document.querySelector('[data-slot="sheet-content"]') as HTMLElement;
     const practice = within(drawer).getByRole("list", { name: "Practice" });
-    expect(within(practice).getByRole("link", { name: "Coding Lab (optional)" }).getAttribute("href")).toBe(
+    expect(within(practice).getByRole("link", { name: "Coding Lab Optional" }).getAttribute("href")).toBe(
       "/coding",
     );
   });

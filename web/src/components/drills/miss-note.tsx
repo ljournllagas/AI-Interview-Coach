@@ -12,11 +12,16 @@ function guidance(points: readonly string[], checked: readonly boolean[] = []) {
       missed,
     };
   }
-  if (missed.length < points.length) return { lead: "Next time, add:", missed };
-  return {
-    lead: "Next time, say your answer out loud first, then tick what you covered.",
-    missed: [],
-  };
+  if (points.length === 0) {
+    return {
+      lead: "Next time, say your answer out loud first, then tick what you covered.",
+      missed,
+    };
+  }
+  if (missed.length === points.length && points.length > 2) {
+    return { lead: "Start with these, then add the rest next time:", missed: missed.slice(0, 2) };
+  }
+  return { lead: "Next time, add:", missed };
 }
 
 /** The note as plain text, for the live region each practice surface already has. */

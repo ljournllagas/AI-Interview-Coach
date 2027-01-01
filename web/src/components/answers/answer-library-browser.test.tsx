@@ -413,6 +413,19 @@ describe("AnswerLibraryBrowser tabs and filters", () => {
     expect(screen.queryByText("Second prep question about records")).toBeNull();
   });
 
+  it("marks the selected source with the tinted chip style (R38)", () => {
+    renderBrowser(library());
+
+    const [selected, other] = within(
+      screen.getByRole("group", { name: "Answer sources" }),
+    ).getAllByRole("button");
+    expect([...selected.classList]).toEqual(
+      expect.arrayContaining(["border-primary", "bg-primary-subtle", "text-primary"]),
+    );
+    expect(selected.classList.contains("bg-primary")).toBe(false);
+    expect(other.classList.contains("bg-primary-subtle")).toBe(false);
+  });
+
   it("offers labeled search, competency and sort controls with defaults", () => {
     renderBrowser(library());
 

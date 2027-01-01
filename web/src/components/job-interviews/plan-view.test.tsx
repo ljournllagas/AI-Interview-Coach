@@ -287,3 +287,99 @@ describe("PlanView", () => {
     });
   });
 });
+
+describe("PlanView today (R48)", () => {
+  const solid = () =>
+    screen
+      .queryAllByRole("link")
+      .filter((link) => link.classList.contains("bg-primary"))
+      .map((link) => link.getAttribute("aria-label") ?? link.textContent);
+  const interview30 = { durationMinutes: 30, mode: "learning" };
+
+  it("marks only the week that contains today", () => {
+    render(<PlanView data={jobInterviewPlan({ plan: longPlan })} practiceHrefs={practiceHrefs} />);
+
+    expect(screen.getAllByRole("heading", { level: 2 }).map((node) => node.textContent)).toEqual([
+      "This week · Week of Dec 21, 2026",
+      "Week of Jan 11, 2027 · Review",
+    ]);
+    expect(solid()).toEqual(["Practice: Caching"]);
+  });
+
+  it.each(["2026-12-21", "2026-12-27"])("counts %s as a day of that week", (today) => {
+    render(<PlanView data={jobInterviewPlan({ today, plan: longPlan })} practiceHrefs={{}} />);
+
+    expect(screen.getByRole("heading", { name: /^This week · Week of Dec 21, 2026/ })).toBeTruthy();
+  });
+
+  it("gives the solid button to the first interview when no competency has practice", () => {
+    render(<PlanView data={jobInterviewPlan({ plan: longPlan })} practiceHrefs={{}} />);
+
+    expect(solid()).toEqual(["Start a 30-minute interview in Learning Mode"]);
+  });
+
+  it("uses only today in a short plan", () => {
+    const day = (date: string) => ({
+      date,
+      kind: "study" as const,
+      prepBrief: false,
+      competencies: [caching],
+      practice: [interview30],
+    });
+    render(
+      <PlanView
+        data={jobInterviewPlan({
+          plan: { state: "short", days: [day("2026-12-26"), day("2026-12-27")] },
+        })}
+        practiceHrefs={practiceHrefs}
+      />,
+    );
+
+    expect(solid()).toEqual(["Practice: Caching"]);
+    expect(
+      within(screen.getByRole("region", { name: /Today/ })).getByRole("link", {
+        name: "Practice: Caching",
+      }).classList.contains("bg-primary"),
+    ).toBe(true);
+  });
+
+  it("has no solid practice for an unselected profile or a week that is not this one", () => {
+    const { rerender } = render(
+      <PlanView
+        data={jobInterviewPlan({ profileSelected: false, plan: longPlan })}
+        practiceHrefs={practiceHrefs}
+      />,
+    );
+    expect(solid()).toEqual([]);
+
+    rerender(
+      <PlanView
+        data={jobInterviewPlan({ today: "2027-01-05", plan: longPlan })}
+        practiceHrefs={practiceHrefs}
+      />,
+    );
+    expect(solid()).toEqual([]);
+  });
+
+  it("leaves the solid button to Add the record", () => {
+    const data = jobInterviewPlan({
+      interview: jobInterview({ interviewDate: "2026-12-26" }),
+      plan: {
+        state: "short",
+        daysUntil: 0,
+        days: [
+          {
+            date: "2026-12-26",
+            kind: "interview",
+            prepBrief: false,
+            competencies: [],
+            practice: [interview30],
+          },
+        ],
+      },
+    });
+    render(<PlanView data={data} practiceHrefs={{}} />);
+
+    expect(solid()).toEqual(["Add the record"]);
+  });
+});

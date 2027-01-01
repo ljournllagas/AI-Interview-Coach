@@ -1,6 +1,9 @@
-export function codingFailureGuidance(status: string): string | null {
+/** `examplesPass`: the public examples ran after the failure and all of them pass. */
+export function codingFailureGuidance(status: string, examplesPass = false): string | null {
   switch (status) {
     case "failed":
+      if (examplesPass)
+        return "All the examples pass, so the problem is in a case they do not show. Read the failed test names, then check the rules and edge cases again.";
       return "Compare your output with the examples and check edge cases, then run the tests again.";
     case "compile_error":
       return "Fix the compile or syntax error, then run the tests again.";
@@ -13,7 +16,7 @@ export function codingFailureGuidance(status: string): string | null {
   }
 }
 
-export function codingDebugChecklist(status: string): string[] {
+export function codingDebugChecklist(status: string, examplesPass = false): string[] {
   switch (status) {
     case "compile_error":
       return [
@@ -35,7 +38,7 @@ export function codingDebugChecklist(status: string): string[] {
       ];
     case "failed":
       return [
-        "Compare your output with each visible example.",
+        ...(examplesPass ? [] : ["Compare your output with each visible example."]),
         "Test edge cases: empty input, one item, duplicates and the largest values.",
         "Check the return type and output format.",
       ];

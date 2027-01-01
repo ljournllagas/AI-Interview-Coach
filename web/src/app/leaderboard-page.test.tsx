@@ -43,10 +43,10 @@ function mockApi(
   });
 }
 
-async function open(search: Record<string, string> = {}) {
+async function open(search: Record<string, string> = {}, profileKey = "dotnet-backend-engineer") {
   render(
     await LeaderboardPage({
-      params: Promise.resolve({ profileKey: "dotnet-backend-engineer" }),
+      params: Promise.resolve({ profileKey }),
       searchParams: Promise.resolve(search),
     }),
   );
@@ -67,7 +67,7 @@ describe("leaderboard page", () => {
     expect(screen.getByRole("heading", { name: ".NET Backend Engineer leaderboard" })).toBeTruthy();
     expect(
       screen.getByText(
-        "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. A completed Rival Challenge gives both members 5 points. Your first 3 of these bonuses each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key. In Limited Mode, Engineering Manager earns nothing.",
+        "Coding Lab passes and Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. A completed Rival Challenge gives both members 5 points. Your first 3 of these bonuses each week count. Limited Mode accounts earn coding points only, because an Interview needs a Gemini API Key.",
       ),
     ).toBeTruthy();
     expect(link("This week").getAttribute("aria-current")).toBe("page");
@@ -197,5 +197,32 @@ describe("leaderboard page", () => {
 
     expect(saveLeaderboardMe).toHaveBeenCalledWith({ dismissNameReset: true });
     await waitFor(() => expect(screen.queryByText(message)).toBeNull());
+  });
+});
+
+describe("leaderboard texts and chips", () => {
+  it("tells only Engineering Manager that it earns nothing in Limited Mode (R40)", async () => {
+    mockApi(() => leaderboardBoard({ profileName: "Engineering Manager" }));
+
+    await open({}, "engineering-manager");
+
+    expect(
+      screen.getByText(
+        "Interview Mode reports earn Signal Points, a practice score. Your 3 highest Interviews each week count. A completed Rival Challenge gives both members 5 points. Your first 3 of these bonuses each week count. An Interview needs a Gemini API Key. In Limited Mode, this profile earns nothing.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("marks the selected chip with the tinted style (R38)", async () => {
+    mockApi(() => leaderboardBoard());
+
+    await open();
+
+    for (const name of ["This week", "All levels", "All members"]) {
+      expect([...link(name).classList]).toEqual(
+        expect.arrayContaining(["border-primary", "bg-primary-subtle", "text-primary"]),
+      );
+    }
+    expect(link("All time").classList.contains("bg-primary-subtle")).toBe(false);
   });
 });

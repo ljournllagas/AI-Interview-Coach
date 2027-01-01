@@ -554,3 +554,46 @@ describe("GuidedPath", () => {
     expect(historyReplace).not.toHaveBeenCalled();
   });
 });
+
+describe("GuidedPath solid action (R42)", () => {
+  const solid = () =>
+    screen
+      .queryAllByRole("link")
+      .filter((link) => link.classList.contains("bg-primary"))
+      .map((link) => link.textContent);
+  const check = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name }));
+
+  it("moves the one solid link along the steps, then shows none", () => {
+    renderPath();
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    expect(solid()).toEqual(["Read target expectation"]);
+    check("Know the target");
+    expect(solid()).toEqual(["Open Prep Bank question"]);
+    expect(screen.getByRole("link", { name: "Curated resources" }).className).toContain("tap-link");
+    check("Learn");
+    expect(solid()).toEqual(["Open glossary for this competency"]);
+    check("Check terms");
+    expect(solid()).toEqual(["Practice Prep Bank question"]);
+    check("Recall and practice");
+    expect(solid()).toEqual(["Start learning interview"]);
+    check("Prove it");
+    expect(solid()).toEqual([]);
+  });
+
+  it("takes the first link of Recall practice, and Study when AI is off", () => {
+    renderPath({
+      view: hub({ prepQuestions: [] }),
+      aiBlocked: true,
+      blockers: { needsKey: true, needsConsent: false },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+    check("Know the target");
+    expect(solid()).toEqual(["Open Prep Bank"]);
+    check("Learn");
+    check("Check terms");
+    expect(solid()).toEqual(["Open Interview Drill: Diagnosing an N+1 query"]);
+    check("Recall and practice");
+    expect(solid()).toEqual(["Open Study"]);
+  });
+});

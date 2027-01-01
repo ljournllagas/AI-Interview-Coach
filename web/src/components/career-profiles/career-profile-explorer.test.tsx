@@ -509,7 +509,12 @@ describe("CareerProfileExplorer", () => {
     };
     renderExplorer({ rubricStudy });
 
-    expect(screen.getByText("Scoring guide for Technical Accuracy")).toBeTruthy();
+    // R39: the chevron pattern, not the native triangle.
+    for (const label of ["Scoring guide for Technical Accuracy", "Profile details"]) {
+      const summary = screen.getByText(label);
+      expect(summary.classList.contains("list-none")).toBe(true);
+      expect(summary.querySelector("svg")).toBeTruthy();
+    }
     expect(screen.getByText("Evidence: A checkable technical claim.")).toBeTruthy();
     const items = screen
       .getByText("Scoring guide for Technical Accuracy")
@@ -915,6 +920,8 @@ describe("CareerProfileExplorer", () => {
     weakOnlyIn: [],
     href: "/drills?profile=dotnet-backend-engineer&drill=d1",
     questionId: "q1",
+    drillId: null,
+    drillHref: null,
   };
 
   it("replaces_the_learning_order_with_the_level_list_and_keeps_study_and_save", () => {

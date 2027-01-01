@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { takeArrival } from "@/lib/arrival";
 import { BANNED_WORDS } from "@/lib/certificates/texts";
 import type { CertificateListView, CertificateView, CodingTrackView } from "@/lib/certificates/types";
 
@@ -127,12 +128,25 @@ describe("CertificatesCard", () => {
     expect(screen.queryByRole("button", { name: "Create my certificate" })).toBeNull();
   });
 
-  it("says that a profile with no coding track has no certificate", () => {
-    card(states.no_track);
+  it("hides the card for a profile with no coding track and no certificate (R41)", () => {
+    const { container } = card(states.no_track);
 
-    expect(text()).toContain(
-      "Engineering Manager has no coding track, so it has no certificate.",
-    );
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("keeps the card for a profile with no coding track when the learner has a certificate (R41)", () => {
+    card(view({ track: null, certificates: [certificate] }));
+
+    expect(screen.getByRole("link", { name: "Open" })).toBeTruthy();
+    expect(text()).toContain("Engineering Manager has no coding track, so it has no certificate.");
+  });
+
+  it("opens How this is earned with the chevron pattern (R39)", () => {
+    card(states.none);
+
+    const summary = screen.getByText("How this is earned");
+    expect(summary.classList.contains("list-none")).toBe(true);
+    expect(summary.querySelector("svg")).toBeTruthy();
   });
 
   it("keeps the list when the feature is off", () => {
@@ -185,6 +199,7 @@ describe("CertificatesCard", () => {
     submit();
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/certificates/c1"));
+    expect(takeArrival("/certificates/c1")).toBe(true);
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/certificates", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

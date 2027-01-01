@@ -3,6 +3,8 @@ import { datesText, languagesText } from "@/lib/certificates/texts";
 import type { CertificateView } from "@/lib/certificates/types";
 import { formatManilaDate } from "@/lib/dates";
 
+import { CertificateHeading } from "./certificate-heading";
+
 /**
  * The certificate itself: paper white with dark text in both themes, so the colors are
  * fixed and not theme tokens. No header, aside or nav: the print styles hide them.
@@ -16,9 +18,7 @@ export function CertificateSheet({ certificate }: { certificate: CertificateView
         <BrandTile size="md" />
         AI Interview Coach
       </p>
-      <h1 className="font-heading text-3xl font-semibold tracking-[-0.035em] text-[var(--palette-mint-800)] sm:text-4xl">
-        Certificate of practice
-      </h1>
+      <CertificateHeading path={`/certificates/${certificate.id}`} />
       <p className="text-sm text-[var(--palette-neutral-700)]">This records that</p>
       <p className="max-w-full font-heading text-2xl font-semibold break-words sm:text-3xl">
         {certificate.holderName}

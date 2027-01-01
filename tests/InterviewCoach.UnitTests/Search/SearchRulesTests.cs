@@ -559,6 +559,7 @@ public sealed class SearchRulesTests
         Assert.Equal(
             "/career-profiles/ai-engineer/competencies/ai.llm-mechanics",
             SearchRules.BuildDeepLink("competency", "ai-engineer:ai.llm-mechanics", "ai-engineer", "ai.llm-mechanics"));
+        Assert.Equal("/glossary#cache-stampede", SearchRules.BuildDeepLink("glossary_term", "cache-stampede"));
         Assert.Equal($"/study/{workspaceId}", SearchRules.BuildDeepLink("study_workspace", workspaceId));
         Assert.Equal(
             $"/study/{workspaceId}#study-lesson-{itemId}",
@@ -613,6 +614,23 @@ public sealed class SearchRulesTests
         Assert.Equal(query, terms[0]);
         Assert.Contains(other, terms);
         Assert.DoesNotContain("Embedding", terms);
+    }
+
+    [Theory]
+    [InlineData("caching", "Use a cache here", "cache")]
+    [InlineData("caching", "Cached responses", "Cached")]
+    [InlineData("state", "Two states", "states")]
+    [InlineData("state", "HTTP status codes", null)]
+    [InlineData("state", "The estate", null)]
+    [InlineData("queries", "Write a query", "query")]
+    [InlineData("string", "Two strings", null)]
+    [InlineData("cache", "Caching", "Caching")]
+    [InlineData("test", "Testing", null)]
+    [InlineData("async", "Asynced", null)]
+    [InlineData("caching data", "Use a cache here", null)]
+    public void Word_form_matches_the_stem_with_one_ending(string query, string text, string? expected)
+    {
+        Assert.Equal(expected, SearchRules.WordFormMatcher(query)?.Invoke(text));
     }
 
     [Fact]

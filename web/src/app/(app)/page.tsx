@@ -298,7 +298,9 @@ export default async function DashboardPage() {
       : blockers.needsKey
         ? "add a Gemini API key"
         : "review AI consent";
-  const reviewDue = (reviewQueue?.totalCount ?? 0) > 0;
+  const reviewCount = reviewQueue?.totalCount ?? 0;
+  const reviewDue = reviewCount > 0;
+  const reviewHero = reviewDue && (aiBlocked || !openInterview);
   // A due review (it is scheduled) and an open interview keep the hero's solid action; otherwise the
   // named weak topic is the most specific next step, so it takes the primary.
   const weakIsPrimary = weakSpot !== null && !reviewDue && !openInterview;
@@ -318,6 +320,21 @@ export default async function DashboardPage() {
   const firstInterviewHref = learningProfile
     ? `/interviews/new?profile=${encodeURIComponent(learningProfile.key)}&level=${learningLevel}&mode=learning&duration=15`
     : "/interviews/new?mode=learning&duration=15";
+  // A source that failed to load is null and counts as no rating, so the cards stay.
+  const hasAnyRating =
+    hasDrillRating ||
+    [selfRatedSources.prep, selfRatedSources.coding, selfRatedSources.glossaryProgress].some(
+      (rows) => hasRating(rows, recallRatings),
+    );
+  const viewer = board?.viewer;
+  const showRankCard =
+    !hasAnyRating ||
+    !viewer ||
+    viewer.row.points > 0 ||
+    Boolean(viewer.row.kudos) ||
+    Boolean(viewer.openChallenges);
+  const showSideColumn = improvements.length > 0 || (!isNewLearner && !hasAnyRating);
+  const twoColumns = !isNewLearner && showSideColumn;
   const firstStepCopy = isNewLearner
     ? canCodeLab
       ? "Drills, study topics and challenges follow this Career Profile."
@@ -369,8 +386,8 @@ export default async function DashboardPage() {
     description: firstTopic
       ? `Start with ${firstTopic.displayName}: short steps for 10, 20 or 30 minutes.`
       : "Pick a topic on your learning map and follow its short steps.",
-    // The guided path ends in a rated Prep Bank answer, so that counts as well as a workspace.
-    done: workspaceList.length > 0 || hasRating(selfRatedSources.prep, recallRatings),
+    // A first self-rating hides the whole card, so no step reads the ratings.
+    done: workspaceList.length > 0,
   };
   const codingStep = {
     key: "coding",
@@ -404,7 +421,7 @@ export default async function DashboardPage() {
           href: drillsHref,
           description:
             "Answer a role-specific prompt, reveal the key points and rate yourself. No AI key needed.",
-          done: hasDrillRating,
+          done: false,
         },
         studyStep,
         codingStep,
@@ -465,7 +482,6 @@ export default async function DashboardPage() {
     </Card>
   );
 
-  const showHeroProgress = !reviewDue || (!aiBlocked && Boolean(openInterview));
   const budgetCard = aiBlocked ? (
     <Card>
       <CardHeader>
@@ -524,11 +540,13 @@ export default async function DashboardPage() {
               {longDate.format(new Date())}
             </p>
             <p className="max-w-xl text-base leading-relaxed text-stage-secondary">
-              {aiBlocked
-                ? canCodeLab
-                  ? `Try an interview drill, study a competency or run a Coding Lab challenge — or unlock AI interviews with your ${aiUnlockMissing}.`
-                  : `Try an interview drill, study a competency or explore your Career Profile — or unlock AI interviews with your ${aiUnlockMissing}.`
-                : "Pick up where you left off, or start a focused practice session."}
+              {reviewHero
+                ? `You have ${reviewCount} ${reviewCount === 1 ? "item" : "items"} due for review today.`
+                : aiBlocked
+                  ? canCodeLab
+                    ? `Try an interview drill, study a competency or run a Coding Lab challenge — or unlock AI interviews with your ${aiUnlockMissing}.`
+                    : `Try an interview drill, study a competency or explore your Career Profile — or unlock AI interviews with your ${aiUnlockMissing}.`
+                  : "Pick up where you left off, or start a focused practice session."}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2.5">
               {aiBlocked && isNewLearner && !reviewDue ? (
@@ -582,7 +600,7 @@ export default async function DashboardPage() {
                   {openInterview ? "Resume interview" : "Start interview"}
                 </LinkButton>
               )}
-              {showHeroProgress && (
+              {!reviewHero && (
                 <LinkButton href="/progress" variant="stageGhost">
                   <ChartNoAxesCombined aria-hidden />
                   Progress &amp; insights
@@ -616,7 +634,7 @@ export default async function DashboardPage() {
 
         <SignalOrb
           live={openInterview !== undefined}
-          className="pointer-events-none absolute -top-10 -right-12 w-48 opacity-35 sm:opacity-45 lg:hidden"
+          className="pointer-events-none absolute -top-10 -right-12 w-48 opacity-45 max-sm:hidden lg:hidden"
         />
       </section>
 
@@ -670,7 +688,7 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      {isNewLearner && firstWeekCard}
+      {isNewLearner && !hasAnyRating && firstWeekCard}
 
       <WhatsNewCard />
 
@@ -865,7 +883,7 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-      {(!isNewLearner || reviewDue) && (
+      {(!isNewLearner || reviewDue) && !reviewHero && (
         <section aria-label="Due for review">
           <ReviewQueueCard initialQueue={reviewQueue} />
         </section>
@@ -903,17 +921,17 @@ export default async function DashboardPage() {
       )}
 
       {/* Points come after the learning track, the next step, today's review and the score cards. */}
-      <RankCard board={board} />
+      {showRankCard && <RankCard board={board} />}
 
       {(!isNewLearner || !aiBlocked || improvements.length > 0) && (
         <div
           className={
-            isNewLearner
-              ? "flex flex-col gap-4"
-              : "grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] xl:grid-rows-[auto_1fr] xl:gap-5"
+            twoColumns
+              ? "grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] xl:grid-rows-[auto_1fr] xl:gap-5"
+              : "flex flex-col gap-4"
           }
         >
-          {!isNewLearner && (
+          {!isNewLearner && !(hasAnyRating && interviews.length === 0) && (
             <Card>
               <CardHeader>
                 <div className="flex w-full items-center justify-between gap-2">
@@ -1007,12 +1025,12 @@ export default async function DashboardPage() {
             </Card>
           )}
 
-          {(improvements.length > 0 || !isNewLearner) && (
+          {showSideColumn && (
             <div
               className={
-                isNewLearner
-                  ? "flex flex-col gap-4"
-                  : "flex flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:gap-5"
+                twoColumns
+                  ? "flex flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:gap-5"
+                  : "flex flex-col gap-4"
               }
             >
               {improvements.length > 0 ? (
@@ -1055,7 +1073,7 @@ export default async function DashboardPage() {
           )}
 
           {!(isNewLearner && aiBlocked) && (
-            <div className={isNewLearner ? undefined : "xl:col-start-1 xl:row-start-2"}>
+            <div className={twoColumns ? "xl:col-start-1 xl:row-start-2" : undefined}>
               {budgetCard}
             </div>
           )}

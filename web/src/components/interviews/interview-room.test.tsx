@@ -17,6 +17,8 @@ import type {
   TurnView,
 } from "@/lib/interviews/types";
 
+import { setArrival } from "@/lib/arrival";
+
 import { InterviewRoom } from "./interview-room";
 
 const push = vi.fn();
@@ -38,8 +40,15 @@ vi.mock("mermaid", () => ({
   },
 }));
 
+const voiceRoom = vi.hoisted(() => ({
+  onEnvelope: null as ((envelope: InterviewEnvelope, endedByLearner?: boolean) => void) | null,
+}));
+
 vi.mock("@/components/interviews/voice/voice-room", () => ({
-  VoiceRoom: () => <div>Voice room</div>,
+  VoiceRoom: ({ onEnvelope }: { onEnvelope: NonNullable<typeof voiceRoom.onEnvelope> }) => {
+    voiceRoom.onEnvelope = onEnvelope;
+    return <div>Voice room</div>;
+  },
 }));
 
 vi.mock("@monaco-editor/react", () => ({
@@ -241,6 +250,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // The dialog library shares one animation-frame queue; a fake frame that never runs blocks the next test.
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers();
   vi.useRealTimers();
 });
 
@@ -969,6 +980,137 @@ describe("InterviewRoom", () => {
     expect(
       apiFetchMock.mock.calls.some(([path]) => path === `${interviewPath}/report`),
     ).toBe(true);
+  });
+
+  const endInterview = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "End interview" }));
+  };
+  const answered = [turn({ answer: "I chose Postgres.", answerId: "answer-1" })];
+  const activeText = () => document.activeElement?.textContent;
+
+  it("R23 focuses the first question when the app opens the room, also when it arrives later", async () => {
+    setArrival("/interviews/interview-1");
+    mockApi({ [`GET ${interviewPath}/transcript`]: () => transcriptOf("active", [turn()]) });
+    vi.useFakeTimers();
+    renderRoom(transcriptOf("active", []));
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => vi.advanceTimersByTime(5_000));
+    await act(async () => undefined);
+    expect(activeText()).toBe(turn().question);
+
+    // A later visit by a link finds the variable read.
+    cleanup();
+    renderRoom(transcriptOf("active", [turn()]));
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("R23 leaves the focus alone for another room, a voice session and a control in use", async () => {
+    setArrival("/interviews/interview-9");
+    renderRoom(transcriptOf("active", [turn()]));
+    expect(document.activeElement).toBe(document.body);
+    cleanup();
+
+    setArrival("/interviews/interview-1");
+    renderRoom(transcriptOf("active", [turn()], { channel: "voice" }));
+    expect(document.activeElement).toBe(document.body);
+    cleanup();
+
+    const other = document.body.appendChild(document.createElement("button"));
+    other.focus();
+    setArrival("/interviews/interview-1");
+    renderRoom(transcriptOf("active", [turn()]));
+    expect(document.activeElement).toBe(other);
+    other.remove();
+  });
+
+  it("R23 focuses the next question after an answer, unless another control has the focus", async () => {
+    const nextTurn = turn({ id: "turn-2", sequence: 2, question: "What would you change about it?" });
+    let resolveAnswer!: (value: InterviewEnvelope) => void;
+    mockApi({
+      [`GET ${interviewPath}/transcript`]: () => transcriptOf("active", [...answered, nextTurn]),
+      [`POST ${interviewPath}/answers`]: () =>
+        new Promise<InterviewEnvelope>((resolve) => {
+          resolveAnswer = resolve;
+        }),
+    });
+    const other = document.body.appendChild(document.createElement("button"));
+    const answer = async (focusOther: boolean) => {
+      renderRoom(transcriptOf("active", [turn()]));
+      fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "I chose Postgres." } });
+      const button = screen.getByRole("button", { name: "Send answer" });
+      button.focus();
+      fireEvent.click(button);
+      if (focusOther) other.focus();
+      await act(async () => resolveAnswer(envelope("active", nextTurn)));
+      await screen.findByText(nextTurn.question);
+    };
+
+    await answer(false);
+    await waitFor(() => expect(activeText()).toBe(nextTurn.question));
+    cleanup();
+    await answer(true);
+    expect(document.activeElement).toBe(other);
+    other.remove();
+  });
+
+  it("R24 focuses the status after the learner ends, then the report heading that replaces it", async () => {
+    const pending = reportView({ status: "pending", report: null, evaluations: [] });
+    let current = pending;
+    mockApi({
+      [`POST ${interviewPath}/complete`]: () => completeResponse("pending"),
+      [`GET ${interviewPath}/report`]: () => current,
+    });
+    renderRoom(transcriptOf("active", answered));
+    await endInterview();
+    await screen.findByText("Generating the report.");
+    await waitFor(() => expect(activeText()).toContain("Generating the report."));
+
+    current = reportView();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh now" }));
+    const heading = await screen.findByRole("heading", { name: "Overall score" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it("R24 focuses the heading when a poll brings the report, and a failed load keeps a status", async () => {
+    let loads = 0;
+    mockApi({
+      [`POST ${interviewPath}/complete`]: () => completeResponse("pending"),
+      [`GET ${interviewPath}/report`]: () => {
+        loads += 1;
+        if (loads === 1) throw new ApiError(500, "down", "SERVER_ERROR");
+        return loads === 2
+          ? reportView({ status: "pending", report: null, evaluations: [] })
+          : reportView();
+      },
+    });
+    renderRoom(transcriptOf("active", answered));
+    await endInterview();
+    await screen.findByRole("button", { name: "Try again" });
+    await waitFor(() => expect(activeText()).toContain("Try again"));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Generating the report.");
+    expect(activeText()).toContain("Generating the report.");
+    const heading = await screen.findByRole("heading", { name: "Overall score" }, { timeout: 8_000 });
+    expect(document.activeElement).toBe(heading);
+  }, 12_000);
+
+  it.each([true, false])("R24 focuses the report of a voice session only after the learner's end (%s)", async (endedByLearner) => {
+    mockApi({ [`GET ${interviewPath}/report`]: () => reportView() });
+    renderRoom(transcriptOf("active", answered, { channel: "voice" }));
+    act(() => voiceRoom.onEnvelope!(completeResponse("completed"), endedByLearner));
+    const heading = await screen.findByRole("heading", { name: "Overall score" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(endedByLearner ? heading : document.body),
+    );
+  });
+
+  it("R24 keeps the focus on an ended room that opens or polls by itself", async () => {
+    mockApi({ [`GET ${interviewPath}/report`]: () => reportView() });
+    renderRoom(transcriptOf("ended", answered));
+    await screen.findByRole("heading", { name: "Overall score" });
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("a_failed_report_retries_and_refreshes", async () => {

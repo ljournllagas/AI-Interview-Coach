@@ -364,6 +364,12 @@ async function waitForPanelReady() {
   });
 }
 
+/** A rated drill is not the start drill (R34), so a test about one opens it. */
+function openListedDrill(index: number) {
+  const list = screen.getByRole("complementary", { name: "Drill list" });
+  fireEvent.click(within(list).getAllByRole("button")[index]);
+}
+
 async function renderReadyDeck(
   initialProfileKey = "ai-engineer",
   initialDrillId?: string | null,
@@ -665,6 +671,7 @@ describe("DrillDeck", () => {
     progressRows = [progressRow("ai-engineer", aiDrills[0].id, "strong")];
 
     await renderReadyDeck("ai-engineer");
+    openListedDrill(0);
 
     expect(screen.getByText(`1 of ${aiDrills.length} drilled`)).toBeTruthy();
     expect(screen.getByText("Rated: Strong", { selector: "span" })).toBeTruthy();
@@ -699,6 +706,7 @@ describe("DrillDeck", () => {
         : undefined,
     );
     await renderReadyDeck("ai-engineer");
+    openListedDrill(0);
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
     const solid = screen.getByRole("radio", { name: "Solid" });
 
@@ -709,7 +717,7 @@ describe("DrillDeck", () => {
     expect(screen.getByText(/^Saved\./).textContent).toBe(
       "Saved. Back in Today's review on Mar 5, 2099.",
     );
-    expect(document.activeElement).toBe(next);
+    await waitFor(() => expect(document.activeElement).toBe(next));
     fireEvent.click(next);
     expect(screen.getByRole("heading", { level: 2, name: otherWeak.title })).toBeTruthy();
   });
@@ -1411,6 +1419,7 @@ describe("DrillDeck", () => {
       return undefined;
     });
     await renderReadyDeck("ai-engineer");
+    openListedDrill(0);
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
     const ratingGroup = screen.getByRole("group", { name: "How did that answer compare?" });
     const solidRadio = within(ratingGroup).getByRole("radio", { name: "Solid" }) as HTMLInputElement;
@@ -1619,6 +1628,7 @@ describe("DrillDeck", () => {
       return undefined;
     });
     await renderReadyDeck("ai-engineer");
+    openListedDrill(0);
     fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
     fireEvent.click(screen.getByRole("radio", { name: "Solid" }));
     await screen.findByRole("button", { name: /Next drill/ });
@@ -2192,6 +2202,7 @@ describe("DrillDeck", () => {
       throw new Error(`unexpected apiFetch: ${path}`);
     });
     await renderReadyDeck("ai-engineer");
+    openListedDrill(0);
     await waitForCoachReady();
     fireEvent.change(drillAnswerTextarea(), { target: { value: "Submitted answer" } });
     fireEvent.click(
@@ -3205,5 +3216,106 @@ describe("DrillDeck Next time note", () => {
     expect(screen.queryByText("Next time, add:")).toBeNull();
     expect(screen.getByRole("region", { name: "Coaching feedback" })).toBeTruthy();
     expect(screen.getByText(/^Saved rating: Solid/).textContent).not.toContain("Next time");
+  });
+});
+
+describe("DrillDeck start drill (R34, R36)", () => {
+  const heading = (title: string) => screen.queryByRole("heading", { level: 2, name: title });
+  const ai = (index: number, rating: string) =>
+    progressRow("ai-engineer", aiDrills[index].id, rating);
+
+  function holdProgress() {
+    const held = deferred<ProgressRow[]>();
+    overrideApiFetch((path) => (path === progressPath ? held.promise : undefined));
+    return held;
+  }
+
+  it("opens the first weak drill, then the first unrated one", async () => {
+    progressRows = [ai(0, "solid"), ai(3, "needs-practice")];
+    await renderReadyDeck();
+    expect(heading(aiDrills[3].title)).toBeTruthy();
+    cleanup();
+
+    progressRows = [ai(0, "solid")];
+    await renderReadyDeck();
+    expect(heading(aiDrills[1].title)).toBeTruthy();
+  });
+
+  it("applies once: a rating does not move the learner", async () => {
+    progressRows = [ai(3, "needs-practice")];
+    await renderReadyDeck();
+    fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Solid/ }));
+    await waitFor(() => expect(saveCalls()).toHaveLength(1));
+    expect(heading(aiDrills[3].title)).toBeTruthy();
+  });
+
+  it("keeps the drill the URL names", async () => {
+    progressRows = [ai(3, "needs-practice")];
+    await renderReadyDeck("ai-engineer", aiDrills[2].id);
+    expect(heading(aiDrills[2].title)).toBeTruthy();
+  });
+
+  it("does not move a learner who typed, revealed or picked while ratings load", async () => {
+    const acts: [number, () => void][] = [
+      [0, () => fireEvent.change(drillAnswerTextarea(), { target: { value: "Mine" } })],
+      [0, () => fireEvent.click(screen.getByRole("button", { name: "Reveal key points" }))],
+      [1, () => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^2\\. `) }))],
+    ];
+    for (const [index, engage] of acts) {
+      const held = holdProgress();
+      renderDeck();
+      engage();
+      await act(async () => held.resolve([ai(3, "needs-practice")]));
+      await screen.findByText(/^\d+ of \d+ drilled$/);
+      expect(heading(aiDrills[index].title)).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("starts the rule again after a profile change while ratings load", async () => {
+    const held = holdProgress();
+    renderDeck();
+    fireEvent.change(drillAnswerTextarea(), { target: { value: "Mine" } });
+    chooseProfile("engineering-manager");
+    await act(async () =>
+      held.resolve([progressRow("engineering-manager", managerDrills[2].id, "needs-practice")]),
+    );
+    await waitFor(() => expect(heading(managerDrills[2].title)).toBeTruthy());
+
+    // The unsaved answer wins when the learner comes back.
+    chooseProfile("ai-engineer");
+    expect(heading(aiDrills[0].title)).toBeTruthy();
+    expect(drillAnswerTextarea().value).toBe("Mine");
+  });
+
+  it("applies the rule to a profile opened by a link", async () => {
+    progressRows = [progressRow("engineering-manager", managerDrills[2].id, "needs-practice")];
+    await renderReadyDeck();
+    await navigateTo("/drills?profile=engineering-manager");
+    expect(heading(managerDrills[2].title)).toBeTruthy();
+  });
+
+  it("opens the first drill when ratings fail to load", async () => {
+    const held = holdProgress();
+    renderDeck();
+    await act(async () => held.reject(new Error("offline")));
+    expect(heading(aiDrills[0].title)).toBeTruthy();
+  });
+
+  it("applies after a level change that hides the open drill, and only then", async () => {
+    const at = (level: "junior" | "architect") =>
+      aiDrills.filter((drill) => levelsForDrill(drill.id).includes(level));
+    const weak = at("architect").filter((drill) => !at("junior").includes(drill)).at(-1)!;
+    const open = at("junior").find((drill) => !at("architect").includes(drill))!;
+    progressRows = [
+      progressRow("ai-engineer", weak.id, "needs-practice"),
+    ];
+    await renderReadyDeck("ai-engineer", open.id);
+    const level = screen.getByLabelText("Level", { selector: "#drills-level" });
+    fireEvent.change(level, { target: { value: "junior" } });
+    expect(heading(open.title)).toBeTruthy();
+    fireEvent.change(level, { target: { value: "architect" } });
+    expect(heading(weak.title)).toBeTruthy();
   });
 });

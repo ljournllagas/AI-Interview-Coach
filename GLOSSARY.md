@@ -289,7 +289,7 @@ The user's `Needs practice`/`Got it` self-rating of their latest Coding Attempt 
 _Avoid_: Code grade, challenge score
 
 **Coding Challenge Learning Content**:
-Server-owned key-free learning material for every Coding Lab challenge: 2-4 visible example test cases (call-expression input, JSON or exact `throws <ExceptionType>` output, plain-language explanation) separate from the hidden harness, three progressive on-demand hints (approach nudge, high-level outline, edge cases and pitfalls) revealed one at a time in component memory only, a reference solution (the existing harness reference solution), a learning explanation, and time/space complexity. Examples and hints are public challenge metadata; the reference solution, explanation and complexity are attempt-gated (shown automatically after a passing attempt or after explicit reveal once the user has at least one persisted attempt for that exact challenge/profile, 403 `CODING_SOLUTION_LOCKED` before any attempt). Never includes hidden tests or harness source.
+Server-owned key-free learning material for every Coding Lab challenge: 2-4 visible example test cases (call-expression input, JSON or exact `throws <ExceptionType>` output, plain-language explanation) separate from the hidden harness, three progressive on-demand hints (approach nudge, high-level outline, edge cases and pitfalls) revealed one at a time in component memory only, a reference solution (the existing harness reference solution), a learning explanation, and time/space complexity. Examples and hints are public challenge metadata; the reference solution, explanation and complexity are attempt-gated (shown automatically after a passing attempt or after explicit reveal once the user has at least one persisted attempt for that exact challenge/profile, 403 `CODING_SOLUTION_LOCKED` before any attempt). After a run that fails, the learner's code runs on the examples in a second process, and Coding Lab shows the input, the expected value and the learner's value of each failed example. Never includes hidden tests or harness source.
 _Avoid_: Hidden tests, reference-solution library, persisted hint state
 
 **Prep Brief**:
@@ -349,7 +349,7 @@ A learner-authored Markdown note stored in a Guided Study Workspace and supplied
 _Avoid_: Grade, assessment, transcript
 
 **Global Search**:
-The read-only header command palette (`Ctrl/Cmd+K` or the Search trigger) and `GET /api/v1/search` endpoint that search static catalogs (Prep Bank questions, Interview Drills, Coding Lab challenges, current published competencies) and the signed-in user's own Guided Study content and latest completed interview reports, with filters, bounded deterministic grouped results and deep links to exact items; key-free, no external index or persisted search data, and never mastery, Proficiency or evidence.
+The read-only header command palette (`Ctrl/Cmd+K` or the Search trigger) and `GET /api/v1/search` endpoint that search static catalogs (Prep Bank questions, Interview Drills, Coding Lab challenges, current published competencies, Glossary terms) and the signed-in user's own Guided Study content and latest completed interview reports, with filters, bounded deterministic grouped results and deep links to exact items; a one-word query also finds other forms of the word in the static catalogs (`caching` finds `cache`); key-free, no external index or persisted search data, and never mastery, Proficiency or evidence.
 _Avoid_: Search engine, search index, full-text index
 
 **Glossary**:

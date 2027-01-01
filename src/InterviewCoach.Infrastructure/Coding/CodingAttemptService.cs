@@ -72,6 +72,7 @@ public sealed class CodingAttemptService(
                 compileError = result.CompileError,
                 runtimeError = result.RuntimeError,
                 timedOut = result.TimedOut,
+                examples = result.Examples,
             },
             JsonOptions);
         var attempt = new CodingAttempt
@@ -172,6 +173,7 @@ public sealed class CodingAttemptService(
                 result?.CompileError,
                 result?.RuntimeError,
                 result?.TimedOut ?? false,
+                result?.Examples ?? [],
                 row.CreatedAt,
                 previousRow is null ? null : PreviousView(previousRow),
                 ParseFeedback(row),
@@ -502,6 +504,7 @@ public sealed class CodingAttemptService(
             result?.CompileError,
             result?.RuntimeError,
             result?.TimedOut ?? false,
+            result?.Examples ?? [],
             attempt.CreatedAt,
             previousView,
             ParseFeedback(attempt),
@@ -678,7 +681,8 @@ public sealed class CodingAttemptService(
         IReadOnlyList<CodeTestResult>? Tests,
         string? CompileError,
         string? RuntimeError,
-        bool TimedOut);
+        bool TimedOut,
+        IReadOnlyList<CodeExampleResult>? Examples);
 
     private sealed record StoredPrepBriefContent(
         string? Summary,

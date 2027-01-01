@@ -10,6 +10,8 @@ import {
 } from "@/components/interviews/history-list";
 import { LinkButton } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { aiAccessBlockers } from "@/lib/ai/key-state";
+import type { Bootstrap } from "@/lib/api/client";
 import { NotReadyError, UnauthorizedError } from "@/lib/api/errors";
 import { serverApiJson } from "@/lib/api/server-fetch";
 import { loadCompletedReports } from "@/lib/interviews/reports";
@@ -67,6 +69,9 @@ export default async function InterviewsPage({
   const sort =
     params?.sort === "oldest" || params?.sort === "score" ? params.sort : "newest";
 
+  // Without it the button stays "Start interview".
+  const bootstrapPromise = serverApiJson<Bootstrap>("/api/v1/bootstrap").catch(() => null);
+
   let all: InterviewHistoryItem[];
   let rows: InterviewHistoryItem[];
   try {
@@ -92,6 +97,11 @@ export default async function InterviewsPage({
     throw error;
   }
 
+  const bootstrap = await bootstrapPromise;
+  const needsKey =
+    bootstrap?.aiAccess !== undefined &&
+    aiAccessBlockers(bootstrap.aiAccess, bootstrap.aiConsentState).needsKey;
+  const aiBlocked = bootstrap?.aiAccess?.aiAvailable === false;
   const openInterview = all.find((item) => openInterviewStatuses.includes(item.status));
 
   // Newest-first, so the first name seen per key is the newest snapshotted one.
@@ -143,16 +153,25 @@ export default async function InterviewsPage({
         title="Interview History"
         description="Every completed, interrupted and abandoned session. Open any row to read the transcript and report."
         actions={
-          <LinkButton
-            href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
-          >
-            {openInterview ? (
-              <ArrowRight aria-hidden className="size-4" />
-            ) : (
-              <Plus aria-hidden className="size-4" />
-            )}
-            {openInterview ? "Resume interview" : "Start interview"}
-          </LinkButton>
+          aiBlocked && !openInterview ? (
+            <LinkButton
+              href={needsKey ? "/settings#gemini-key" : "/settings#privacy"}
+              variant="outline"
+            >
+              {needsKey ? "Add Gemini API key" : "Review AI consent"}
+            </LinkButton>
+          ) : (
+            <LinkButton
+              href={openInterview ? `/interviews/${openInterview.id}` : "/interviews/new"}
+            >
+              {openInterview ? (
+                <ArrowRight aria-hidden className="size-4" />
+              ) : (
+                <Plus aria-hidden className="size-4" />
+              )}
+              {openInterview ? "Resume interview" : "Start interview"}
+            </LinkButton>
+          )
         }
       />
 

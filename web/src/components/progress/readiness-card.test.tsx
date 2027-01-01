@@ -155,6 +155,22 @@ describe("ReadinessCard", () => {
     ).toBeTruthy();
   });
 
+  it("R27 folds the requirements and levels only while there is not enough evidence", () => {
+    const { unmount } = show({ state: "not_enough_evidence", rubricChanged: true });
+
+    const details = screen.getByText("See the requirements").closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.querySelector("nav[aria-label='Readiness level']")).toBeTruthy();
+    expect(details.querySelector("ul[aria-label='Requirements']")).toBeTruthy();
+    for (const text of ["Not enough evidence yet", /^Built from your assessed/, /new rubric/]) {
+      expect(details.contains(screen.getByText(text))).toBe(false);
+    }
+
+    unmount();
+    show({ state: "some_open" });
+    expect(screen.queryByText("See the requirements")).toBeNull();
+  });
+
   it("offers_the_four_levels_and_marks_the_shown_one", () => {
     show();
 

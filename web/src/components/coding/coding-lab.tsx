@@ -19,11 +19,13 @@ import { solutionWarning } from "@/lib/certificates/texts";
 import { useCertificateTrack } from "@/lib/certificates/use-track";
 import { profilePresentation } from "@/lib/career-profiles/presentation";
 import { projectHref } from "@/lib/career-profiles/links";
+import { briefGroups, markCode } from "@/lib/coding/brief";
 import { diffCode } from "@/lib/coding/code-diff";
 import { applyFeedback } from "@/lib/coding/feedback";
 import { isSolutionLockedError, loadChallengeSolution } from "@/lib/coding/learning";
 import { codingDebugChecklist, codingFailureGuidance, codingStatusSummary } from "@/lib/coding/status";
 import type {
+  CodeExampleResult,
   CodingAttemptHistoryView,
   CodingAttemptView,
   CodingChallenge,
@@ -35,6 +37,7 @@ import type {
 } from "@/lib/coding/types";
 import { formatManilaDate } from "@/lib/dates";
 import { returnSentence, reviewReturn } from "@/lib/drills/next-weak";
+import { renderInlineCode } from "@/lib/glossary/inline-code";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +63,62 @@ const ratingOptions = [
 /** A rating save in this visit. `returns` is set once the save succeeds. */
 type RatingSave = { pending?: boolean; returns?: string | null; error?: string };
 
+function LabelledCode({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">{label}</p>
+      <pre className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-words text-text-primary">
+        <code>{value}</code>
+      </pre>
+    </div>
+  );
+}
+
+/** The failed examples of a run, each with the result of the learner's code. */
+function FailedExamples({ examples, id }: { examples: CodeExampleResult[]; id: string }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h4 id={id} className="font-heading text-sm font-semibold text-text-primary">
+        Compare with the examples
+      </h4>
+      <p className="text-sm text-text-secondary">
+        {`${examples.filter((example) => example.passed).length} of ${examples.length} examples pass.`}
+      </p>
+      <ul className="flex flex-col gap-3">
+        {examples.map(
+          (example, index) =>
+            !example.passed && (
+              <li
+                key={index}
+                className="flex min-w-0 flex-col gap-2 rounded-tile border border-border p-3"
+              >
+                <LabelledCode label="Input" value={example.input} />
+                <LabelledCode label="Expected" value={example.expected} />
+                <LabelledCode label="Your result" value={example.actual} />
+              </li>
+            ),
+        )}
+      </ul>
+    </section>
+  );
+}
+
+function ChallengeBrief({ description }: { description: string }) {
+  return briefGroups(description).map((group) => (
+    <section key={group.heading} className="flex flex-col gap-1">
+      <h3 className="font-heading text-sm font-semibold text-text-primary">{group.heading}</h3>
+      {group.sentences.map((sentence, index) => (
+        <p
+          key={index}
+          className="max-w-[60ch] text-sm leading-relaxed break-words text-text-secondary"
+        >
+          {renderInlineCode(markCode(sentence))}
+        </p>
+      ))}
+    </section>
+  ));
+}
+
 function ChallengeExampleItem({
   example,
   index,
@@ -70,22 +129,8 @@ function ChallengeExampleItem({
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-tile border border-border p-3">
       <p className="text-sm font-medium text-text-primary">{`Example ${index + 1}`}</p>
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-          Input
-        </p>
-        <pre className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-words text-text-primary">
-          <code>{example.input}</code>
-        </pre>
-      </div>
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">
-          Output
-        </p>
-        <pre className="min-w-0 overflow-x-auto rounded-field border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-words text-text-primary">
-          <code>{example.output}</code>
-        </pre>
-      </div>
+      <LabelledCode label="Input" value={example.input} />
+      <LabelledCode label="Output" value={example.output} />
       <p className="text-sm leading-relaxed text-text-secondary">{example.explanation}</p>
     </li>
   );
@@ -275,6 +320,7 @@ export function toAttemptView(item: CodingAttemptHistoryView): CodingAttemptView
     passedTests: item.passedTests,
     totalTests: item.totalTests,
     tests: item.tests,
+    examples: item.examples,
     compileError: item.compileError,
     runtimeError: item.runtimeError,
     timedOut: item.timedOut,
@@ -398,6 +444,8 @@ export function CodingLab({
   const [solutionStatuses, setSolutionStatuses] = useState<Record<string, "loading" | "error">>({});
   const [solutionLockedByServer, setSolutionLockedByServer] = useState<Record<string, boolean>>({});
   const [compareOpen, setCompareOpen] = useState<Record<string, boolean>>({});
+  const [controlsOpen, setControlsOpen] = useState(!initialChallenge);
+  const [hadMatch, setHadMatch] = useState(Boolean(initialChallenge));
   const [ratingSaves, setRatingSaves] = useState<Record<string, RatingSave>>({});
   const [runningKey, setRunningKey] = useState<string | null>(null);
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null);
@@ -424,6 +472,12 @@ export function CodingLab({
     filteredChallenges.find((challenge) => challenge.key === activeKey) ??
     filteredChallenges[0] ??
     null;
+  // No match opens the selects. A later match leaves them open: one of them can have the focus.
+  const hasMatch = filteredChallenges.length > 0;
+  if (hasMatch !== hadMatch) {
+    setHadMatch(hasMatch);
+    if (!hasMatch) setControlsOpen(true);
+  }
   const activeChallengeKey = activeChallenge?.key ?? null;
   activeKeyRef.current = activeChallengeKey;
   // Rises after a run and after an opened solution, because each can change the certificate state.
@@ -695,6 +749,91 @@ export function CodingLab({
     />
   ) : null;
 
+  // Filters first, then the challenge they narrow. Below 2xl the Challenge select gets its
+  // own full-width row so long titles and statuses aren't cut off.
+  const selects = (
+    <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end 2xl:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1.5fr)]">
+      <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-1">
+        <span>Career Profile</span>
+        <select
+          id="coding-profile"
+          aria-label="Career Profile"
+          value={profileFilter}
+          onChange={(event) => changeProfile(event.target.value)}
+          className="field-input min-h-11 w-full py-0 text-sm"
+        >
+          {profileOrder.map((key) => (
+            <option key={key} value={key}>
+              {`${profileDisplayName(key)} (${challenges.filter((challenge) => challenge.careerProfileKey === key).length})`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary">
+        <span>Language</span>
+        <select
+          id="coding-language"
+          aria-label="Language"
+          value={languageFilter}
+          onChange={(event) => setLanguageFilter(event.target.value)}
+          disabled={profileChallenges.length === 0}
+          className="field-input min-h-11 w-full py-0 text-sm sm:min-w-28"
+        >
+          <option value="all">All</option>
+          {languageOptions.map((language) => (
+            <option key={language} value={language}>
+              {languageLabel(language)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary">
+        <span>Difficulty</span>
+        <select
+          id="coding-difficulty"
+          aria-label="Difficulty"
+          value={difficultyFilter}
+          onChange={(event) => setDifficultyFilter(event.target.value)}
+          disabled={profileChallenges.length === 0}
+          className="field-input min-h-11 w-full py-0 text-sm sm:min-w-28"
+        >
+          <option value="all">All</option>
+          {difficultyOptions.map((difficulty) => (
+            <option key={difficulty} value={difficulty}>
+              {difficultyLabel(difficulty)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-3 2xl:col-span-1">
+        <span>Challenge</span>
+        <select
+          id="coding-challenge"
+          aria-label="Challenge"
+          value={activeChallenge?.key ?? ""}
+          onChange={(event) => setActiveKey(event.target.value)}
+          disabled={filteredChallenges.length === 0}
+          className="field-input min-h-11 w-full py-0 text-sm"
+        >
+          {filteredChallenges.length === 0 && (
+            <option value="">No challenges match</option>
+          )}
+          {filteredChallenges.map((challenge) => {
+            const latest = results[challenge.key] ?? rowsFor(challenge.key)[0];
+            const statusText = latest
+              ? codingStatusSummary(latest.status, latest.passedTests, latest.totalTests)
+              : "Not attempted";
+            return (
+              <option key={challenge.key} value={challenge.key}>
+                {`${challenge.title} · ${difficultyLabel(challenge.difficulty)} · ${statusText}`}
+              </option>
+            );
+          })}
+        </select>
+      </label>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       {profileChallenges.length === 0 && limitedNotice}
@@ -710,87 +849,25 @@ export function CodingLab({
         aria-label="Coding Lab controls"
         className="rounded-panel border border-border bg-surface p-3 shadow-[var(--shadow-low)]"
       >
-        {/* Filters first, then the challenge they narrow. Below 2xl the Challenge select gets its
-            own full-width row so long titles and statuses aren't cut off. */}
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end 2xl:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1.5fr)]">
-          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-1">
-            <span>Career Profile</span>
-            <select
-              id="coding-profile"
-              aria-label="Career Profile"
-              value={profileFilter}
-              onChange={(event) => changeProfile(event.target.value)}
-              className="field-input min-h-11 w-full py-0 text-sm"
-            >
-              {profileOrder.map((key) => (
-                <option key={key} value={key}>
-                  {`${profileDisplayName(key)} (${challenges.filter((challenge) => challenge.careerProfileKey === key).length})`}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary">
-            <span>Language</span>
-            <select
-              id="coding-language"
-              aria-label="Language"
-              value={languageFilter}
-              onChange={(event) => setLanguageFilter(event.target.value)}
-              disabled={profileChallenges.length === 0}
-              className="field-input min-h-11 w-full py-0 text-sm sm:min-w-28"
-            >
-              <option value="all">All</option>
-              {languageOptions.map((language) => (
-                <option key={language} value={language}>
-                  {languageLabel(language)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary">
-            <span>Difficulty</span>
-            <select
-              id="coding-difficulty"
-              aria-label="Difficulty"
-              value={difficultyFilter}
-              onChange={(event) => setDifficultyFilter(event.target.value)}
-              disabled={profileChallenges.length === 0}
-              className="field-input min-h-11 w-full py-0 text-sm sm:min-w-28"
-            >
-              <option value="all">All</option>
-              {difficultyOptions.map((difficulty) => (
-                <option key={difficulty} value={difficulty}>
-                  {difficultyLabel(difficulty)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-text-secondary sm:col-span-3 2xl:col-span-1">
-            <span>Challenge</span>
-            <select
-              id="coding-challenge"
-              aria-label="Challenge"
-              value={activeChallenge?.key ?? ""}
-              onChange={(event) => setActiveKey(event.target.value)}
-              disabled={filteredChallenges.length === 0}
-              className="field-input min-h-11 w-full py-0 text-sm"
-            >
-              {filteredChallenges.length === 0 && (
-                <option value="">No challenges match</option>
-              )}
-              {filteredChallenges.map((challenge) => {
-                const latest = results[challenge.key] ?? rowsFor(challenge.key)[0];
-                const statusText = latest
-                  ? codingStatusSummary(latest.status, latest.passedTests, latest.totalTests)
-                  : "Not attempted";
-                return (
-                  <option key={challenge.key} value={challenge.key}>
-                    {`${challenge.title} · ${difficultyLabel(challenge.difficulty)} · ${statusText}`}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
+        {/* Below xl the selects fold away so the brief starts on the first screen. CSS decides, so the page does not move after load. */}
+        <button
+          type="button"
+          aria-expanded={controlsOpen}
+          aria-controls="coding-controls"
+          onClick={() => setControlsOpen((open) => !open)}
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-field text-left text-sm font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] xl:hidden"
+        >
+          <ChevronRight
+            aria-hidden
+            className={cn("size-4 shrink-0 transition-transform", controlsOpen && "rotate-90")}
+          />
+          Change challenge
+        </button>
+        <div
+          id="coding-controls"
+          className={cn("pt-2 xl:block xl:pt-0", !controlsOpen && "hidden")}
+        >
+          {selects}
         </div>
       </div>
 
@@ -917,9 +994,7 @@ export function CodingLab({
                 >
                   Skip to editor
                 </a>
-                <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
-                  {activeChallenge.description}
-                </p>
+                <ChallengeBrief description={activeChallenge.description} />
                 <ChallengeExamples challenge={activeChallenge} />
                 <ChallengeHints
                   challenge={activeChallenge}
@@ -956,7 +1031,14 @@ export function CodingLab({
                   const previous = result?.previousAttempt;
                   const historyRows = rowsFor(challenge.key);
                   const recalling = recallKey === challenge.key;
-                  const failureGuidance = result ? codingFailureGuidance(result.status) : null;
+                  const examples = result?.examples ?? [];
+                  const examplesPass = examples.length > 0 && examples.every((item) => item.passed);
+                  const failureGuidance = result
+                    ? codingFailureGuidance(result.status, examplesPass)
+                    : null;
+                  const debugChecklist = result
+                    ? codingDebugChecklist(result.status, examplesPass)
+                    : [];
                   const solutionView = solutionViews[challenge.key];
                   const solutionStatus = solutionStatuses[challenge.key];
                   const solutionLocked = solutionLockedByServer[challenge.key] === true;
@@ -1242,8 +1324,14 @@ export function CodingLab({
                       )}
                       {result && failureGuidance && (
                         <>
+                          {examples.length > 0 && !examplesPass && (
+                            <FailedExamples
+                              examples={examples}
+                              id={`failed-examples-${challenge.key}`}
+                            />
+                          )}
                           <p className="text-sm text-text-secondary">{failureGuidance}</p>
-                          {codingDebugChecklist(result.status).length > 0 && (
+                          {debugChecklist.length > 0 && (
                             <div className="flex flex-col gap-1">
                               <h4
                                 id={`debug-checklist-${challenge.key}`}
@@ -1255,7 +1343,7 @@ export function CodingLab({
                                 aria-labelledby={`debug-checklist-${challenge.key}`}
                                 className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-secondary"
                               >
-                                {codingDebugChecklist(result.status).map((item) => (
+                                {debugChecklist.map((item) => (
                                   <li key={item}>{item}</li>
                                 ))}
                               </ul>

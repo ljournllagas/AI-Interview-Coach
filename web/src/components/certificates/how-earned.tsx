@@ -1,7 +1,13 @@
+import { ChevronRight } from "lucide-react";
+
 export function HowEarned() {
   return (
-    <details className="text-sm">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+    <details className="group/earned text-sm">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-field text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]">
+        <ChevronRight
+          aria-hidden
+          className="size-4 shrink-0 transition-transform group-open/earned:rotate-90"
+        />
         How this is earned
       </summary>
       <ul className="flex max-w-prose list-disc flex-col gap-1 pl-5 text-text-secondary">

@@ -61,7 +61,7 @@ export function VoiceRoom({
   onEnvelope,
 }: {
   transcript: TranscriptView;
-  onEnvelope: (envelope: InterviewEnvelope) => void;
+  onEnvelope: (envelope: InterviewEnvelope, endedByLearner?: boolean) => void;
 }) {
   const interview = transcript.interview;
   const id = interview.id;
@@ -490,7 +490,7 @@ export function VoiceRoom({
         method: "POST",
       });
       telemetry.emit("voice.client.end.succeeded", { reason });
-      onEnvelope(response);
+      onEnvelope(response, reason === "user");
     } catch (caught) {
       if (isKeyStateError(caught)) void refreshAiAccess();
       setError(aiErrorMessage(caught, "Couldn't end the session. Try again."));

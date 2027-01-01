@@ -1668,6 +1668,7 @@ describe("ProgressPage self-rated practice", () => {
     expect(region.textContent).toContain("They are not an assessment");
     expect(region.textContent).toContain("2 practiced, 1 needs practice");
     expect(region.textContent).toContain("Not practiced yet (");
+    expect(within(region).getByText(/^Not practiced yet/).querySelector("svg")).toBeTruthy();
     const action = within(region).getByRole("link", { name: /Practice it/ });
     expect(action.getAttribute("href")).toBe("/drills?profile=ai-engineer&drill=weak-drill");
     expect(action.className).toContain("bg-primary");
@@ -1790,16 +1791,42 @@ describe("ProgressPage interview readiness", () => {
       .filter((link) => link.getAttribute("aria-current") === "true")
       .map((link) => link.textContent);
 
-  it("puts_the_card_between_the_profile_chips_and_the_first_other_card", async () => {
+  it("R26 R28 puts_self_rated_practice_after_the_profile_chips_and_before_the_other_cards", async () => {
     setup();
+    const base = serverApiJsonMock.getMockImplementation()!;
+    serverApiJsonMock.mockImplementation(async (path: string) => {
+      if (path !== "/api/v1/bootstrap") return base(path) as never;
+      return {
+        aiConsentState: "current",
+        aiAccess: {
+          keyState: "missing",
+          keySource: "none",
+          maskedKey: null,
+          tier: null,
+          limitedMode: true,
+          aiAvailable: false,
+        },
+      } as never;
+    });
 
     render(await ProgressPage());
 
-    const nav = screen.getByRole("navigation", { name: "Career Profile" });
-    const card = screen.getByRole("region", { name: "Interview readiness" });
-    const practice = screen.getByRole("region", { name: "Self-rated practice" });
-    expect(nav.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(card.compareDocumentPosition(practice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const order = [
+      screen.getByRole("navigation", { name: "Career Profile" }),
+      screen.getByRole("region", { name: "Self-rated practice" }),
+      screen.getByRole("region", { name: "AI access status" }),
+      screen.getByRole("region", { name: "Interview readiness" }),
+      screen.getByRole("region", { name: "Learning plan" }),
+    ];
+    for (const [index, item] of order.slice(1).entries()) {
+      expect(
+        order[index].compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    expect(
+      order[1].compareDocumentPosition(screen.getByRole("heading", { name: "Real interviews" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("asks_for_the_practice_level_by_default", async () => {
@@ -1903,7 +1930,23 @@ describe("ProgressPage certificates", () => {
     serverApiJsonMock.mockImplementation(async (path: string) => {
       if (path === `/api/v1/certificates?careerProfileKey=${dotnet.key}`) {
         if (fail) throw new Error("unavailable");
-        return { enabled: true, certificates: [], track: null, closedByDataDeletion: [] } as never;
+        // A profile with no track and no certificate has no card (R41).
+        return {
+          enabled: true,
+          certificates: [],
+          track: {
+            careerProfileKey: dotnet.key,
+            trackName: "Dotnet Backend Engineer",
+            state: "none",
+            total: 8,
+            passedKeys: [],
+            ownPassed: 0,
+            ownNeeded: 6,
+            openedBeforePass: [],
+            nextChallengeKey: "first-challenge",
+          },
+          closedByDataDeletion: [],
+        } as never;
       }
       if (path === "/api/v1/interview-drill-progress") return [] as never;
       if (path === "/api/v1/prep-bank-progress") return [] as never;
@@ -1937,7 +1980,7 @@ describe("ProgressPage certificates", () => {
     render(await ProgressPage());
 
     expect(follows(region("Interview readiness"), region("Certificates"))).toBe(true);
-    expect(follows(region("Certificates"), region("Self-rated practice"))).toBe(true);
+    expect(follows(region("Self-rated practice"), region("Interview readiness"))).toBe(true);
   });
 
   it("puts_the_card_after_self_rated_practice_without_readiness", async () => {

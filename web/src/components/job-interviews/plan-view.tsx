@@ -1,16 +1,17 @@
 import Link from "next/link";
 
-import { LinkButton } from "@/components/ui/button";
+import { buttonVariants, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { competencyHubHref } from "@/lib/career-profiles/links";
 import { formatManilaDate } from "@/lib/dates";
 import { planInterviewHref, prepBriefHref } from "@/lib/job-interviews/links";
-import { isDue } from "@/lib/job-interviews/rows";
+import { daysBetween, isDue } from "@/lib/job-interviews/rows";
 import type {
   JobInterviewPlan,
   PlanCompetency,
   PlanDay,
   PlanPractice,
+  PlanWeek,
 } from "@/lib/job-interviews/types";
 
 import { StatusPrompt } from "./status-prompt";
@@ -21,7 +22,8 @@ const dayKinds: Record<PlanDay["kind"], string> = {
   interview: "Interview day",
 };
 
-const linkClass = "text-sm font-semibold text-primary underline-offset-4 hover:underline";
+const linkClass =
+  "inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline";
 
 export function PlanView({
   data,
@@ -34,7 +36,17 @@ export function PlanView({
   const { interview, today, profileSelected, plan, pastWeeks } = data;
   const prepBrief = prepBriefHref(interview);
 
-  const competencyList = (competencies: PlanCompetency[], withPractice: boolean) =>
+  const due = isDue(interview, today);
+  const isThisWeek = (week: PlanWeek) => {
+    const day = daysBetween(week.weekStart, today);
+    return day >= 0 && day < 7;
+  };
+
+  const competencyList = (
+    competencies: PlanCompetency[],
+    withPractice: boolean,
+    solidKey?: string,
+  ) =>
     competencies.length > 0 && (
       <ul className="flex flex-col gap-2">
         {competencies.map((competency) => {
@@ -56,7 +68,9 @@ export function PlanView({
                 <Link
                   href={practice}
                   aria-label={`Practice: ${competency.displayName}`}
-                  className={linkClass}
+                  className={
+                    competency.key === solidKey ? buttonVariants({ size: "sm" }) : linkClass
+                  }
                 >
                   Practice
                 </Link>
@@ -67,14 +81,14 @@ export function PlanView({
       </ul>
     );
 
-  const interviewLinks = (practice: PlanPractice[]) =>
+  const interviewLinks = (practice: PlanPractice[], firstIsSolid: boolean) =>
     practice.length > 0 && (
       <div className="flex flex-wrap gap-2">
-        {practice.map((item) => (
+        {practice.map((item, index) => (
           <LinkButton
             key={`${item.durationMinutes}-${item.mode}`}
             href={planInterviewHref(interview, item)}
-            variant="outline"
+            variant={firstIsSolid && index === 0 ? "default" : "outline"}
             // Buttons do not shrink by default; this label is wider than a card on a phone.
             className="h-auto min-h-11 max-w-full shrink py-2 whitespace-normal"
           >
@@ -86,6 +100,22 @@ export function PlanView({
       </div>
     );
 
+  /** `current` is the week or the day of today. Its first practice action is the solid one. */
+  const actions = (part: PlanWeek | PlanDay, withPractice: boolean, current: boolean) => {
+    // "Add the record" is the solid button while it shows.
+    const leads = current && profileSelected && !due;
+    const solidKey =
+      leads && withPractice
+        ? part.competencies.find((competency) => practiceHrefs[competency.key])?.key
+        : undefined;
+    return (
+      <>
+        {competencyList(part.competencies, withPractice, solidKey)}
+        {interviewLinks(part.practice, leads && !solidKey)}
+      </>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {plan.state === "passed" && (
@@ -93,7 +123,7 @@ export function PlanView({
       )}
       <StatusPrompt
         interview={interview}
-        due={isDue(interview, today)}
+        due={due}
         className="rounded-panel border border-border bg-surface p-5"
       />
       {plan.state === "closed" && (
@@ -119,13 +149,13 @@ export function PlanView({
             <Card>
               <CardHeader>
                 <CardTitle id={`week-${week.weekStart}`}>
+                  {isThisWeek(week) && "This week · "}
                   Week of {formatManilaDate(week.weekStart)}
                   {week.review && " · Review"}
                 </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
-                {competencyList(week.competencies, true)}
-                {interviewLinks(week.practice)}
+                {actions(week, true, isThisWeek(week))}
               </CardContent>
             </Card>
           </section>
@@ -155,8 +185,7 @@ export function PlanView({
               {day.kind === "interview" && !day.prepBrief && day.competencies.length === 0 && (
                 <p className="text-text-secondary">Nothing new today. Good luck.</p>
               )}
-              {competencyList(day.competencies, day.kind !== "interview")}
-              {interviewLinks(day.practice)}
+              {actions(day, day.kind !== "interview", day.date === today)}
             </CardContent>
           </Card>
         </section>

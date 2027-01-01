@@ -45,6 +45,8 @@ public sealed record CodeExecutionRequest(string ChallengeKey, string Code);
 
 public sealed record CodeTestResult(string Name, bool Passed, string Message);
 
+public sealed record CodeExampleResult(string Input, string Expected, string Actual, bool Passed);
+
 public sealed record CodeExecutionResult(
     CodeExecutionStatus Status,
     int PassedTests,
@@ -52,7 +54,11 @@ public sealed record CodeExecutionResult(
     IReadOnlyList<CodeTestResult> Tests,
     string? CompileError,
     string? RuntimeError,
-    bool TimedOut);
+    bool TimedOut)
+{
+    /// <summary>The public examples, run again after a failed run. Empty for each other status.</summary>
+    public IReadOnlyList<CodeExampleResult> Examples { get; init; } = [];
+}
 
 public interface ICodeExecutionRunner
 {

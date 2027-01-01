@@ -71,7 +71,8 @@ describe("levelPractice", () => {
     const offered = (drillRows: unknown[], prepRows: unknown[] = []) =>
       rows([competency("a")], drillRows, prepRows, questions)[0].levelQuestionHref;
 
-    expect(offered([drill("a", "needs-practice", 1, "a-junior")])).toBe(href);
+    // A weak drill of another level gives its place to the question (R37).
+    expect(offered([drill("a", "needs-practice", 1, "a-junior")])).toBeNull();
     expect(offered([], [asked("a", "needs-practice", 1, "q-junior")])).toBe(href);
     // Recommended items at this level need no second link.
     expect(offered([drill("a", "needs-practice", 1, "a-mid-1")])).toBeNull();
@@ -248,11 +249,35 @@ describe("levelPractice", () => {
       [competency("a")],
       [drill("a", "needs-practice", 1, "a-junior")],
       [asked("a", "needs-practice", 1, "q-junior")],
-      [question("q-a", "a")],
+      [question("q-junior", "a", "junior")],
     );
 
     expect(a.href).toBe("/drills?profile=p&drill=a-junior");
     expect(a.questionId).toBe("q-junior");
+  });
+
+  it("R37 opens the level's question in place of a weak drill from another level", () => {
+    const [a] = rows(
+      [competency("a")],
+      [drill("a", "needs-practice", 1, "a-junior")],
+      [asked("a", "got-it", 1, "q-1")],
+      [question("q-junior", "a", "junior"), question("q-1", "a"), question("q-2", "a")],
+    );
+
+    expect(a).toMatchObject({
+      href: "/drills?profile=p&competency=a&question=q-2#prep-bank",
+      drillId: "a-junior",
+      drillHref: "/drills?profile=p&drill=a-junior",
+      levelQuestionHref: null,
+    });
+
+    const [onLevel] = rows(
+      [competency("a")],
+      [drill("a", "needs-practice", 1, "a-mid-1")],
+      [],
+      [question("q-1", "a")],
+    );
+    expect(onLevel).toMatchObject({ href: "/drills?profile=p&drill=a-mid-1", drillHref: null });
   });
 
   it("targets a weak question when no drill is weak", () => {

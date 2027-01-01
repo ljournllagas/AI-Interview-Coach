@@ -619,6 +619,28 @@ describe("VoiceRoom", () => {
     expect(screen.getByText(/You still get your report\./)).toBeTruthy();
   });
 
+  it("R24_tells_the_room_that_the_learner_ended_the_session", async () => {
+    const onEnvelope = vi.fn();
+    render(<VoiceRoom transcript={transcript()} onEnvelope={onEnvelope} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    drive(snapshot({ status: "live" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+    fireEvent.click(await screen.findByRole("button", { name: "End interview" }));
+
+    await waitFor(() => expect(onEnvelope).toHaveBeenCalledWith(expect.anything(), true));
+  });
+
+  it("R24_does_not_report_an_automatic_end_as_the_learners", async () => {
+    const onEnvelope = vi.fn();
+    render(<VoiceRoom transcript={transcript()} onEnvelope={onEnvelope} />);
+    await waitFor(() => expect(fakeSession.start).toHaveBeenCalled());
+    drive(snapshot({ status: "live", interviewComplete: true, speaking: false }));
+
+    await waitFor(() => expect(onEnvelope).toHaveBeenCalled());
+    expect(onEnvelope.mock.calls.some(([, endedByLearner]) => endedByLearner)).toBe(false);
+  });
+
   it("end_dialog_promises_no_report_before_the_first_answer", async () => {
     const unanswered = transcript();
     unanswered.turns[0] = { ...unanswered.turns[0], answer: null, answeredAt: null };
