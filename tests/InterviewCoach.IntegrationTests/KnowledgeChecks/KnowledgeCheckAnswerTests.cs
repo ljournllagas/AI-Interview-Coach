@@ -147,6 +147,7 @@ public sealed class KnowledgeCheckAnswerTests(ApiFactory factory) : IAsyncLifeti
             good[0], // repeated
             new { questionId = "nope", option = 0 },
             new { questionId = good[1].QuestionId, option = 4 },
+            new { questionId = good[1].QuestionId, option = -1 },
             new { questionId = good[1].QuestionId, option = (int?)null },
             new { option = 0 },
             null,
@@ -249,6 +250,69 @@ public sealed class KnowledgeCheckAnswerTests(ApiFactory factory) : IAsyncLifeti
         var view = await ReadAsync(client, id);
         Assert.Empty(view.GetProperty("answers").EnumerateObject());
         Assert.Equal(JsonValueKind.Null, view.GetProperty("submittedAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task The_attempt_routes_need_sign_in_and_onboarding()
+    {
+        using var host = Host();
+        using var anonymous = host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        });
+        var one = $"{Path}/{Guid.NewGuid()}";
+        var routes = new[]
+        {
+            (HttpMethod.Get, one), (HttpMethod.Put, one + "/answers/x"), (HttpMethod.Post, one + "/submit"),
+        };
+        var (early, token) = await ApiClient.SignedInAsync(
+            host, email: $"knowledge-{Guid.NewGuid():N}@example.test", completeOnboarding: false);
+
+        foreach (var (method, path) in routes)
+        {
+            var body = method == HttpMethod.Get ? null : new { };
+            Assert.Equal(
+                HttpStatusCode.Unauthorized,
+                (await ApiClient.SendAsync(anonymous, method, path, null, body)).StatusCode);
+            var gated = await ApiClient.SendAsync(early, method, path, token, body);
+            Assert.Equal(HttpStatusCode.Forbidden, gated.StatusCode);
+            Assert.Equal("ONBOARDING_REQUIRED", (await ApiClient.ReadJson(gated)).GetProperty("code").GetString());
+        }
+    }
+
+    // The result page links a competency only when the latest profile has it.
+    [Fact]
+    public async Task A_competency_that_the_profile_no_longer_has_is_marked()
+    {
+        using var host = Host();
+        var (client, token, userId) = await SignInAsync(host);
+        var id = await StartAsync(client, token);
+        var paper = await PaperAsync(userId, id);
+        var gone = paper.Questions[0].CompetencyKey;
+        var changed = paper with
+        {
+            Questions = paper.Questions
+                .Select(question => question.CompetencyKey == gone
+                    ? question with { CompetencyKey = "gone-competency" }
+                    : question)
+                .ToList(),
+        };
+        using (ApiFactory.UserScope(userId))
+        {
+            await using var db = factory.CreateDbContextForUser(userId);
+            var json = JsonSerializer.Serialize(changed, Web);
+            await db.KnowledgeCheckAttempts.Where(row => row.Id == id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Questions, json), Ct);
+        }
+
+        var view = await ApiClient.ReadJson(await SubmitAsync(client, token, id, Answers(changed, correct: 30)));
+
+        var competencies = view.GetProperty("result").GetProperty("competencies").EnumerateArray().ToList();
+        Assert.All(competencies, item => Assert.Equal(
+            item.GetProperty("key").GetString() != "gone-competency",
+            item.GetProperty("inLatestProfile").GetBoolean()));
+        Assert.Contains(competencies, item => item.GetProperty("key").GetString() == "gone-competency");
     }
 
     [Fact]
