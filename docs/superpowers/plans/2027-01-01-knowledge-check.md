@@ -203,7 +203,7 @@ public sealed class KnowledgeCheckAttempt : IUserOwned
 
 Configuration: table `knowledge_check_attempts`; `Id` default `gen_random_uuid()`; `CareerProfileKey` max 80; both JSON columns `jsonb`; unique index `ux_knowledge_check_attempts_open` on `(UserId, CareerProfileKey)` with filter `submitted_at IS NULL`. The kind check becomes `kind IN ('coding_track', 'practice_interview', 'knowledge_check')`.
 
-- [ ] **Step 1: Write the failing test** `KnowledgeCheckMigrationTests`, in the form of `CodingCertificatesMigrationTests`.
+- [x] **Step 1: Write the failing test** `KnowledgeCheckMigrationTests`, in the form of `CodingCertificatesMigrationTests`.
 
 ```csharp
 // migrate to 20261231142706_CodingCertificates, then to the new migration
@@ -216,8 +216,8 @@ Configuration: table `knowledge_check_attempts`; `Id` default `gen_random_uuid()
 //   inserting kind 'knowledge_check' fails with PostgresErrorCodes.CheckViolation
 ```
 
-- [ ] **Step 2: See it fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckMigrationTests"`. Expected: FAIL.
-- [ ] **Step 3: Implement** the entity and configuration. Run `dotnet tool restore`, then `dotnet ef migrations add KnowledgeCheckAttempts --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. Add this as the first statement of `Down`, before the old check returns:
+- [x] **Step 2: See it fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckMigrationTests"`. Expected: FAIL.
+- [x] **Step 3: Implement** the entity and configuration. Run `dotnet tool restore`, then `dotnet ef migrations add KnowledgeCheckAttempts --project src/InterviewCoach.Infrastructure --startup-project src/InterviewCoach.Api`. Add this as the first statement of `Down`, before the old check returns:
 
 ```csharp
 migrationBuilder.Sql("DELETE FROM certificates WHERE kind = 'knowledge_check';");
@@ -225,7 +225,7 @@ migrationBuilder.Sql("DELETE FROM certificates WHERE kind = 'knowledge_check';")
 
 Add the table to `InitialMigrationTests` and `DeletionTestBase`.
 
-- [ ] **Step 4: See it pass.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckMigrationTests" --filter-class "*InitialMigrationTests"`. Expected: PASS.
+- [x] **Step 4: See it pass.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckMigrationTests" --filter-class "*InitialMigrationTests"`. Expected: PASS.
 
 ### Task 4: Picking and grading rules
 
@@ -344,7 +344,7 @@ Rules of the service:
 
 **Ruling:** the service has no `\0` check — `profileKey` comes only from the path, and the server refuses `%00` there with 400 before any route runs.
 
-- [ ] **Step 1: Write the failing tests.** Use the host and sign-in pattern of `CertificateEndpointTests`, with `factory.WithConfig(("Features:KnowledgeChecks","true"), ("Features:DraftKnowledgeChecks","true"))`, and the profile `dotnet-backend-engineer`.
+- [x] **Step 1: Write the failing tests.** Use the host and sign-in pattern of `CertificateEndpointTests`, with `factory.WithConfig(("Features:KnowledgeChecks","true"), ("Features:DraftKnowledgeChecks","true"))`, and the profile `dotnet-backend-engineer`.
 
 ```csharp
 Routes_need_sign_in_onboarding_antiforgery_and_are_never_cached
@@ -379,9 +379,9 @@ An_unknown_profile_is_404 // GET and POST of /knowledge-checks/nope -> 404 CAREE
 
 `KnowledgeCheckSettingsTests`: read the files from `TempRepo.Real`, as `ProjectCatalogTests` does. `appsettings.json` holds both settings as `false`; `appsettings.Development.json` as `true`; `scripts/e2e-up.sh` and `.ps1` set both; `deploy/cloudrun.env.json` does not contain `KnowledgeChecks`.
 
-- [ ] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckEndpointTests"` and `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeCheckSettingsTests"`. Expected: FAIL.
-- [ ] **Step 3: Implement** contracts, service, endpoints and settings.
-- [ ] **Step 4: See them pass.** Run the commands of Step 2. Expected: PASS.
+- [x] **Step 2: See them fail.** Run `dotnet test --project tests/InterviewCoach.IntegrationTests --filter-class "*KnowledgeCheckEndpointTests"` and `dotnet test --project tests/InterviewCoach.UnitTests --filter-class "*KnowledgeCheckSettingsTests"`. Expected: FAIL.
+- [x] **Step 3: Implement** contracts, service, endpoints and settings.
+- [x] **Step 4: See them pass.** Run the commands of Step 2. Expected: PASS.
 
 ### Task 6: Read, save and submit an attempt
 
