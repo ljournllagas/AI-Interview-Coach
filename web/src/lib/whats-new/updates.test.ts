@@ -21,9 +21,12 @@ describe("updates file", () => {
     for (const { link } of updates) if (link) expect(link.href).toMatch(/^\/(?!\/)/);
   });
 
-  it("starts_with_the_interview_readiness_update", () => {
-    expect(updates[0].id).toBe("2027-01-interview-readiness");
-    expect(updates[0].link).toEqual({ href: "/progress", label: "Open Progress" });
+  it("starts_with_the_guided_project_update", () => {
+    expect(updates[0].id).toBe("2027-01-guided-project");
+    expect(updates[0].link).toEqual({
+      href: "/career-profiles/dotnet-backend-engineer/project",
+      label: "See the project",
+    });
   });
 
   it("has_at_least_four_updates", () => {

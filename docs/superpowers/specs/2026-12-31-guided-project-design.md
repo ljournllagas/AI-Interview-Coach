@@ -81,6 +81,7 @@ Success: a learner can read eight steps, tick what is done, and practise ten int
 ## Decisions
 
 - (user) The gate of handoff F11.3 does not block the build. The content stays `draft` and `Features:GuidedProject` stays off in production. A new graduate tries the brief before the owner turns the feature on.
+- (user, 2027-01-02) On in production before a new graduate tried the brief (D-181). This replaces the line above and R6: `reviewStatus` is `released`, and `deploy/cloudrun.env.json` sets `Features__GuidedProject`. The default in `appsettings.json` stays off.
 - (user) F11-Q1: the loan desk, .NET only. F11-Q2: the tester writes a function, has no job and is not a colleague. F11-Q3: the finished solution stays out of this public repository. F11-Q4: ticks and notes are stored on the account.
 - (user) Stop at the pull request.
 - (user) The page refreshes its cached copy after a save, so Back does not show old notes. A failed refresh must not lose an unsaved note, so the tab keeps it in the draft store that other forms use.

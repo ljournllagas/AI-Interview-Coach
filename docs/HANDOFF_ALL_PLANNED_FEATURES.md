@@ -3297,7 +3297,7 @@ Product pages and articles show what is sold and written. They do not show what 
 | 0 | none | The owner's checks (2.1) | Not started | | | |
 | 1 | E1 | A key that lasts one interview | Not started |  |  |  |
 | 2 | H1.3 | Small fixes | In progress: fixes 1, 2, 4, 5 and 7 to 10 done; 3 waits and 6 needs H1-Q1 |  |  |  |
-| 3 | F11 step A | Guided project, .NET | Built and merged (pull request #27), not deployed; draft content and setting off until a new graduate tries the brief | [spec](superpowers/specs/2026-12-31-guided-project-design.md) | `0f4eeaa2` to `548fd1da` | Code review and two rechecks done; the last fix is not reviewed |
+| 3 | F11 step A | Guided project, .NET | Built (pull request #27) and on in production by owner decision (D-181); no new graduate has tried the brief yet | [spec](superpowers/specs/2026-12-31-guided-project-design.md) | `0f4eeaa2` to `548fd1da` | Code review and two rechecks done; the last fix is not reviewed |
 | 4 | F12 | Ready check | Merged (pull request #25), not deployed; the owner opens the four course pages first | [spec](superpowers/specs/2026-12-31-ready-check-design.md) | `850be864` to `3982682b` | Code review and recheck done |
 | 5 | F9 step A | Coding Lab certificate | Merged (pull request #28) and deployed; setting on since 2027-01-01, after the owner checked one locally (D-175) | [spec](superpowers/specs/2026-12-31-coding-certificate-design.md) | from `60cb5909` | Final review by a separate agent: 1 important and 3 minor findings fixed; its recheck: 3 minor fixed, and those last fixes not reviewed again |
 | 6 | none | The pause (1.2) | Not started | | | |

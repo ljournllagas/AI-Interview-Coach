@@ -609,7 +609,7 @@ async function validateProjects() {
     const label = `project:${project.projectKey}`;
     const keys = new Set((profiles.get(project.profileKey)?.competencies ?? []).map((competency) => competency.key));
     count += 1;
-    if (!["draft", "reviewed"].includes(project.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
+    if (!["draft", "released", "reviewed"].includes(project.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
     const ids = [...project.steps.flatMap((step) => step.checks), ...project.questions].map((item) => item.id);
     if (new Set(ids).size !== ids.length) errors.push(`${label}: duplicate check or question id`);
     const stepIds = new Set(project.steps.map((step) => step.id));

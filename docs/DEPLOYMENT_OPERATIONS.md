@@ -165,6 +165,7 @@ The owner turned these on with their open checks (see the decision row of each).
 | Feature | On because of | To turn it off, change and deploy |
 |---|---|---|
 | Interview readiness (D-180) | `Features__InterviewReadiness` in `deploy/cloudrun.env.json` | The value to `"false"` |
+| Guided .NET project (D-181) | `Features__GuidedProject` in `deploy/cloudrun.env.json`, and `released` content | The value to `"false"`; ticks and notes stay |
 
 ### Knowledge Check
 
