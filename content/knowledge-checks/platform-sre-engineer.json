@@ -1730,6 +1730,150 @@
         "publisher": "Bank of England (Prudential Regulation Authority)",
         "url": "https://www.bankofengland.co.uk/-/media/boe/files/prudential-regulation/supervisory-statement/2021/ss121-march-22.pdf"
       }
+    },
+    {
+      "id": "platform-sre-engineer-097",
+      "competencyKey": "platform.slo-error-budgets",
+      "text": "A service has an SLO of 99.95% successful requests, and it gets 2,000,000 requests in the SLO window. How many requests may fail?",
+      "options": [
+        "10,000",
+        "2,000",
+        "1,000",
+        "100"
+      ],
+      "correctIndex": 2,
+      "explanation": "The error budget is 0.05% of the requests, and 0.05% of 2,000,000 is 1,000.",
+      "source": {
+        "title": "Example Error Budget Policy",
+        "publisher": "Google SRE Workbook",
+        "url": "https://sre.google/workbook/error-budget-policy/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer-098",
+      "competencyKey": "platform.automation-scripting",
+      "text": "According to Google's Shell Style Guide, why should a script send its error messages to STDERR?",
+      "options": [
+        "Errors then stop the script at the line where they occur",
+        "Errors can be told apart from the normal status messages",
+        "Errors are then written to the system log as well",
+        "Errors then give the script a non-zero exit status"
+      ],
+      "correctIndex": 1,
+      "explanation": "The place where a message goes does not change the exit status or stop the script. You have to do both yourself.",
+      "source": {
+        "title": "Shell Style Guide",
+        "publisher": "Google (Google Style Guides)",
+        "url": "https://google.github.io/styleguide/shellguide.html"
+      }
+    },
+    {
+      "id": "platform-sre-engineer-099",
+      "competencyKey": "platform.capacity-performance",
+      "text": "Four Pods use 90% of their requested CPU on average. The Horizontal Pod Autoscaler has a target of 60%. How many Pods does it aim for?",
+      "options": [
+        "8",
+        "6",
+        "12",
+        "5"
+      ],
+      "correctIndex": 1,
+      "explanation": "It multiplies the current number of Pods by the current value divided by the target: 4 × 90 / 60 = 6.",
+      "source": {
+        "title": "Horizontal Pod Autoscaling",
+        "publisher": "Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer-100",
+      "competencyKey": "platform.developer-enablement",
+      "text": "What does DORA's change lead time measure?",
+      "options": [
+        "The time from a feature request to its first release",
+        "The time from a failed deployment to its recovery",
+        "The time from a pull request to its approval",
+        "The time from a commit to its deployment in production"
+      ],
+      "correctIndex": 3,
+      "explanation": "It starts when the change is committed to version control, so the time spent on planning does not count.",
+      "source": {
+        "title": "DORA's software delivery performance metrics",
+        "publisher": "DORA",
+        "url": "https://dora.dev/guides/dora-metrics/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer-101",
+      "competencyKey": "platform.incident-response-rca",
+      "text": "According to Google's SRE book, what is the most important thing that an incident commander keeps up to date during an incident?",
+      "options": [
+        "A log of the commands that the engineers run",
+        "A draft of the postmortem with the root cause",
+        "A public status page for the affected customers",
+        "A living document on the state of the incident"
+      ],
+      "correctIndex": 3,
+      "explanation": "Several people can edit it, and it later helps with the postmortem.",
+      "source": {
+        "title": "Managing Incidents",
+        "publisher": "Google SRE Book",
+        "url": "https://sre.google/sre-book/managing-incidents/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer-102",
+      "competencyKey": "platform.observability-telemetry",
+      "text": "You run several OpenTelemetry Collector gateways that do tail sampling. What must the load balancing in front of them make sure of?",
+      "options": [
+        "All spans of a trace go to the same Collector",
+        "Each service sends its spans to the nearest Collector",
+        "Each Collector gets the same number of spans",
+        "Spans with errors go to a separate Collector"
+      ],
+      "correctIndex": 0,
+      "explanation": "Tail sampling decides on a whole trace, so one Collector has to see all of its spans.",
+      "source": {
+        "title": "Gateway deployment pattern",
+        "publisher": "OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/collector/deploy/gateway/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer-103",
+      "competencyKey": "platform.service-ownership",
+      "text": "Why does Google's SRE book set a maximum of two incidents for a 12-hour on-call shift?",
+      "options": [
+        "An incident must always be handled by two engineers",
+        "An engineer may be paged only once in every six hours",
+        "An incident takes hours of work, including the follow-up",
+        "A shift must keep half of its hours for project work"
+      ],
+      "correctIndex": 2,
+      "explanation": "The book counts about six hours for an incident, with the root cause analysis, the fix and the postmortem.",
+      "source": {
+        "title": "Being On-Call",
+        "publisher": "Google (Site Reliability Engineering book)",
+        "url": "https://sre.google/sre-book/being-on-call/"
+      }
+    },
+    {
+      "id": "platform-sre-engineer-104",
+      "competencyKey": "platform.ai-agent-operations",
+      "text": "On the Claude API with its default limits, a request reads 50,000 tokens from the prompt cache and sends 1,000 new input tokens. How many count towards the limit on input tokens per minute?",
+      "options": [
+        "About 1,000",
+        "About 51,000",
+        "About 50,000",
+        "About 6,000"
+      ],
+      "correctIndex": 0,
+      "explanation": "Tokens that are read from the cache do not count towards this limit, so caching raises the throughput.",
+      "source": {
+        "title": "Rate limits",
+        "publisher": "Anthropic",
+        "url": "https://platform.claude.com/docs/en/api/rate-limits"
+      }
     }
   ]
 }

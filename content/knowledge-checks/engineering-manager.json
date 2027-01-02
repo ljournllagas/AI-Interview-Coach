@@ -1730,6 +1730,186 @@
         "publisher": "HM Treasury (GOV.UK)",
         "url": "https://www.gov.uk/government/publications/green-book-supplementary-guidance-optimism-bias"
       }
+    },
+    {
+      "id": "engineering-manager-097",
+      "competencyKey": "engineering.delivery-planning",
+      "text": "A team reaches 100% of nearly all its OKRs every quarter. According to Google's guide to OKRs, what does this suggest?",
+      "options": [
+        "Its objectives are set at the ideal level",
+        "Its key results are too hard to measure",
+        "Its objectives are not ambitious enough",
+        "Its members should get a higher rating"
+      ],
+      "correctIndex": 2,
+      "explanation": "The guide puts the best average result at about 60% to 70%. Full success each time shows that the goals were too easy.",
+      "source": {
+        "title": "Google re:Work - Guides: Set goals with OKRs",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/set-goals-with-okrs"
+      }
+    },
+    {
+      "id": "engineering-manager-098",
+      "competencyKey": "engineering.agile-operations",
+      "text": "The testing column of a Kanban board is at its limit, and a developer has just finished an item. In a pull system, when does this item move to testing?",
+      "options": [
+        "When the work of the developer on it is finished",
+        "When the team next meets to replenish the board",
+        "When it has a higher priority than the others",
+        "When an item leaves testing and frees a place"
+      ],
+      "correctIndex": 3,
+      "explanation": "In a pull system, free capacity decides when work moves on. Finished work waits until there is room for it.",
+      "source": {
+        "title": "The Official Guide to the Kanban Method",
+        "publisher": "Kanban University",
+        "url": "https://kanban.university/kanban-guide/"
+      }
+    },
+    {
+      "id": "engineering-manager-099",
+      "competencyKey": "engineering.cross-org-influence",
+      "text": "Your team uses another team's deployment tool. Its documentation answers your questions, so the two teams rarely need to talk. Which Team Topologies interaction mode is this?",
+      "options": [
+        "X-as-a-Service",
+        "Stream alignment",
+        "Facilitation",
+        "Collaboration"
+      ],
+      "correctIndex": 0,
+      "explanation": "One team provides something and another team consumes it with little contact, which leaves both free to do their own work.",
+      "source": {
+        "title": "Key Concepts",
+        "publisher": "Team Topologies",
+        "url": "https://teamtopologies.com/key-concepts"
+      }
+    },
+    {
+      "id": "engineering-manager-100",
+      "competencyKey": "engineering.delivery-risk",
+      "text": "A manager wants to add a new question to the launch checklist. What does Google's SRE book ask for before a question is added?",
+      "options": [
+        "A senior leader who will approve each answer to the question",
+        "Agreement from every team that has used the checklist before",
+        "Evidence that it matters, ideally from an earlier failed launch",
+        "A tool that can check the answer to the question automatically"
+      ],
+      "correctIndex": 2,
+      "explanation": "Without this rule, a checklist grows until nobody can use it well.",
+      "source": {
+        "title": "Reliable Product Launches at Scale",
+        "publisher": "Google",
+        "url": "https://sre.google/sre-book/reliable-product-launches/"
+      }
+    },
+    {
+      "id": "engineering-manager-101",
+      "competencyKey": "engineering.org-change",
+      "text": "In Team Topologies, what is a stream-aligned team organized around?",
+      "options": [
+        "A technical skill that other teams need for a short time",
+        "A flow of work, usually for one segment of the business domain",
+        "An internal product that speeds up the delivery of other teams",
+        "A complex component that needs deep specialist knowledge"
+      ],
+      "correctIndex": 1,
+      "explanation": "The other team types exist to help stream-aligned teams deliver with little delay.",
+      "source": {
+        "title": "Key Concepts",
+        "publisher": "Team Topologies",
+        "url": "https://teamtopologies.com/key-concepts"
+      }
+    },
+    {
+      "id": "engineering-manager-102",
+      "competencyKey": "engineering.org-change",
+      "text": "In Kotter's 8-step process for leading change, what is the guiding coalition for?",
+      "options": [
+        "To describe how the future will differ from the past",
+        "To lead and coordinate the change and communicate about it",
+        "To collect the early successes and make them known to all",
+        "To remove the rules and habits that slow people down"
+      ],
+      "correctIndex": 1,
+      "explanation": "It is a group of committed people from the organization itself, so the change does not depend on one leader.",
+      "source": {
+        "title": "The 8-Step Process for Leading Change",
+        "publisher": "Kotter",
+        "url": "https://www.kotterinc.com/methodology/8-steps/"
+      }
+    },
+    {
+      "id": "engineering-manager-103",
+      "competencyKey": "engineering.product-partnership",
+      "text": "Product and engineering report their status to each other every week, but each side is still surprised by the other's plans. What does the article on martinfowler.com say is missing?",
+      "options": [
+        "Collaboration, where both sides seek and give input while they work",
+        "Autonomy, where each side plans its work without the other side",
+        "Governance, where a steering group approves the plans of both sides",
+        "Communication, where both sides report their status more often"
+      ],
+      "correctIndex": 0,
+      "explanation": "A meeting about status is communication. Collaboration needs both sides to try to understand each other during the work itself.",
+      "source": {
+        "title": "Bottleneck #03: Product v Engineering",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/articles/bottlenecks-of-scaleups/03-product-v-engineering.html"
+      }
+    },
+    {
+      "id": "engineering-manager-104",
+      "competencyKey": "engineering.product-partnership",
+      "text": "What should product discovery produce for the delivery team, according to Atlassian's guide?",
+      "options": [
+        "A backlog of ideas that have been validated",
+        "A list of features with fixed release dates",
+        "A detailed design for each planned feature",
+        "A business case that fixes the total budget"
+      ],
+      "correctIndex": 0,
+      "explanation": "Discovery separates the good ideas from the bad ones before the team spends time on building them.",
+      "source": {
+        "title": "Product discovery | Atlassian",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/agile/product-management/discovery"
+      }
+    },
+    {
+      "id": "engineering-manager-105",
+      "competencyKey": "engineering.stakeholder-communication",
+      "text": "In the DACI framework, what do the Contributors do?",
+      "options": [
+        "They are told about the decision, because it affects their work",
+        "They make the final decision after they have heard all the views",
+        "They gather the facts and lead the group towards a decision",
+        "They advise from their knowledge of the subject, but do not decide"
+      ],
+      "correctIndex": 3,
+      "explanation": "Contributors have a voice but no vote. The Driver leads the work, the Approver decides, and the Informed hear the result.",
+      "source": {
+        "title": "DACI Decision-Making Framework",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/team-playbook/plays/daci"
+      }
+    },
+    {
+      "id": "engineering-manager-106",
+      "competencyKey": "engineering.stakeholder-communication",
+      "text": "A supplier asks for a much higher price. You answer with published market prices to show that the request is not fair. Which element of negotiation do you use?",
+      "options": [
+        "Commitments",
+        "Legitimacy",
+        "Relationships",
+        "Alternatives"
+      ],
+      "correctIndex": 1,
+      "explanation": "Legitimacy means that an objective standard supports a proposal, for example a market value or a precedent.",
+      "source": {
+        "title": "What Is Negotiation? Understanding the Seven Elements of Successful Negotiation",
+        "publisher": "Program on Negotiation at Harvard Law School",
+        "url": "https://www.pon.harvard.edu/daily/negotiation-skills-daily/what-is-negotiation/"
+      }
     }
   ]
 }

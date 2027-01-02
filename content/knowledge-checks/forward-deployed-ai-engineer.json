@@ -1730,6 +1730,150 @@
         "publisher": "Basecamp (Ryan Singer, Shape Up)",
         "url": "https://basecamp.com/shapeup/2.1-chapter-07"
       }
+    },
+    {
+      "id": "forward-deployed-ai-engineer-097",
+      "competencyKey": "forward.adoption-change",
+      "text": "In Google's HEART framework, which question does a Retention metric answer?",
+      "options": [
+        "How often and how deeply do users work with the product?",
+        "How many users from one period are still active in a later period?",
+        "How many new users start to use the product in a given period?",
+        "How satisfied are users with the product in a survey?"
+      ],
+      "correctIndex": 1,
+      "explanation": "The other questions belong to Adoption, Engagement and Happiness in the same framework.",
+      "source": {
+        "title": "Measuring the User Experience on a Large Scale: User-Centered Metrics for Web Applications",
+        "publisher": "Google Research (Rodden, Hutchinson and Fu, CHI 2010)",
+        "url": "https://research.google.com/pubs/archive/36299.pdf"
+      }
+    },
+    {
+      "id": "forward-deployed-ai-engineer-098",
+      "competencyKey": "forward.agent-safety-controls",
+      "text": "An assistant must read emails from strangers. In CaMeL, a design that builds on the dual-LLM pattern, which model reads the untrusted text?",
+      "options": [
+        "The main model, after a filter has removed commands",
+        "A second model that has the same tools as the main one",
+        "A quarantined model that has no access to tools",
+        "The main model, with a prompt that tells it to be careful"
+      ],
+      "correctIndex": 2,
+      "explanation": "Hidden instructions may still fool the quarantined model, but it has no tool with which to do harm.",
+      "source": {
+        "title": "LLM Prompt Injection Prevention - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "forward-deployed-ai-engineer-099",
+      "competencyKey": "forward.customer-discovery",
+      "text": "In contextual inquiry, which role does the researcher take towards the user?",
+      "options": [
+        "An apprentice who learns from a master",
+        "A designer who tests a solution with them",
+        "An interviewer who follows a fixed script",
+        "A silent observer who asks no questions"
+      ],
+      "correctIndex": 0,
+      "explanation": "The user is the expert in the work. The researcher learns by watching it and asking about it.",
+      "source": {
+        "title": "Contextual Inquiry: Inspire Design by Observing and Interviewing Users in Their Context - NN/G",
+        "publisher": "Nielsen Norman Group",
+        "url": "https://www.nngroup.com/articles/contextual-inquiry/"
+      }
+    },
+    {
+      "id": "forward-deployed-ai-engineer-100",
+      "competencyKey": "forward.customer-evaluation",
+      "text": "Two customer experts rate the same answers from 1 to 5. You calculate Cohen's kappa with the default settings of scikit-learn. How does it treat a rating of 1 against 5, compared with 4 against 5?",
+      "options": [
+        "The 1 against 5 counts more",
+        "The 4 against 5 counts as agreement",
+        "The 1 against 5 is left out as an outlier",
+        "Both disagreements count the same"
+      ],
+      "correctIndex": 3,
+      "explanation": "By default, scikit-learn uses no weights, so two ratings either match or they do not. Linear or quadratic weights make larger distances count more.",
+      "source": {
+        "title": "cohen_kappa_score",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html"
+      }
+    },
+    {
+      "id": "forward-deployed-ai-engineer-101",
+      "competencyKey": "forward.enterprise-integration",
+      "text": "A user waits on the screen while your app calls a customer's API, and the call fails with a brief fault. Which retry policy suits this case best?",
+      "options": [
+        "Many retries with delays that grow to several minutes",
+        "Repeated retries without any delay until the call succeeds",
+        "One retry after the normal timeout has passed once more",
+        "A few retries with short delays, and then an error message"
+      ],
+      "correctIndex": 3,
+      "explanation": "An interactive user needs a quick result or a clear message. Long retry plans suit batch jobs.",
+      "source": {
+        "title": "Retry Pattern - Azure Architecture Center | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry"
+      }
+    },
+    {
+      "id": "forward-deployed-ai-engineer-102",
+      "competencyKey": "forward.solution-architecture",
+      "text": "A triage agent starts each support case. Which specialist agent should take over becomes clear only during the conversation. Which orchestration pattern fits best?",
+      "options": [
+        "Group chat",
+        "Concurrent",
+        "Handoff",
+        "Sequential"
+      ],
+      "correctIndex": 2,
+      "explanation": "In this pattern, an agent can pass control to another agent when it finds that the case needs other skills.",
+      "source": {
+        "title": "AI Agent Orchestration Patterns",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+      }
+    },
+    {
+      "id": "forward-deployed-ai-engineer-103",
+      "competencyKey": "forward.cost-latency-capacity",
+      "text": "An Azure subscription has a quota of 200,000 tokens per minute (TPM) for one model and deployment type in a region. One deployment is assigned 150,000 TPM. How much can a second deployment of the same kind get?",
+      "options": [
+        "150,000 TPM",
+        "50,000 TPM",
+        "350,000 TPM",
+        "200,000 TPM"
+      ],
+      "correctIndex": 1,
+      "explanation": "The quota is shared by the deployments of that model in the region, and each assignment reduces what is left.",
+      "source": {
+        "title": "Manage Azure OpenAI in Microsoft Foundry Models quota - Microsoft Foundry | Microsoft Learn",
+        "publisher": "Microsoft Learn (Microsoft Foundry)",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
+      }
+    },
+    {
+      "id": "forward-deployed-ai-engineer-104",
+      "competencyKey": "forward.customer-data-onboarding",
+      "text": "You mask personal data with Presidio, but it does not detect the customer's own format for staff numbers. What is the best next step?",
+      "options": [
+        "Add a custom recognizer for this format",
+        "Lower the score threshold of all recognizers",
+        "Choose another operator in the anonymizer",
+        "Replace the language model with a larger one"
+      ],
+      "correctIndex": 0,
+      "explanation": "Presidio has recognizers for common types of personal data, and you can add your own for other formats.",
+      "source": {
+        "title": "Presidio",
+        "publisher": "Presidio project (Data Privacy Stack)",
+        "url": "https://presidio.dataprivacystack.org/"
+      }
     }
   ]
 }

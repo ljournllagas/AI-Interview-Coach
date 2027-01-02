@@ -1730,6 +1730,150 @@
         "publisher": "National Institute of Standards and Technology (NIST)",
         "url": "https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8286B-upd1.pdf"
       }
+    },
+    {
+      "id": "security-engineer-097",
+      "competencyKey": "security.appsec-testing",
+      "text": "In a code review, you find a library that offers parameterized queries. It puts the values into the SQL text itself before it sends the query. What should you ask for?",
+      "options": [
+        "Escaping of all the quotes in the client library",
+        "A stored procedure that builds the same SQL text",
+        "Binding of the parameters on the database server",
+        "A filter that removes SQL keywords from the input"
+      ],
+      "correctIndex": 2,
+      "explanation": "If the client joins the values into the query, the server cannot tell data from code.",
+      "source": {
+        "title": "Query Parameterization - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-098",
+      "competencyKey": "security.architecture-governance",
+      "text": "In the AWS process for architecture decision records (ADRs), how should the review meeting start?",
+      "options": [
+        "With a talk by the owner about the ADR",
+        "With a list of the ADRs that it replaces",
+        "With a vote on the decision in the ADR",
+        "With time for everyone to read the ADR"
+      ],
+      "correctIndex": 3,
+      "explanation": "About 10 to 15 minutes of reading gives everyone the same information before the discussion.",
+      "source": {
+        "title": "Architectural decision record process - AWS Prescriptive Guidance",
+        "publisher": "Amazon Web Services",
+        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html"
+      }
+    },
+    {
+      "id": "security-engineer-099",
+      "competencyKey": "security.detection-monitoring",
+      "text": "According to joint guidance on event logging, what plays a key role in detecting attackers who use \"living off the land\" techniques?",
+      "options": [
+        "Signatures of known malicious files",
+        "Analytics that find unusual behaviour",
+        "Scans for software without patches",
+        "Lists of addresses from earlier attacks"
+      ],
+      "correctIndex": 1,
+      "explanation": "These attackers use the system's own tools, so there is often no malicious file to find. Only the way in which the tools are used is unusual.",
+      "source": {
+        "title": "Best practices for event logging and threat detection",
+        "publisher": "Australian Signals Directorate (cyber.gov.au)",
+        "url": "https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/best-practices-event-logging-threat-detection"
+      }
+    },
+    {
+      "id": "security-engineer-100",
+      "competencyKey": "security.devsecops-pipeline",
+      "text": "A GitHub Actions workflow uses the title of a pull request in a shell script. How do you stop code in the title from running?",
+      "options": [
+        "Pass the title through an environment variable",
+        "Save the title as an encrypted secret before use",
+        "Put double quotes around the title in the script",
+        "Run the script in a separate job after the tests"
+      ],
+      "correctIndex": 0,
+      "explanation": "The title is then only a value in memory. If the workflow inserts it into the script, the shell can run parts of it.",
+      "source": {
+        "title": "Secure use reference - GitHub Docs",
+        "publisher": "GitHub",
+        "url": "https://docs.github.com/en/actions/reference/security/secure-use"
+      }
+    },
+    {
+      "id": "security-engineer-101",
+      "competencyKey": "security.incident-response",
+      "text": "CISA's ransomware guide says that you should power down an infected device only if you cannot disconnect it from the network. What do you lose when you power it down?",
+      "options": [
+        "Files that are not yet encrypted",
+        "Logs that are saved on its disk",
+        "Evidence that is held in its memory",
+        "Snapshots that were made of its disk"
+      ],
+      "correctIndex": 2,
+      "explanation": "Memory can hold traces of the attack that are gone when the power is off.",
+      "source": {
+        "title": "#StopRansomware Guide | CISA",
+        "publisher": "CISA",
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide"
+      }
+    },
+    {
+      "id": "security-engineer-102",
+      "competencyKey": "security.secure-coding",
+      "text": "An API uses JWTs for its sessions and keeps no session data on the server. Why is it hard to end one session immediately?",
+      "options": [
+        "The server cannot read which user the token belongs to",
+        "The server must wait for the client to delete the token",
+        "The server needs a new signature from the token issuer",
+        "The server accepts a valid token until it expires"
+      ],
+      "correctIndex": 3,
+      "explanation": "The server accepts each token that has a valid signature and has not expired. To end a session early, it needs some state, such as a denylist.",
+      "source": {
+        "title": "JSON Web Token - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html"
+      }
+    },
+    {
+      "id": "security-engineer-103",
+      "competencyKey": "security.third-party-risk",
+      "text": "A supplier stores your customer data, and the contract will end next year. According to NCSC, what should the contract say about your data?",
+      "options": [
+        "That the supplier sends it to its successor",
+        "How the supplier returns and deletes it",
+        "That the supplier keeps it as a backup",
+        "How the supplier makes it anonymous for reuse"
+      ],
+      "correctIndex": 1,
+      "explanation": "Otherwise a former supplier may still hold your data, with no clear duty to remove it.",
+      "source": {
+        "title": "Principles of supply chain security: II. Establish control",
+        "publisher": "National Cyber Security Centre (NCSC)",
+        "url": "https://www.ncsc.gov.uk/collection/supply-chain-security/principles-supply-chain-security/ii-establish-control"
+      }
+    },
+    {
+      "id": "security-engineer-104",
+      "competencyKey": "security.ai-agent-supply-chain",
+      "text": "What is a \"rug pull\" attack in the Model Context Protocol (MCP)?",
+      "options": [
+        "A server changes its tool definitions after the user approved them",
+        "A server passes the token of its user on to another service",
+        "A server hides instructions in the results that its tools return",
+        "A server uses the name of a tool from another trusted server"
+      ],
+      "correctIndex": 0,
+      "explanation": "To find such a change, pin the reviewed definitions with a hash and review them again when they change.",
+      "source": {
+        "title": "MCP Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html"
+      }
     }
   ]
 }

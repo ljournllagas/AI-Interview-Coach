@@ -1730,6 +1730,150 @@
         "publisher": "Microsoft Learn",
         "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
       }
+    },
+    {
+      "id": "ai-engineer-097",
+      "competencyKey": "ai.llm-mechanics",
+      "text": "A request sets top-P to 0.9. From which tokens does the model pick the next one?",
+      "options": [
+        "All the tokens that each have a probability above 0.9",
+        "The most probable tokens whose probabilities add up to 0.9",
+        "The 90 tokens that have the highest probability",
+        "The most probable 90% of the tokens in the vocabulary"
+      ],
+      "correctIndex": 1,
+      "explanation": "Top-P adds up the probabilities from the most probable token down. When the sum reaches the value, the other tokens are left out.",
+      "source": {
+        "title": "Content generation parameters",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/capabilities/content-generation-parameters"
+      }
+    },
+    {
+      "id": "ai-engineer-098",
+      "competencyKey": "ai.model-selection-cost",
+      "text": "A nightly summary job moves from Global Standard to Global Batch in Microsoft Foundry. What does the team accept in return for the lower price?",
+      "options": [
+        "A quota that is shared with the Global Standard deployments",
+        "A smaller version of the model that is used for real-time calls",
+        "Prompts that are processed only in the region of the resource",
+        "Results with a 24-hour target instead of an immediate answer"
+      ],
+      "correctIndex": 3,
+      "explanation": "Batch requests are processed asynchronously with a separate quota, at half the price of Global Standard.",
+      "source": {
+        "title": "Deployment types for Microsoft Foundry Models",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+      }
+    },
+    {
+      "id": "ai-engineer-099",
+      "competencyKey": "ai.rag-ingestion-chunking",
+      "text": "A company's handbook has about 50,000 tokens. What does Anthropic suggest for a knowledge base of this size?",
+      "options": [
+        "Fine-tune the model on it, without a longer prompt",
+        "Put all of it in the prompt, without retrieval",
+        "Split it into small chunks, and add context to each",
+        "Split it into large chunks, and use keyword search"
+      ],
+      "correctIndex": 1,
+      "explanation": "For a knowledge base below about 200,000 tokens, you can include all of it in the prompt and need no retrieval.",
+      "source": {
+        "title": "Introducing Contextual Retrieval",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/contextual-retrieval"
+      }
+    },
+    {
+      "id": "ai-engineer-100",
+      "competencyKey": "ai.retrieval-search",
+      "text": "In pgvector, why should a table hold data before you create an IVFFlat index on it?",
+      "options": [
+        "The index blocks new inserts while it is in use",
+        "The index cannot include rows that are inserted later",
+        "The index works out its lists from the rows that exist",
+        "The index needs the final number of rows to sort them"
+      ],
+      "correctIndex": 2,
+      "explanation": "IVFFlat divides the vectors into lists in a training step. With too little data, the lists are poor and searches miss results.",
+      "source": {
+        "title": "pgvector/pgvector: Open-source vector similarity search for Postgres",
+        "publisher": "pgvector on GitHub",
+        "url": "https://github.com/pgvector/pgvector"
+      }
+    },
+    {
+      "id": "ai-engineer-101",
+      "competencyKey": "ai.agent-patterns",
+      "text": "An agent keeps only file paths in its context and opens a file with a tool when it needs it. What is a cost of this approach?",
+      "options": [
+        "Finding data at run time is slower than using data prepared in advance",
+        "A second model must summarize each file before the agent can read it",
+        "The paths use more of the context than the text of the files would use",
+        "The agent works with copies that can be out of date when it reads them"
+      ],
+      "correctIndex": 0,
+      "explanation": "The approach keeps the context small, but each lookup while the agent runs takes time.",
+      "source": {
+        "title": "Effective context engineering for AI agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      }
+    },
+    {
+      "id": "ai-engineer-102",
+      "competencyKey": "ai.grounding-citations",
+      "text": "You send the same factual question to a model several times, each time in a new chat. The answers contradict each other. What does this suggest?",
+      "options": [
+        "The model may be making up some of the facts",
+        "The temperature is too low for a factual question",
+        "The facts changed after the model was trained",
+        "The question needs a model with a larger context"
+      ],
+      "correctIndex": 0,
+      "explanation": "Differences between the answers to the same prompt can be a sign of hallucination, so the facts need a check.",
+      "source": {
+        "title": "Reduce hallucinations",
+        "publisher": "Claude Platform Docs (Anthropic)",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+      }
+    },
+    {
+      "id": "ai-engineer-103",
+      "competencyKey": "ai.ml-foundations",
+      "text": "In a well-known 2022 benchmark, which kind of model did best on tables with about 10,000 rows?",
+      "options": [
+        "Fine-tuned large language models",
+        "Linear models with regularization",
+        "Tree-based models, such as XGBoost",
+        "Deep networks made for tables"
+      ],
+      "correctIndex": 2,
+      "explanation": "The study found that tree-based models stayed ahead of deep learning on tabular data of medium size.",
+      "source": {
+        "title": "Why do tree-based models still outperform deep learning on tabular data?",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2207.08815"
+      }
+    },
+    {
+      "id": "ai-engineer-104",
+      "competencyKey": "ai.python-engineering",
+      "text": "Three tasks run in an asyncio.TaskGroup. One of them fails with a ValueError. What happens to the two that are still running?",
+      "options": [
+        "They are paused until the code retries the task that failed",
+        "They keep running, and the error is raised after the last one",
+        "They keep running, and the group returns the error as a result",
+        "They are cancelled, and the group raises an ExceptionGroup"
+      ],
+      "correctIndex": 3,
+      "explanation": "A task group stops its remaining tasks when one fails. By contrast, asyncio.gather() lets the others continue.",
+      "source": {
+        "title": "Coroutines and tasks",
+        "publisher": "Python documentation",
+        "url": "https://docs.python.org/3/library/asyncio-task.html"
+      }
     }
   ]
 }

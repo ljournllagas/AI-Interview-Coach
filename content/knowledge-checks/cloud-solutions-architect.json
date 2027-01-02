@@ -1730,6 +1730,150 @@
         "publisher": "Google Cloud",
         "url": "https://docs.cloud.google.com/architecture/framework/sustainability"
       }
+    },
+    {
+      "id": "cloud-solutions-architect-097",
+      "competencyKey": "cloud.data-architecture",
+      "text": "A system uses CQRS with event sourcing. A bug, now fixed, has filled the read store with wrong totals. How can the team repair the read store?",
+      "options": [
+        "Wait until the read store becomes consistent by itself",
+        "Change the stored events until the totals are correct",
+        "Send all the original commands to the write model again",
+        "Replay the stored events to build the read store again"
+      ],
+      "correctIndex": 3,
+      "explanation": "The event store holds the full history, so a read model can be rebuilt from it at any time.",
+      "source": {
+        "title": "Command Query Responsibility Segregation (CQRS) pattern",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs"
+      }
+    },
+    {
+      "id": "cloud-solutions-architect-098",
+      "competencyKey": "cloud.ai-solution-architecture",
+      "text": "In a RAG solution, what does HyDE (hypothetical document embeddings) use to search the vector index?",
+      "options": [
+        "An embedding of the question exactly as the user asked it",
+        "Embeddings of questions that a model wrote for each document",
+        "An embedding of an answer that a model wrote for the question",
+        "An embedding of a summary that a model wrote of all documents"
+      ],
+      "correctIndex": 2,
+      "explanation": "A model first drafts an answer. The draft is often closer in meaning to the right passages than the question is.",
+      "source": {
+        "title": "Information retrieval",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval"
+      }
+    },
+    {
+      "id": "cloud-solutions-architect-099",
+      "competencyKey": "cloud.cost-finops",
+      "text": "You trade in Azure reservations that have 10,000 USD of their commitment left for a savings plan. What must be true of the new savings plan?",
+      "options": [
+        "It covers the same virtual machine sizes",
+        "Its total commitment is 10,000 USD or more",
+        "Its total commitment is 10,000 USD or less",
+        "It ends on the same day as the reservations"
+      ],
+      "correctIndex": 1,
+      "explanation": "The new commitment must be at least as large as the commitment that remains on the returned reservations.",
+      "source": {
+        "title": "Self-service trade-in for savings plans",
+        "publisher": "Microsoft Learn (Microsoft Cost Management)",
+        "url": "https://learn.microsoft.com/en-us/azure/cost-management-billing/savings-plan/reservation-trade-in"
+      }
+    },
+    {
+      "id": "cloud-solutions-architect-100",
+      "competencyKey": "cloud.delivery-engineering",
+      "text": "What does SLSA Build Level 2 require that Level 1 does not?",
+      "options": [
+        "Signed provenance from a hosted build platform",
+        "A review of each source change by two people",
+        "A build that gives the same output on each run",
+        "Provenance that shows how the package was built"
+      ],
+      "correctIndex": 0,
+      "explanation": "Level 1 needs only provenance, which is easy to forge. Level 2 adds the signature and the hosted platform.",
+      "source": {
+        "title": "Build: Track Basics",
+        "publisher": "SLSA (The Linux Foundation)",
+        "url": "https://slsa.dev/spec/v1.2/build-track-basics"
+      }
+    },
+    {
+      "id": "cloud-solutions-architect-101",
+      "competencyKey": "cloud.integration-api-architecture",
+      "text": "Several teams publish APIs through one Azure API Management service. What does a workspace give each team?",
+      "options": [
+        "A repository that keeps the versions of its API code",
+        "A separate API Management service in its own subscription",
+        "A test copy of the service that has the same policies",
+        "A place to manage its own APIs in the shared service"
+      ],
+      "correctIndex": 3,
+      "explanation": "Workspaces let teams work on their own APIs, while a central platform team runs the service and its common policies.",
+      "source": {
+        "title": "Federated API management with workspaces",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/api-management/workspaces-overview"
+      }
+    },
+    {
+      "id": "cloud-solutions-architect-102",
+      "competencyKey": "cloud.operability-slo",
+      "text": "A service runs in many regions, and some part of it is nearly always up. How does Google's SRE book define the availability of such a service?",
+      "options": [
+        "As the mean uptime of all its regions",
+        "As the share of servers that are healthy",
+        "As the share of requests that succeed",
+        "As the time without a complete outage"
+      ],
+      "correctIndex": 2,
+      "explanation": "Time-based availability means little when part of the service is always up, so Google counts successful requests.",
+      "source": {
+        "title": "Embracing Risk",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/embracing-risk/"
+      }
+    },
+    {
+      "id": "cloud-solutions-architect-103",
+      "competencyKey": "cloud.quality-test-strategy",
+      "text": "In the test pyramid, Martin Fowler describes a middle layer between unit tests and tests through the user interface. What do these tests do?",
+      "options": [
+        "They compare the screens with earlier pictures",
+        "They act through the application's service layer",
+        "They check two classes together without a database",
+        "They act on the screens with a recorded script"
+      ],
+      "correctIndex": 1,
+      "explanation": "Such tests cover much of the application, but avoid the slow and brittle tools that drive a user interface.",
+      "source": {
+        "title": "Test Pyramid",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/TestPyramid.html"
+      }
+    },
+    {
+      "id": "cloud-solutions-architect-104",
+      "competencyKey": "cloud.ai-agent-landing-zone",
+      "text": "In Microsoft Entra Agent ID, what is the sponsor of an agent identity responsible for?",
+      "options": [
+        "Being accountable for the agent's purpose and continued need",
+        "Signing in for the agent when it needs the access of a user",
+        "Managing the agent's settings, credentials and updates",
+        "Reviewing the agent's code before each new release"
+      ],
+      "correctIndex": 0,
+      "explanation": "A sponsor is a person or group that is accountable for the agent and confirms regularly that it is still needed.",
+      "source": {
+        "title": "Best practices for Microsoft Entra Agent ID",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/entra/agent-id/best-practices-agent-id"
+      }
     }
   ]
 }

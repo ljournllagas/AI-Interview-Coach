@@ -1730,6 +1730,150 @@
         "publisher": "European Commission (Shaping Europe's digital future)",
         "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
       }
+    },
+    {
+      "id": "ml-platform-engineer-097",
+      "competencyKey": "ml.ai-platform-architecture",
+      "text": "You use the llm-token-limit policy in Azure API Management. Heavy use by one team must not use up the token limit of the others. What do you set?",
+      "options": [
+        "A prompt estimate with a different value for each team",
+        "A counter key with a different value for each team",
+        "A retry header with a different name for each team",
+        "A quota period with a different length for each team"
+      ],
+      "correctIndex": 1,
+      "explanation": "The policy keeps one counter for each key value, so a key such as the subscription ID gives each team its own limit.",
+      "source": {
+        "title": "Limit large language model API token usage",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/api-management/llm-token-limit-policy"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-098",
+      "competencyKey": "ml.ai-observability",
+      "text": "An SLO alert fires only if the burn rate is high over the last hour and also over the last five minutes. What does the five-minute window add?",
+      "options": [
+        "The alert names the component that has failed",
+        "The alert works for services with little traffic",
+        "The alert stops soon after the problem has ended",
+        "The alert fires before any error budget is used"
+      ],
+      "correctIndex": 2,
+      "explanation": "The short window shows if the budget is still being used at this moment. Without it, the alert would stay on for up to an hour.",
+      "source": {
+        "title": "Google SRE - Prometheus Alerting: Turn SLOs into Alerts",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/workbook/alerting-on-slos/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-099",
+      "competencyKey": "ml.ai-safety-security",
+      "text": "A user asks an agent for a price, and the agent starts a payment with one of its tools. Which Azure AI Content Safety feature is made to detect this?",
+      "options": [
+        "Groundedness detection",
+        "Protected material detection",
+        "Prompt Shields",
+        "Task adherence"
+      ],
+      "correctIndex": 3,
+      "explanation": "It compares the tool use of an agent with what the user asked for.",
+      "source": {
+        "title": "What is Azure AI Content Safety? - Azure AI services",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-100",
+      "competencyKey": "ml.eval-driven-development",
+      "text": "You use a model to grade the answers of your app. Which model does Anthropic's guide suggest as the grader?",
+      "options": [
+        "A different model from the one that wrote the answers",
+        "A model that was fine-tuned on the answers to grade",
+        "The same model, but with a higher temperature",
+        "The same model, because it knows how it reasoned"
+      ],
+      "correctIndex": 0,
+      "explanation": "A model can share the blind spots of the answers that it wrote itself.",
+      "source": {
+        "title": "Define success criteria and build evaluations - Claude Platform Docs",
+        "publisher": "Anthropic",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-101",
+      "competencyKey": "ml.inference-cost-latency",
+      "text": "In LLM inference, what happens in the prefill phase?",
+      "options": [
+        "The server collects requests until a batch is full",
+        "The model processes the input tokens of the prompt",
+        "The server loads the model weights into GPU memory",
+        "The model generates the output tokens one by one"
+      ],
+      "correctIndex": 1,
+      "explanation": "Prefill computes the keys and values that the first new token needs. The decode phase then generates the output.",
+      "source": {
+        "title": "Mastering LLM Techniques: Inference Optimization | NVIDIA Technical Blog",
+        "publisher": "NVIDIA",
+        "url": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-102",
+      "competencyKey": "ml.kubernetes-gpu-ops",
+      "text": "Team A has used up its GPU quota in Kueue, while the quota of team B is idle. What must be set up so that team A's jobs can use it?",
+      "options": [
+        "Both teams' ClusterQueues use strict FIFO order",
+        "Both teams' jobs run in the same namespace",
+        "Both teams' jobs have the same priority class",
+        "Both teams' ClusterQueues are in the same cohort"
+      ],
+      "correctIndex": 3,
+      "explanation": "ClusterQueues in a cohort can borrow quota from each other while it is not in use.",
+      "source": {
+        "title": "Cluster Queue",
+        "publisher": "Kueue (Kubernetes SIG Scheduling)",
+        "url": "https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-103",
+      "competencyKey": "ml.ml-platform-reliability",
+      "text": "In Google's example error budget policy, a single incident uses 25% of a four-week error budget. What must the team do?",
+      "options": [
+        "Lower the SLO until the budget recovers",
+        "Hand the service over to another team",
+        "Write a postmortem for the incident",
+        "Stop all the releases for four weeks"
+      ],
+      "correctIndex": 2,
+      "explanation": "The policy asks for a postmortem when one incident uses more than 20% of the budget.",
+      "source": {
+        "title": "Example Error Budget Policy",
+        "publisher": "Google Site Reliability Engineering Workbook",
+        "url": "https://sre.google/workbook/error-budget-policy/"
+      }
+    },
+    {
+      "id": "ml-platform-engineer-104",
+      "competencyKey": "ml.agent-runtime-platform",
+      "text": "A session of a hosted agent in Foundry Agent Service is idle, and the platform removes its compute. What happens to the files in the home folder of the session?",
+      "options": [
+        "They are kept and are there when the session resumes",
+        "They are kept only if the agent copied them to a database",
+        "They are deleted together with the compute",
+        "They are moved to the next new session of the agent"
+      ],
+      "correctIndex": 0,
+      "explanation": "The platform saves the state of the session, so it can give back the compute without losing the work.",
+      "source": {
+        "title": "Hosted agents in Foundry Agent Service - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
+      }
     }
   ]
 }

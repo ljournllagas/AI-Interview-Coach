@@ -1730,6 +1730,150 @@
         "publisher": "Snowflake Documentation",
         "url": "https://docs.snowflake.com/en/user-guide/resource-monitors"
       }
+    },
+    {
+      "id": "data-engineer-097",
+      "competencyKey": "data.data-quality",
+      "text": "A daily sales file normally holds about 50,000 rows. Today it holds 3,000, and every value in them is valid. Which check should catch this?",
+      "options": [
+        "An integrity check",
+        "A distribution check",
+        "A schema check",
+        "A volume check"
+      ],
+      "correctIndex": 3,
+      "explanation": "Each row is fine on its own. Only a comparison of the row count with its expected range shows the gap.",
+      "source": {
+        "title": "Data quality use cases",
+        "publisher": "Great Expectations",
+        "url": "https://docs.greatexpectations.io/docs/reference/learn/data_quality_use_cases/dq_use_cases_lp/"
+      }
+    },
+    {
+      "id": "data-engineer-098",
+      "competencyKey": "data.ai-assisted-data-engineering",
+      "text": "A pipeline uses an OpenAI model in JSON mode, not with structured outputs. What can the pipeline rely on in a complete response?",
+      "options": [
+        "The JSON follows your schema, but it may not be valid",
+        "The JSON is valid, but it may not follow your schema",
+        "The JSON follows your schema, except for optional fields",
+        "The JSON is valid, and its values are factually correct"
+      ],
+      "correctIndex": 1,
+      "explanation": "Both modes give valid JSON, but only structured outputs make the result follow the schema.",
+      "source": {
+        "title": "Structured model outputs",
+        "publisher": "OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/structured-outputs"
+      }
+    },
+    {
+      "id": "data-engineer-099",
+      "competencyKey": "data.analytics-serving",
+      "text": "In a Snowflake semantic view, how does a metric differ from a fact?",
+      "options": [
+        "A metric is stored in a table, while a fact exists in a query only",
+        "A metric aggregates many rows, while a fact belongs to one row",
+        "A metric groups the rows, while a fact filters them by category",
+        "A metric belongs to one row, while a fact aggregates many rows"
+      ],
+      "correctIndex": 1,
+      "explanation": "A single sale amount is a fact. Total revenue, which sums those amounts, is a metric.",
+      "source": {
+        "title": "Overview of semantic views",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/views-semantic/overview"
+      }
+    },
+    {
+      "id": "data-engineer-100",
+      "competencyKey": "data.data-architecture",
+      "text": "In event-carried state transfer, each event holds the data that its consumers need. What is a downside of this pattern?",
+      "options": [
+        "Consumers call the source for the details of each event",
+        "Consumers stop when the source system is down",
+        "The source must wait for a reply from each consumer",
+        "Many systems hold their own copy of the data"
+      ],
+      "correctIndex": 3,
+      "explanation": "Consumers no longer depend on the source system at run time, but more data is moved and copied.",
+      "source": {
+        "title": "What do you mean by \"Event-Driven\"?",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/201701-event-driven.html"
+      }
+    },
+    {
+      "id": "data-engineer-101",
+      "competencyKey": "data.governance-catalog",
+      "text": "You set a sensitivity tag on a Snowflake table. What happens to the columns of this table?",
+      "options": [
+        "They inherit the tag from the table",
+        "They get the tag if they hold personal data",
+        "They are masked for all the other roles",
+        "They stay untagged until you tag each one"
+      ],
+      "correctIndex": 0,
+      "explanation": "Tags are inherited from an object by the objects below it, so a tag on a table also applies to its columns.",
+      "source": {
+        "title": "Introduction to object tagging",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/object-tagging/introduction"
+      }
+    },
+    {
+      "id": "data-engineer-102",
+      "competencyKey": "data.ml-data-readiness",
+      "text": "A model was trained on scaled features, but the scoring job sends it unscaled values. What is the right correction to the scoring job?",
+      "options": [
+        "Scale only the values outside the training range",
+        "Fit a new scaler on each batch of incoming data",
+        "Apply the scaler that was fitted on the training data",
+        "Convert the values to the same data type as in training"
+      ],
+      "correctIndex": 2,
+      "explanation": "New data needs the same transformation as the training data. A newly fitted scaler would give other values for the same input.",
+      "source": {
+        "title": "Common pitfalls and recommended practices",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+      }
+    },
+    {
+      "id": "data-engineer-103",
+      "competencyKey": "data.security-access",
+      "text": "A Snowflake table has a row access policy, and one of its columns has a masking policy. Which does Snowflake evaluate first when a user queries the table?",
+      "options": [
+        "The row access policy",
+        "The policy created first",
+        "Both at the same time",
+        "The masking policy"
+      ],
+      "correctIndex": 0,
+      "explanation": "Snowflake first decides which rows the user may see, and then masks the column in those rows.",
+      "source": {
+        "title": "Understanding row access policies",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/security-row-intro"
+      }
+    },
+    {
+      "id": "data-engineer-104",
+      "competencyKey": "data.data-contracts-mesh",
+      "text": "A Kafka topic uses backward schema compatibility, and a new schema version is ready. Which clients should you upgrade first?",
+      "options": [
+        "The producers, because they must register the new schema first",
+        "The producers, because old consumers can read the new data",
+        "The consumers, because the new schema can read old data too",
+        "Either group, because the order of the upgrades has no effect"
+      ],
+      "correctIndex": 2,
+      "explanation": "Backward compatibility means that consumers with the new schema can read old data. It does not promise that old consumers can read new data.",
+      "source": {
+        "title": "Schema Evolution and Compatibility for Schema Registry on Confluent Platform",
+        "publisher": "Confluent Documentation",
+        "url": "https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html"
+      }
     }
   ]
 }
