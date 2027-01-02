@@ -366,15 +366,15 @@
     {
       "id": "data-scientist-021",
       "competencyKey": "data.experiment-planning",
-      "text": "What is the randomization unit in an experiment?",
+      "text": "An A/B test keeps each user on the same version for every visit, and compares clicks per page view. What is the randomization unit?",
       "options": [
-        "The thing for which a metric is calculated, such as a page view",
-        "The thing that is changed between variants, such as a button",
-        "The share of traffic that is sent to a variant, such as 50%",
-        "The thing that is assigned at random to a variant, such as a user"
+        "The page view",
+        "The visit",
+        "The click",
+        "The user"
       ],
       "correctIndex": 3,
-      "explanation": "Randomization happens at this level, and the analysis has to respect it even when metrics are calculated at another level.",
+      "explanation": "Users are split between the versions, so the user is the randomization unit. The page view is the analysis unit, the level at which the metric is calculated.",
       "source": {
         "title": "Applying the Delta Method in Metric Analytics: A Practical Guide with Novel Ideas",
         "publisher": "arXiv (Deng, Knoblich and Lu, KDD 2018)",
@@ -1104,15 +1104,15 @@
     {
       "id": "data-scientist-062",
       "competencyKey": "data.text-llm-analysis",
-      "text": "LLM labels are used for text in several languages and groups. Why check accuracy for each separately?",
+      "text": "LLM labels are used for text in several languages. Why check accuracy for each language separately?",
       "options": [
-        "A pooled score gives the smaller groups too much weight",
+        "A pooled score gives the smaller languages too much weight",
         "Each language needs its own separate set of label names",
         "Agreement with humans cannot be pooled across languages",
-        "Errors and biases can differ between languages and groups"
+        "Cultural mismatches can bias the labels in some languages"
       ],
       "correctIndex": 3,
-      "explanation": "An overall score can hide systematic errors in one subset.",
+      "explanation": "Cultural mismatches can distort model outputs, and an overall score can hide systematic errors in one language.",
       "source": {
         "title": "Bias in, Bias out: Annotation Bias in Multilingual Large Language Models - ACL Anthology",
         "publisher": "INCOMA Ltd. (ACL Anthology)",

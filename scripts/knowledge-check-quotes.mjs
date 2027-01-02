@@ -34,6 +34,15 @@ export const normalize = (text) => text.normalize('NFKC').toLowerCase().replace(
 
 export const hasQuote = (pageText, quote) => normalize(quote).length > 0 && normalize(pageText).includes(normalize(quote));
 
+// The sentence of the page that shares the most words with the quote, to help a reviewer find a changed text.
+export function nearest(pageText, quote) {
+  const words = (text) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu));
+  const wanted = words(quote);
+  const score = (sentence) => wanted.intersection(words(sentence)).size;
+  return pageText.replace(/\s+/g, ' ').split(/(?<=[.?!:]) /)
+    .reduce((best, sentence) => (score(sentence) > score(best) ? sentence : best), '').slice(0, 400);
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function download(url, file) {
@@ -59,7 +68,7 @@ async function download(url, file) {
     } catch (error) {
       problem = error.cause?.code ?? error.name;
     }
-    await sleep(attempt * 10_000);
+    await sleep(attempt * 20_000);
   }
   return { problem };
 }
@@ -99,7 +108,12 @@ async function main() {
           const rendered = await render(url, file).catch((error) => { page.problem = `render: ${error.code ?? error.name}`; return ''; });
           missing = missing.filter((line) => !hasQuote(rendered, line.quote));
         }
-        for (const line of missing) failures.push({ id: line.id, url, problem: page.problem ?? 'the quote is not on the page', quote: line.quote });
+        for (const line of missing) {
+          failures.push({
+            id: line.id, url, problem: page.problem ?? 'the quote is not on the page', quote: line.quote,
+            nearest: page.text && nearest(page.text, line.quote),
+          });
+        }
         await sleep(1000);
       }
     }

@@ -8,17 +8,17 @@
       "competencyKey": "full.typescript-types",
       "text": "What is the main difference between unknown and any in TypeScript?",
       "options": [
-        "unknown turns checking off; any must be narrowed before use",
-        "unknown must be narrowed before use; any turns checking off",
-        "unknown exists at runtime; any is removed when code compiles",
-        "unknown is only for numbers; any is only for string values"
+        "unknown turns checking off; any must be narrowed or asserted first",
+        "unknown must be narrowed or asserted first; any turns checking off",
+        "unknown is checked at runtime; any is checked only when compiling",
+        "unknown accepts only objects; any also accepts primitive values"
       ],
       "correctIndex": 1,
-      "explanation": "unknown forces a check before the value is used.",
+      "explanation": "The compiler blocks operations on an unknown value until it is narrowed or asserted. It allows them on a value of type any.",
       "source": {
-        "title": "TypeScript: Documentation - Everyday Types",
+        "title": "TypeScript: Documentation - TypeScript 3.0",
         "publisher": "TypeScript",
-        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+        "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-0.html"
       }
     },
     {
@@ -42,15 +42,15 @@
     {
       "id": "full-stack-product-engineer-003",
       "competencyKey": "full.typescript-types",
-      "text": "A function receives JSON from the network typed as unknown. What makes it safe to use?",
+      "text": "A function receives JSON from the network typed as unknown. What makes its fields safe to use at runtime?",
       "options": [
-        "Trust it, since the compiler checks network data for you",
+        "Assign it to a variable that is annotated with an interface",
         "Cast it with \"as\" to the type that is expected to arrive",
-        "Declare the type as any, so that the compiler stays quiet",
-        "Validate its shape at runtime before treating it as a type"
+        "Change its type to any, so that its fields can be accessed",
+        "Check its shape in code, so that its type can be narrowed"
       ],
       "correctIndex": 3,
-      "explanation": "Types are erased at runtime, so external data needs real checks.",
+      "explanation": "A check in code tests the real value and narrows its type. Annotations and casts are erased at runtime and check nothing.",
       "source": {
         "title": "TypeScript: Documentation - TypeScript 3.0",
         "publisher": "TypeScript",
@@ -60,19 +60,19 @@
     {
       "id": "full-stack-product-engineer-004",
       "competencyKey": "full.typescript-types",
-      "text": "What does strictNullChecks require?",
+      "text": "What does turning on strictNullChecks require in TypeScript code?",
       "options": [
-        "Objects cannot have optional properties of any kind",
-        "null and undefined must be handled where they can occur",
-        "Functions may never return a value that could be missing",
-        "Every variable must be given the value null before use"
+        "Function parameters are given explicit type annotations",
+        "Possible null or undefined values are handled before use",
+        "Class fields are given a value in the constructor",
+        "Errors in catch clauses are narrowed from unknown"
       ],
       "correctIndex": 1,
-      "explanation": "They become distinct types that the compiler tracks.",
+      "explanation": "With this option on, the compiler reports a use of a value that may still be null or undefined.",
       "source": {
-        "title": "TSConfig Option: strict",
-        "publisher": "TypeScript (Microsoft)",
-        "url": "https://www.typescriptlang.org/tsconfig/strict.html"
+        "title": "TypeScript: Documentation - Everyday Types",
+        "publisher": "TypeScript",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
       }
     },
     {
@@ -80,13 +80,13 @@
       "competencyKey": "full.typescript-types",
       "text": "Which change often helps a slow TypeScript type check?",
       "options": [
-        "Putting the whole application into one very large source file",
-        "Naming complex types with interfaces and avoiding huge unions",
-        "Adding more conditional types so the compiler can infer more",
-        "Replacing every type annotation with deeply nested generics"
+        "Extending interfaces instead of intersecting types",
+        "Removing return type annotations so more is inferred",
+        "Replacing subtypes with one union of many members",
+        "Writing complex types inline instead of naming them"
       ],
-      "correctIndex": 1,
-      "explanation": "Large unions and anonymous intersections are costly to compare.",
+      "correctIndex": 0,
+      "explanation": "The compiler caches relationships between interfaces, while intersections are merged property by property.",
       "source": {
         "title": "Performance · microsoft/TypeScript Wiki · GitHub",
         "publisher": "Microsoft",
@@ -96,15 +96,15 @@
     {
       "id": "full-stack-product-engineer-006",
       "competencyKey": "full.javascript-runtime",
-      "text": "A script calls setTimeout with 0 ms and then resolves a promise. Which callback runs first?",
+      "text": "A script calls setTimeout with 0 ms and then resolves a promise that has a then callback. Which callback runs first?",
       "options": [
         "The promise callback, because microtasks run first",
-        "Neither, until the page has been reloaded once",
+        "Either could run first, as the order is not guaranteed",
         "The timeout callback, because its delay is zero",
-        "Whichever was written first in the source file"
+        "The timeout callback, because it was queued first"
       ],
       "correctIndex": 0,
-      "explanation": "The microtask queue is drained before the next task.",
+      "explanation": "The microtask queue is emptied before the next task, such as a timeout callback, runs.",
       "source": {
         "title": "Using microtasks in JavaScript with queueMicrotask() - Web APIs | MDN",
         "publisher": "MDN Web Docs",
@@ -116,13 +116,13 @@
       "competencyKey": "full.javascript-runtime",
       "text": "What happens to a page while one long synchronous loop runs on the main thread?",
       "options": [
-        "It pauses the loop whenever the user clicks on a button",
-        "It runs the loop in the background while input stays smooth",
-        "It cannot respond to input or repaint until the loop ends",
-        "It splits the loop across all processor cores automatically"
+        "It pauses the loop to handle each click and then resumes",
+        "It moves the loop to a worker thread once input is waiting",
+        "It cannot handle input such as clicks until the loop ends",
+        "It handles clicks as usual, as events use another thread"
       ],
       "correctIndex": 2,
-      "explanation": "One task runs to completion before others are handled.",
+      "explanation": "Each job runs to completion before another job is processed, so input has to wait.",
       "source": {
         "title": "JavaScript execution model - JavaScript | MDN",
         "publisher": "MDN Web Docs",
@@ -134,13 +134,13 @@
       "competencyKey": "full.javascript-runtime",
       "text": "What is a common cause of a memory leak in a single-page app?",
       "options": [
-        "Using const instead of let for an object",
-        "Listeners or timers that are never removed",
-        "Too many comments in the shipped source",
-        "Variables declared inside a short function"
+        "Promises that settle before they are awaited",
+        "Removed DOM nodes that JavaScript still references",
+        "Removed DOM nodes that nothing references any more",
+        "Objects in a reference cycle that nothing else uses"
       ],
       "correctIndex": 1,
-      "explanation": "References kept alive stop objects from being collected.",
+      "explanation": "A node removed from the page cannot be garbage collected while a script still holds a reference to it.",
       "source": {
         "title": "Fix memory problems | Chrome DevTools | Chrome for Developers",
         "publisher": "Chrome for Developers",
@@ -152,10 +152,10 @@
       "competencyKey": "full.javascript-runtime",
       "text": "What is a good use of a web worker?",
       "options": [
-        "Storing the user's password between page visits",
+        "Measuring page elements before the layout changes",
         "Heavy computation that would otherwise block input",
-        "Changing elements of the DOM directly and more quickly",
-        "Making CSS animations start a little earlier"
+        "Updating many DOM elements without blocking input",
+        "Starting a CSS animation before the first paint"
       ],
       "correctIndex": 1,
       "explanation": "Workers run off the main thread and cannot touch the DOM.",
@@ -170,13 +170,13 @@
       "competencyKey": "full.browser-rendering",
       "text": "What does the browser need before it can first render page content?",
       "options": [
-        "All deferred scripts to have finished executing",
-        "A response from each analytics service in use",
+        "The scripts marked defer to have finished executing",
+        "The load event to have fired for the whole page",
         "The DOM and CSSOM needed to build the render tree",
-        "Every image on the page to have been fully downloaded"
+        "The images in the page to have been fully downloaded"
       ],
       "correctIndex": 2,
-      "explanation": "Render-blocking resources delay the first paint.",
+      "explanation": "The browser combines the DOM and CSSOM into the render tree, and then does layout and paint.",
       "source": {
         "title": "Critical rendering path - Performance | MDN",
         "publisher": "MDN Web Docs",
@@ -189,7 +189,7 @@
       "text": "What does the defer attribute on a classic external script do?",
       "options": [
         "Runs the script as soon as it arrives, in any order",
-        "Delays the download until the user scrolls the page",
+        "Downloads only once parsing ends, then runs at once",
         "Blocks parsing until the script has downloaded and run",
         "Downloads without blocking parsing and runs after it"
       ],
@@ -208,8 +208,8 @@
       "options": [
         "Alternating DOM writes and layout reads in a loop",
         "Loading one large stylesheet in the document head",
-        "Using CSS grid instead of floating elements",
-        "Caching images with a very long lifetime"
+        "Reading many layout values before one DOM write",
+        "Animating transform and opacity on many elements"
       ],
       "correctIndex": 0,
       "explanation": "Each read after a write forces a synchronous layout.",
@@ -224,13 +224,13 @@
       "competencyKey": "full.browser-rendering",
       "text": "Why can a client-side A/B test make a page flicker?",
       "options": [
-        "The server sends both variants at once to every visitor",
+        "The server picks the variant before it sends the HTML",
         "The original renders before the script swaps in the variant",
-        "Random assignment slows down the network connection",
-        "Browsers refuse to cache any page that is being tested"
+        "The test script in the head blocks rendering until it runs",
+        "The visitor gets a different variant on each page view"
       ],
       "correctIndex": 1,
-      "explanation": "Deciding the variant before first paint avoids the visible swap.",
+      "explanation": "The script changes the page after the browser has started to show it, so the visitor sees the swap.",
       "source": {
         "title": "Flicker-Free Client-Side A/B Testing",
         "publisher": "Chrome for Developers",
@@ -242,13 +242,13 @@
       "competencyKey": "full.semantic-html-css",
       "text": "Why use a button element for an action instead of a clickable div?",
       "options": [
-        "Screen readers ignore every div on the page",
-        "It has keyboard support and a role built in",
-        "A div cannot receive any click events at all",
-        "A button always loads faster than a div does"
+        "A div cannot have a click handler attached to it",
+        "It can have an ARIA role, which a div cannot have",
+        "It can be used with the keyboard with no extra code",
+        "It is styled the same in each browser by default"
       ],
-      "correctIndex": 1,
-      "explanation": "Native elements bring focus, activation and semantics for free.",
+      "correctIndex": 2,
+      "explanation": "Users can reach a native button with Tab and press it with Enter or Space, while a div needs extra code for this.",
       "source": {
         "title": "HTML: A good basis for accessibility - Learn web development | MDN",
         "publisher": "MDN Web Docs",
@@ -260,10 +260,10 @@
       "competencyKey": "full.semantic-html-css",
       "text": "What do container queries let a component respond to?",
       "options": [
-        "The speed of the network connection",
-        "The language of the operating system",
+        "The size of the browser viewport",
+        "The size of its own child elements",
         "The size of its containing element",
-        "The number of items in the database"
+        "The resolution of the user's screen"
       ],
       "correctIndex": 2,
       "explanation": "A component can adapt to its slot rather than the whole viewport.",
@@ -276,15 +276,15 @@
     {
       "id": "full-stack-product-engineer-016",
       "competencyKey": "full.semantic-html-css",
-      "text": "Two CSS rules in the same origin and layer target one element. Which usually wins?",
+      "text": "Two normal CSS rules in the same origin and layer set the same property on one element. What is compared first?",
       "options": [
-        "The one with the shorter selector text",
-        "The one whose file downloads faster",
-        "The one written first in the file",
-        "The one with the higher specificity"
+        "The order in which they appear",
+        "The distance to their scoping roots",
+        "The number of properties they set",
+        "The specificity of their selectors"
       ],
       "correctIndex": 3,
-      "explanation": "Specificity is compared first, then source order breaks ties.",
+      "explanation": "Specificity is compared first; scoping proximity and then source order only break ties.",
       "source": {
         "title": "Introduction to the CSS cascade - CSS | MDN",
         "publisher": "MDN Web Docs",
@@ -296,9 +296,9 @@
       "competencyKey": "full.semantic-html-css",
       "text": "What does it mean for a web feature to be in Baseline?",
       "options": [
-        "It is still behind a flag in every browser",
-        "It is required by law for all of the public websites",
-        "It is supported by one vendor's browser only",
+        "It is approved as a final standard by the W3C",
+        "It works in the newest Chrome without any flags",
+        "It is safe to use in very old browser versions",
         "It works across the core set of major browsers"
       ],
       "correctIndex": 3,
@@ -314,12 +314,12 @@
       "competencyKey": "full.react-components-state",
       "text": "Why does changing a local variable not update what a React component shows?",
       "options": [
-        "React caches every variable until the page reloads",
-        "It triggers no re-render and is reset on the next one",
-        "Only variables declared with var cause a re-render",
-        "Local variables cannot ever be changed inside a component"
+        "React batches the change and shows it on a later render",
+        "React compares it with the old value and sees no change",
+        "It changes the virtual DOM but not the browser DOM",
+        "It triggers no re-render and is reset on the next one"
       ],
-      "correctIndex": 1,
+      "correctIndex": 3,
       "explanation": "State persists between renders and requests a new one when set.",
       "source": {
         "title": "State: A Component's Memory",
@@ -330,11 +330,11 @@
     {
       "id": "full-stack-product-engineer-019",
       "competencyKey": "full.react-components-state",
-      "text": "A full name can be computed from first and last name. Where should it be calculated?",
+      "text": "In a React component, a full name can be computed from first and last name. Where should it be calculated?",
       "options": [
-        "On the server after each single keystroke",
+        "In a ref that is updated on each change",
         "During rendering, from the existing values",
-        "In a timer that refreshes it every second",
+        "In a third state variable set by handlers",
         "In an effect that copies it into more state"
       ],
       "correctIndex": 1,
@@ -348,12 +348,12 @@
     {
       "id": "full-stack-product-engineer-020",
       "competencyKey": "full.react-components-state",
-      "text": "What is an effect's cleanup function for?",
+      "text": "What is a React effect's cleanup function for?",
       "options": [
-        "Catching errors that are thrown during rendering",
-        "Deleting the component's state after every render pass",
+        "Catching errors that are thrown while the effect runs",
+        "Resetting the component's state before the next render",
         "Undoing the setup before it runs again or on unmount",
-        "Removing unused imports when the bundle is built"
+        "Cancelling a render that takes too long to complete"
       ],
       "correctIndex": 2,
       "explanation": "Cleanup prevents duplicate subscriptions and leaks.",
@@ -368,8 +368,8 @@
       "competencyKey": "full.react-components-state",
       "text": "Two sibling components need the same changing value. What is the usual approach?",
       "options": [
-        "Keep a copy of it in each and compare them",
-        "Store the value in a global DOM node",
+        "Keep a copy in each and sync with effects",
+        "Share the value between them through a ref",
         "Render one sibling inside the other",
         "Lift the state to their common parent"
       ],
@@ -384,15 +384,15 @@
     {
       "id": "full-stack-product-engineer-022",
       "competencyKey": "full.react-components-state",
-      "text": "What is a controlled input in React?",
+      "text": "When is a React component called controlled?",
       "options": [
-        "One whose value is set from state and updated on change",
-        "One that is validated by the server on every render",
-        "One that the user is not allowed to type anything into",
-        "One that keeps its value only inside the DOM element"
+        "When props, not local state, drive its key values",
+        "When its own local state drives its key values",
+        "When it reads its values from the DOM with a ref",
+        "When it is memoized and skips needless renders"
       ],
       "correctIndex": 0,
-      "explanation": "React state is the source of truth for its value.",
+      "explanation": "A parent sets a controlled component's important information through props, so the parent decides how it behaves.",
       "source": {
         "title": "Sharing State Between Components",
         "publisher": "React",
@@ -404,10 +404,10 @@
       "competencyKey": "full.react-server-rendering",
       "text": "What does hydration do?",
       "options": [
-        "Attaches React to server-rendered HTML to make it interactive",
-        "Converts a client component into static HTML at build time",
-        "Downloads fresh data for every component on each click",
-        "Compresses the HTML before the server sends it to users"
+        "Attaches React to server HTML and makes it interactive",
+        "Converts a client component to static HTML at build time",
+        "Replaces the server HTML with a new render in the browser",
+        "Fetches fresh data for the components after first paint"
       ],
       "correctIndex": 0,
       "explanation": "The client reuses the markup and adds event handling.",
@@ -420,15 +420,15 @@
     {
       "id": "full-stack-product-engineer-024",
       "competencyKey": "full.react-server-rendering",
-      "text": "What commonly causes a hydration mismatch?",
+      "text": "Which code commonly causes a hydration mismatch?",
       "options": [
-        "Serving the page over an encrypted connection",
-        "Using semantic elements in the server markup",
-        "Rendering output that differs between server and client",
-        "Splitting the code into more than one bundle"
+        "An effect that reads the window size after hydration",
+        "A click handler that updates state after hydration",
+        "A typeof window check that changes what is rendered",
+        "A Suspense boundary around a slow part of the page"
       ],
       "correctIndex": 2,
-      "explanation": "Values such as the current time or window size can differ.",
+      "explanation": "The window object exists only in the browser, so the server and the client render different output.",
       "source": {
         "title": "hydrateRoot",
         "publisher": "React",
@@ -440,13 +440,13 @@
       "competencyKey": "full.react-server-rendering",
       "text": "What is a property of React Server Components?",
       "options": [
-        "They replace the need for any server at all",
+        "They render again in the browser on new props",
         "They may use useState just like client components",
         "Their code is not sent to the browser bundle",
-        "They run only after the user clicks something"
+        "They need a server that runs for each request"
       ],
       "correctIndex": 2,
-      "explanation": "They run on the server and cannot use client-only state or events.",
+      "explanation": "They run ahead of time or on a server, and only their rendered output reaches the browser.",
       "source": {
         "title": "Server Components",
         "publisher": "React",
@@ -458,10 +458,10 @@
       "competencyKey": "full.react-server-rendering",
       "text": "What is the benefit of streaming server rendering with Suspense?",
       "options": [
-        "All data is fetched before a single byte is sent to users",
+        "All data is loaded before the first part of the HTML is sent",
         "The shell can be shown while slower parts are still loading",
-        "The server no longer has to handle errors during rendering",
-        "The page needs no JavaScript to become fully interactive"
+        "Slower parts are rendered in the browser, not on the server",
+        "The page is interactive before any of its JavaScript loads"
       ],
       "correctIndex": 1,
       "explanation": "Content arrives progressively instead of all at once.",
@@ -474,14 +474,14 @@
     {
       "id": "full-stack-product-engineer-027",
       "competencyKey": "full.client-data-state",
-      "text": "What must an optimistic UI update handle?",
+      "text": "An optimistic update changed the UI, and then its request failed. What should happen next?",
       "options": [
-        "Hiding every error message from the person using it",
-        "Rolling back or correcting when the request fails",
-        "Sending each request twice to be sure it arrives",
-        "Blocking the whole screen until the server replies"
+        "The old value is restored, or the data is refetched",
+        "The new value stays until the user reloads the page",
+        "The new value is marked as fresh to avoid a refetch",
+        "The UI is locked until the user submits it again"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "The shown state is provisional until the server confirms it.",
       "source": {
         "title": "Optimistic Updates",
@@ -494,13 +494,13 @@
       "competencyKey": "full.client-data-state",
       "text": "A fetch in an effect may finish after the query has changed. What prevents showing stale results?",
       "options": [
-        "Keep every response and show the one that is largest",
+        "Show whichever response was the last one to arrive",
         "Ignore or abort the outdated request in the cleanup",
-        "Start the next request only after a page reload",
-        "Disable the input for a fixed number of seconds"
+        "Remove the query from the effect's dependency array",
+        "Store each response in state as soon as it arrives"
       ],
       "correctIndex": 1,
-      "explanation": "Without this, responses can arrive out of order.",
+      "explanation": "Without this, an older response can arrive last and replace the newer one.",
       "source": {
         "title": "Synchronizing with Effects",
         "publisher": "React",
@@ -510,15 +510,15 @@
     {
       "id": "full-stack-product-engineer-029",
       "competencyKey": "full.client-data-state",
-      "text": "What does it mean when a query library treats cached data as stale?",
+      "text": "In TanStack Query, a component mounts and its cached data is stale. What happens by default?",
       "options": [
-        "It will never request that data from the server again",
-        "It treats the cached value as a fatal error",
-        "It may show it and refetch in the background",
-        "It deletes it at once and shows an empty screen"
+        "It removes the cached data and shows a loading state",
+        "It shows the cached data and waits for a manual refetch",
+        "It shows the cached data and refetches in the background",
+        "It shows an error until a refetch replaces the old data"
       ],
       "correctIndex": 2,
-      "explanation": "Stale data can be displayed while fresher data is fetched.",
+      "explanation": "Stale data can still be displayed while fresher data is fetched.",
       "source": {
         "title": "Important Defaults",
         "publisher": "TanStack Query",
@@ -528,15 +528,15 @@
     {
       "id": "full-stack-product-engineer-030",
       "competencyKey": "full.client-data-state",
-      "text": "What is the idea of a backend for frontend?",
+      "text": "What is the idea of the Backends for Frontends pattern?",
       "options": [
-        "A database that the browser queries with no server between",
-        "One generic API that no client is allowed to depend upon",
-        "A static folder that holds the built JavaScript and CSS",
-        "A backend tailored to the needs of one client experience"
+        "A gateway routes each client type to the same services",
+        "Client types share one general-purpose backend service",
+        "Each client type calls the microservices directly",
+        "Each client type gets its own tailored backend service"
       ],
       "correctIndex": 3,
-      "explanation": "Each frontend gets an API shaped for it.",
+      "explanation": "A separate backend can be shaped for its frontend without competing demands from other clients.",
       "source": {
         "title": "Backends for Frontends pattern",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -548,13 +548,13 @@
       "competencyKey": "full.design-systems",
       "text": "What is a design token?",
       "options": [
-        "A unit test for the layout of a single page",
-        "A secret key that lets a designer sign in to a tool",
-        "An image file that shows a finished screen",
+        "A reusable component, such as a button or a card",
+        "A variant of a component, such as small or large",
+        "A CSS class that applies several styles to an element",
         "A named design value, such as a colour or spacing step"
       ],
       "correctIndex": 3,
-      "explanation": "Tokens give design decisions a shared, reusable name.",
+      "explanation": "A token pairs a human-readable name with a value, so design and code can share it.",
       "source": {
         "title": "Design Tokens Format Module 2025.10",
         "publisher": "Design Tokens Community Group",
@@ -564,15 +564,15 @@
     {
       "id": "full-stack-product-engineer-032",
       "competencyKey": "full.design-systems",
-      "text": "Why name a token by its role, such as \"text-muted\", rather than its colour?",
+      "text": "The design token \"text-muted\" is an alias of \"grey-500\". What should happen to \"text-muted\" when the value of \"grey-500\" changes?",
       "options": [
-        "Browsers cannot read names that contain a colour word",
-        "Role names make the stylesheet download much faster",
-        "The value can change with themes without renaming uses",
-        "It stops anyone from ever changing the value again"
+        "It keeps the old value, because an alias is a copy",
+        "It becomes invalid until someone renames the token",
+        "It changes too, because an alias refers to its base",
+        "It changes only if both tokens are in the same group"
       ],
       "correctIndex": 2,
-      "explanation": "Semantic names separate intent from the current value.",
+      "explanation": "An alias points to another token, so a change to that token is reflected wherever the alias is used.",
       "source": {
         "title": "Design Tokens Format Module 2025.10",
         "publisher": "Design Tokens Community Group",
@@ -582,15 +582,15 @@
     {
       "id": "full-stack-product-engineer-033",
       "competencyKey": "full.design-systems",
-      "text": "What lets a card component wrap any content that a caller supplies?",
+      "text": "What lets a React card component show whatever JSX a caller nests inside its tag?",
       "options": [
-        "Hard-coding every variation",
-        "Reading content from the URL",
-        "Copying the card for each use",
-        "Accepting children as a prop"
+        "Giving each prop a default value",
+        "Reading the content from context",
+        "Holding the content in local state",
+        "Rendering its own children prop"
       ],
       "correctIndex": 3,
-      "explanation": "Composition keeps components flexible without many flags.",
+      "explanation": "React passes JSX nested inside a component's tag as the children prop, so the card can show it without knowing what it is.",
       "source": {
         "title": "Passing Props to a Component",
         "publisher": "React",
@@ -600,15 +600,15 @@
     {
       "id": "full-stack-product-engineer-034",
       "competencyKey": "full.design-systems",
-      "text": "When should a pattern be added to a shared design system?",
+      "text": "In the GOV.UK Design System, what must a proposal for a new pattern show?",
       "options": [
-        "When it is useful to more than one team and not yet covered",
-        "Whenever anyone has built it once for a single special page",
-        "Only when it looks different from everything already there",
-        "As soon as it is drawn, before anyone has tried it with users"
+        "That one service needs it and has designed it in detail",
+        "That it is useful to many teams and not already covered",
+        "That its code is complete and works in common browsers",
+        "That it gives an existing component a more modern look"
       ],
-      "correctIndex": 0,
-      "explanation": "Contributions should be useful and unique.",
+      "correctIndex": 1,
+      "explanation": "A proposal must show evidence that many teams or services would use it and that it does not repeat something in the system.",
       "source": {
         "title": "Contribution criteria",
         "publisher": "GOV.UK Design System",
@@ -618,15 +618,15 @@
     {
       "id": "full-stack-product-engineer-035",
       "competencyKey": "full.web-accessibility",
-      "text": "What should the alt text of a purely decorative image be?",
+      "text": "How should the alt attribute be set on a purely decorative image?",
       "options": [
-        "A long description of the colours",
-        "The name of the image file itself",
-        "The word \"image\" and its size",
-        "Empty, so screen readers skip it"
+        "Set to a brief visual description",
+        "Set to the name of the image file",
+        "Left out, so no alt is present",
+        "Present but empty, as in alt=\"\""
       ],
       "correctIndex": 3,
-      "explanation": "An empty alt marks the image as decoration.",
+      "explanation": "An empty alt lets screen readers pass over the image without describing it. If alt is missing, many read out the image URL.",
       "source": {
         "title": "HTML: A good basis for accessibility - Learn web development | MDN",
         "publisher": "MDN Web Docs",
@@ -636,15 +636,15 @@
     {
       "id": "full-stack-product-engineer-036",
       "competencyKey": "full.web-accessibility",
-      "text": "How should a form field's label be provided?",
+      "text": "How should a form field normally be labelled so that screen readers announce its purpose?",
       "options": [
-        "With a colour that marks what the field is for",
-        "With a label element associated with the field",
-        "With placeholder text that vanishes on typing",
-        "With a nearby image that contains the words"
+        "With a heading placed just above the field",
+        "With a label element tied to the field",
+        "With placeholder text shown in the field",
+        "With a name attribute set on the field"
       ],
       "correctIndex": 1,
-      "explanation": "An associated label is announced and enlarges the click target.",
+      "explanation": "An associated label is announced with the field, and clicking the label activates the field.",
       "source": {
         "title": "HTML: A good basis for accessibility - Learn web development | MDN",
         "publisher": "MDN Web Docs",
@@ -654,15 +654,15 @@
     {
       "id": "full-stack-product-engineer-037",
       "competencyKey": "full.web-accessibility",
-      "text": "What should happen to focus when a modal dialog closes?",
+      "text": "Where should keyboard focus normally go when a modal dialog closes?",
       "options": [
-        "It moves to the address bar of the web browser",
-        "It returns to a sensible place, usually the trigger",
-        "It jumps to the very last element on the page",
-        "It stays inside the dialog that is no longer being shown"
+        "To the first focusable control on the page",
+        "Back to where it was before the dialog opened",
+        "To the top of the page, as after a page load",
+        "To the main heading, so the page is read again"
       ],
       "correctIndex": 1,
-      "explanation": "Keyboard users need to continue from where they were.",
+      "explanation": "Returning focus lets keyboard users continue where they left off instead of starting again from the top of the page.",
       "source": {
         "title": "ARIA: dialog role - ARIA | MDN",
         "publisher": "MDN Web Docs",
@@ -677,10 +677,10 @@
         "Meeting all level A and level AA success criteria",
         "Passing an automated scan with no errors reported",
         "Meeting level AA criteria but not those of level A",
-        "Meeting any half of the criteria on the home page"
+        "Meeting all level A and most level AA criteria"
       ],
       "correctIndex": 0,
-      "explanation": "Automated tools alone cannot show conformance.",
+      "explanation": "Level AA includes level A, so a page must meet both sets of criteria.",
       "source": {
         "title": "Understanding Conformance",
         "publisher": "W3C Web Accessibility Initiative (editor's draft)",
@@ -692,13 +692,13 @@
       "competencyKey": "full.web-accessibility",
       "text": "How should a team judge whether a site is accessible?",
       "options": [
-        "Count the number of ARIA attributes that the pages contain",
-        "Combine automated checks with manual testing and real users",
-        "Run one automated scan and treat a clean result as proof",
-        "Wait for complaints to arrive from people after the launch"
+        "Combine automated, manual and assistive technology tests",
+        "Run one automated audit and aim for a perfect score",
+        "Check that every control has an ARIA role and a label",
+        "Ask a designer to review the contrast and text size"
       ],
-      "correctIndex": 1,
-      "explanation": "Automated tools find only part of the problems.",
+      "correctIndex": 0,
+      "explanation": "Each method finds different problems, so an audit should use several of them.",
       "source": {
         "title": "How is digital accessibility measured? | web.dev",
         "publisher": "web.dev",
@@ -708,15 +708,15 @@
     {
       "id": "full-stack-product-engineer-040",
       "competencyKey": "full.web-performance",
-      "text": "Which three metrics are the Core Web Vitals?",
+      "text": "Which three metrics are the current Core Web Vitals?",
       "options": [
-        "FPS, CPU and RAM",
+        "LCP, FID and CLS",
         "FCP, TTFB and TBT",
         "LCP, INP and CLS",
-        "DNS, TCP and TLS"
+        "LCP, TBT and CLS"
       ],
       "correctIndex": 2,
-      "explanation": "They cover loading, responsiveness and visual stability.",
+      "explanation": "They cover loading, interactivity and visual stability. INP replaced FID in 2024.",
       "source": {
         "title": "Web Vitals | Articles | web.dev",
         "publisher": "web.dev",
@@ -728,12 +728,12 @@
       "competencyKey": "full.web-performance",
       "text": "What usually improves Interaction to Next Paint?",
       "options": [
-        "Loading every script synchronously in the head",
         "Breaking long tasks and doing less work per input",
-        "Delaying visual feedback until all work has ended",
-        "Adding larger images above the fold of the page"
+        "Serving images and fonts from a nearby CDN",
+        "Reserving space for images and adverts in advance",
+        "Preloading the largest image in the first view"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "The main thread must be free to respond and paint.",
       "source": {
         "title": "Optimize Interaction to Next Paint | web.dev",
@@ -746,13 +746,13 @@
       "competencyKey": "full.web-performance",
       "text": "At which percentile of page loads are Core Web Vitals assessed?",
       "options": [
-        "The average of all",
+        "The 50th percentile",
         "The 75th percentile",
-        "The single best load",
-        "The 10th percentile"
+        "The 90th percentile",
+        "The 95th percentile"
       ],
       "correctIndex": 1,
-      "explanation": "It reflects the experience of most visits, including slower ones.",
+      "explanation": "At this level most visits meet the target, and a few outliers do not distort the result.",
       "source": {
         "title": "How the Core Web Vitals metrics thresholds were defined",
         "publisher": "web.dev",
@@ -764,13 +764,13 @@
       "competencyKey": "full.web-performance",
       "text": "What is a performance budget?",
       "options": [
-        "The money that is set aside to buy faster web servers",
-        "The hours a team may spend on performance each year",
+        "A record of how the load time changed between releases",
+        "The team hours set aside for speed work in each release",
         "A limit on a metric or asset size that changes must respect",
-        "A list of pages that are allowed to be slow to load"
+        "A ranking of the pages by the time that they take to load"
       ],
       "correctIndex": 2,
-      "explanation": "Enforcing it in the build catches regressions early.",
+      "explanation": "It sets limits on metrics such as page size or load time, so a change that goes over a limit is noticed.",
       "source": {
         "title": "Performance budgets 101 | Articles | web.dev",
         "publisher": "web.dev",
@@ -782,13 +782,13 @@
       "competencyKey": "full.forms-validation",
       "text": "Why validate a form on the server when the client already validates it?",
       "options": [
-        "Server checks make the page render faster",
-        "Client checks can be bypassed by anyone",
-        "It removes the need for error messages",
-        "Browsers cannot check any field at all"
+        "Client checks are easy for a user to bypass",
+        "Client checks cannot test length or format",
+        "Server checks give the user faster feedback",
+        "Client checks do not work on number fields"
       ],
-      "correctIndex": 1,
-      "explanation": "Client validation is for convenience, not for security.",
+      "correctIndex": 0,
+      "explanation": "Client checks give quick feedback, but a user can send data to the server without them.",
       "source": {
         "title": "Client-side form validation - Learn web development | MDN",
         "publisher": "MDN Web Docs",
@@ -801,12 +801,12 @@
       "text": "Which validation approach is generally preferred for input with known values?",
       "options": [
         "Rely on the input's type attribute alone",
-        "Accept everything and clean it up later on",
+        "Escape special characters and accept the rest",
         "Allow only the values that are expected",
         "Block a list of characters that look risky"
       ],
       "correctIndex": 2,
-      "explanation": "Allow lists are harder to bypass than block lists.",
+      "explanation": "The server compares each value with the allowed set and rejects anything else.",
       "source": {
         "title": "Input Validation - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -818,15 +818,15 @@
       "competencyKey": "full.forms-validation",
       "text": "What should an error message next to a field do?",
       "options": [
-        "Show the internal exception and stack",
-        "Blame the user for the mistake made",
-        "Say only \"invalid input\" in red text",
-        "Say what is wrong and how to fix it"
+        "Name the validation rule that failed",
+        "Say that the value is not valid",
+        "Say what is wrong and how to fix it",
+        "Ask the user to check and try again"
       ],
-      "correctIndex": 3,
+      "correctIndex": 2,
       "explanation": "Specific, actionable messages help people recover.",
       "source": {
-        "title": "Help users to recover from validation errors",
+        "title": "Recover from validation errors",
         "publisher": "GOV.UK Design System",
         "url": "https://design-system.service.gov.uk/patterns/validation"
       }
@@ -834,19 +834,19 @@
     {
       "id": "full-stack-product-engineer-047",
       "competencyKey": "full.forms-validation",
-      "text": "After a failed submission, what helps keyboard and screen reader users?",
+      "text": "After a failed submission, what should the page do to help keyboard and screen reader users?",
       "options": [
-        "Reload the page and clear everything that was typed",
-        "Move focus to an error summary that links to the fields",
-        "Play a sound and leave focus on the submit button",
-        "Colour the invalid fields red and change nothing else"
+        "Clear the form and move focus to its first field",
+        "Show a brief pop-up message that closes by itself",
+        "Move focus to the submit button so they can try again",
+        "Move focus to an error summary at the top of the page"
       ],
-      "correctIndex": 1,
-      "explanation": "Errors must be announced and easy to reach.",
+      "correctIndex": 3,
+      "explanation": "The summary is read out at once and tells the user that the form has errors.",
       "source": {
-        "title": "Accessibility | web.dev",
-        "publisher": "web.dev",
-        "url": "https://web.dev/learn/forms/accessibility"
+        "title": "Recover from validation errors",
+        "publisher": "GOV.UK Design System",
+        "url": "https://design-system.service.gov.uk/patterns/validation"
       }
     },
     {
@@ -854,10 +854,10 @@
       "competencyKey": "full.api-contracts",
       "text": "What does the \"problem details\" standard define?",
       "options": [
-        "A method for versioning a database schema",
-        "A way to encrypt the body of every response",
+        "A common format for describing HTTP API endpoints",
+        "A common format for tracing HTTP API requests",
         "A common format for describing HTTP API errors",
-        "A protocol for streaming events to a browser"
+        "A common format for versioning HTTP API schemas"
       ],
       "correctIndex": 2,
       "explanation": "Fields such as type, title, status and detail are shared.",
@@ -872,13 +872,13 @@
       "competencyKey": "full.api-contracts",
       "text": "A payment request is retried after a timeout. How is a double charge prevented?",
       "options": [
-        "Use a GET request to carry out the payment",
-        "Send a new random key with every single retry",
+        "Send a new idempotency key with each retry",
+        "Wait longer between each retry of the request",
         "Send the same idempotency key with each retry",
-        "Make the client wait a minute and then hope"
+        "Send the same amount and customer in each retry"
       ],
       "correctIndex": 2,
-      "explanation": "The server recognizes the key and returns the first result.",
+      "explanation": "The server sees the key again, treats the request as a retry and does not repeat a successful payment.",
       "source": {
         "title": "Idempotent requests | Stripe API Reference",
         "publisher": "Stripe",
@@ -890,15 +890,15 @@
       "competencyKey": "full.api-contracts",
       "text": "What does consumer-driven contract testing check?",
       "options": [
-        "That a provider still meets what its consumers rely on",
-        "That each database table has a primary key defined",
-        "That the provider can handle ten times the usual load",
-        "That the user interface matches the design drawings"
+        "That requests and responses match what consumers expect",
+        "That the provider stays fast enough under a heavy load",
+        "That a user journey works across all deployed services",
+        "That the provider's business rules give correct results"
       ],
       "correctIndex": 0,
-      "explanation": "It catches breaking changes without full end-to-end tests.",
+      "explanation": "A contract covers the content and format of messages; load and business rules need other tests.",
       "source": {
-        "title": "What is Pact good for?",
+        "title": "When to use Pact",
         "publisher": "Pact Foundation (Pact documentation)",
         "url": "https://docs.pact.io/getting_started/what_is_pact_good_for"
       }
@@ -908,13 +908,13 @@
       "competencyKey": "full.api-contracts",
       "text": "Which API change is usually safe for existing clients?",
       "options": [
-        "Renaming a field that clients already read",
+        "Renaming a response field to a clearer name",
         "Adding an optional field to a response",
         "Making an optional request field required",
-        "Changing the type of an existing value"
+        "Moving a response field into a nested object"
       ],
       "correctIndex": 1,
-      "explanation": "Additive, optional changes are generally backward compatible.",
+      "explanation": "Clients that do not expect the new field can ignore it, so they keep working.",
       "source": {
         "title": "Web API Design Best Practices - Azure Architecture Center | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -926,13 +926,13 @@
       "competencyKey": "full.api-contracts",
       "text": "How should a list endpoint that can return very many items be designed?",
       "options": [
-        "Send one request per item that is needed",
-        "Paginate and enforce a maximum page size",
-        "Refuse the request once there are ten items",
-        "Return every item in one large response"
+        "Return every item, compressed to save bandwidth",
+        "Paginate, with a default and a maximum page size",
+        "Paginate, and let the client ask for any page size",
+        "Return the IDs, and let clients fetch each item"
       ],
       "correctIndex": 1,
-      "explanation": "Bounded pages protect both server and client.",
+      "explanation": "Pages keep each response small, and an upper limit stops a client from asking for too much at once.",
       "source": {
         "title": "Web API Design Best Practices - Azure Architecture Center | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -944,13 +944,13 @@
       "competencyKey": "full.product-data-modeling",
       "text": "What does a foreign key constraint guarantee?",
       "options": [
-        "The column is encrypted",
-        "The value can never be null",
-        "Every query uses an index",
-        "The referenced row exists"
+        "The value is unique within its own table",
+        "The column gets its own index automatically",
+        "The column can never hold a null value",
+        "Each non-null value matches a referenced row"
       ],
       "correctIndex": 3,
-      "explanation": "It protects referential integrity in the database itself.",
+      "explanation": "The database rejects a non-null value that has no matching row in the referenced table.",
       "source": {
         "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
         "publisher": "PostgreSQL Global Development Group",
@@ -962,13 +962,13 @@
       "competencyKey": "full.product-data-modeling",
       "text": "How should \"each email may register only once\" be enforced reliably?",
       "options": [
+        "With a unique constraint on the email column",
         "With a query in the application before insert",
-        "With a unique constraint in the database",
-        "With a check in the browser before submit",
-        "With a comment in the schema definition"
+        "With a primary key on the user ID column",
+        "With a non-unique index on the email column"
       ],
-      "correctIndex": 1,
-      "explanation": "Only the database can prevent two concurrent inserts.",
+      "correctIndex": 0,
+      "explanation": "The database checks it on every insert, so two sign-ups at the same time cannot both succeed.",
       "source": {
         "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
         "publisher": "PostgreSQL Global Development Group",
@@ -978,15 +978,15 @@
     {
       "id": "full-stack-product-engineer-055",
       "competencyKey": "full.product-data-modeling",
-      "text": "What is the cost of adding an index?",
+      "text": "What is the ongoing cost of adding an index to a table?",
       "options": [
-        "Queries must name the index to run",
-        "Writes get slower and storage use grows",
-        "Reads that use it become much slower",
-        "The table can no longer be updated"
+        "Queries need a change, as they must name the index",
+        "Writes get slower, as the index must be kept in sync",
+        "Reads get slower, as the whole index is loaded first",
+        "Inserts lock the table, as the index is built again"
       ],
       "correctIndex": 1,
-      "explanation": "Each index must be maintained on every change.",
+      "explanation": "The system must keep the index synchronized with the table, which adds work to inserts, updates and deletes.",
       "source": {
         "title": "PostgreSQL: Documentation: 19: 11.1. Introduction",
         "publisher": "PostgreSQL Global Development Group",
@@ -996,15 +996,15 @@
     {
       "id": "full-stack-product-engineer-056",
       "competencyKey": "full.product-data-modeling",
-      "text": "How can a column be renamed without downtime while old code is still running?",
+      "text": "In PostgreSQL, why add a foreign key to a large, busy table as NOT VALID and validate it later?",
       "options": [
-        "Lock the table until every server has been replaced",
-        "Rename it at once and deploy the new code afterwards",
-        "Drop the column first and recreate it at some later time",
-        "Add the new one, write both, migrate, then drop the old"
+        "It skips the check on new rows until the table is idle",
+        "It builds an index first, so the later check is faster",
+        "It corrects the old rows in small steps before the check",
+        "It skips the scan of old rows, so writes wait less time"
       ],
       "correctIndex": 3,
-      "explanation": "Expand and contract keeps old and new code working together.",
+      "explanation": "The first step does not scan existing rows, and the later validation uses a weaker lock that lets writes continue.",
       "source": {
         "title": "PostgreSQL: Documentation: 19: ALTER TABLE",
         "publisher": "PostgreSQL Global Development Group",
@@ -1016,10 +1016,10 @@
       "competencyKey": "full.browser-security-sessions",
       "text": "What does the HttpOnly attribute on a cookie do?",
       "options": [
-        "Sends the cookie only over plain HTTP",
+        "Sends the cookie only over HTTPS connections",
         "Stops page scripts from reading the cookie",
-        "Shares the cookie with all other sites",
-        "Makes the cookie expire after just one request"
+        "Blocks the cookie on cross-site requests",
+        "Removes the cookie when the browser closes"
       ],
       "correctIndex": 1,
       "explanation": "It limits session theft through script injection.",
@@ -1034,13 +1034,13 @@
       "competencyKey": "full.browser-security-sessions",
       "text": "What should happen to the session identifier after sign-in?",
       "options": [
-        "It should be shown to the user",
-        "The same one should be kept",
-        "A new one should be issued",
-        "It should be placed in the URL"
+        "It should be kept and marked as signed in",
+        "It should be kept with a later expiry time",
+        "It should be replaced with a new identifier",
+        "It should be moved to the local storage"
       ],
       "correctIndex": 2,
-      "explanation": "Renewing it prevents session fixation.",
+      "explanation": "Renewing the identifier at sign-in prevents session fixation.",
       "source": {
         "title": "Session Management - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -1053,9 +1053,9 @@
       "text": "What does CORS control?",
       "options": [
         "Which other origins may read responses in a browser",
-        "Which users are allowed to sign in to the server",
-        "Which requests can be sent by command line tools",
-        "Which columns of a database a query may read"
+        "Which inline scripts a page is allowed to run",
+        "Which sites may show the page inside a frame",
+        "Which signed-in users are allowed to call an API"
       ],
       "correctIndex": 0,
       "explanation": "It relaxes the same-origin policy; it is not authentication.",
@@ -1070,49 +1070,31 @@
       "competencyKey": "full.browser-security-sessions",
       "text": "A site uses cookie sessions. What helps to prevent cross-site request forgery?",
       "options": [
-        "Putting the session identifier into every page link",
-        "Accepting state changes through simple GET requests",
+        "HttpOnly cookies together with a long session identifier",
+        "Encrypted cookies together with server-side sessions",
         "SameSite cookies together with an anti-forgery token",
-        "Removing the Secure attribute from the session cookie"
+        "Secure cookies together with HTTPS on all the pages"
       ],
       "correctIndex": 2,
-      "explanation": "The attacker's site cannot supply the right token.",
+      "explanation": "Another site can make the browser send a request, but it cannot supply the right token.",
       "source": {
-        "title": "Cross-Origin Resource Sharing (CORS) - HTTP | MDN",
-        "publisher": "MDN Web Docs",
-        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
+        "title": "Session Management - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
       }
     },
     {
       "id": "full-stack-product-engineer-061",
       "competencyKey": "full.realtime-collaboration",
-      "text": "What distinguishes server-sent events from WebSockets?",
+      "text": "Which statement about server-sent events is correct?",
       "options": [
-        "They push data from server to client only",
-        "They cannot reconnect after a lost link",
-        "They require a special non-HTTP protocol",
-        "They push data from client to server only"
+        "They carry data only from the server to the client",
+        "They need page code to reconnect after a lost link",
+        "They run over a separate protocol instead of HTTP",
+        "They send each message to the page as a binary frame"
       ],
       "correctIndex": 0,
-      "explanation": "They are a simple fit for one-way updates.",
-      "source": {
-        "title": "HTML Standard: 9.2 Server-sent events",
-        "publisher": "WHATWG",
-        "url": "https://html.spec.whatwg.org/multipage/server-sent-events.html"
-      }
-    },
-    {
-      "id": "full-stack-product-engineer-062",
-      "competencyKey": "full.realtime-collaboration",
-      "text": "How can an event stream resume without missing events after reconnecting?",
-      "options": [
-        "The browser guesses what was sent in between",
-        "The server repeats every event since it started",
-        "The client reloads the whole application page",
-        "The client sends the last event ID it received"
-      ],
-      "correctIndex": 3,
-      "explanation": "Event IDs let the server continue from the right point.",
+      "explanation": "The connection is one-way, so the client needs another channel, such as a normal request, to send data.",
       "source": {
         "title": "Using server-sent events - Web APIs | MDN",
         "publisher": "MDN Web Docs",
@@ -1120,17 +1102,35 @@
       }
     },
     {
+      "id": "full-stack-product-engineer-062",
+      "competencyKey": "full.realtime-collaboration",
+      "text": "How can a server-sent event stream resume without missing events after reconnecting?",
+      "options": [
+        "The client sends the retry value it was last given",
+        "The browser keeps the missed events in a local buffer",
+        "The server sends comment lines as a keep-alive signal",
+        "The client sends the last event ID that it received"
+      ],
+      "correctIndex": 3,
+      "explanation": "The ID tells the server where to continue the stream.",
+      "source": {
+        "title": "HTML Standard: 9.2 Server-sent events",
+        "publisher": "WHATWG",
+        "url": "https://html.spec.whatwg.org/multipage/server-sent-events.html"
+      }
+    },
+    {
       "id": "full-stack-product-engineer-063",
       "competencyKey": "full.realtime-collaboration",
       "text": "A socket disconnects briefly. What should a robust client do?",
       "options": [
-        "Open many sockets at once so that one stays alive",
-        "Assume that nothing changed while it was away",
-        "Reconnect and reconcile the state it may have missed",
-        "Show the old state as current until a page reload"
+        "Reconnect and carry on with the next message it receives",
+        "Reconnect and resend the messages that it sent earlier",
+        "Reconnect and synchronize the state it may have missed",
+        "Reconnect and expect the missed messages to arrive later"
       ],
       "correctIndex": 2,
-      "explanation": "Messages can be lost, so the client must resynchronize.",
+      "explanation": "Messages can be lost while it is away, so the client and server states must be brought back in line.",
       "source": {
         "title": "Connection state recovery | Socket.IO",
         "publisher": "Socket.IO",
@@ -1142,13 +1142,13 @@
       "competencyKey": "full.realtime-collaboration",
       "text": "What is a central idea of local-first software?",
       "options": [
-        "The user's device holds a primary copy and syncs later",
-        "Every keystroke must be approved by a central server",
-        "Only one person may ever edit a given document",
-        "Data can be used only while a network is available"
+        "The user's device holds the primary copy and syncs later",
+        "The server holds the primary copy and devices cache it",
+        "The data stays on a single device and is not synced",
+        "The document is locked so that one user edits at a time"
       ],
       "correctIndex": 0,
-      "explanation": "It keeps working offline and supports collaboration through merging.",
+      "explanation": "Users can work offline, and servers hold secondary copies that help to sync devices.",
       "source": {
         "title": "Local-first software: You own your data, in spite of the cloud",
         "publisher": "Ink & Switch",
@@ -1160,13 +1160,13 @@
       "competencyKey": "full.testing-strategy",
       "text": "What does the test pyramid suggest?",
       "options": [
-        "Many fast low-level tests and fewer end-to-end tests",
-        "An equal number of tests at every single level",
-        "Mostly end-to-end tests and very few unit tests",
-        "Manual testing instead of any automated tests"
+        "Many fast low-level tests and few end-to-end tests",
+        "Equal numbers of unit, service and end-to-end tests",
+        "Many end-to-end tests and few fast unit tests",
+        "Many service-level tests and few unit or UI tests"
       ],
       "correctIndex": 0,
-      "explanation": "Higher-level tests are slower and more brittle, so use them sparingly.",
+      "explanation": "Higher-level tests are slower and more brittle, so a suite needs fewer of them than fast unit tests.",
       "source": {
         "title": "The Practical Test Pyramid",
         "publisher": "martinfowler.com (Ham Vocke)",
@@ -1176,15 +1176,15 @@
     {
       "id": "full-stack-product-engineer-066",
       "competencyKey": "full.testing-strategy",
-      "text": "What is the problem with leaving flaky tests in the suite?",
+      "text": "A team leaves flaky tests in its suite for months. What is the likely effect on the team?",
       "options": [
-        "People stop trusting failures, including real ones",
-        "They cause bugs to appear in production systems",
-        "They prevent the code from being compiled at all",
-        "They make the compiled application much larger"
+        "It starts to ignore failures, even the real ones",
+        "It sees coverage fall each time a flaky test passes",
+        "It finds more real bugs, because the failures vary",
+        "It can no longer run the rest of the tests in parallel"
       ],
       "correctIndex": 0,
-      "explanation": "Flaky tests should be quarantined and fixed.",
+      "explanation": "When tests often fail for no real reason, people stop trusting the suite. Flaky tests should be quarantined and fixed quickly.",
       "source": {
         "title": "Eradicating Non-Determinism in Tests",
         "publisher": "martinfowler.com",
@@ -1196,13 +1196,13 @@
       "competencyKey": "full.testing-strategy",
       "text": "How should a test wait for an asynchronous result?",
       "options": [
-        "Assume it finished on the next line",
+        "Retry the whole test until it passes",
         "Wait for the condition, with a timeout",
-        "Run it in a loop with no upper limit",
+        "Poll for the condition, with no time limit",
         "Sleep for a long and fixed period of time"
       ],
       "correctIndex": 1,
-      "explanation": "Fixed sleeps are slow and still unreliable.",
+      "explanation": "The test goes on as soon as the result is ready, and the timeout ends it if no reply comes. Fixed sleeps are slow and still unreliable.",
       "source": {
         "title": "Eradicating Non-Determinism in Tests",
         "publisher": "martinfowler.com",
@@ -1230,15 +1230,15 @@
     {
       "id": "full-stack-product-engineer-069",
       "competencyKey": "full.testing-strategy",
-      "text": "What does an integration test with a real test database catch that mocks can miss?",
+      "text": "Why add integration tests that use a test database when unit tests already mock it?",
       "options": [
-        "Slow typing by the people using the product",
-        "Colour contrast problems in the interface",
-        "Mistakes in queries, mappings and constraints",
-        "Spelling mistakes in the code's comments"
+        "They run faster than unit tests that use mocks",
+        "They test each method in isolation from the rest",
+        "They check that the code works with the database",
+        "They show how the database acts under heavy load"
       ],
       "correctIndex": 2,
-      "explanation": "Mocks only behave the way the test author assumed.",
+      "explanation": "Unit tests replace the database with fakes, so they cannot show that a query fails on a real one. Integration tests use the real components together.",
       "source": {
         "title": "Integration tests in ASP.NET Core",
         "publisher": "Microsoft Learn",
@@ -1250,13 +1250,13 @@
       "competencyKey": "full.release-feature-flags",
       "text": "What does a feature flag separate?",
       "options": [
-        "Unit tests from the end-to-end test suite",
-        "One developer's commits from another's",
-        "The frontend code from the database schema",
+        "Merging code from reviewing the code",
+        "Building an artifact from deploying it",
+        "Test databases from production databases",
         "Deploying code from releasing a feature"
       ],
       "correctIndex": 3,
-      "explanation": "Code can ship dark and be turned on later.",
+      "explanation": "Code can be deployed while the feature is off, and the feature can be turned on later.",
       "source": {
         "title": "Feature Toggles (aka Feature Flags)",
         "publisher": "Martin Fowler's website",
@@ -1268,13 +1268,13 @@
       "competencyKey": "full.release-feature-flags",
       "text": "What is a risk of leaving old feature flags in the code?",
       "options": [
-        "The flags become faster than the features",
+        "Merge conflicts caused by long-lived branches",
         "Growing complexity and untested combinations",
-        "The compiler can no longer build the project",
-        "Users are signed out each time they load a page"
+        "Loss of the commit history for the old feature",
+        "No way to turn off a new feature in production"
       ],
       "correctIndex": 1,
-      "explanation": "Short-lived flags should be removed once decided.",
+      "explanation": "Each flag adds a branch in the code, and the possible flag states multiply. Remove short-lived flags once the decision is made.",
       "source": {
         "title": "Feature Toggles (aka Feature Flags)",
         "publisher": "Martin Fowler's website",
@@ -1287,12 +1287,12 @@
       "text": "What is a canary release?",
       "options": [
         "Giving a change to a small share of traffic first",
-        "Testing only on a developer's own computer",
-        "Releasing to everyone at once late at night",
-        "Keeping two databases with different schemas"
+        "Switching all traffic at once to a second environment",
+        "Showing two designs to see which one users prefer",
+        "Going back to the old version when errors increase"
       ],
       "correctIndex": 0,
-      "explanation": "Its health is compared with the current version before widening.",
+      "explanation": "Only part of the traffic gets the change at first, and its health is compared with the current version before it goes wider.",
       "source": {
         "title": "Canarying Releases",
         "publisher": "Google SRE Workbook",
@@ -1305,12 +1305,12 @@
       "text": "What is a preview environment per pull request useful for?",
       "options": [
         "Reviewing the running change before it is merged",
-        "Replacing the need for any automated testing",
-        "Storing the long-term backups of the database",
-        "Serving production traffic while the site is down"
+        "Testing how the change copes with production load",
+        "Giving the change to a small share of real users",
+        "Turning the change off after it has been released"
       ],
       "correctIndex": 0,
-      "explanation": "Reviewers can try the change, not just read it.",
+      "explanation": "Each pull request gets its own temporary running copy, so reviewers can try the change and not just read it.",
       "source": {
         "title": "Review apps | GitLab Docs",
         "publisher": "GitLab Docs",
@@ -1323,12 +1323,12 @@
       "text": "Why upload source maps to an error tracking tool?",
       "options": [
         "Stack traces then point to the original source",
-        "Users can then see and edit the source code",
-        "The browser then downloads a smaller bundle",
-        "The application then runs with fewer errors"
+        "The tool then catches errors that it used to miss",
+        "The tool then records what the user clicked",
+        "The browser then downloads a smaller bundle"
       ],
       "correctIndex": 0,
-      "explanation": "Minified frames are mapped back to readable locations.",
+      "explanation": "The tool uses the maps to turn minified positions back into readable file names and lines.",
       "source": {
         "title": "Source Maps | Sentry for JavaScript",
         "publisher": "Sentry Docs",
@@ -1338,15 +1338,15 @@
     {
       "id": "full-stack-product-engineer-075",
       "competencyKey": "full.frontend-observability",
-      "text": "Which errors can a global window error handler miss?",
+      "text": "Which errors does a global window error handler not receive?",
       "options": [
-        "Reference errors to variables that were never declared",
-        "Unhandled promise rejections, which have their own event",
-        "Type errors raised when calling something not a function",
-        "Errors thrown synchronously by scripts on the same page"
+        "Reference errors thrown while a script first loads",
+        "Promise rejections that no handler has dealt with",
+        "Type errors thrown inside a click event handler",
+        "Errors thrown inside a callback for setTimeout"
       ],
       "correctIndex": 1,
-      "explanation": "Listen for unhandledrejection as well.",
+      "explanation": "A rejected promise with no handler fires the unhandledrejection event instead, so listen for that event too.",
       "source": {
         "title": "Window: error event - Web APIs | MDN",
         "publisher": "MDN Web Docs",
@@ -1358,13 +1358,13 @@
       "competencyKey": "full.frontend-observability",
       "text": "Why do error trackers group events by a fingerprint?",
       "options": [
-        "So that no stack trace needs to be collected at all",
-        "So that every user is given a separate issue of their own",
-        "So that errors are deleted as soon as they arrive",
+        "So that each user who was affected can be identified",
+        "So that stack traces can be mapped to source code",
+        "So that repeats of a known error are not counted",
         "So that one underlying problem appears as one issue"
       ],
       "correctIndex": 3,
-      "explanation": "Grouping shows frequency and impact per problem.",
+      "explanation": "Events with the same fingerprint go into one issue, which shows how often the problem happens.",
       "source": {
         "title": "Grouping Issues | Sentry Docs",
         "publisher": "Sentry Docs",
@@ -1377,12 +1377,12 @@
       "text": "What is the trade-off of sampling frontend telemetry?",
       "options": [
         "Higher cost, but every event is captured",
-        "Faster pages, with no loss of information",
+        "Faster charts, but more storage is needed",
         "Lower cost, but rare events may be missed",
-        "Better privacy, with no data collected"
+        "Lower cost, but each event has less detail"
       ],
       "correctIndex": 2,
-      "explanation": "The sample rate should reflect what must not be missed.",
+      "explanation": "Sampling keeps only part of the data, so it costs less but can drop an event that matters.",
       "source": {
         "title": "Sampling",
         "publisher": "OpenTelemetry",
@@ -1394,13 +1394,13 @@
       "competencyKey": "full.ai-product-features",
       "text": "How should a product respond when an AI feature cannot produce a good result?",
       "options": [
-        "Hide the feature and delete the user's input",
-        "Say so and offer a way to continue without it",
-        "Show a confident guess that looks like a fact",
-        "Leave a spinner running until the user gives up"
+        "Show a general error and ask the user to try again",
+        "Explain the limit and offer another way to continue",
+        "Show the best guess without marking it as uncertain",
+        "Keep trying in the background until a result is good"
       ],
       "correctIndex": 1,
-      "explanation": "Design for failure so that people can still finish their task.",
+      "explanation": "People can still finish their task when they know what failed and what they can do next.",
       "source": {
         "title": "Errors + Graceful Failure",
         "publisher": "Google PAIR",
@@ -1412,15 +1412,15 @@
       "competencyKey": "full.ai-product-features",
       "text": "A model returns HTML that will be shown on the page. What is required?",
       "options": [
-        "Trust it if the prompt asked for safe content",
-        "Insert it directly, since the model wrote it",
+        "Ask the model in the prompt to leave out scripts",
+        "Check that the HTML is well formed before using it",
         "Treat it as untrusted and sanitize or encode it",
-        "Execute any scripts so that it renders fully"
+        "Show it as it is if the user's input was checked"
       ],
       "correctIndex": 2,
       "explanation": "Unchecked model output can lead to script injection.",
       "source": {
-        "title": "OWASP LLM05: 2025 Improper Output Handling",
+        "title": "LLM05:2025 Improper Output Handling",
         "publisher": "OWASP Gen AI Security Project",
         "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md"
       }
@@ -1428,17 +1428,17 @@
     {
       "id": "full-stack-product-engineer-080",
       "competencyKey": "full.ai-product-features",
-      "text": "A model returns JSON that drives the interface. What should happen first?",
+      "text": "A model returns JSON that a backend function will use as its arguments. How should the JSON be handled?",
       "options": [
-        "Store it as the user's permanent profile",
-        "Validate it against the expected schema",
-        "Assume it is valid because it parsed once",
-        "Render whatever fields happen to exist"
+        "Accept it once it parses as valid JSON",
+        "Validate it as strictly as user input",
+        "Accept it if the prompt set the format",
+        "Ask the model to confirm that it is right"
       ],
       "correctIndex": 1,
-      "explanation": "Structured output can still be missing or wrong.",
+      "explanation": "Model output can be wrong or manipulated, so it needs the same checks as input from any user.",
       "source": {
-        "title": "OWASP LLM05: 2025 Improper Output Handling",
+        "title": "LLM05:2025 Improper Output Handling",
         "publisher": "OWASP Gen AI Security Project",
         "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md"
       }
@@ -1448,13 +1448,13 @@
       "competencyKey": "full.ai-product-features",
       "text": "Why let users correct or dismiss an AI suggestion?",
       "options": [
-        "It lets the system act without anyone being aware",
-        "They stay in control and the product learns what failed",
-        "It makes the model's answers impossible to get wrong",
-        "It removes the need to evaluate the feature at all"
+        "The model improves as soon as each correction is made",
+        "They keep control and the team learns what to improve",
+        "The corrections can take the place of quality testing",
+        "A lack of corrections shows that the output is right"
       ],
       "correctIndex": 1,
-      "explanation": "Feedback and control build appropriate trust.",
+      "explanation": "Users can adapt the output to their needs, and their feedback helps the team to improve the feature.",
       "source": {
         "title": "Feedback + Control",
         "publisher": "Google PAIR",
@@ -1464,15 +1464,15 @@
     {
       "id": "full-stack-product-engineer-082",
       "competencyKey": "full.ai-product-features",
-      "text": "What should guide whether to automate a task or assist with it?",
+      "text": "Which task is a better fit for AI assistance than for full automation?",
       "options": [
-        "Whichever choice uses the largest number of tokens",
-        "The order in which the features were first proposed",
-        "Whichever can be demonstrated in the shortest video",
-        "Whether people want to keep control and enjoy the work"
+        "A dull data entry job that is repeated many times a day",
+        "A calculation that people are not able to do by hand",
+        "An awkward chore such as renaming hundreds of old files",
+        "A high-stakes decision that a person must answer for"
       ],
       "correctIndex": 3,
-      "explanation": "Augmentation suits tasks people value or where stakes are high.",
+      "explanation": "People usually want or need to stay in control when stakes are high or they are responsible for the outcome.",
       "source": {
         "title": "User Needs + Defining Success",
         "publisher": "Google People + AI Research (People + AI Guidebook)",
@@ -1482,15 +1482,15 @@
     {
       "id": "full-stack-product-engineer-083",
       "competencyKey": "full.product-discovery",
-      "text": "What is the main goal of discovery?",
+      "text": "What is the main goal of a discovery phase?",
       "options": [
-        "Sign off a date for the complete set of features",
+        "Agree a fixed list of features and a release date",
         "Understand the problem before committing to build",
-        "Write all production code for the first release",
-        "Finish the final design of every screen in detail"
+        "Choose the technology and design for the service",
+        "Build a first version that a few users can try out"
       ],
       "correctIndex": 1,
-      "explanation": "It may even conclude that nothing should be built.",
+      "explanation": "The team learns what problem needs to be solved first. It may even conclude that nothing should be built.",
       "source": {
         "title": "How the discovery phase works - Service Manual - GOV.UK",
         "publisher": "GOV.UK",
@@ -1502,13 +1502,13 @@
       "competencyKey": "full.product-discovery",
       "text": "A problem statement is very broad. What helps to scope it?",
       "options": [
-        "Choose the technology before looking at the users",
-        "Focus on a whole task that a user needs to complete",
-        "Build one database table for each noun mentioned",
-        "Include every request that any stakeholder has made"
+        "Fit the scope to what the current system can do",
+        "Fit the scope to one whole task that a user has",
+        "Fit the scope to what one internal team owns",
+        "Fit the scope to several related tasks at once"
       ],
       "correctIndex": 1,
-      "explanation": "Scope should be wide enough to solve something and small enough to deliver.",
+      "explanation": "One whole task is wide enough to solve a real problem and small enough to stay clear.",
       "source": {
         "title": "Getting the scope of your transaction right - Service Manual - GOV.UK",
         "publisher": "GOV.UK",
@@ -1518,17 +1518,17 @@
     {
       "id": "full-stack-product-engineer-085",
       "competencyKey": "full.product-discovery",
-      "text": "Which four risks are commonly weighed before building a product idea?",
+      "text": "Which four risks does the Silicon Valley Product Group weigh for a product idea?",
       "options": [
-        "Syntax, style, naming and formatting",
-        "Latency, traffic, errors and saturation",
-        "Hiring, salary, travel and office space",
+        "Strengths, weaknesses, opportunities and threats",
+        "Reach, impact, confidence and effort",
+        "Scope, schedule, budget and quality",
         "Value, usability, feasibility and viability"
       ],
       "correctIndex": 3,
-      "explanation": "Discovery aims to reduce these before delivery.",
+      "explanation": "Product teams assess these risks first, before they decide to build.",
       "source": {
-        "title": "Product Risk Taxonomies",
+        "title": "Product Risk Taxonomy",
         "publisher": "Silicon Valley Product Group (Marty Cagan)",
         "url": "https://svpg.com/product-risk-taxonomies"
       }
@@ -1536,17 +1536,17 @@
     {
       "id": "full-stack-product-engineer-086",
       "competencyKey": "full.product-discovery",
-      "text": "What is the cheapest way to test whether people can use a proposed flow?",
+      "text": "Which concern is a business viability risk of a product idea?",
       "options": [
-        "Wait for support tickets after the release",
-        "Watch a few users try a simple prototype",
-        "Ask the team members who designed the flow",
-        "Build the whole feature and ship it to all"
+        "Users may not work out how to use it",
+        "It may break the law on data protection",
+        "Engineers may not be able to build it",
+        "Customers may see no value in using it"
       ],
       "correctIndex": 1,
-      "explanation": "Early prototypes find usability problems cheaply.",
+      "explanation": "Business viability includes legal compliance, ethics and the way the product goes to market.",
       "source": {
-        "title": "Product Risk Taxonomies",
+        "title": "Product Risk Taxonomy",
         "publisher": "Silicon Valley Product Group (Marty Cagan)",
         "url": "https://svpg.com/product-risk-taxonomies"
       }
@@ -1554,15 +1554,15 @@
     {
       "id": "full-stack-product-engineer-087",
       "competencyKey": "full.product-discovery",
-      "text": "What does it mean to keep a team lean?",
+      "text": "What does a Lean UX approach ask a product team to do?",
       "options": [
-        "Keep one large release until everything is ready",
-        "Avoid talking to users so as to save their time",
-        "Plan every detail for a year before writing code",
-        "Build small, learn from use and change course quickly"
+        "Keep the team small and limit its supporting roles",
+        "Fix the full scope early to avoid later changes",
+        "Ship each planned feature as soon as it is coded",
+        "Run light experiments and let each guide the next"
       ],
       "correctIndex": 3,
-      "explanation": "Small increments reduce the cost of being wrong.",
+      "explanation": "Continuous learning avoids spending time and money on a solution that is not yet proven.",
       "source": {
         "title": "Stay lean | 18F Guides",
         "publisher": "18F",
@@ -1572,15 +1572,15 @@
     {
       "id": "full-stack-product-engineer-088",
       "competencyKey": "full.product-analytics-experiments",
-      "text": "What makes an analytics event useful later?",
+      "text": "A Google Analytics event records a purchase. Where do details such as its value and currency belong?",
       "options": [
-        "A screenshot of the whole page as its value",
-        "The user's full name and email address",
-        "A consistent name and documented parameters",
-        "A new random name each time that it fires"
+        "In the name that is given to the event",
+        "In the stored properties of the user",
+        "In the parameters sent with the event",
+        "In an extra event for each single detail"
       ],
       "correctIndex": 2,
-      "explanation": "Consistency allows counting and comparison, without personal data.",
+      "explanation": "Parameters add information to an event, while its name still says which action took place.",
       "source": {
         "title": "Set up events | Google Analytics | Google for Developers",
         "publisher": "Google for Developers",
@@ -1592,13 +1592,13 @@
       "competencyKey": "full.product-analytics-experiments",
       "text": "What should an A/B test have before it starts?",
       "options": [
-        "A winning variant chosen by the team",
-        "A promise to stop at the first good sign",
-        "A different metric for each of the groups",
+        "A treatment group of users who volunteered",
+        "A plan to check daily and stop once p < 0.05",
+        "A separate success metric for each group",
         "A hypothesis and agreed success metrics"
       ],
       "correctIndex": 3,
-      "explanation": "Agreeing these first prevents picking the story afterwards.",
+      "explanation": "The metrics must be able to support or disprove the hypothesis. Agreeing both first prevents picking the story afterwards.",
       "source": {
         "title": "Patterns of Trustworthy Experimentation: Pre-Experiment Stage - Microsoft Research",
         "publisher": "Microsoft Research",
@@ -1610,13 +1610,13 @@
       "competencyKey": "full.product-analytics-experiments",
       "text": "Why watch an experiment shortly after it starts?",
       "options": [
-        "To declare a winner from the first hour of data",
-        "To move unhappy users into the other group",
-        "To change the metric until it looks positive",
+        "To end it once one variant looks better",
+        "To confirm early that the hypothesis is true",
+        "To set the sample size from early results",
         "To catch serious harm or broken data early"
       ],
       "correctIndex": 3,
-      "explanation": "Early checks are for safety and quality, not for the final decision.",
+      "explanation": "Early checks are for safety and data quality, not for the final decision.",
       "source": {
         "title": "Patterns of Trustworthy Experimentation: During-Experiment Stage - Microsoft Research",
         "publisher": "Microsoft Research",
@@ -1626,19 +1626,19 @@
     {
       "id": "full-stack-product-engineer-091",
       "competencyKey": "full.product-analytics-experiments",
-      "text": "An A/B test planned for a 50/50 split ends at 60/40. What does this indicate?",
+      "text": "An A/B test with many thousands of users is planned for a 50/50 split but ends at 60/40. What does this indicate?",
       "options": [
-        "A normal outcome that never affects the conclusions",
-        "A sign that the test should be called a success now",
-        "A likely problem that makes the results unsafe to trust",
-        "Proof that users preferred the larger of the two groups"
+        "A normal random variation that can be left as it is",
+        "A sign that users preferred the larger of the groups",
+        "A likely fault that makes the results unsafe to trust",
+        "A need to run the test longer until the groups even out"
       ],
       "correctIndex": 2,
-      "explanation": "A sample ratio mismatch suggests broken assignment or logging.",
+      "explanation": "This is a sample ratio mismatch. It suggests broken assignment or logging, so the results cannot be trusted.",
       "source": {
-        "title": "Patterns of Trustworthy Experimentation: Post-Experiment Stage",
-        "publisher": "Microsoft Research (Experimentation Platform)",
-        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/"
+        "title": "Patterns of Trustworthy Experimentation: During-Experiment Stage",
+        "publisher": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-during-experiment-stage"
       }
     },
     {
@@ -1646,10 +1646,10 @@
       "competencyKey": "full.architecture-decisions",
       "text": "What does an architecture decision record contain?",
       "options": [
-        "Only the names of the people who agreed",
+        "The goal, the tasks and the delivery dates",
         "The context, the decision and its consequences",
-        "A full copy of the code that implements it",
-        "A schedule of meetings for the next quarter"
+        "The incident, its cause and the follow-up work",
+        "The endpoints, the schemas and the error codes"
       ],
       "correctIndex": 1,
       "explanation": "It preserves why a choice was made.",
@@ -1664,13 +1664,13 @@
       "competencyKey": "full.architecture-decisions",
       "text": "A past architecture decision no longer holds. What should happen to its record?",
       "options": [
-        "Delete it so that nobody is confused by it",
-        "Mark it superseded and link to the new one",
-        "Edit it silently to match what is done now",
-        "Leave it unchanged and record nothing new"
+        "Delete it so that only current decisions remain",
+        "Mark it superseded and link to the new record",
+        "Rewrite it so that it states the new decision",
+        "Leave it marked accepted and add a new record"
       ],
       "correctIndex": 1,
-      "explanation": "The history of decisions is itself useful.",
+      "explanation": "Readers can still see what was decided before and which record replaced it.",
       "source": {
         "title": "Documenting Architecture Decisions",
         "publisher": "Cognitect",
@@ -1682,13 +1682,13 @@
       "competencyKey": "full.architecture-decisions",
       "text": "Why might a new product start as a monolith?",
       "options": [
-        "A monolith needs no tests, deployment pipeline or monitoring",
-        "Monoliths can never be split into services at a later time",
-        "Services cannot be written until there are paying users",
-        "Service boundaries are unclear and distribution adds cost"
+        "Teams can then deploy each part on their own schedule",
+        "Each module can then be scaled on its own hardware",
+        "A fault in one part then stays inside that same part",
+        "Good service boundaries are hard to draw at the start"
       ],
       "correctIndex": 3,
-      "explanation": "Boundaries become clearer once the domain is understood.",
+      "explanation": "Boundaries become clearer as the team learns the domain, and managing many services early slows it down.",
       "source": {
         "title": "Monolith First",
         "publisher": "Martin Fowler",
@@ -1701,9 +1701,9 @@
       "text": "What is the strangler fig approach to replacing a legacy system?",
       "options": [
         "Move functions to the new system piece by piece",
-        "Run two full copies that never exchange data",
-        "Rewrite everything and switch over in one night",
-        "Freeze the old system and build nothing new"
+        "Rewrite the whole system and switch over at once",
+        "Run both systems in parallel and compare results",
+        "Put a new interface on the old system and keep it"
       ],
       "correctIndex": 0,
       "explanation": "Incremental replacement lowers risk and delivers value sooner.",
@@ -1718,13 +1718,13 @@
       "competencyKey": "full.architecture-decisions",
       "text": "When is buying a component usually better than building it?",
       "options": [
-        "When it is a common need that does not set you apart",
-        "When no supplier is able to meet the requirements",
-        "When it is the very core of what the product offers",
-        "When the team wants to learn an unfamiliar language"
+        "When it is a common need that the market already meets",
+        "When it is a rare need that few organisations share",
+        "When it is a part that must stay under your control",
+        "When it is the part that sets your product apart"
       ],
       "correctIndex": 0,
-      "explanation": "Build effort is best spent where it creates distinct value.",
+      "explanation": "Building makes more sense for needs that are unique or that you must control closely.",
       "source": {
         "title": "Define your purchasing strategy - GOV.UK",
         "publisher": "GOV.UK",

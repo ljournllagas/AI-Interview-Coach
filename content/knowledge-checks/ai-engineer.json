@@ -1216,11 +1216,11 @@
       "options": [
         "The full access of the employee who owns the mailbox",
         "Its normal access, with a prompt that tells it to be careful",
-        "The same low access that the unknown sender would have",
+        "Only the access that would be safe to give to the sender",
         "The access of the administrator who installed the app"
       ],
       "correctIndex": 2,
-      "explanation": "The model may follow instructions in the email, so its privileges should drop to those of the party that wrote it.",
+      "explanation": "The model may follow instructions in the email, so it should have no access to privileged tools while it reads it.",
       "source": {
         "title": "Prompt injection is not SQL injection (it may be worse)",
         "publisher": "National Cyber Security Centre (NCSC)",
@@ -1500,15 +1500,15 @@
     {
       "id": "ai-engineer-084",
       "competencyKey": "ai.mcp-agent-protocols",
-      "text": "An MCP server accepts a client's token without checking it and passes it to another API. What is the main problem?",
+      "text": "An MCP server accepts any token that a client sends and passes it on to another API. Why does the MCP specification forbid this?",
       "options": [
-        "It skips the check that the token was issued for this server",
+        "Security controls that rely on the token's audience are bypassed",
         "The token stops working as soon as a second service receives it",
         "The other API has to open a new MCP session for each call",
         "The protocol allows API keys, but not OAuth tokens, for other APIs"
       ],
       "correctIndex": 0,
-      "explanation": "The specification forbids token passthrough, because it bypasses security controls and makes audit trails unreliable.",
+      "explanation": "This is called token passthrough. It also makes audit trails unreliable, so a server must accept only tokens that were issued for it.",
       "source": {
         "title": "Security Best Practices",
         "publisher": "Model Context Protocol specification",

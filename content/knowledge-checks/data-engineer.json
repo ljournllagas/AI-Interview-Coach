@@ -767,7 +767,7 @@
         "Data models and reports that are both built by business users",
         "Data models and reports that are both built by a central team",
         "Data models built by business users and reports by a central team",
-        "Central, trusted data models with business users building reports"
+        "Data models built by a central team and reports by business users"
       ],
       "correctIndex": 3,
       "explanation": "Shared semantic models keep numbers consistent while users explore.",

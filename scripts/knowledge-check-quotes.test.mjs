@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hasQuote, htmlToText } from './knowledge-check-quotes.mjs';
+import { hasQuote, htmlToText, nearest } from './knowledge-check-quotes.mjs';
 
 test('a quote is found across inline markup, line breaks and typographic marks', () => {
   const text = htmlToText('<p>Exceptions thrown in an <code>async void</code>\n method can&#8217;t be <b>caught</b> outside</p>');
@@ -22,4 +22,8 @@ test('text in a script, a style or a comment does not count as page text', () =>
 
   assert.ok(!hasQuote(text, 'hidden words'));
   assert.ok(hasQuote(text, 'Shown'));
+});
+
+test('the nearest sentence shows what the page says now', () => {
+  assert.equal(nearest('First one. Bicep syntax is declarative now. Last one.', 'Bicep syntax is declarative and short'), 'Bicep syntax is declarative now.');
 });
