@@ -390,6 +390,29 @@ describe("GuidedPath", () => {
     ).toContain("question=q-mid#");
   });
 
+  it.each([
+    ["junior", "Junior drill"],
+    ["mid", "Older drill"],
+    ["senior", "Older drill"],
+    ["architect", "Older drill"],
+  ] as const)("opens the drill closest to the %s level", (learningLevel, title) => {
+    renderPath({
+      learningLevel,
+      view: hub({
+        drills: [
+          // Written for mid-level and senior, and for junior and mid-level.
+          { id: "dotnet-async-threadpool", title: "Older drill" },
+          { id: "dotnet-three-calls-in-a-row", title: "Junior drill" },
+        ],
+      }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+
+    expect(
+      screen.getAllByRole("link", { name: /^Open Interview Drill:/ }).map((link) => link.textContent),
+    ).toEqual([`Open Interview Drill: ${title}`]);
+  });
+
   it("encodes special characters in hub keys without pre-encoding them", () => {
     renderPath({
       view: hub({

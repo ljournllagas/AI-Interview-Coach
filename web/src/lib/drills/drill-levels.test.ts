@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isLearningLevel, learningLevels } from "@/lib/career-profiles/types";
 
-import { drillLevels, levelsForDrill } from "./drill-levels";
+import { drillLevels, levelDistance, levelsForDrill } from "./drill-levels";
 import { interviewDrills } from "./interview-drills";
 
 const allDrillIds = Object.values(interviewDrills).flatMap((drills) =>
@@ -47,7 +47,29 @@ describe("drillLevels", () => {
     }
   });
 
+  it("gives a junior .NET learner a drill for every topic", () => {
+    const drills = interviewDrills["dotnet-backend-engineer"];
+    const topics = new Set(drills.map((drill) => drill.competencyKey));
+    const juniorTopics = new Set(
+      drills
+        .filter((drill) => levelsForDrill(drill.id).includes("junior"))
+        .map((drill) => drill.competencyKey),
+    );
+    expect(topics.size).toBe(19);
+    expect(juniorTopics).toEqual(topics);
+  });
+
   it("returns no levels for an unknown drill id", () => {
     expect(levelsForDrill("not-a-drill")).toEqual([]);
+  });
+
+  it("measures how far a level is from a drill's nearest level", () => {
+    // Written for mid-level and senior.
+    expect(
+      (["junior", "mid", "senior", "architect"] as const).map((level) =>
+        levelDistance("dotnet-async-threadpool", level),
+      ),
+    ).toEqual([1, 0, 0, 1]);
+    expect(levelDistance("not-a-drill", "mid")).toBe(Infinity);
   });
 });

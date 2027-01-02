@@ -19,6 +19,7 @@ import {
   writeGuidedPathChecks,
 } from "@/lib/career-profiles/guided-path-progress";
 import { learningLevels, type CompetencyHubView, type LearningLevel } from "@/lib/career-profiles/types";
+import { levelDistance } from "@/lib/drills/drill-levels";
 import { cn } from "@/lib/utils";
 
 type GuidedDuration = 10 | 20 | 30;
@@ -138,7 +139,14 @@ export function GuidedPath({
   const levelLabel = learningLevels.find((entry) => entry.value === learningLevel)?.label ?? learningLevel;
   const firstPrep =
     hub.prepQuestions.find((item) => item.level === learningLevel) ?? hub.prepQuestions[0];
-  const firstDrill = hub.drills[0];
+  // The drill closest to the chosen level; the first one wins a tie.
+  const firstDrill = hub.drills.reduce<(typeof hub.drills)[number] | undefined>(
+    (best, drill) =>
+      best && levelDistance(best.id, learningLevel) <= levelDistance(drill.id, learningLevel)
+        ? best
+        : drill,
+    undefined,
+  );
   const firstCoding = hub.codingChallenges[0];
   const unlockHref = blockers.needsKey ? "/settings#gemini-key" : "/settings#privacy";
   const unlockLabel = blockers.needsKey ? "Add Gemini API key" : "Review AI consent";

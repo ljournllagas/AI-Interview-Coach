@@ -1962,6 +1962,1328 @@ print(create_link("ana", "claim-18.pdf", 100, 600))
       followUp:
         "Customers must now upload videos of up to 2 gigabytes. How do you change this design for uploads?",
     },
+    // Junior drills for the topics whose first drill starts at mid-level or higher (D-179).
+    {
+      id: "dotnet-three-calls-in-a-row",
+      title: "Three service calls that wait for each other",
+      competencyKey: "dotnet.async-concurrency",
+      competencyName: "Async and concurrency",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Asynchronous programming scenarios",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios",
+        },
+        {
+          title: "Consuming the Task-based Asynchronous Pattern",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/standard/asynchronous-programming-patterns/consuming-the-task-based-asynchronous-pattern",
+        },
+        {
+          title: "DbContext Lifetime, Configuration, and Initialization",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/",
+        },
+      ],
+      prompt:
+        "An account page in ASP.NET Core calls three other services with `HttpClient`. It awaits the profile call, then the orders call, then the messages call. Each call takes 300 milliseconds, so the page takes 900. No call needs the result of another. How do you make the page faster? A teammate then wants to do the same with two Entity Framework (EF) Core queries that share one `DbContext`. Is that safe?",
+      keyPoints: [
+        "Each `await` finishes before the next call starts, so the three waits add up to 900 milliseconds.",
+        "The calls do not need each other. Start all three, then await `Task.WhenAll`. The wait is now about 300 milliseconds.",
+        "Keep the order when one call needs the result of another call.",
+        "Do not run two queries at the same time on one `DbContext`. Await each query before the next one starts.",
+        "Decide what the page shows when one of the three calls fails, and measure the page before and after.",
+      ],
+      modelAnswer: `**Summary.** The page waits for one call at a time, although the calls do not need each other. I start all three calls first and then wait for them together. Two queries on one \`DbContext\` must still run one after the other.
+
+- **Why it takes 900 milliseconds:** \`await\` pauses the method until that call finishes. Only then does the next line start the next call. So the three waits add up.
+- **The fix:** I call the three methods and keep the tasks. All three calls are now on their way. Then I write \`await Task.WhenAll(profileTask, ordersTask, messagesTask)\`. After that, I read each result with \`await\`, for example \`var profile = await profileTask\`.
+- The page now waits for the slowest call only. That is about 300 milliseconds.
+- **When the order must stay:** Sometimes a call needs a value from an earlier call. For example, a call for order details needs the order number first. Then I await the first call before I start the second.
+- **The two queries:** This is not safe. Entity Framework (EF) Core does not support two operations at the same time on one \`DbContext\`. It can throw an \`InvalidOperationException\`.
+- So I await the first query and then start the second one. If I really need both at once, each query gets its own \`DbContext\`.
+- **One call fails:** \`await Task.WhenAll\` waits for all three calls. Then it throws if one of them failed. I ask if the page can still help the customer without the messages. If it can, I put a \`try\` and \`catch\` inside the method that gets the messages, around its \`await\`. The method logs the error, and the page says that messages are not available.
+- **Check:** I measure the page before and after. I also pass the request's \`CancellationToken\` to each call, so the work stops when the customer leaves.
+
+\`\`\`mermaid
+flowchart TD
+    Q{"Does one call need a result from another?"}
+    Q -->|"Yes"| One["Await them one after the other"]
+    Q -->|"No"| Ctx{"Do they share one database context?"}
+    Ctx -->|"Yes"| One
+    Ctx -->|"No"| All["Start all, then await them together"]
+\`\`\`
+
+The program counts how many calls run at the same moment.
+
+\`\`\`csharp
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
+int running = 0, most = 0;
+
+async Task Call()
+{
+    most = Math.Max(most, Interlocked.Increment(ref running));
+    await Task.Delay(100);
+    Interlocked.Decrement(ref running);
+}
+
+await Call();
+await Call();
+await Call();
+Console.WriteLine($"One after the other: {most} call at a time");
+
+most = 0;
+await Task.WhenAll(Call(), Call(), Call());
+Console.WriteLine($"Together: {most} calls at a time");
+\`\`\`
+
+\`\`\`python
+import asyncio
+
+running = 0
+most = 0
+
+async def call() -> None:
+    global running, most
+    running += 1
+    most = max(most, running)
+    await asyncio.sleep(0.1)
+    running -= 1
+
+async def main() -> None:
+    global most
+    await call()
+    await call()
+    await call()
+    print(f"One after the other: {most} call at a time")
+
+    most = 0
+    await asyncio.gather(call(), call(), call())
+    print(f"Together: {most} calls at a time")
+
+asyncio.run(main())
+\`\`\``,
+      followUp:
+        "The page must now call a service once for each of 500 orders. Why is one big `Task.WhenAll` a bad idea there?",
+    },
+    {
+      id: "dotnet-update-returns-204-saves-nothing",
+      title: "An update that returns 204 but saves nothing",
+      competencyKey: "dotnet.efcore-data-access",
+      competencyName: "EF Core data access",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Tracking vs. No-Tracking Queries",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/ef/core/querying/tracking",
+        },
+        {
+          title: "Change Tracking in EF Core",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/ef/core/change-tracking/",
+        },
+        {
+          title: "Explicitly Tracking Entities",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/ef/core/change-tracking/explicit-tracking",
+        },
+        {
+          title: "DbContext.SaveChangesAsync Method",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/api/microsoft.entityframeworkcore.dbcontext.savechangesasync?view=efcore-10.0",
+        },
+      ],
+      prompt:
+        "The endpoint `PUT /customers/7/phone` changes a customer's phone number. It uses Entity Framework (EF) Core. The code loads the customer with `AsNoTracking()` and sets `customer.Phone`. Then it calls `SaveChangesAsync()` and returns 204. The log has no error, but the next GET still shows the old number. Explain why the change is lost and how you fix it. Which test finds this bug?",
+      keyPoints: [
+        "A query with `AsNoTracking()` returns an object that the `DbContext` does not watch.",
+        "`SaveChangesAsync()` writes only the changes of tracked objects, so it finds nothing to write and throws no error.",
+        "The endpoint returns 204 because the code always returns it. The status does not prove that a row changed.",
+        "Load the customer with a tracking query when you want to change it. Keep `AsNoTracking()` for reading.",
+        "Test with a second `DbContext`: call the endpoint, then read the phone number from the database again.",
+      ],
+      modelAnswer: `**Summary.** The code changes an object that Entity Framework (EF) Core does not watch. So \`SaveChangesAsync()\` sees no change and writes nothing. I load the customer with a normal tracking query, and I test the value in the database.
+
+- **What tracking means:** A normal EF Core query remembers each object that it returns. When I save, EF Core compares the objects with their first values. Then it updates what changed.
+- **What \`AsNoTracking()\` does:** It skips that memory. This usually makes reading quicker. It is a good choice for a page that only shows data.
+- **Why there is no error:** For EF Core, an empty list of changes is normal. \`SaveChangesAsync()\` returns the number of entries that it wrote. Here it returns 0, and our code ignores the number.
+- **Why the client sees 204:** The endpoint returns 204 after the save call, whatever the save did.
+- **The fix:** I remove \`AsNoTracking()\` from this query. EF Core then notices the new phone number and updates that one column.
+- **Another way:** \`Update(customer)\` also saves the change, but it writes every column of the customer.
+- I also check the settings of the \`DbContext\`. A project can turn tracking off for all queries. In that case I add \`AsTracking()\` to this query.
+- **Should 0 always be an error?** No. If the customer sends the number that we already have, 0 is correct.
+- **The test:** I call the endpoint with a new number. Then I read the customer with a new \`DbContext\` and compare the number. The old \`DbContext\` can show an object from its memory and not the stored value. A test that checks only the 204 passes with the bug.
+
+\`\`\`mermaid
+flowchart TD
+    Load{"How did the code load the customer?"}
+    Load -->|"AsNoTracking"| No["Nobody watches the object"]
+    Load -->|"Normal query"| Yes["EF Core watches the object"]
+    No --> Zero["Save writes 0 rows, no error"]
+    Yes --> One["Save updates the phone number"]
+\`\`\`
+
+The small class below copies the idea. It is not EF Core.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+foreach (var track in new[] { false, true })
+{
+    var db = new TinyContext();
+    var customer = db.Load(track);
+    customer.Phone = "555-0199";
+    int written = db.Save();
+    Console.WriteLine($"Tracking {(track ? "on" : "off")}: wrote {written}, stored phone is {db.StoredPhone}");
+}
+
+class Customer
+{
+    public string Phone = "";
+}
+
+class TinyContext
+{
+    public string StoredPhone = "555-0100";
+    private readonly List<Customer> tracked = new();
+
+    public Customer Load(bool track)
+    {
+        var customer = new Customer { Phone = StoredPhone };
+        if (track) tracked.Add(customer);
+        return customer;
+    }
+
+    public int Save()
+    {
+        int written = 0;
+        foreach (var customer in tracked)
+        {
+            if (customer.Phone == StoredPhone) continue;
+            StoredPhone = customer.Phone;
+            written++;
+        }
+        return written;
+    }
+}
+\`\`\`
+
+\`\`\`python
+class Customer:
+    def __init__(self, phone: str) -> None:
+        self.phone = phone
+
+class TinyContext:
+    def __init__(self) -> None:
+        self.stored_phone = "555-0100"
+        self.tracked: list[Customer] = []
+
+    def load(self, track: bool) -> Customer:
+        customer = Customer(self.stored_phone)
+        if track:
+            self.tracked.append(customer)
+        return customer
+
+    def save(self) -> int:
+        written = 0
+        for customer in self.tracked:
+            if customer.phone != self.stored_phone:
+                self.stored_phone = customer.phone
+                written += 1
+        return written
+
+for track in (False, True):
+    db = TinyContext()
+    customer = db.load(track)
+    customer.phone = "555-0199"
+    written = db.save()
+    print(f"Tracking {'on' if track else 'off'}: wrote {written}, stored phone is {db.stored_phone}")
+\`\`\``,
+      followUp:
+        "The endpoint must return 404 when the customer does not exist. Where do you add that check, and why not after the save?",
+    },
+    {
+      id: "dotnet-old-price-for-ten-minutes",
+      title: "A new price that customers see ten minutes late",
+      competencyKey: "dotnet.consistency-idempotency",
+      competencyName: "Consistency, idempotency and caching",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Cache-Aside Pattern",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+        },
+        {
+          title: "Cache in-memory in ASP.NET Core",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory?view=aspnetcore-10.0",
+        },
+      ],
+      prompt:
+        "A shop runs on one ASP.NET Core server. The product page reads each price through `IMemoryCache`, with an absolute expiration of ten minutes. Staff change a price from 20 to 25 euros, and the database has 25 at once. Customers still see 20 for up to ten minutes. Where does the old price live? What are your choices, and which one do you pick?",
+      keyPoints: [
+        "The old price lives in the memory of the web server. The page does not ask the database again until the entry expires.",
+        "A cache trades fresh data for speed. Ten minutes is the longest time that a price can be old.",
+        "The choices are a shorter time, removing the entry when the price changes, or no cache for prices.",
+        "Save the new price in the database first, then remove the entry. The next page view loads 25.",
+        "Keep the expiration as a safety net, and let the checkout read the price from the database.",
+      ],
+      modelAnswer: `**Summary.** The web server keeps a copy of the price in its memory for ten minutes. I remove that copy each time staff change the price. I keep the ten minutes as a safety net for changes that miss this step.
+
+- **Where the old price lives:** The first page view reads 20 from the database and stores it in \`IMemoryCache\`. Later page views get the copy. The database has 25, but nobody asks it.
+- **When it changes:** The entry expires ten minutes after the server stored it. The next page view then loads the new price.
+- **Choice one, a shorter time:** With one minute, a price is old for one minute at most. The database gets more reads, and the problem gets smaller but stays.
+- **Choice two, remove the entry on a change:** The code that saves the price also calls \`Remove\` for that product. The next page view loads the new price.
+- **Choice three, no cache:** The price is always fresh. Each page view then costs a database read.
+- **My pick:** Choice two, and I keep the expiration. Someone can change a price directly in the database, and then no code removes the entry.
+- **The order matters:** I save in the database first and remove the entry second. If I remove it first, a page view can load 20 again just before the save.
+- Even the right order leaves a very small gap. A slow page view can store 20 after the removal. The expiration limits that time too.
+- **The checkout:** It reads the price from the database. If the price changed, it shows the new price before the customer pays. I also ask the product owner how old a price on the page may be.
+- **Check:** A test loads the page, changes the price, and loads the page again. It expects 25.
+
+\`\`\`mermaid
+sequenceDiagram
+    participant Staff
+    participant App
+    participant Database
+    participant Cache
+    Staff->>App: New price 25
+    App->>Database: Save 25
+    App->>Cache: Remove the old entry
+    Note over App,Cache: The next page view loads 25
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+foreach (var removeOnChange in new[] { false, true })
+{
+    int database = 20;
+    var cache = new Dictionary<string, (int Price, int Expires)>();
+
+    int ReadPrice(int minute)
+    {
+        if (cache.TryGetValue("lamp", out var entry) && minute < entry.Expires) return entry.Price;
+        cache["lamp"] = (database, minute + 10);
+        return database;
+    }
+
+    ReadPrice(0);
+    database = 25;
+    if (removeOnChange) cache.Remove("lamp");
+    Console.WriteLine($"Remove on change: {(removeOnChange ? "yes" : "no")}");
+    foreach (var minute in new[] { 1, 9, 10 })
+        Console.WriteLine($"  minute {minute}: page shows {ReadPrice(minute)}");
+}
+\`\`\`
+
+\`\`\`python
+for remove_on_change in (False, True):
+    database = 20
+    cache: dict[str, tuple[int, int]] = {}
+
+    def read_price(minute: int) -> int:
+        entry = cache.get("lamp")
+        if entry and minute < entry[1]:
+            return entry[0]
+        cache["lamp"] = (database, minute + 10)
+        return database
+
+    read_price(0)
+    database = 25
+    if remove_on_change:
+        cache.pop("lamp", None)
+    print(f"Remove on change: {'yes' if remove_on_change else 'no'}")
+    for minute in (1, 9, 10):
+        print(f"  minute {minute}: page shows {read_price(minute)}")
+\`\`\``,
+      followUp:
+        "The shop adds a second web server. Why is it no longer enough to remove the entry on one server?",
+    },
+    {
+      id: "dotnet-report-slower-with-each-line",
+      title: "A report that gets slower with each line",
+      competencyKey: "dotnet.memory-gc",
+      competencyName: "Memory management and the garbage collector",
+      rubricFocus: "Depth of Knowledge",
+      sources: [
+        {
+          title: "Using the StringBuilder Class in .NET",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/standard/base-types/stringbuilder",
+        },
+        {
+          title: "StringBuilder Class",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/api/system.text.stringbuilder",
+        },
+        {
+          title: "Fundamentals of garbage collection",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals",
+        },
+      ],
+      prompt:
+        "An export builds a text report in memory. A loop adds each line with `report += line`, and each line has 40 characters. A report with 1,000 lines is fast. A report with 50,000 lines takes far more than 50 times as long. The garbage collector works hard all the time. Explain why. How do you fix the loop?",
+      keyPoints: [
+        "A C# string cannot change. Each `+=` makes a new string and copies the whole report into it.",
+        "The copy gets longer with each line, so 50 times more lines means about 2,500 times more copying.",
+        "Each old string becomes garbage at once, which gives the garbage collector a lot of work.",
+        "Use one `StringBuilder`, call `Append` in the loop, and call `ToString()` once at the end.",
+        "A few joins with `+` are fine. Measure the export before and after the change.",
+      ],
+      modelAnswer: `**Summary.** A string in C# never changes, so each \`+=\` copies the whole report into a new string. The copies get longer with each line. I use a \`StringBuilder\`, which adds text without a full copy each time.
+
+- **What \`+=\` really does:** It does not add to the old string. It makes a new string, copies the old text into it, and adds the new line at the end.
+- **The numbers:** Line 1 writes 40 characters. Line 50,000 writes the whole report again, which is 2 million characters.
+- In total, 1,000 lines write about 20 million characters. With 50,000 lines it is about 50 billion. That is about 2,500 times more work for 50 times more lines.
+- **Why the garbage collector works hard:** After each \`+=\`, no code needs the old string any more. The program makes 50,000 report strings and keeps one. The garbage collector must clean the rest.
+- **The fix:** I make one \`StringBuilder\` before the loop. In the loop I call \`Append(line)\`. After the loop I call \`ToString()\` once.
+- A \`StringBuilder\` keeps free space at the end for new text. When that space is full, it takes more. So most lines cost only their own 40 characters.
+- **When \`+\` is fine:** For a few pieces of text, \`+\` or \`$"..."\` is easier to read. The problem is the growing copy in a long loop.
+- **Check:** I run the export with 1,000 and with 50,000 lines and compare the times. I also check that both versions make the same text.
+
+\`\`\`mermaid
+flowchart TD
+    Loop["Add one line to the report"] --> How{"How does the loop add it?"}
+    How -->|"+= on a string"| Copy["Copy the whole report into a new string"]
+    How -->|"a builder object"| Add["Write only the new 40 characters"]
+    Copy --> Old["The old string becomes garbage"]
+\`\`\`
+
+The program counts the characters that \`+=\` writes in C#. Then it checks that both ways make the same text.
+
+\`\`\`csharp
+using System;
+using System.Text;
+
+foreach (var lines in new[] { 1_000, 50_000 })
+{
+    long withPlus = 0, length = 0;
+    for (int i = 0; i < lines; i++)
+    {
+        length += 40;
+        withPlus += length;
+    }
+    Console.WriteLine($"{lines} lines: += writes {withPlus} characters for a report of {length}");
+}
+
+string line = new string('x', 39) + "\\n";
+string slow = "";
+var builder = new StringBuilder();
+for (int i = 0; i < 1_000; i++)
+{
+    slow += line;
+    builder.Append(line);
+}
+Console.WriteLine($"Same text: {(slow == builder.ToString() ? "yes" : "no")}");
+\`\`\`
+
+\`\`\`python
+import io
+
+for lines in (1_000, 50_000):
+    with_plus = 0
+    length = 0
+    for _ in range(lines):
+        length += 40
+        with_plus += length
+    print(f"{lines} lines: += writes {with_plus} characters for a report of {length}")
+
+line = "x" * 39 + "\\n"
+slow = ""
+builder = io.StringIO()
+for _ in range(1_000):
+    slow += line
+    builder.write(line)
+print(f"Same text: {'yes' if slow == builder.getvalue() else 'no'}")
+\`\`\``,
+      followUp:
+        "The report grows to 5 million lines. Why might you write each line straight to a file instead?",
+    },
+    {
+      id: "dotnet-phone-update-clears-name",
+      title: "A phone update that clears the customer's name",
+      competencyKey: "dotnet.api-design-validation",
+      competencyName: "HTTP API design and validation",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Tutorial: Create a Minimal API with ASP.NET Core",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/tutorials/min-web-api?view=aspnetcore-10.0",
+        },
+        {
+          title: "Minimal APIs quick reference",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis?view=aspnetcore-10.0",
+        },
+        {
+          title: "Model validation in ASP.NET Core MVC and Razor Pages",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/mvc/models/validation?view=aspnetcore-10.0",
+        },
+        {
+          title: "RFC 5789: PATCH Method for HTTP",
+          publisher: "IETF",
+          url: "https://datatracker.ietf.org/doc/html/rfc5789",
+        },
+        {
+          title: "RFC 7396: JSON Merge Patch",
+          publisher: "IETF",
+          url: "https://datatracker.ietf.org/doc/html/rfc7396",
+        },
+      ],
+      prompt:
+        "A customer record has a name and a phone number. The endpoint `PUT /customers/7` copies both fields from the request into the record. A mobile app sends only the new phone number, with no name field. After the call, the customer's name is empty. Nobody sent an empty name. Explain what happens. How do you change the endpoints so that this cannot happen again?",
+      keyPoints: [
+        "The request has no name, so the name in the request object is `null`. The code then copies `null` into the record.",
+        "PUT means: replace the whole record with this one. A client must send every field.",
+        "Check the input. A PUT without a name or a phone number gets status 400. The message names the missing field.",
+        "Add a `PATCH` endpoint for small changes. It changes only the fields that the client sends.",
+        "Decide how a client clears a field on purpose. In simple code, `null` and a missing field look the same.",
+      ],
+      modelAnswer: `**Summary.** PUT replaces the whole record, but the app sent only one part of it. The missing name became \`null\`, and the code saved that. I refuse an incomplete PUT, and I add a \`PATCH\` endpoint for changes to single fields.
+
+- **What happens:** ASP.NET Core turns the request into a C# object. The request has no name, so the \`Name\` property stays \`null\`. Some projects refuse this request by themselves, because their settings make \`Name\` a required field. This project does not. The code copies both properties, and the old name is gone.
+- **Who is wrong?** Both sides. The app used PUT for a small change. The server accepted a request that was not complete.
+- **First fix, check the input:** PUT needs both fields. A PUT without a name or a phone number gets status 400, and the record stays the same. The message names the missing field.
+- **Second fix, a \`PATCH\` endpoint:** \`PATCH\` means "change these parts". The mobile app sends only the phone number. The code changes a field only when the request has a value for it. A \`PATCH\` with an empty name also gets status 400.
+- I do not make PUT skip empty fields. Other clients expect PUT to replace the whole record.
+- **Missing or \`null\`?** With a simple C# class, a missing field and a \`null\` field look the same. So I agree on a rule for clearing a phone number and write it in the documentation.
+- One standard, JSON Merge Patch, has such a rule. A field with \`null\` removes the value, and a missing field changes nothing. JSON (JavaScript Object Notation) is the text format of the request.
+- **Check:** I test a PUT without a name and a PUT without a phone number. I also test a complete PUT and a \`PATCH\` with only a phone number. Then I look for customers who already lost their name.
+
+\`\`\`mermaid
+flowchart TD
+    Req["Request with only a phone number"] --> Kind{"Replace all or change a part?"}
+    Kind -->|"Replace all with PUT"| Bad["Status 400: name is missing"]
+    Kind -->|"Change a part"| Small["Change the phone number, keep the name"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Text.Json;
+
+var body = JsonDocument.Parse("{ \\"phone\\": \\"555-0100\\" }").RootElement;
+var name = body.TryGetProperty("name", out var n) ? n.GetString() : null;
+var phone = body.TryGetProperty("phone", out var p) ? p.GetString() : null;
+
+var saved = (Name: "Ana Cruz", Phone: "555-0000");
+Console.WriteLine($"Old PUT: name is {name ?? "null"}, phone is {phone ?? "null"}");
+if (name is null || phone is null)
+    Console.WriteLine($"New PUT: 400 missing {(name is null ? "name" : "phone")}, record still has {saved.Name}");
+else
+    Console.WriteLine("New PUT: 204");
+Console.WriteLine($"PATCH: name is {name ?? saved.Name}, phone is {phone ?? saved.Phone}");
+\`\`\`
+
+\`\`\`python
+import json
+
+body = json.loads('{ "phone": "555-0100" }')
+name = body.get("name")
+phone = body.get("phone")
+
+saved = {"name": "Ana Cruz", "phone": "555-0000"}
+print(f"Old PUT: name is {name or 'null'}, phone is {phone or 'null'}")
+if name is None or phone is None:
+    print(f"New PUT: 400 missing {'name' if name is None else 'phone'}, record still has {saved['name']}")
+else:
+    print("New PUT: 204")
+new_name = saved["name"] if name is None else name
+new_phone = saved["phone"] if phone is None else phone
+print(f"PATCH: name is {new_name}, phone is {new_phone}")
+\`\`\``,
+      followUp:
+        "Old versions of the mobile app still send the short PUT. What do you do before you turn on the new check?",
+    },
+    {
+      id: "dotnet-deleted-customer-lost-invoices",
+      title: "One deleted customer and twelve missing invoices",
+      competencyKey: "dotnet.relational-modeling",
+      competencyName: "Relational data modeling",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Cascade Delete",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/ef/core/saving/cascade-delete",
+        },
+        {
+          title: "Constraints",
+          publisher: "PostgreSQL Global Development Group",
+          url: "https://www.postgresql.org/docs/current/ddl-constraints.html",
+        },
+      ],
+      prompt:
+        "A member of staff deletes a customer in an admin page. The next day, finance cannot find the 12 invoices of that customer, and finance must keep every invoice. The code deletes only the customer. Each invoice has a required foreign key to its customer. Entity Framework (EF) Core migrations made the tables with the default settings. What removed the invoices? Which delete rule fits here? What does the foreign key guarantee?",
+      keyPoints: [
+        "For a required relationship, Entity Framework (EF) Core uses cascade delete by default. The migration puts `ON DELETE CASCADE` on the foreign key.",
+        "So the delete of one customer also deletes each invoice that points to it.",
+        "Invoices must stay, so the rule here is restrict. The delete then fails while invoices exist.",
+        "The foreign key makes sure that each invoice has a real customer. The delete rule says what happens when someone deletes that customer.",
+        "Cascade fits parts that mean nothing alone, such as the lines of an invoice. For customers, mark them as inactive instead.",
+      ],
+      modelAnswer: `**Summary.** The foreign key has a cascade rule, so the database removes the invoices together with the customer. Invoices must stay, so I change the rule to restrict. Staff then mark a customer as inactive and do not delete the record.
+
+- **What removed the invoices:** Each invoice must have a customer, so the relationship is a required one. Entity Framework (EF) Core uses cascade delete for required relationships by default. The migration wrote \`ON DELETE CASCADE\` into the table.
+- **What cascade means:** When someone deletes a customer, the database also deletes each row that points to it. No error appears, because the rule did its job.
+- **What the foreign key does:** It guarantees that each invoice points to a customer that exists. Nobody can save an invoice for customer 999 when there is no customer 999.
+- **The right rule here:** Finance needs an invoice even after the customer leaves. I set \`OnDelete(DeleteBehavior.Restrict)\` for this relationship and add a migration. The database then refuses to delete a customer with invoices.
+- **When cascade is right:** The lines of an invoice mean nothing without the invoice. If someone may delete a draft invoice, its lines can go with it.
+- **What staff need:** They want the customer to disappear from the list. I add an \`IsActive\` field, and the page shows only active customers. The invoices keep their customer.
+- **The page:** If a delete fails because invoices exist, the page says so in plain words.
+- **The lost data:** I restore a backup into a separate database. From there I copy back the customer, the 12 invoices and their lines. Then I check the other required relationships for the same default.
+
+\`\`\`mermaid
+flowchart TD
+    Del["Delete a customer with 12 invoices"] --> Rule{"Which delete rule?"}
+    Rule -->|"Cascade"| Gone["Customer and 12 invoices are gone"]
+    Rule -->|"Restrict"| Stop["The database refuses, nothing changes"]
+    Stop --> Inactive["Mark the customer as inactive"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+foreach (var rule in new[] { "cascade", "restrict" })
+{
+    var customers = new List<int> { 7, 8 };
+    var invoices = Enumerable.Range(1, 15).Select(id => (Id: id, CustomerId: id <= 12 ? 7 : 8)).ToList();
+
+    string result;
+    if (rule == "restrict" && invoices.Any(invoice => invoice.CustomerId == 7))
+    {
+        result = "refused";
+    }
+    else
+    {
+        invoices.RemoveAll(invoice => invoice.CustomerId == 7);
+        customers.Remove(7);
+        result = "done";
+    }
+    Console.WriteLine($"{rule}: delete {result}, customers left: {customers.Count}, invoices left: {invoices.Count}");
+}
+\`\`\`
+
+\`\`\`python
+for rule in ("cascade", "restrict"):
+    customers = [7, 8]
+    invoices = [(number, 7 if number <= 12 else 8) for number in range(1, 16)]
+
+    if rule == "restrict" and any(customer == 7 for _, customer in invoices):
+        result = "refused"
+    else:
+        invoices = [invoice for invoice in invoices if invoice[1] != 7]
+        customers.remove(7)
+        result = "done"
+    print(f"{rule}: delete {result}, customers left: {len(customers)}, invoices left: {len(invoices)}")
+\`\`\``,
+      followUp:
+        "A customer asks you to erase their personal data, but finance must keep the invoices. What could you do with the customer record?",
+    },
+    {
+      id: "dotnet-message-done-before-save",
+      title: "Orders that disappear when the database is down",
+      competencyKey: "dotnet.messaging-async-workflows",
+      competencyName: "Messaging and asynchronous workflows",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Message transfers, locks, and settlement",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement",
+        },
+        {
+          title: "Azure Service Bus queues, topics, and subscriptions",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions",
+        },
+        {
+          title: "Overview of Service Bus dead-letter queues",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues",
+        },
+      ],
+      prompt:
+        "A worker reads order messages from an Azure Service Bus queue in peek-lock mode. For each message it first calls `CompleteMessageAsync` and then saves the order in the database. One night the database is down for two minutes. In the morning, 30 orders are missing, and the queue is empty. Why are the orders gone? How do you fix the worker? After your fix, what can happen twice?",
+      keyPoints: [
+        "Complete tells the queue that the worker finished, so the queue removes the message. Here the work had not started.",
+        "When the save failed, the queue had no copy of the order to send again.",
+        "Save the order first, and complete the message only after the save worked.",
+        "If the save fails, do not complete. The queue then gives the message out again, for a limited number of tries.",
+        "The worker can stop after the save and before the complete. The same order then arrives twice, so check the order number before you save.",
+      ],
+      modelAnswer: `**Summary.** The worker said "done" before it did the work, so the queue threw the messages away. I save the order first and complete the message after that. The same message can then arrive twice, so saving an order twice must do no harm.
+
+- **What peek-lock means:** The queue gives a message to one worker and locks it. Other workers cannot see it while the lock lasts. The queue keeps the message until the worker completes it.
+- **Why the orders are gone:** \`CompleteMessageAsync\` says that the worker finished with success. The queue then removes the message. After that the save failed, so neither the queue nor the database had the order.
+- **The fix is the order of two lines:** The worker saves the order. Only when the save works does it call \`CompleteMessageAsync\`.
+- **If the save fails now:** The worker does not complete the message. It can call \`AbandonMessageAsync\`, or it can let the lock run out. In both cases the queue gives the message out again.
+- **What can happen twice:** The worker saves the order and then crashes before it completes the message. The queue does not know about the save, so it sends the order again. This is at-least-once delivery.
+- **How I handle that:** Each order has its own number. The table has a unique constraint on it, so the database refuses a second row. If the number already exists, the worker skips the save and completes the message.
+- **The limit on tries:** By default, the queue allows ten tries for a message. Then it moves the message to the dead-letter queue.
+- An abandoned message comes back at once, so two minutes can use all ten tries. So the worker waits 30 seconds before it abandons a message. This is shorter than the default lock of one minute. The order is safe in the dead-letter queue, but someone must look there.
+- **The 30 lost orders:** I ask the shop for them. If the shop still has them, we send them again. The order number protects us from duplicates.
+- **Check:** In a test, the first save fails and the second one works. I expect one saved order and an empty queue. I also send the same order twice and expect one saved order.
+
+\`\`\`mermaid
+flowchart TD
+    Get["Worker gets a locked message"] --> Save{"Does the save work?"}
+    Save -->|"Yes"| Done["Complete: the queue removes it"]
+    Save -->|"No"| Back["Do not complete the message"]
+    Back -->|"Tries left"| Get
+    Back -->|"No tries left"| Dead["Dead-letter queue: someone must look"]
+\`\`\`
+
+In the program, the first save fails and the next one works. It does not show a crash after the save.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+foreach (var completeFirst in new[] { true, false })
+{
+    var queue = new Queue<string>(new[] { "order-1" });
+    var saved = new HashSet<string>();
+    int attempts = 0;
+
+    while (queue.Count > 0)
+    {
+        string order = queue.Peek();
+        attempts++;
+        bool databaseUp = attempts > 1;
+        if (completeFirst) queue.Dequeue();
+        if (!databaseUp) continue;
+        saved.Add(order);
+        if (!completeFirst) queue.Dequeue();
+    }
+    Console.WriteLine($"{(completeFirst ? "Complete first" : "Save first")}: attempts {attempts}, saved {saved.Count}");
+}
+\`\`\`
+
+\`\`\`python
+from collections import deque
+
+for complete_first in (True, False):
+    queue = deque(["order-1"])
+    saved: set[str] = set()
+    attempts = 0
+
+    while queue:
+        order = queue[0]
+        attempts += 1
+        database_up = attempts > 1
+        if complete_first:
+            queue.popleft()
+        if not database_up:
+            continue
+        saved.add(order)
+        if not complete_first:
+            queue.popleft()
+    print(f"{'Complete first' if complete_first else 'Save first'}: attempts {attempts}, saved {len(saved)}")
+\`\`\``,
+      followUp:
+        "The worker also sends an email to the customer after the save. What happens to that email when the message arrives twice?",
+    },
+    {
+      id: "dotnet-discount-rule-in-three-places",
+      title: "A discount rule that lives in three endpoints",
+      competencyKey: "dotnet.service-architecture",
+      competencyName: "Service architecture and system design",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "Architectural principles",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles",
+        },
+        {
+          title: "Common web application architectures",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+        },
+      ],
+      prompt:
+        "A shop gives 10 percent off each order of 100 euros or more. One ASP.NET Core service has this rule in three endpoints: basket, checkout and invoice. The invoice endpoint calculates the total right after the payment. Marketing lowers the limit to 80 euros. A developer changes the basket and the checkout but misses the invoice. A customer orders for 90 euros, pays 81, and gets an invoice for 90. What is wrong with the design? How do you fix it inside this one service?",
+      keyPoints: [
+        "The same business rule stands in three places. A change must reach all of them, and here one stayed old.",
+        "Put the rule in one class in the business layer, for example `DiscountRule`. All three endpoints call it.",
+        "An endpoint reads the request, calls the business code and returns the result. It does not hold the rule.",
+        "Test the rule once, just below, at and just above the limit.",
+        "Join only code that means the same thing. Two rules with the same number today can change for different reasons.",
+      ],
+      modelAnswer: `**Summary.** One business rule stands in three places, so a change can miss one. I move the rule into one class, and the three endpoints call it. The service stays one service, because this problem needs no new one.
+
+- **What is wrong:** The rule is a decision of the business, but three endpoints each have their own copy. The developer had to find all three. Nothing warned them about the third.
+- **The name of this idea:** "Don't repeat yourself" (DRY). Each rule has one place in the code.
+- **The fix:** I make a class \`DiscountRule\` with one method, \`Apply(total)\`. It holds the limit and the percentage. The basket, the checkout and the invoice all call this method.
+- **Another good answer:** Checkout saves the total, and the invoice reads the saved total. The invoice then shows what the customer paid. The basket and the checkout still need one shared rule.
+- **Where the class goes:** In the business layer, next to other rules of the shop. It knows nothing about web requests or the database.
+- **What stays in an endpoint:** It reads the request, calls the business code and returns the answer. This is separation of concerns: each part has one kind of work.
+- **How I move it safely:** First I write tests for the rule at 79, 80 and 81 euros. Then I change one endpoint at a time. At the end I search the code for the old number, to find a fourth copy.
+- **Where I am careful:** Perhaps free shipping also starts at 80 euros. That is a different rule, and it can change alone. I do not join the two only because the number is the same.
+- **What I do not do:** I do not build a separate discount service. One class solves this problem, and a network call adds new ways to fail.
+- **The customer:** They need a correct invoice. I look for other invoices since the change and tell finance.
+
+\`\`\`mermaid
+flowchart TD
+    Basket["Basket endpoint"] --> Rule["One discount rule: one limit, one percentage"]
+    Checkout["Checkout endpoint"] --> Rule
+    Invoice["Invoice endpoint"] --> Rule
+\`\`\`
+
+The programs use whole euros to stay short. Real code uses \`decimal\` for money.
+
+\`\`\`csharp
+using System;
+
+int order = 90;
+int Old(int total, int limit) => total >= limit ? total - total * 10 / 100 : total;
+
+Console.WriteLine($"Three copies: basket {Old(order, 80)}, checkout {Old(order, 80)}, invoice {Old(order, 100)}");
+
+var rule = new DiscountRule(Limit: 80, Percent: 10);
+Console.WriteLine($"One rule: basket {rule.Apply(order)}, checkout {rule.Apply(order)}, invoice {rule.Apply(order)}");
+foreach (var total in new[] { 79, 80, 81 })
+    Console.WriteLine($"{total} euros: discount {(rule.Apply(total) < total ? "yes" : "no")}");
+
+record DiscountRule(int Limit, int Percent)
+{
+    public int Apply(int total) => total >= Limit ? total - total * Percent / 100 : total;
+}
+\`\`\`
+
+\`\`\`python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class DiscountRule:
+    limit: int
+    percent: int
+
+    def apply(self, total: int) -> int:
+        return total - total * self.percent // 100 if total >= self.limit else total
+
+def old(total: int, limit: int) -> int:
+    return total - total * 10 // 100 if total >= limit else total
+
+order = 90
+print(f"Three copies: basket {old(order, 80)}, checkout {old(order, 80)}, invoice {old(order, 100)}")
+
+rule = DiscountRule(limit=80, percent=10)
+print(f"One rule: basket {rule.apply(order)}, checkout {rule.apply(order)}, invoice {rule.apply(order)}")
+for total in (79, 80, 81):
+    print(f"{total} euros: discount {'yes' if rule.apply(total) < total else 'no'}")
+\`\`\``,
+      followUp:
+        "Next year the rule changes again. What should an invoice from this year show when someone opens it?",
+    },
+    {
+      id: "dotnet-download-reads-settings-file",
+      title: "A download link that can read the settings file",
+      competencyKey: "dotnet.secure-coding",
+      competencyName: "Secure coding",
+      rubricFocus: "Technical Accuracy",
+      sources: [
+        {
+          title: "Path Traversal Prevention Cheat Sheet",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/Path_Traversal_Prevention_Cheat_Sheet.html",
+        },
+        {
+          title: "Path.GetFullPath Method",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/api/system.io.path.getfullpath?view=net-10.0",
+        },
+        {
+          title: "File path formats on Windows systems",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats",
+        },
+        {
+          title: "Path.Combine Method",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/api/system.io.path.combine?view=net-10.0",
+        },
+      ],
+      prompt:
+        "An ASP.NET Core endpoint sends product manuals, for example `GET /manuals?file=guide.pdf`. The code joins the folder `/app/manuals` with the `file` value and sends that file. A tester asks for `?file=../appsettings.json` and gets the settings of the application, with a database password. Explain why this works. How do you fix the endpoint, and how do you prove the fix?",
+      keyPoints: [
+        "`..` means the folder above. So the joined path leaves the manuals folder and points to the settings file.",
+        "The name comes from the user, so the code must not trust it as a path.",
+        "Best fix: the user sends the id of a manual, and the server looks up the file name.",
+        "If a name must stay, build the full path. Check that it starts with the manuals folder and a separator.",
+        "Change the database password. Add tests with `../`, with a path that starts with `/`, and with a good name.",
+      ],
+      modelAnswer: `**Summary.** The user's text becomes part of a file path, so the user can reach files outside the folder. I let the user choose a manual by its id, and the server finds the file. The tester saw a password, so I change that password too.
+
+- **Why it works:** In a path, \`..\` means "one folder up". The code builds \`/app/manuals/../appsettings.json\`. The system reads this as \`/app/appsettings.json\`.
+- This attack has a name: path traversal. A path that starts with \`/\`, such as \`/app/appsettings.json\`, is a second way in, because \`Path.Combine\` then ignores our folder.
+- **The best fix:** The page sends an id, such as \`GET /manuals/12\`. The server looks up id 12 in a list or a table and gets the file name from there. No text from the user reaches the file system.
+- **If the name must stay in the address:** I build the full path with \`Path.GetFullPath\`, which works out each \`..\`. Then I check that the result starts with the manuals folder. This check stops both attacks: \`..\` and a path that starts with \`/\`.
+- The folder in this check ends with a separator, so \`/app/manuals-old\` does not pass as \`/app/manuals\`.
+- **A simpler way for one flat folder:** \`Path.GetFileName\` keeps only the last part of the name. I still check the full path after it.
+- **What I do not do:** I do not only remove \`../\` from the text. Attackers have other ways to write it.
+- **The answer to a bad name:** Status 404, the same as for a manual that does not exist. The message does not show a path.
+- **The password:** The tester read it, so others may have read it too. I change it now, and I move it out of the file into a secret store.
+- **The proof:** Tests ask for a good name, for \`../appsettings.json\` and for \`/app/appsettings.json\`. They also ask for a file in a folder with a similar name. Only the good name returns a file.
+
+\`\`\`mermaid
+flowchart TD
+    Name["File name from the user"] --> Full["Work out the full path"]
+    Full --> In{"Is it inside the manuals folder?"}
+    In -->|"Yes"| Send["Send the file"]
+    In -->|"No"| No["Status 404"]
+\`\`\`
+
+The program checks paths only. It opens no file.
+
+\`\`\`csharp
+using System;
+using System.IO;
+
+string folder = Path.GetFullPath("/app/manuals") + Path.DirectorySeparatorChar;
+string[] names = { "guide.pdf", "../appsettings.json", "/app/appsettings.json", "../manuals-old/plan.pdf" };
+foreach (var name in names)
+{
+    string full = Path.GetFullPath(Path.Combine(folder, name));
+    bool inside = full.StartsWith(folder, StringComparison.Ordinal);
+    Console.WriteLine($"{name}: {(inside ? "send" : "404")}");
+}
+\`\`\`
+
+\`\`\`python
+import os
+
+folder = os.path.abspath("/app/manuals") + os.sep
+names = ["guide.pdf", "../appsettings.json", "/app/appsettings.json", "../manuals-old/plan.pdf"]
+for name in names:
+    full = os.path.abspath(os.path.join(folder, name))
+    inside = full.startswith(folder)
+    print(f"{name}: {'send' if inside else '404'}")
+\`\`\``,
+      followUp:
+        "Users can now also upload manuals. Why should the server choose the file name and not the user?",
+    },
+    {
+      id: "dotnet-empty-list-hides-outage",
+      title: "An empty order list that hides an outage",
+      competencyKey: "dotnet.code-quality-review",
+      competencyName: "Code quality and code review",
+      rubricFocus: "Communication & Clarity",
+      sources: [
+        {
+          title: "CA1031: Do not catch general exception types",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1031",
+        },
+        {
+          title: "Best practices for exceptions",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions",
+        },
+        {
+          title: "Handle errors in ASP.NET Core",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling?view=aspnetcore-10.0",
+        },
+        {
+          title: "How to write code review comments",
+          publisher: "Google",
+          url: "https://google.github.io/eng-practices/review/reviewer/comments.html",
+        },
+      ],
+      prompt:
+        "Customers write to support: \"All my orders are gone!\" The page tells them that they have no orders. In fact the database was down for ten minutes. The log shows no error, and no alert came. `GetOrdersAsync` reads the orders with plain database commands. Its `catch (Exception)` block only returns an empty list. What is wrong with this code? What do you write as a review comment, and what should the code do?",
+      keyPoints: [
+        "An empty list means that the customer has no orders. Here it really means that we do not know.",
+        "The `catch` block throws the error away, so no log entry and no alert can tell the team.",
+        "Remove the `catch`. Let one error handler for the whole application log the error and return status 500.",
+        "Catch an exception only when you can do something useful about it, and catch that type only.",
+        "A good review comment names the line, the effect on the customer and a next step. Its tone is friendly.",
+      ],
+      modelAnswer: `**Summary.** The code turns "we could not read your orders" into "you have no orders". That is false, and it also hides the outage from the team. I remove the \`catch\` block and let one central handler log the error and return status 500.
+
+- **What the customer sees:** A normal page with status 200 and no orders. They think that we lost their data.
+- **What the team sees:** Nothing. The \`catch\` block drops the exception. So the log has no error line, and no alert starts.
+- **The fix in this method:** I delete the \`try\` and the \`catch\`. The method cannot repair a database that is down, so it should not catch this error.
+- **Who handles it then:** ASP.NET Core can send each unhandled exception to one handler with \`UseExceptionHandler\`. This handler logs the error, and the client gets status 500 with a short, general message.
+- Since .NET 10, ASP.NET Core writes no log line by default when our own \`IExceptionHandler\` returns \`true\`. Our handler then logs the error itself.
+- The page then says: "We cannot load your orders now. Please try again later." This is true, and it gives away no details.
+- **When a \`catch\` is right:** I can name the error, and I have a useful plan for it. For example, a missing photo file can lead to a standard picture.
+- If I only want to add a log line, I write \`throw;\` at the end. This keeps the information about where the error started.
+- **My review comment:** "When the database is down, this block returns an empty list. Customers then think their orders are gone. Could we remove the \`catch\`, so that the error handler logs it and returns 500? I can show you the handler if that helps."
+- The comment talks about the code and the customer, not about the person.
+- **Check:** A test makes the database call fail. It expects status 500 and one error in the log.
+
+\`\`\`mermaid
+flowchart TD
+    Down["The database is down"] --> Catch{"Does the method catch everything?"}
+    Catch -->|"Yes"| Empty["Status 200 and an empty list"]
+    Empty --> Wrong["Customers think their orders are gone"]
+    Catch -->|"No"| Handler["The error handler logs it"]
+    Handler --> Honest["Status 500 and an honest message"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+var log = new List<string>();
+
+List<string> ReadOrders() => throw new InvalidOperationException("database is down");
+
+string OldEndpoint()
+{
+    List<string> orders;
+    try { orders = ReadOrders(); }
+    catch (Exception) { orders = new List<string>(); }
+    return $"200 with {orders.Count} orders";
+}
+
+string NewEndpoint() => $"200 with {ReadOrders().Count} orders";
+
+string Handle(Func<string> endpoint)
+{
+    try { return endpoint(); }
+    catch (Exception error)
+    {
+        log.Add(error.Message);
+        return "500 We cannot load your orders now";
+    }
+}
+
+Console.WriteLine($"Old: {Handle(OldEndpoint)}, errors in the log: {log.Count}");
+Console.WriteLine($"New: {Handle(NewEndpoint)}, errors in the log: {log.Count}");
+\`\`\`
+
+\`\`\`python
+from collections.abc import Callable
+
+log: list[str] = []
+
+def read_orders() -> list[str]:
+    raise RuntimeError("database is down")
+
+def old_endpoint() -> str:
+    try:
+        orders = read_orders()
+    except Exception:
+        orders = []
+    return f"200 with {len(orders)} orders"
+
+def new_endpoint() -> str:
+    return f"200 with {len(read_orders())} orders"
+
+def handle(endpoint: Callable[[], str]) -> str:
+    try:
+        return endpoint()
+    except Exception as error:
+        log.append(str(error))
+        return "500 We cannot load your orders now"
+
+print(f"Old: {handle(old_endpoint)}, errors in the log: {len(log)}")
+print(f"New: {handle(new_endpoint)}, errors in the log: {len(log)}")
+\`\`\``,
+      followUp:
+        "The author answers: \"But then the whole page breaks.\" How do you reply?",
+    },
+    {
+      id: "dotnet-test-server-asks-localhost",
+      title: "It works on your computer but not on the test server",
+      competencyKey: "dotnet.cloud-deployment",
+      competencyName: "Cloud deployment and delivery",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Configuration in ASP.NET Core",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-10.0",
+        },
+        {
+          title: "III. Config",
+          publisher: "The Twelve-Factor App",
+          url: "https://12factor.net/config",
+        },
+        {
+          title: "V. Build, release, run",
+          publisher: "The Twelve-Factor App",
+          url: "https://12factor.net/build-release-run",
+        },
+      ],
+      prompt:
+        "Your ASP.NET Core application works on your computer. On the test server, which runs Linux, each page with data fails. The log says `Connection refused` for `localhost:5432`. The connection string `Shop` is in `appsettings.json`, and the server has no other database setting. The test database runs on a different machine. Explain the error. How do you fix it with the same build on each server? Where does the password go?",
+      keyPoints: [
+        "`localhost` means the machine that runs the code. On the test server, no database runs there.",
+        "The file `appsettings.json` travels with the application, so the server got the address from your computer.",
+        "Set the environment variable `ConnectionStrings__Shop` on the test server. It wins over the value in the file.",
+        "Use two underscores on Linux. ASP.NET Core reads them as the colon in `ConnectionStrings:Shop`.",
+        "Use one build for all servers. Keep the password out of the code and in a secret store.",
+      ],
+      modelAnswer: `**Summary.** The application took the database address of my computer with it to the server. An address that differs for each server belongs in the settings of that server. I set it there, and the build stays the same.
+
+- **What the error means:** \`localhost\` is always the machine that runs the code. On my computer, a database listens there. On the test server, nothing listens on port 5432.
+- **Where the address comes from:** The file \`appsettings.json\` is part of the application. It goes to each server with the same content.
+- **How ASP.NET Core chooses a value:** It reads several sources, and a stronger source wins. Environment variables win over \`appsettings.json\`.
+- **The fix:** On the test server I set the environment variable \`ConnectionStrings__Shop\` to the test database. I restart the application, and it reads the new value. The code does not change.
+- **Why two underscores:** The full name of the setting is \`ConnectionStrings:Shop\`. A colon in an environment variable does not work on each system. Two underscores work everywhere.
+- **The value for my computer:** I move it to \`appsettings.Development.json\`. Then the shared file has no address. I also add a check for a missing setting. The application then stops at the start with a clear message.
+- **One build:** I do not build a special version for the test server. What we test is then exactly what we release.
+- **The password:** It never goes into a file in the repository. A secret store, such as Azure Key Vault, holds it. The deployment reads it there and puts it into the variable on the server. On my computer I use the user secrets of .NET.
+- **Check:** At the start, the application logs the name of the database server, without the password. Then I open a page with data.
+
+\`\`\`mermaid
+flowchart TD
+    File["appsettings.json: localhost"] --> Merge["ASP.NET Core joins the sources"]
+    Env["Environment variable on the server: test database"] -->|"wins"| Merge
+    Merge --> App["The application uses the test database"]
+\`\`\`
+
+The program copies the rule that the stronger source wins.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+string Find(string key, Dictionary<string, string> environment, Dictionary<string, string> file)
+{
+    string variable = key.Replace(":", "__");
+    if (environment.TryGetValue(variable, out var strong)) return strong;
+    return file.TryGetValue(key, out var weak) ? weak : "no value";
+}
+
+var file = new Dictionary<string, string> { ["ConnectionStrings:Shop"] = "localhost:5432" };
+var before = new Dictionary<string, string>();
+var after = new Dictionary<string, string> { ["ConnectionStrings__Shop"] = "test-db:5432" };
+Console.WriteLine($"Server has no variable: {Find("ConnectionStrings:Shop", before, file)}");
+Console.WriteLine($"Server has the variable: {Find("ConnectionStrings:Shop", after, file)}");
+\`\`\`
+
+\`\`\`python
+def find(key: str, environment: dict[str, str], file: dict[str, str]) -> str:
+    variable = key.replace(":", "__")
+    if variable in environment:
+        return environment[variable]
+    return file.get(key, "no value")
+
+file = {"ConnectionStrings:Shop": "localhost:5432"}
+before: dict[str, str] = {}
+after = {"ConnectionStrings__Shop": "test-db:5432"}
+print(f"Server has no variable: {find('ConnectionStrings:Shop', before, file)}")
+print(f"Server has the variable: {find('ConnectionStrings:Shop', after, file)}")
+\`\`\``,
+      followUp:
+        "You set the variable, but the application still uses `localhost`. What three things do you check first?",
+    },
+    {
+      id: "dotnet-one-failure-in-4000-log-lines",
+      title: "One failed payment in 4,000 log lines",
+      competencyKey: "dotnet.observability-operations",
+      competencyName: "Observability and operations",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Logging in .NET and ASP.NET Core",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/logging/?view=aspnetcore-10.0",
+        },
+        {
+          title: "Logging Cheat Sheet",
+          publisher: "OWASP",
+          url: "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+        },
+        {
+          title: "Handle errors in ASP.NET Core",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling?view=aspnetcore-10.0",
+        },
+      ],
+      prompt:
+        "A customer writes: \"My payment for order 7421 failed at 10:05\". The log has 4,000 lines for that minute, because many requests run at once. Each line has a trace id, which is the same for all lines of one request. Only the first line of a checkout names the order: `Checkout started for order 7421`. The error line says only `Payment failed`. How do you find what happened? What do you change so that the next search is easier?",
+      keyPoints: [
+        "Ask for the time zone first. The log may use a different one than the customer.",
+        "Search for the order number, and take the trace id from that line.",
+        "Filter the log by this trace id. You then see only this request, in order, with the error.",
+        "Put the order number in the error message as a named field, and log the exception with it.",
+        "Show the trace id on the error page. Never log a card number or a password.",
+      ],
+      modelAnswer: `**Summary.** I use the order number to find one line, and the trace id of that line to find the rest. That turns 4,000 lines into the few lines of one request. Then I improve the error message, so that the next search needs one step.
+
+- **First, the time:** The customer's 10:05 is in their own time zone. Many logs use Coordinated Universal Time (UTC). I work out the right minute before I search.
+- **Step one:** I search for \`7421\` in that minute. I find \`Checkout started for order 7421\`, and I copy the trace id of this line. If I find two such lines, the customer tried twice. I then check both trace ids.
+- **Step two:** I filter the log by that trace id. Now I see only this request, from the start to the error. The lines just before \`Payment failed\` often show the cause.
+- In the program below, the bank did not answer. The bank may still have taken the money. I check that before anyone tries the payment again.
+- I do not start with a search for \`Payment failed\`. Other customers can have the same message in that minute.
+- **Step three, how big is it?** I count how many payments failed in that hour. One failure is a case for support. Many failures are an incident, and I tell the team at once.
+- **A better message:** I write \`logger.LogError(ex, "Payment failed for order {OrderId}", orderId)\`. A log tool that stores fields keeps the name in braces. There I can search for \`OrderId = 7421\`.
+- The exception goes in as the first value. The log then holds the error type and the place in the code.
+- **A better error page:** It shows a short text and \`Activity.Current?.TraceId\` as a reference number. The customer can send it to support, and we find the request at once.
+- **What stays out of the log:** Card numbers, passwords and access tokens. An order number is enough to find the case.
+
+\`\`\`mermaid
+flowchart TD
+    All["4,000 lines in one minute"] --> Order["Search for order 7421: one line"]
+    Order --> Trace["Copy its trace id"]
+    Trace --> Story["Filter by trace id: one request"]
+    Story --> Cause["Read the lines before the error"]
+\`\`\`
+
+\`\`\`csharp
+using System;
+using System.Linq;
+
+var log = new (string Trace, string Message)[]
+{
+    ("a1", "Checkout started for order 7420"),
+    ("b2", "Checkout started for order 7421"),
+    ("a1", "Card accepted"),
+    ("b2", "No answer from the bank after 30 seconds"),
+    ("c3", "Payment failed"),
+    ("b2", "Payment failed"),
+};
+
+string trace = log.First(line => line.Message.Contains("7421")).Trace;
+Console.WriteLine($"Lines with 'Payment failed': {log.Count(line => line.Message == "Payment failed")}");
+Console.WriteLine($"Trace id of order 7421: {trace}");
+foreach (var line in log.Where(line => line.Trace == trace))
+    Console.WriteLine($"  {line.Message}");
+\`\`\`
+
+\`\`\`python
+log = [
+    ("a1", "Checkout started for order 7420"),
+    ("b2", "Checkout started for order 7421"),
+    ("a1", "Card accepted"),
+    ("b2", "No answer from the bank after 30 seconds"),
+    ("c3", "Payment failed"),
+    ("b2", "Payment failed"),
+]
+
+trace = next(trace_id for trace_id, message in log if "7421" in message)
+failed = sum(1 for _, message in log if message == "Payment failed")
+print(f"Lines with 'Payment failed': {failed}")
+print(f"Trace id of order 7421: {trace}")
+for trace_id, message in log:
+    if trace_id == trace:
+        print(f"  {message}")
+\`\`\``,
+      followUp:
+        "A teammate writes `LogError($\"Payment failed for order {orderId}\")`. What do you lose compared with a message template?",
+    },
+    {
+      id: "dotnet-photos-gone-after-deployment",
+      title: "Uploaded photos that vanish after a deployment",
+      competencyKey: "dotnet.azure-services",
+      competencyName: "Azure services for .NET workloads",
+      rubricFocus: "Practical Application",
+      sources: [
+        {
+          title: "Deploy Files to Azure App Service",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/app-service/deploy-zip",
+        },
+        {
+          title: "Operating System Functionality in Azure App Service",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/app-service/operating-system-functionality",
+        },
+        {
+          title: "Introduction to Azure Storage",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/storage/common/storage-introduction",
+        },
+        {
+          title: "Tutorial: Access Azure services from a .NET web app",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/azure/app-service/scenario-secure-app-access-storage",
+        },
+        {
+          title: "Upload files in ASP.NET Core",
+          publisher: "Microsoft Learn",
+          url: "https://learn.microsoft.com/en-us/aspnet/core/mvc/models/file-uploads?view=aspnetcore-10.0",
+        },
+      ],
+      prompt:
+        "An ASP.NET Core application runs on Azure App Service. Users upload photos, and the code saves them in the folder `uploads` inside the application folder, `/home/site/wwwroot`. The team deploys the application as a `.zip` package with the option `clean=true`. Tuesday's deployment was the first one since users started to upload. Now every photo is gone. Nobody changed the upload code. What happened? Where do the photos belong, and what do you change?",
+      keyPoints: [
+        "With `clean=true`, the deployment empties the application folder before it copies the new package.",
+        "The package holds only the application. The photos were never in it, so nothing brings them back.",
+        "The application folder belongs to the deployment. Files from users need their own place.",
+        "Save the photos in Azure Blob Storage, and keep only the name of each photo in the database.",
+        "Test it: upload a photo, deploy again, and open the photo.",
+      ],
+      modelAnswer: `**Summary.** The photos were in the same folder as the application, and the deployment empties that folder first. Files from users need a place that no deployment touches. I save them in Azure Blob Storage.
+
+- **What happened:** \`clean=true\` tells App Service to delete the target folder before it copies the package. The folder \`uploads\` was inside it. The package has only our application, so the photos did not come back.
+- **Why it worked before:** No deployment ran between the first upload and Tuesday. A test on one day does not show the problem.
+- **Is \`clean=false\` the fix?** No. It hides the problem for now. User files and application files still share a folder, and a later change to the deployment can remove them again.
+- **Where photos belong:** Azure Blob Storage is a service for files such as images and documents. It lives outside the application, so a deployment does not touch it.
+- **The change in the code:** The upload sends the photo to a blob container. The server makes a new name for each photo. The database stores this name in the record of the user.
+- The application signs in to the storage with a managed identity. The settings then contain no key.
+- **A quick step for today:** On App Service, another folder under \`/home\`, outside \`site/wwwroot\`, also stays after a deployment. It can help until the change is ready.
+- **The lost photos:** I look for a backup of the application. If there is none, I tell the users honestly and ask them to upload again.
+- **Check:** On the test system, I upload a photo, deploy again, and open the photo.
+
+\`\`\`mermaid
+flowchart TD
+    User["User uploads a photo"] --> App["ASP.NET Core application"]
+    App --> Blob["Blob Storage keeps the photo"]
+    App --> Db["Database keeps the name of the photo"]
+    Deploy["Deployment empties and fills the application folder"] --> App
+\`\`\`
+
+The program treats each place as a list of files.
+
+\`\`\`csharp
+using System;
+using System.Collections.Generic;
+
+string[] package = { "app.dll", "appsettings.json" };
+foreach (var useBlob in new[] { false, true })
+{
+    var appFolder = new HashSet<string>(package);
+    var blobStorage = new HashSet<string>();
+
+    (useBlob ? blobStorage : appFolder).Add("photo-1.jpg");
+
+    appFolder.Clear();
+    appFolder.UnionWith(package);
+
+    bool found = appFolder.Contains("photo-1.jpg") || blobStorage.Contains("photo-1.jpg");
+    Console.WriteLine($"Photo in {(useBlob ? "Blob Storage" : "the application folder")}: {(found ? "still there" : "gone")} after the deployment");
+}
+\`\`\`
+
+\`\`\`python
+package = ["app.dll", "appsettings.json"]
+for use_blob in (False, True):
+    app_folder = set(package)
+    blob_storage: set[str] = set()
+
+    (blob_storage if use_blob else app_folder).add("photo-1.jpg")
+
+    app_folder.clear()
+    app_folder.update(package)
+
+    found = "photo-1.jpg" in app_folder or "photo-1.jpg" in blob_storage
+    place = "Blob Storage" if use_blob else "the application folder"
+    print(f"Photo in {place}: {'still there' if found else 'gone'} after the deployment")
+\`\`\``,
+      followUp:
+        "Each photo belongs to one user. How do you stop other users from opening it?",
+    },
   ],
   "ai-engineer": [
     {

@@ -148,15 +148,14 @@ describe("ReviewPage", () => {
 
   it("loads saved drill ratings so a learning plan item doesn't recall a drill rated today", async () => {
     setupApi({
-      drillProgress: [
-        {
-          profileKey: "dotnet-backend-engineer",
-          drillId: "dotnet-async-threadpool",
-          rating: "solid",
-          // Dec 21 in Manila, the queue's today.
-          updatedAt: "2026-12-20T16:30:00Z",
-        },
-      ],
+      // Both drills of the competency.
+      drillProgress: ["dotnet-async-threadpool", "dotnet-three-calls-in-a-row"].map((drillId) => ({
+        profileKey: "dotnet-backend-engineer",
+        drillId,
+        rating: "solid",
+        // Dec 21 in Manila, the queue's today.
+        updatedAt: "2026-12-20T16:30:00Z",
+      })),
     });
 
     render(await ReviewPage());

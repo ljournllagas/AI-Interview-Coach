@@ -283,6 +283,7 @@
 - [x] Added architect questions to the other 7 profiles (155), so every profile has a Prep Bank question for each competency at all four levels (D-133).
 - [x] Gave the .NET Coding Lab track a second hard challenge, `idempotency-key-replay` (D-133).
 - [x] Grew the drills from 89 to 178, then to 240, one for each competency (D-130).
+- [x] Added 13 junior drills for .NET Backend Engineer, so each of its topics has a drill for a junior (D-179).
 
 ## Interview gap features — grading check (Done)
 

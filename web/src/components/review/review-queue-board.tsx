@@ -565,8 +565,8 @@ export function ReviewQueueBoard({
   const items = useMemo(() => queue?.items ?? [], [queue]);
   const today = queue?.today || manilaDayKey(new Date()) || "";
   const planDrills = useMemo(
-    () => assignPlanDrills(items, drillProgress, today),
-    [items, drillProgress, today],
+    () => assignPlanDrills(items, drillProgress, today, learningLevel),
+    [items, drillProgress, today, learningLevel],
   );
   const planDrillFor = (item: ReviewItemView): string | null | undefined =>
     item.source === "learning_plan" ? (planDrills[planItemId(item)] ?? null) : undefined;

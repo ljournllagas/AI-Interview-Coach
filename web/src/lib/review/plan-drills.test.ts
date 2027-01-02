@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { LearningLevel } from "@/lib/career-profiles/types";
 import type { InterviewDrill } from "@/lib/drills/interview-drills";
 
 import type { ReviewItemView } from "./types";
@@ -29,6 +30,8 @@ vi.mock("@/lib/drills/interview-drills", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/drills/interview-drills")>();
   const drills: Record<string, InterviewDrill[]> = {
     p: [drill("d1", "c1"), drill("d2", "c1"), drill("d3", "c1"), drill("d4", "c1"), drill("e1", "c2")],
+    // Real ids, so the real levels apply: mid and senior, then junior and mid.
+    q: [drill("dotnet-async-threadpool", "c1"), drill("dotnet-three-calls-in-a-row", "c1")],
   };
   return { ...actual, drillsForProfile: (key: string | null | undefined) => (key && drills[key]) || [] };
 });
@@ -95,7 +98,7 @@ describe("assignPlanDrills", () => {
     };
     const items = [planItem("a"), planItem("b"), planItem("c"), planItem("d"), planItem("e")];
 
-    const picks = assignPlanDrills(items, progress, today);
+    const picks = assignPlanDrills(items, progress, today, "mid");
 
     expect(items.map((item) => picks[planItemId(item)])).toEqual(["d3", "d4", "d2", "d1", null]);
   });
@@ -109,7 +112,7 @@ describe("assignPlanDrills", () => {
         d4: { rating: "strong" as const, updatedAt: "2026-11-01T00:00:00Z" },
       },
     };
-    const picks = assignPlanDrills([planItem("a")], progress, today);
+    const picks = assignPlanDrills([planItem("a")], progress, today, "mid");
     expect(picks[planItemId(planItem("a"))]).toBe("d2");
   });
 
@@ -123,20 +126,52 @@ describe("assignPlanDrills", () => {
     };
     const items = [drillItem("d2"), planItem("a")];
 
-    const picks = assignPlanDrills(items, progress, today);
+    const picks = assignPlanDrills(items, progress, today, "mid");
 
     expect(picks[planItemId(planItem("a"))]).toBe("d3");
   });
 
   it("maps a plan item to null when no drill of its competency is eligible", () => {
     const items = [drillItem("e1"), planItem("a", "c2"), planItem("b", "unknown")];
-    const picks = assignPlanDrills(items, null, today);
+    const picks = assignPlanDrills(items, null, today, "mid");
     expect(picks[planItemId(planItem("a", "c2"))]).toBeNull();
     expect(picks[planItemId(planItem("b", "unknown"))]).toBeNull();
   });
 
   it("without saved progress applies only the session rule", () => {
-    const picks = assignPlanDrills([drillItem("d1"), planItem("a")], null, today);
+    const picks = assignPlanDrills([drillItem("d1"), planItem("a")], null, today, "mid");
     expect(picks[planItemId(planItem("a"))]).toBe("d2");
+  });
+
+  it("prefers the drill closest to the learner's level, whatever the ratings", () => {
+    const item = { ...planItem("a"), profileKey: "q" };
+    const pick = (level: LearningLevel, rated: string | null = null) =>
+      assignPlanDrills(
+        [item],
+        rated ? { q: { [rated]: { rating: "strong", updatedAt: "2026-12-01T00:00:00Z" } } } : null,
+        today,
+        level,
+      )[planItemId(item)];
+
+    for (const [level, expected] of [
+      ["junior", "dotnet-three-calls-in-a-row"],
+      ["senior", "dotnet-async-threadpool"],
+      // Neither suits an architect: the senior drill is closer.
+      ["architect", "dotnet-async-threadpool"],
+    ] as const) {
+      expect(pick(level), level).toBe(expected);
+      expect(pick(level, expected), `${level}, already strong`).toBe(expected);
+    }
+    // Both suit mid-level, so the ratings decide.
+    expect(pick("mid")).toBe("dotnet-async-threadpool");
+    expect(pick("mid", "dotnet-async-threadpool")).toBe("dotnet-three-calls-in-a-row");
+  });
+
+  it("uses another level's drill when the closest one isn't eligible", () => {
+    const session = { ...drillItem("dotnet-three-calls-in-a-row"), profileKey: "q" };
+    const item = { ...planItem("a"), profileKey: "q" };
+    expect(assignPlanDrills([session, item], null, today, "junior")[planItemId(item)]).toBe(
+      "dotnet-async-threadpool",
+    );
   });
 });
