@@ -222,15 +222,15 @@
     {
       "id": "engineering-manager-013",
       "competencyKey": "engineering.technical-direction",
-      "text": "What is the main purpose of an architecture decision record?",
+      "text": "How can writing an architecture decision record (ADR) help a group while it is still deciding?",
       "options": [
-        "To describe the current structure of the whole system in one up-to-date document",
-        "To get formal approval from an architecture board before the development work starts",
-        "To record a decision, its context and its consequences for people who read it later",
-        "To plan the tasks, owners and estimates that are needed to build a new component"
+        "It replaces the group's design discussion with a vote on a list of options",
+        "It clarifies their thinking and brings their different views into the open",
+        "It fixes the decision, so that teams cannot change the design later on",
+        "It passes the choice to an architect who took no part in the discussion"
       ],
-      "correctIndex": 2,
-      "explanation": "A short record of the context, the decision and its consequences explains why the system is the way it is.",
+      "correctIndex": 1,
+      "explanation": "Putting the reasons in writing makes people state their views, so that the group can discuss and resolve the differences.",
       "source": {
         "title": "Architecture Decision Record",
         "publisher": "Martin Fowler",
@@ -366,15 +366,15 @@
     {
       "id": "engineering-manager-021",
       "competencyKey": "engineering.ai-native-engineering",
-      "text": "An application puts text from an AI assistant into a database query as a search value. Which control best prevents SQL injection?",
+      "text": "An AI assistant suggests an open-source package that nobody on the team knows. Which step best reduces the security risk?",
       "options": [
-        "Tell the model in the system prompt to return only text that is safe for SQL",
-        "Treat the text as untrusted: validate it and pass it as a query parameter",
-        "Encode the text as HTML before the application adds it to the SQL statement",
-        "Lower the model's temperature so that its output is shorter and more predictable"
+        "Pin the suggested version, so that each later build installs the same code",
+        "Ask the assistant again, to see whether it suggests the same package",
+        "Run the new code in a test environment, to see whether it works",
+        "Check before the install that the package exists and can be trusted"
       ],
-      "correctIndex": 1,
-      "explanation": "Model output can carry injected content, so it needs the same checks as user input. A query parameter is handled as data and not as part of the SQL command.",
+      "correctIndex": 3,
+      "explanation": "A model can invent a package name, and an attacker can publish harmful code under that name.",
       "source": {
         "title": "LLM05:2025 Improper Output Handling",
         "publisher": "OWASP Gen AI Security Project",
@@ -672,15 +672,15 @@
     {
       "id": "engineering-manager-038",
       "competencyKey": "engineering.delivery-risk",
-      "text": "Which rollout approach best limits the harm if a large launch has a hidden fault?",
+      "text": "A service responds quickly at today's traffic. Why should the team still run a load test before a big launch?",
       "options": [
-        "Testing for longer in staging and then releasing to every user together",
-        "Releasing to all regions at once during the night, when traffic is low",
-        "Combining several features in one release so that launches happen less often",
-        "Releasing to a small share of users first and watching before expanding"
+        "Near overload, a service can slow down sharply or lock up completely",
+        "Load tests find the functional bugs that the unit tests have missed",
+        "Response times grow in step with traffic, and the test shows the rate",
+        "Load tests show how many users the launch will attract in its first week"
       ],
-      "correctIndex": 3,
-      "explanation": "A gradual rollout limits how many users a fault reaches and gives time to stop or reverse it.",
+      "correctIndex": 0,
+      "explanation": "Many services react to rising load in a nonlinear way, and this is hard to predict without a test.",
       "source": {
         "title": "Reliable Product Launches at Scale",
         "publisher": "Google",
@@ -708,15 +708,15 @@
     {
       "id": "engineering-manager-040",
       "competencyKey": "engineering.product-partnership",
-      "text": "What is the purpose of product discovery?",
+      "text": "A team has shipped the first version of its product. What does Atlassian's guide suggest for product discovery now?",
       "options": [
-        "To divide an approved feature into small stories and estimate the work for each one",
-        "To check that a problem is real and worth solving before building the solution",
-        "To write the full specification that engineering then builds without changes",
-        "To compare the usage of released features and retire the ones with low demand"
+        "Stop it, and put the whole effort into delivering the validated backlog",
+        "Repeat it once a year, when the roadmap for the next year is planned",
+        "Go on with it, so that new data and feedback keep shaping the priorities",
+        "Hand it to the support team, which now has the most customer contact"
       ],
-      "correctIndex": 1,
-      "explanation": "Discovery reduces the risk of building something that users do not need or cannot use.",
+      "correctIndex": 2,
+      "explanation": "Atlassian describes discovery as continuous, because what the team learns from customers keeps changing what matters most.",
       "source": {
         "title": "Product discovery | Atlassian",
         "publisher": "Atlassian",
@@ -924,15 +924,15 @@
     {
       "id": "engineering-manager-052",
       "competencyKey": "engineering.service-operations-ownership",
-      "text": "What is the aim of a blameless postmortem?",
+      "text": "In Atlassian's postmortem guide, how does a root cause differ from a proximate cause?",
       "options": [
-        "To find out which engineer made the wrong change and what training they now need",
-        "To work out the service credits that customers are owed after the outage",
-        "To name one root cause quickly so that the incident ticket can be closed",
-        "To understand all the contributing causes and take action to prevent a repeat"
+        "It is the event that led directly to this incident, just before it began",
+        "It is the cause that explains most of the incident's effect on customers",
+        "It is the first mistake that a person made in the chain of events",
+        "It is the point where a change would prevent this whole class of incident"
       ],
       "correctIndex": 3,
-      "explanation": "Assuming that people acted reasonably with what they knew brings out the information needed to improve the system.",
+      "explanation": "A proximate cause led directly to this incident, while fixing a root cause prevents similar incidents as well.",
       "source": {
         "title": "Postmortems: Enhance Incident Management Processes | Atlassian",
         "publisher": "Atlassian",
@@ -960,15 +960,15 @@
     {
       "id": "engineering-manager-054",
       "competencyKey": "engineering.service-operations-ownership",
-      "text": "A service has almost used up its error budget. Which decision is this budget meant to inform?",
+      "text": "A team publishes an availability target for its users and sets itself a stricter internal one. What is the main benefit?",
       "options": [
-        "Whether to roll out the next release now or to hold it back for a time",
-        "Whether to pay customers a refund under the service level agreement",
-        "Whether to raise the service level objective for the following period",
-        "Whether to add more server capacity before the next peak in traffic"
+        "It gives the team more error budget for its releases and maintenance",
+        "It gives the team room to fix a chronic problem before users see it",
+        "It lets the team stop its alerts on the target that it has published",
+        "It lets the team skip the monthly review of its published target"
       ],
-      "correctIndex": 0,
-      "explanation": "The gap between the SLO violation rate and the error budget is an input when a team decides when to roll out new releases.",
+      "correctIndex": 1,
+      "explanation": "The stricter target is missed first, so it works as a safety margin and an early warning.",
       "source": {
         "title": "Service Level Objectives",
         "publisher": "Google",
@@ -978,15 +978,15 @@
     {
       "id": "engineering-manager-055",
       "competencyKey": "engineering.service-operations-ownership",
-      "text": "During a major incident, what is the incident commander's main job?",
+      "text": "There are signs of a serious problem, but its size is not yet clear. When does Google's SRE Workbook advise you to declare an incident?",
       "options": [
-        "To give regular updates to stakeholders and answer their questions",
-        "To coordinate the response, assign roles and keep the overall picture",
-        "To apply the operational tools that mitigate or resolve the incident",
-        "To collect the evidence and write the postmortem while the work goes on"
+        "Early, so that an organized response can start without delay",
+        "Once the root cause is known and the right team can be called",
+        "As soon as customers have reported the problem to support",
+        "After the service has missed its objective for the month"
       ],
-      "correctIndex": 1,
-      "explanation": "The commander coordinates and delegates, while an operations lead works on the fix and a communications lead informs others.",
+      "correctIndex": 0,
+      "explanation": "An incident that is declared early is managed from the start, and it can be closed soon if it turns out to be small.",
       "source": {
         "title": "Incident Response",
         "publisher": "Google",
@@ -1068,19 +1068,19 @@
     {
       "id": "engineering-manager-060",
       "competencyKey": "engineering.security-compliance-leadership",
-      "text": "Which control addresses broken access control?",
+      "text": "In the NIST Cybersecurity Framework 2.0, what does a comparison of an organization's Current Profile with its Target Profile show?",
       "options": [
-        "Check authorization on the server for each request, and deny by default",
-        "Check the user's role once in the browser when the page is first loaded",
-        "Hide the administration links in the user interface from ordinary users",
-        "Use long, random identifiers so that no check on the server is needed"
+        "Which Tier an external auditor will certify the organization for",
+        "Which security incidents are most likely to happen in the next year",
+        "Which desired outcomes it does not achieve yet, as input for an action plan",
+        "Which products and technical controls the framework requires it to buy"
       ],
-      "correctIndex": 0,
-      "explanation": "Only a server-side check on each request stops a user who calls the endpoint directly.",
+      "correctIndex": 2,
+      "explanation": "The Current Profile describes the outcomes achieved today and the Target Profile the desired ones, so the differences are the gaps to close.",
       "source": {
-        "title": "A01 Broken Access Control - OWASP Top 10:2025",
-        "publisher": "OWASP Foundation",
-        "url": "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/"
+        "title": "The NIST Cybersecurity Framework (CSF) 2.0",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.CSWP.29"
       }
     },
     {
@@ -1446,15 +1446,15 @@
     {
       "id": "engineering-manager-081",
       "competencyKey": "engineering.ai-portfolio-investment",
-      "text": "A feature calls a generative AI model that is priced per token. What makes its cost hard to predict?",
+      "text": "A business case for an AI feature counts only the fees for model tokens. What else belongs in the cost of running it?",
       "options": [
-        "The provider bills its training costs again with each new model version",
-        "The price follows the number of user accounts, whatever those users do",
-        "The bill counts just the text that users type, which differs in length",
-        "The billed tokens vary with the prompts, history and retrieved content"
+        "The provider's cost of training the base model, split among its customers",
+        "The supporting infrastructure, such as data stores and observability tools",
+        "The money already spent on earlier AI pilots that the company has stopped",
+        "The extra revenue that the feature is expected to bring in its first year"
       ],
-      "correctIndex": 3,
-      "explanation": "Applications add system prompts, history and retrieved content, so the tokens billed can differ from what the user typed.",
+      "correctIndex": 1,
+      "explanation": "The model is one part of the cost, and the systems around it must run and be paid for as well.",
       "source": {
         "title": "AI FinOps Overview: Managing AI Cost and Usage",
         "publisher": "FinOps Foundation",
@@ -1482,19 +1482,19 @@
     {
       "id": "engineering-manager-083",
       "competencyKey": "engineering.ai-portfolio-investment",
-      "text": "What should a team set before an AI project starts, so that it can judge later whether the investment paid off?",
+      "text": "You invite suppliers to bid for an AI system. According to the UK government's Guidelines for AI procurement, what should you describe to them?",
       "options": [
-        "A forecast of how many staff will use the tool in the first month",
-        "A comparison of the model's benchmark scores with those of its rivals",
-        "A target for the number of AI features to be released in the year",
-        "A baseline of current results and the measures that should improve"
+        "The exact model and algorithm, so that the bids can be compared directly",
+        "The full technical design, so that suppliers compete only on their price",
+        "The features of the leading product, so that other suppliers can match them",
+        "The problem to solve, so that suppliers can propose their own solutions"
       ],
       "correctIndex": 3,
-      "explanation": "Without a baseline and a measure, nobody can tell whether the project changed the outcome.",
+      "explanation": "A clear problem statement leaves room for approaches that the buyer did not know about.",
       "source": {
-        "title": "Artificial Intelligence Playbook for the UK Government",
-        "publisher": "GOV.UK (Government Digital Service)",
-        "url": "https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html"
+        "title": "Guidelines for AI procurement",
+        "publisher": "GOV.UK (Office for Artificial Intelligence)",
+        "url": "https://www.gov.uk/government/publications/guidelines-for-ai-procurement/guidelines-for-ai-procurement"
       }
     },
     {
@@ -1518,15 +1518,15 @@
     {
       "id": "engineering-manager-085",
       "competencyKey": "engineering.human-ai-collaboration",
-      "text": "What should an AI feature give users so that they stay in control?",
+      "text": "Which is an example of explicit feedback on an AI feature?",
       "options": [
-        "A label that shows which parts of a page were made by AI",
-        "A short notice that explains which data trained the model",
-        "A list of the tasks on which the model was tested before",
-        "Ways to adjust or edit what it produces, or to turn it off"
+        "A user gives an answer a thumbs down and adds a short comment",
+        "A user opens the feature several times on the same working day",
+        "A user skips the first two suggestions and takes the third one",
+        "A user copies an answer into a document and closes the feature"
       ],
-      "correctIndex": 3,
-      "explanation": "Users keep control when they can change the output or switch the feature off; the other options only inform them.",
+      "correctIndex": 0,
+      "explanation": "Explicit feedback is given on purpose, while implicit feedback is read from what users do in the product.",
       "source": {
         "title": "Feedback + Control",
         "publisher": "Google PAIR",

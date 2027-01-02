@@ -492,19 +492,19 @@
     {
       "id": "dotnet-backend-engineer-028",
       "competencyKey": "dotnet.authn-authz",
-      "text": "A signed-in user requests another user's order by changing the id in the URL. Which server check stops this?",
+      "text": "A request carries a valid access token, but its user has no permission for the action. Which status code should the API normally return?",
       "options": [
-        "That this user is in a role that is allowed to read orders",
-        "That this user is allowed to access this particular order",
-        "That the order id exists and has the expected format",
-        "That the session of this user is valid and not expired"
+        "401 Unauthorized",
+        "400 Bad Request",
+        "405 Method Not Allowed",
+        "403 Forbidden"
       ],
-      "correctIndex": 1,
-      "explanation": "A role check alone does not stop this, because both users can have the same role. The server must check the user against the specific order.",
+      "correctIndex": 3,
+      "explanation": "403 means that the API knows the user but refuses the action. 401 means that the token is missing or not valid.",
       "source": {
-        "title": "Introduction to authorization in ASP.NET Core",
+        "title": "Configure JWT bearer authentication in ASP.NET Core",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authorization/introduction"
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication"
       }
     },
     {
@@ -726,15 +726,15 @@
     {
       "id": "dotnet-backend-engineer-041",
       "competencyKey": "dotnet.sql-query-performance",
-      "text": "When does partitioning a large table by date help most?",
+      "text": "A busy PostgreSQL table has one partition for each month. What is the fastest way to remove all rows of an old month?",
       "options": [
-        "When most queries look up one row by its id",
-        "When queries and deletions usually target a date range",
-        "When most queries need a total over all the dates",
-        "When a unique id must be enforced across all the dates"
+        "Drop the partition that holds that month",
+        "Delete the rows in many small batches",
+        "Delete the rows with an index on the date",
+        "Update the rows to mark them as deleted"
       ],
-      "correctIndex": 1,
-      "explanation": "The planner can skip partitions outside the range. Dropping an old partition is also far cheaper than deleting its rows.",
+      "correctIndex": 0,
+      "explanation": "Dropping a partition removes its rows at once and leaves no dead rows for `VACUUM`. A bulk `DELETE` must process each row.",
       "source": {
         "title": "Table Partitioning",
         "publisher": "PostgreSQL Global Development Group",
@@ -816,15 +816,15 @@
     {
       "id": "dotnet-backend-engineer-046",
       "competencyKey": "dotnet.efcore-data-access",
-      "text": "How should a user's search term be passed to a raw SQL query in EF Core?",
+      "text": "In EF Core, you add `Where` to a `FromSql` query that holds a plain `SELECT`. Where does the filter run?",
       "options": [
-        "By encoding it as HTML before the query",
-        "By concatenating it into the SQL string",
-        "By removing all quote characters first",
-        "As a parameter, for example through `FromSql`"
+        "In memory, after all the rows of your SQL are loaded",
+        "In memory, when `SaveChanges` is called later",
+        "In the database, because your SQL becomes a subquery",
+        "In the database, in a second query for each row"
       ],
-      "correctIndex": 3,
-      "explanation": "`FromSql` turns interpolated values into parameters. The database then treats the term as data and never as SQL.",
+      "correctIndex": 2,
+      "explanation": "EF Core wraps your SQL as a subquery and adds the filter around it. The database then returns just the matching rows.",
       "source": {
         "title": "SQL Queries - EF Core",
         "publisher": "Microsoft Learn",
@@ -906,19 +906,19 @@
     {
       "id": "dotnet-backend-engineer-051",
       "competencyKey": "dotnet.messaging-async-workflows",
-      "text": "Which Azure service is designed for big data streaming, such as taking in millions of telemetry events per second?",
+      "text": "How long does a message stay in the dead-letter queue of an Azure Service Bus queue?",
       "options": [
-        "Azure Service Bus",
-        "Azure Event Grid",
-        "Azure Event Hubs",
-        "Azure Queue Storage"
+        "Until its time to live expires",
+        "Until a receiver takes and completes it",
+        "Until the main queue has no messages left",
+        "Until the next planned cleanup by the service"
       ],
-      "correctIndex": 2,
-      "explanation": "Event Hubs is built for streaming and telemetry at a very high rate. Service Bus is for transactional business messages, and Event Grid routes events to handlers that react to them.",
+      "correctIndex": 1,
+      "explanation": "Service Bus does not clean up a dead-letter queue, and time to live does not apply there. An application or a person must process these messages.",
       "source": {
-        "title": "Choose between Azure Event Grid, Event Hubs, and Service Bus",
+        "title": "Overview of Service Bus dead-letter queues",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services"
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
       }
     },
     {
@@ -1032,15 +1032,15 @@
     {
       "id": "dotnet-backend-engineer-058",
       "competencyKey": "dotnet.service-architecture",
-      "text": "What does an open circuit breaker do with a call to a failing dependency?",
+      "text": "For which resource is a circuit breaker a poor fit, because it adds overhead and little benefit?",
       "options": [
-        "It queues the call until the dependency recovers",
-        "It rejects the call at once without sending it",
-        "It retries the call with a longer delay each time",
-        "It lets the call through as a test of the dependency"
+        "A payment API that another company runs",
+        "A database on another server in the region",
+        "A stock service that another team deploys",
+        "A data structure in the memory of the app"
       ],
-      "correctIndex": 1,
-      "explanation": "Failing fast protects the caller's resources and gives the dependency time to recover. After a pause the breaker lets a few trial calls through.",
+      "correctIndex": 3,
+      "explanation": "A circuit breaker protects an app from a remote resource that may be slow or down. Access to data in the app's own memory does not have this risk.",
       "source": {
         "title": "Circuit Breaker pattern",
         "publisher": "Microsoft Learn",
@@ -1068,33 +1068,33 @@
     {
       "id": "dotnet-backend-engineer-060",
       "competencyKey": "dotnet.service-architecture",
-      "text": "In Martin Fowler's \"microservice premium\" argument, what is the sensible start for a new product built by one small team?",
+      "text": "Which domain class breaks the principle of persistence ignorance?",
       "options": [
-        "A set of microservices split by business area",
-        "One monolith that is built from clear modules",
-        "A small service for each feature of the product",
-        "A set of serverless functions linked by events"
+        "One that must inherit from a base class of the ORM",
+        "One that has properties that are saved to a table",
+        "One that is loaded through a repository interface",
+        "One that checks its own business rules on a change"
       ],
-      "correctIndex": 1,
-      "explanation": "Microservices add cost and risk that pay off only when a system is too complex to manage as a monolith. Good modules inside the monolith still matter.",
+      "correctIndex": 0,
+      "explanation": "The code of a persistence-ignorant class does not depend on how it is stored. A required ORM base class ties the class to one technology.",
       "source": {
-        "title": "Microservice Premium",
-        "publisher": "martinfowler.com",
-        "url": "https://martinfowler.com/bliki/MicroservicePremium.html"
+        "title": "Architectural principles",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles"
       }
     },
     {
       "id": "dotnet-backend-engineer-061",
       "competencyKey": "dotnet.service-architecture",
-      "text": "What does Conway's Law observe?",
+      "text": "What is the Inverse Conway Maneuver?",
       "options": [
-        "Adding people to a late project makes it later",
-        "Most defects are found in a few of the modules",
-        "Software gets slower as fast as hardware gets faster",
-        "System design tends to mirror how teams communicate"
+        "Changing the architecture to match the teams that exist now",
+        "Changing the team structure to encourage the wanted architecture",
+        "Moving services between teams until their workload is equal",
+        "Merging teams whose services often fail at the same time"
       ],
-      "correctIndex": 3,
-      "explanation": "Teams that talk rarely tend to build parts that integrate poorly. Shaping teams around the intended architecture helps.",
+      "correctIndex": 1,
+      "explanation": "A system tends to follow the way its teams communicate. This approach uses that effect on purpose and shapes the teams first.",
       "source": {
         "title": "Conway's Law",
         "publisher": "martinfowler.com",
@@ -1194,15 +1194,15 @@
     {
       "id": "dotnet-backend-engineer-067",
       "competencyKey": "dotnet.secure-coding",
-      "text": "What is the primary defence against SQL injection?",
+      "text": "An application binds the arguments of a stored procedure. When is SQL injection still possible?",
       "options": [
-        "Hiding database error messages",
-        "Parameterized queries",
-        "Blocking requests that contain quotes",
-        "Encrypting the database files"
+        "When the procedure returns database errors to the caller",
+        "When the procedure is called through an object-relational mapper",
+        "When the procedure joins its arguments into SQL text and runs it",
+        "When the procedure reads and joins rows from several tables"
       ],
-      "correctIndex": 1,
-      "explanation": "Parameters keep data separate from the SQL text. Filtering characters is easy to bypass and breaks valid input.",
+      "correctIndex": 2,
+      "explanation": "Binding protects the call itself. SQL text that the procedure builds from its arguments can still be changed by an attacker.",
       "source": {
         "title": "SQL Injection Prevention Cheat Sheet",
         "publisher": "OWASP Foundation",
@@ -1212,15 +1212,15 @@
     {
       "id": "dotnet-backend-engineer-068",
       "competencyKey": "dotnet.secure-coding",
-      "text": "A database password was committed to the repository and then removed in a later commit. What must you do first?",
+      "text": "Why does OWASP advise against environment variables as the usual way to pass secrets to a container?",
       "options": [
-        "Make the repository private, so that outsiders cannot read it",
-        "Add the file to `.gitignore`, so that Git does not track it",
-        "Replace the password, because others may have the old one",
-        "Rewrite the history, so that the password can stay in use"
+        "Other processes may read them, and logs may include them",
+        "They can hold just short values without special characters",
+        "They lose their values each time the container restarts",
+        "Other containers on the same host can read them by default"
       ],
-      "correctIndex": 2,
-      "explanation": "Anyone with the history or an earlier clone can read the old password. Only a new password makes the leaked one useless.",
+      "correctIndex": 0,
+      "explanation": "An environment variable is easy to expose by accident, for example in a log or a system dump. OWASP prefers other methods, such as a mounted volume.",
       "source": {
         "title": "Secrets Management Cheat Sheet",
         "publisher": "OWASP Foundation",
@@ -1248,15 +1248,15 @@
     {
       "id": "dotnet-backend-engineer-070",
       "competencyKey": "dotnet.secure-coding",
-      "text": "What is the purpose of threat modelling?",
+      "text": "In a STRIDE threat model, an attacker could abuse the application to make unintended updates to its database. Which security property does this tampering threat violate?",
       "options": [
-        "To scan packages for known vulnerabilities",
-        "To attack the running system and report the gaps",
-        "To record who has access to each part of a system",
-        "To find likely threats early and decide how to respond"
+        "Confidentiality",
+        "Availability",
+        "Authentication",
+        "Integrity"
       ],
       "correctIndex": 3,
-      "explanation": "It looks at what is built, what can go wrong and what to do about it. Doing it during design is cheaper than fixing flaws later.",
+      "explanation": "Integrity means that data changes only in permitted ways. Confidentiality is about who can read the data, and availability is about who can reach the service.",
       "source": {
         "title": "Threat Modeling Cheat Sheet",
         "publisher": "OWASP Foundation",
@@ -1302,15 +1302,15 @@
     {
       "id": "dotnet-backend-engineer-073",
       "competencyKey": "dotnet.code-quality-review",
-      "text": "According to Google's code review guide, what is the most important thing to cover in a review?",
+      "text": "A change adds a generic plug-in system because other features might need it later. What does Google's code review guide tell the reviewer to encourage?",
       "options": [
-        "The names of variables and methods",
-        "The overall design of the change",
-        "The style and layout of the code",
-        "The comments and documentation"
+        "Adding tests for each extension point of the plug-in system",
+        "Moving the plug-in system to a library that teams can share",
+        "Solving the known problem now and a future one when it arrives",
+        "Describing the possible future features in the code comments"
       ],
-      "correctIndex": 1,
-      "explanation": "The design decides whether the change belongs in the system and works with the rest of it. Names, style and comments also matter, but less.",
+      "correctIndex": 2,
+      "explanation": "The guide calls this over-engineering. The real shape of a future need is not visible yet, so the extra code may be wrong or unused.",
       "source": {
         "title": "What to look for in a code review",
         "publisher": "Google Engineering Practices",
@@ -1338,15 +1338,15 @@
     {
       "id": "dotnet-backend-engineer-075",
       "competencyKey": "dotnet.code-quality-review",
-      "text": "What is the strangler fig approach to replacing a legacy system?",
+      "text": "A team replaces a legacy system in small steps. What is the purpose of transitional architecture in this work?",
       "options": [
-        "Build the full new system, then move all users to it at once",
-        "Copy the old code to a new platform, then clean it up",
-        "Put a new user interface in front and keep the old system",
-        "Move behaviour to a new system in small steps over time"
+        "To describe the final design that the new system must reach",
+        "To let the old and the new system run together for a time",
+        "To keep a full copy of the old system as a backup",
+        "To move the users to the new system on a single date"
       ],
-      "correctIndex": 3,
-      "explanation": "The new system grows beside the old one and takes over its behaviour bit by bit. This lowers the risk and gives value earlier than a full rewrite.",
+      "correctIndex": 1,
+      "explanation": "It is code that the team removes when the replacement is complete. Lower risk and earlier value are worth this extra cost.",
       "source": {
         "title": "Strangler Fig",
         "publisher": "martinfowler.com",
@@ -1482,15 +1482,15 @@
     {
       "id": "dotnet-backend-engineer-083",
       "competencyKey": "dotnet.observability-operations",
-      "text": "What does OpenTelemetry give a .NET service?",
+      "text": "What do the OpenTelemetry instrumentation packages for ASP.NET Core and `HttpClient` do?",
       "options": [
-        "A backend that stores its telemetry and runs queries on it",
-        "A vendor-neutral way to emit logs, metrics and traces",
-        "A dashboard product that comes with built-in alert rules",
-        "A Microsoft agent that sends data to Azure Monitor"
+        "They send telemetry to one or more monitoring backends",
+        "They store the telemetry of these libraries for queries",
+        "They draw charts of the telemetry from these libraries",
+        "They collect telemetry that these libraries produce"
       ],
-      "correctIndex": 1,
-      "explanation": "It is a standard for instrumentation and export. The backend that stores and shows the data can be chosen or changed separately.",
+      "correctIndex": 3,
+      "explanation": "Instrumentation packages collect the telemetry of the runtime and common libraries. Exporters are the separate packages that send it to a backend.",
       "source": {
         "title": ".NET observability with OpenTelemetry",
         "publisher": "Microsoft Learn",
@@ -1590,15 +1590,15 @@
     {
       "id": "dotnet-backend-engineer-089",
       "competencyKey": "dotnet.performance-reliability",
-      "text": "A service is overloaded, and its clients retry each failed request at once. What is the main risk?",
+      "text": "Service A has 30 seconds to answer a request. After 7 seconds it calls service B. With deadline propagation, how much time does B get?",
       "options": [
-        "The retries are answered with old errors from a cache",
-        "The retries stop the service from scaling out",
-        "The retries add load and keep the service overloaded",
-        "The retries are handled before any new requests"
+        "30 seconds, because each call starts a new deadline",
+        "7 seconds, because that is the time A has used",
+        "23 seconds, because that is the time A has left",
+        "No limit, because A alone watches the deadline"
       ],
       "correctIndex": 2,
-      "explanation": "Immediate retries multiply the traffic when the service can handle it least. Use a retry limit, exponential backoff and jitter.",
+      "explanation": "The calls that come from one request share one absolute deadline. So B does not go on with work after the first caller has stopped waiting.",
       "source": {
         "title": "Addressing Cascading Failures",
         "publisher": "Google SRE",
@@ -1626,15 +1626,15 @@
     {
       "id": "dotnet-backend-engineer-091",
       "competencyKey": "dotnet.performance-reliability",
-      "text": "According to Google's SRE book, what should a backend server do when it gets more requests than it can process?",
+      "text": "According to Google's SRE book, why is queries per second a poor measure of a service's capacity?",
       "options": [
-        "Stop accepting traffic until the load has dropped",
-        "Hold the extra requests in a longer queue",
-        "Accept each request and answer them more slowly",
-        "Accept what it can process and reject the rest"
+        "Queries can need very different amounts of resources",
+        "Queries that fail are not included in the number",
+        "The number is known only after a service is live",
+        "The number changes when a server is replaced"
       ],
-      "correctIndex": 3,
-      "explanation": "The server stays useful for the requests that it takes. Turning down all traffic wastes its capacity, and taking too much makes each request slow or fail.",
+      "correctIndex": 0,
+      "explanation": "A few expensive queries can use more CPU than many cheap ones. The book advises measuring capacity in available resources, such as CPU.",
       "source": {
         "title": "Handling Overload",
         "publisher": "Google (Site Reliability Engineering book)",
@@ -1680,15 +1680,15 @@
     {
       "id": "dotnet-backend-engineer-094",
       "competencyKey": "dotnet.azure-services",
-      "text": "Short code must run only when a blob arrives, with no server to manage. What fits best?",
+      "text": "A team must run thousands of heavy simulation tasks in parallel, as high-performance computing (HPC). Which managed Azure compute service is made for this?",
       "options": [
-        "An Azure Batch pool that polls storage",
-        "An App Service WebJob that polls storage",
-        "An Azure Kubernetes Service cron job",
-        "Azure Functions with a blob trigger"
+        "Azure App Service",
+        "Azure Batch",
+        "Azure Functions",
+        "Azure Container Instances"
       ],
-      "correctIndex": 3,
-      "explanation": "Functions runs code in response to events such as a new blob. The other options check storage again and again or run on a schedule.",
+      "correctIndex": 1,
+      "explanation": "Azure Batch is a managed service for large-scale parallel and HPC work. App Service hosts web apps and APIs, and Container Instances runs a single container or a group of containers.",
       "source": {
         "title": "Choose an Azure compute service",
         "publisher": "Microsoft Learn",

@@ -186,19 +186,19 @@
     {
       "id": "data-engineer-011",
       "competencyKey": "data.streaming-ingestion",
-      "text": "What problem does the outbox pattern solve?",
+      "text": "A pipeline polls a table for rows with a new updated_at value. Which change does it miss that log-based change data capture records?",
       "options": [
-        "Making sure that no consumer receives the same event a second time",
-        "Saving a change and publishing its event without one happening alone",
-        "Updating the databases of several services in one shared transaction",
-        "Capturing changes from a database that keeps no transaction log"
+        "Rows inserted since the last poll",
+        "Rows with a change in one column",
+        "Rows deleted from the source table",
+        "Rows updated just after the last poll"
       ],
-      "correctIndex": 1,
-      "explanation": "The event is written in the same transaction as the data and is relayed to the broker afterwards.",
+      "correctIndex": 2,
+      "explanation": "A deleted row is gone, so a query cannot return it. The database log still holds the delete.",
       "source": {
-        "title": "Reliable Microservices Data Exchange With the Outbox Pattern",
-        "publisher": "Debezium",
-        "url": "https://debezium.io/blog/2019/02/19/reliable-microservices-data-exchange-with-the-outbox-pattern/"
+        "title": "Debezium Features",
+        "publisher": "Debezium Documentation",
+        "url": "https://debezium.io/documentation/reference/stable/features.html"
       }
     },
     {
@@ -654,19 +654,19 @@
     {
       "id": "data-engineer-037",
       "competencyKey": "data.security-access",
-      "text": "A CI/CD pipeline signs in to a data platform with workload identity federation. What does it no longer need?",
+      "text": "In Unity Catalog, a production catalog must be reachable from the production workspace only, even for users who have grants on it. What enforces this?",
       "options": [
-        "An access token for calls to the platform",
-        "Permissions on the objects that it deploys",
-        "A check of its identity when it connects",
-        "A long-lived secret that it has to store"
+        "A workspace binding on the catalog",
+        "A row filter on each of its tables",
+        "A column mask on sensitive columns",
+        "A governed tag on the whole catalog"
       ],
-      "correctIndex": 3,
-      "explanation": "The pipeline proves its identity through a trusted provider and gets a short-lived token, so there is no stored secret to leak or rotate.",
+      "correctIndex": 0,
+      "explanation": "A binding limits where the catalog can be used. Filters and masks limit what a user sees in a table.",
       "source": {
-        "title": "CI/CD on Databricks",
+        "title": "Access control in Unity Catalog",
         "publisher": "Databricks",
-        "url": "https://docs.databricks.com/aws/en/dev-tools/ci-cd/"
+        "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/"
       }
     },
     {
@@ -798,51 +798,51 @@
     {
       "id": "data-engineer-045",
       "competencyKey": "data.ml-data-readiness",
-      "text": "What is data leakage in model training?",
+      "text": "A model must score each card payment while the customer waits. From where should it read stored customer features?",
       "options": [
-        "Training with information that will not be available at prediction time",
-        "Training with old data whose patterns have since changed in production",
-        "Training with data in which one class is much rarer than the other ones",
-        "Training with so many features that the model also fits random noise"
+        "The offline table that was used for training",
+        "A nightly export of the features to the lake",
+        "A dashboard extract in the data warehouse",
+        "An online store that serves live applications"
       ],
-      "correctIndex": 0,
-      "explanation": "Leakage gives optimistic test results that do not hold in production.",
+      "correctIndex": 3,
+      "explanation": "An online store serves feature values to live applications and real-time models. Offline tables suit training and batch scoring.",
       "source": {
-        "title": "Common pitfalls and recommended practices",
-        "publisher": "scikit-learn developers",
-        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+        "title": "Databricks Feature Store",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/machine-learning/feature-store/"
       }
     },
     {
       "id": "data-engineer-046",
       "competencyKey": "data.ml-data-readiness",
-      "text": "A scaler is fitted on the whole dataset before the train and test split. What is wrong?",
+      "text": "A team wants to analyse patient records held in a secure data environment. How does it work with the data?",
       "options": [
-        "The split is no longer random once all the values are scaled",
-        "Training rows and test rows end up on two different scales",
-        "The test set should stay unscaled so that it is realistic",
-        "Test set statistics influence training, which leaks information"
+        "It downloads a copy without names to its own servers",
+        "It analyses the data inside, and the data stays there",
+        "It receives an encrypted extract that expires later",
+        "It queries the data through a public API with a key"
       ],
-      "correctIndex": 3,
-      "explanation": "Fit preprocessing on the training data only and apply it to the test data.",
+      "correctIndex": 1,
+      "explanation": "Approved users go to the data. The data does not leave, and outputs are checked before they are taken out.",
       "source": {
-        "title": "Common pitfalls and recommended practices",
-        "publisher": "scikit-learn developers",
-        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+        "title": "Secure data environment for NHS health and social care data - policy guidelines",
+        "publisher": "Department of Health and Social Care (GOV.UK)",
+        "url": "https://www.gov.uk/government/publications/secure-data-environment-policy-guidelines/secure-data-environment-for-nhs-health-and-social-care-data-policy-guidelines"
       }
     },
     {
       "id": "data-engineer-047",
       "competencyKey": "data.ml-data-readiness",
-      "text": "What does a feature store help to prevent?",
+      "text": "A model was trained with features from Databricks Feature Store. A prediction request holds only a customer ID. Where do the feature values come from?",
       "options": [
-        "A model losing accuracy as user behaviour changes over time",
-        "Training and serving computing the same feature differently",
-        "A model being deployed without a version or an approval",
-        "Training labels being assigned wrongly by human reviewers"
+        "The caller computes them again before each request",
+        "The model reuses the values saved during training",
+        "The model looks up the latest values in the store",
+        "The model fills them in with the training averages"
       ],
-      "correctIndex": 1,
-      "explanation": "One definition used in both places reduces training-serving skew.",
+      "correctIndex": 2,
+      "explanation": "The model keeps the link to its features, so it can look up the current values by key when it predicts.",
       "source": {
         "title": "Databricks Feature Store",
         "publisher": "Databricks",
@@ -960,15 +960,15 @@
     {
       "id": "data-engineer-054",
       "competencyKey": "data.pipeline-reliability",
-      "text": "Which are the four golden signals of monitoring?",
+      "text": "Tasks in a pipeline often fail but succeed when retried, so the output looks normal. Which monitoring reveals this?",
       "options": [
-        "Freshness, volume, schema and distribution",
-        "Latency, traffic, errors and saturation",
-        "Metrics, logs, traces and profiles",
-        "CPU, memory, disk and network usage"
+        "Black-box checks of the tables as users see them",
+        "White-box metrics from inside the pipeline",
+        "A freshness check on the final output tables",
+        "An uptime probe of the reporting dashboard"
       ],
       "correctIndex": 1,
-      "explanation": "Google's SRE book recommends these four for user-facing systems.",
+      "explanation": "Retries hide the failures from the outside. Internal metrics, such as retry counts, still show them.",
       "source": {
         "title": "Monitoring Distributed Systems",
         "publisher": "Google SRE",
@@ -1104,15 +1104,15 @@
     {
       "id": "data-engineer-062",
       "competencyKey": "data.dataops",
-      "text": "What should continuous integration do for data pipeline code?",
+      "text": "A dbt project has 500 models, and a pull request changes two of them. Which models does dbt's continuous integration build and test?",
       "options": [
-        "Build and test each change only after it is merged",
-        "Test all changes together just before a release",
-        "Build and test each change before it is merged",
-        "Check the style of the code without building it"
+        "The two models and those that depend on them",
+        "The two models and those that they read from",
+        "The two models, without any related models",
+        "The full set of 500 models in the project"
       ],
-      "correctIndex": 2,
-      "explanation": "Early automated checks catch breakage while the change is small.",
+      "correctIndex": 0,
+      "explanation": "A change can break the models downstream of it, so these are tested too. Unaffected models are skipped to save time and cost.",
       "source": {
         "title": "Continuous integration in dbt",
         "publisher": "dbt Developer Hub",
@@ -1284,33 +1284,33 @@
     {
       "id": "data-engineer-072",
       "competencyKey": "data.ai-assisted-data-engineering",
-      "text": "An AI assistant writes a query that runs without errors. What best shows that its logic is also right?",
+      "text": "A pipeline uses a model with structured outputs to extract fields from documents. For one document, the model refuses to answer. What should the pipeline do?",
       "options": [
-        "It returns about as many rows as the source table has",
-        "It uses the partition filter and the expected join type",
-        "It returns the expected rows for a small, known input",
-        "It comes with a clear explanation from the assistant"
+        "Parse the refusal, because it follows the same schema",
+        "Load the record with a default value in each field",
+        "Loosen the schema and then run the whole batch again",
+        "Detect the refusal and set the document aside for review"
       ],
-      "correctIndex": 2,
-      "explanation": "Wrong joins and filters can run without errors, so compare the result with rows that you worked out yourself.",
+      "correctIndex": 3,
+      "explanation": "The schema does not apply to a refusal, so the code has to detect this case and handle it apart from normal records.",
       "source": {
-        "title": "Unit tests",
-        "publisher": "dbt Developer Hub",
-        "url": "https://docs.getdbt.com/docs/build/unit-tests"
+        "title": "Structured model outputs",
+        "publisher": "OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/structured-outputs"
       }
     },
     {
       "id": "data-engineer-073",
       "competencyKey": "data.ai-assisted-data-engineering",
-      "text": "A model extracts fields from invoices. How should its output be handled?",
+      "text": "A model with structured outputs labels support tickets with one of five categories. What in the schema stops it from inventing a sixth one?",
       "options": [
-        "Load it once it matches the schema, as the values are then right",
-        "Load it once the model reports a high confidence in its answer",
-        "Load it at once and correct the errors that report users find",
-        "Validate it against a schema and business rules before loading"
+        "A description that names the five categories",
+        "An enum that lists the five allowed values",
+        "A string type with a short maximum length",
+        "A rule that the category field is required"
       ],
-      "correctIndex": 3,
-      "explanation": "Output can match the schema and still break a business rule, for example with a wrong total.",
+      "correctIndex": 1,
+      "explanation": "Enum values are enforced by the schema. A description is only a hint, and a required field can still hold any text.",
       "source": {
         "title": "Structured model outputs",
         "publisher": "OpenAI API",
@@ -1320,15 +1320,15 @@
     {
       "id": "data-engineer-074",
       "competencyKey": "data.ai-assisted-data-engineering",
-      "text": "An agent helps to operate pipelines. Which action should require human approval?",
+      "text": "An agent saves notes from the files it reads and uses them in later runs. What limits the risk that hidden instructions in one file affect those runs?",
       "options": [
-        "Reading the logs of each task that failed",
-        "Searching the runbook for a known error",
-        "Deleting old partitions to free storage",
-        "Drafting a summary of last night's errors"
+        "Encrypt the saved notes with a key for the agent",
+        "Make a daily backup of the notes that it saves",
+        "Check and clean the notes before they are saved",
+        "Store the notes as embeddings, not as plain text"
       ],
       "correctIndex": 2,
-      "explanation": "Deletion is hard to reverse, so a person should confirm it. The other actions change no data.",
+      "explanation": "This attack is called memory poisoning. Encryption, backups and embeddings keep the harmful content in place.",
       "source": {
         "title": "AI Agent Security Cheat Sheet",
         "publisher": "OWASP Cheat Sheet Series",
@@ -1374,19 +1374,19 @@
     {
       "id": "data-engineer-077",
       "competencyKey": "data.stakeholder-delivery",
-      "text": "A stakeholder asks for \"a customer dashboard\". What should happen first?",
+      "text": "What do acceptance criteria add to a user story for a new report?",
       "options": [
-        "Agree which chart types and filters to include",
-        "Check which customer tables the warehouse has",
-        "Find out which decisions it should support",
-        "Estimate the effort and agree a delivery date"
+        "A checklist of outcomes that show the need is met",
+        "An estimate of the effort compared with other stories",
+        "A technical design of the tables and the queries",
+        "A rank that shows its priority in the backlog"
       ],
-      "correctIndex": 2,
-      "explanation": "A dashboard is a proposed solution. The problem behind it shapes the data, grain and freshness needed.",
+      "correctIndex": 0,
+      "explanation": "The team uses the list to confirm that the story is done and that the user's need is met.",
       "source": {
-        "title": "How the discovery phase works",
+        "title": "Writing user stories",
         "publisher": "GOV.UK Service Manual",
-        "url": "https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works"
+        "url": "https://www.gov.uk/service-manual/agile-delivery/writing-user-stories"
       }
     },
     {
@@ -1410,15 +1410,15 @@
     {
       "id": "data-engineer-079",
       "competencyKey": "data.stakeholder-delivery",
-      "text": "During a data incident, why have one person responsible for updates?",
+      "text": "The person who leads a long data incident goes off shift. What completes the handover to the next lead?",
       "options": [
-        "One person can then decide which fix should go to production",
-        "Stakeholders get regular updates while others work on the fix",
-        "The cause is found sooner if one person reads all of the logs",
-        "The updates can then replace the review after the incident"
+        "The next lead is named in the incident document",
+        "The next lead has joined the incident channel",
+        "The current lead has posted a status summary",
+        "The next lead confirms that they are now in charge"
       ],
-      "correctIndex": 1,
-      "explanation": "A separate communication role keeps people informed without interrupting those who repair the system.",
+      "correctIndex": 3,
+      "explanation": "A clear confirmation means that everyone knows who leads. A note or a summary alone can be missed.",
       "source": {
         "title": "Managing Incidents",
         "publisher": "Google SRE",
@@ -1698,19 +1698,19 @@
     {
       "id": "data-engineer-095",
       "competencyKey": "data.warehouse-finops-governance",
-      "text": "What is the difference between showback and chargeback?",
+      "text": "A Snowflake warehouse starts, runs one 5-second query and is suspended right after it. How much warehouse time is billed?",
       "options": [
-        "Showback reports costs; chargeback books them to team budgets",
-        "Showback books costs to team budgets; chargeback reports them",
-        "Showback covers shared costs; chargeback covers direct costs",
-        "Showback uses forecast costs; chargeback uses the actual costs"
+        "5 seconds",
+        "60 seconds",
+        "5 minutes",
+        "60 minutes"
       ],
-      "correctIndex": 0,
-      "explanation": "Both show who caused the cost, but only chargeback sends it to the official accounting budgets.",
+      "correctIndex": 1,
+      "explanation": "Billing is per second, but each start has a minimum of 60 seconds. Many short starts can therefore cost more than expected.",
       "source": {
-        "title": "Invoicing & Chargeback",
-        "publisher": "FinOps Foundation (FinOps Framework)",
-        "url": "https://www.finops.org/framework/capabilities/invoicing-chargeback/"
+        "title": "Understanding overall cost",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/cost-understanding-overall"
       }
     },
     {

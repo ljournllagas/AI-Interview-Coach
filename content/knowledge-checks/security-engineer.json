@@ -456,19 +456,19 @@
     {
       "id": "security-engineer-026",
       "competencyKey": "security.appsec-testing",
-      "text": "Why does a parameterized query stop injection?",
+      "text": "According to OWASP, what should a researcher's first report of a vulnerability contain?",
       "options": [
-        "The input is encrypted, so the database can't run it as code",
-        "The input is checked against a list of known attack strings",
-        "The query runs with read-only rights, so it can't change data",
-        "The input is sent as data, so it can't change the SQL code"
+        "A price for sharing the technical details",
+        "Enough detail to understand and reproduce it",
+        "A CVE ID that the researcher has already obtained",
+        "A finished patch that is ready to be applied"
       ],
-      "correctIndex": 3,
-      "explanation": "The database treats the bound value as data and never as part of the SQL statement.",
+      "correctIndex": 1,
+      "explanation": "The organization must be able to confirm the problem before it can rate and fix it.",
       "source": {
-        "title": "Query Parameterization - OWASP Cheat Sheet Series",
-        "publisher": "OWASP",
-        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html"
+        "title": "Vulnerability Disclosure Cheat Sheet",
+        "publisher": "OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Vulnerability_Disclosure_Cheat_Sheet.html"
       }
     },
     {
@@ -1176,15 +1176,15 @@
     {
       "id": "security-engineer-066",
       "competencyKey": "security.architecture-governance",
-      "text": "What does an architecture decision record capture?",
+      "text": "A team rejects a proposed architecture decision record. In the AWS process, what does its owner do?",
       "options": [
-        "A decision, with its context and its consequences",
-        "An incident, with its timeline and its root cause",
-        "A planned feature, with its owner and its due date",
-        "A system diagram, with its components and data flows"
+        "Delete it, because no decision was made",
+        "Leave it as proposed until the next review",
+        "Move its text into the next record as a note",
+        "Add the reason and set its state to rejected"
       ],
-      "correctIndex": 0,
-      "explanation": "Later readers can see why the choice was made.",
+      "correctIndex": 3,
+      "explanation": "The recorded reason helps the team to avoid the same discussion later.",
       "source": {
         "title": "Architectural decision record process - AWS Prescriptive Guidance",
         "publisher": "Amazon Web Services",
@@ -1194,19 +1194,19 @@
     {
       "id": "security-engineer-067",
       "competencyKey": "security.architecture-governance",
-      "text": "An accepted architecture decision is later replaced. What happens to the old record?",
+      "text": "Which of these results about patching counts as a measurement in NIST SP 800-55?",
       "options": [
-        "It is edited so that it shows the newer decision",
-        "It stays in the log, with its state set to superseded",
-        "It is deleted so that nobody can follow it by mistake",
-        "It is merged into the new record to keep a single file"
+        "Patching is rated \"medium\" on a three-level scale",
+        "Patching is shown in amber on the risk heat map",
+        "Patching reached 92% of servers within 14 days",
+        "Patching is described as well managed by an auditor"
       ],
-      "correctIndex": 1,
-      "explanation": "Keeping it preserves the history of the decision.",
+      "correctIndex": 2,
+      "explanation": "NIST uses the word for quantitative results. Ratings, colours and descriptions are qualitative or semi-quantitative assessments.",
       "source": {
-        "title": "Architectural decision record process - AWS Prescriptive Guidance",
-        "publisher": "Amazon Web Services",
-        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html"
+        "title": "Measurement Guide for Information Security: Volume 1 - Identifying and Selecting Measures (NIST SP 800-55v1)",
+        "publisher": "National Institute of Standards and Technology (NIST)",
+        "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-55v1.pdf"
       }
     },
     {
@@ -1518,19 +1518,19 @@
     {
       "id": "security-engineer-085",
       "competencyKey": "security.ai-model-integrity",
-      "text": "Why is it dangerous to load an untrusted pickle file?",
+      "text": "In the OpenSSF Model Signing specification, how does one signature cover a model that has many files?",
       "options": [
-        "Unpickling can run code that the file's author chose",
-        "Unpickling sends a copy of your data to the file's author",
-        "Unpickling turns off the memory protection of the process",
-        "Unpickling installs every package that the file refers to"
+        "It signs a list that holds the hash of each file",
+        "It signs one archive that all the files are packed in",
+        "It signs the largest file, which holds the weights",
+        "It signs the model card, which names the other files"
       ],
       "correctIndex": 0,
-      "explanation": "A pickle can tell the loader to import functions such as exec and to call them.",
+      "explanation": "The signature covers the list, and a changed file no longer matches its hash there.",
       "source": {
-        "title": "Pickle Scanning · Hugging Face",
-        "publisher": "Hugging Face",
-        "url": "https://huggingface.co/docs/hub/security-pickle"
+        "title": "GitHub - ossf/model-signing-spec: Model Signing Specification · GitHub",
+        "publisher": "OpenSSF",
+        "url": "https://github.com/ossf/model-signing-spec"
       }
     },
     {

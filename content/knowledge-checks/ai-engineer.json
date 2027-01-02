@@ -150,19 +150,19 @@
     {
       "id": "ai-engineer-009",
       "competencyKey": "ai.model-selection-cost",
-      "text": "A large job runs once a night and no one waits for the result. Which option usually costs the least?",
+      "text": "Fine-tuning a model for one task can lower the latency and cost of each request. Why?",
       "options": [
-        "A batch deployment that processes the requests asynchronously",
-        "A priority processing tier that returns each response sooner",
-        "A provisioned deployment that reserves throughput all day",
-        "A streaming connection that sends tokens as they are made"
+        "The tuned model has far fewer parameters than the base model",
+        "The tuned model answers repeated questions from a built-in cache",
+        "The prompt can be shorter, with fewer instructions and examples",
+        "The provider bills only the output tokens of a tuned model"
       ],
-      "correctIndex": 0,
-      "explanation": "Batch processing trades immediate answers for a lower price, which suits offline work.",
+      "correctIndex": 2,
+      "explanation": "A tuned model has learned the task from its training examples, so each request needs less text in the prompt.",
       "source": {
-        "title": "Deployment types for Microsoft Foundry Models",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+        "title": "Introduction to tuning",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/capabilities/tuning"
       }
     },
     {
@@ -240,15 +240,15 @@
     {
       "id": "ai-engineer-014",
       "competencyKey": "ai.ml-foundations",
-      "text": "Only 1% of transactions are fraud. Why is accuracy a poor metric here?",
+      "text": "A classifier has a precision of 0.95 and a recall of 0.10. What is its F1 score?",
       "options": [
-        "Accuracy counts only the transactions that were flagged as fraud",
-        "Accuracy leaves the legitimate transactions out of the result",
-        "Accuracy needs balanced classes before it can be calculated",
-        "A model that never predicts fraud would still be 99% accurate"
+        "About 0.53, as F1 is their simple average",
+        "About 0.18, as F1 is their harmonic mean",
+        "About 0.95, as F1 equals the higher value",
+        "About 0.85, as F1 is their difference"
       ],
-      "correctIndex": 3,
-      "explanation": "With imbalanced classes, accuracy is dominated by the majority class, so precision and recall are more informative.",
+      "correctIndex": 1,
+      "explanation": "F1 is the harmonic mean of precision and recall, so it stays near the weaker of the two when they are far apart.",
       "source": {
         "title": "Classification: Accuracy, recall, precision, and related metrics",
         "publisher": "Google Machine Learning Crash Course",
@@ -258,15 +258,15 @@
     {
       "id": "ai-engineer-015",
       "competencyKey": "ai.ml-foundations",
-      "text": "What does Google's Rules of ML advise about the first model for a product?",
+      "text": "According to Google's Rules of ML, how do you best make sure that a model trains on the same feature values that it gets in production?",
       "options": [
-        "Make the model complex so that it sets a high baseline",
-        "Use all available features and remove the weak ones later",
-        "Add the metrics after the model has shown a clear benefit",
-        "Keep the model simple and get the infrastructure right"
+        "Log the features at serving time and use them for training",
+        "Compute the features again from the newest database tables",
+        "Train on the features with the highest importance scores",
+        "Use the same random seed for training and for serving"
       ],
-      "correctIndex": 3,
-      "explanation": "A simple start with a reliable end-to-end pipeline gives a baseline and reveals data problems early.",
+      "correctIndex": 0,
+      "explanation": "Features saved at serving time are exactly what the model received, so training on them avoids a mismatch.",
       "source": {
         "title": "Rules of Machine Learning",
         "publisher": "Google for Developers",
@@ -420,15 +420,15 @@
     {
       "id": "ai-engineer-024",
       "competencyKey": "ai.retrieval-search",
-      "text": "Which metric gives the share of all relevant items that appear in the top K results?",
+      "text": "Which retrieval metric depends only on the position of the first relevant result?",
       "options": [
-        "Recall at K",
+        "Mean average precision",
+        "Discounted cumulative gain",
         "Precision at K",
-        "Mean reciprocal rank",
-        "NDCG at K"
+        "Mean reciprocal rank"
       ],
-      "correctIndex": 0,
-      "explanation": "Recall at K divides the relevant items in the top K results by all relevant items in the data set.",
+      "correctIndex": 3,
+      "explanation": "Mean reciprocal rank averages 1 divided by the rank of the first relevant result, and it ignores later results.",
       "source": {
         "title": "Evaluation Measures in Information Retrieval",
         "publisher": "Pinecone",
@@ -762,33 +762,33 @@
     {
       "id": "ai-engineer-043",
       "competencyKey": "ai.workflow-orchestration",
-      "text": "A workflow engine may run a step more than once, and the step charges a customer. What does the step need?",
+      "text": "A translation task has clear quality criteria, and each round of feedback makes the text better. Which of Anthropic's workflow patterns fits best?",
       "options": [
-        "A longer timeout, so that the charge has time to complete",
-        "A backoff policy, so that repeated runs are spread out",
-        "A detailed log, so that each run of the step is recorded",
-        "An idempotent design, such as one fixed key per charge"
+        "Orchestrator-workers",
+        "Evaluator-optimizer",
+        "Parallelization",
+        "Routing"
       ],
-      "correctIndex": 3,
-      "explanation": "When the same key is sent again, the payment service can recognise the repeat and not charge a second time.",
+      "correctIndex": 1,
+      "explanation": "In this pattern one model call writes a response and another gives feedback on it, and the two repeat in a loop.",
       "source": {
-        "title": "Choosing workflow type in Step Functions",
-        "publisher": "AWS Documentation",
-        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+        "title": "Building effective agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
       }
     },
     {
       "id": "ai-engineer-044",
       "competencyKey": "ai.python-engineering",
-      "text": "Why use a virtual environment for a Python project?",
+      "text": "What does the command \"python -m pip freeze > requirements.txt\" do?",
       "options": [
-        "It removes the need to record which versions of packages are used",
-        "It bundles the operating system with the app, as a container does",
-        "It isolates the project's packages from other projects and the system",
-        "It installs missing packages by itself when the code imports them"
+        "Installs the package versions that are listed in the file",
+        "Blocks later upgrades of the packages listed in the file",
+        "Writes the installed packages and their versions to the file",
+        "Writes only the packages that the project's code imports"
       ],
       "correctIndex": 2,
-      "explanation": "Each project can have its own package versions, so the needs of one project do not conflict with those of another.",
+      "explanation": "pip freeze lists what is installed in the current environment, in a format that pip install can read back.",
       "source": {
         "title": "12. Virtual Environments and Packages",
         "publisher": "Python documentation",
@@ -852,15 +852,15 @@
     {
       "id": "ai-engineer-048",
       "competencyKey": "ai.python-engineering",
-      "text": "Which practice makes a data or AI project easier to reproduce?",
+      "text": "Several notebooks in a project contain a copy of the same cleaning code. What should the team do?",
       "options": [
-        "Keeping only the cleaned data and deleting the raw files to save space",
-        "Keeping one shared notebook that the whole team edits and runs by hand",
-        "Keeping raw data unchanged and transforming it with code in version control",
-        "Correcting errors in the raw files directly and noting them in a log"
+        "Move the code into a project module and import it",
+        "Keep the newest copy and paste it into the others",
+        "Combine the notebooks into one long notebook",
+        "Save the code as a template for new notebooks"
       ],
-      "correctIndex": 2,
-      "explanation": "If the raw input is immutable and the steps are code, results can be rebuilt.",
+      "correctIndex": 0,
+      "explanation": "With one shared module, a fix is made once and each notebook that imports it uses the same version.",
       "source": {
         "title": "Opinions - Cookiecutter Data Science",
         "publisher": "DrivenData",
@@ -870,19 +870,19 @@
     {
       "id": "ai-engineer-049",
       "competencyKey": "ai.ai-api-services",
-      "text": "Your web app calls a model provider. Where should the provider's API key be kept?",
+      "text": "Your app reaches its limit on requests per minute but uses few of its tokens per minute. What raises its throughput?",
       "options": [
-        "In a private code repository that only the development team can read",
-        "In a setting of the front-end build that is added when it is compiled",
-        "In the compiled code of a mobile app, where users cannot read it",
-        "In a secret store or environment variable that only the server reads"
+        "Split each task into several small requests",
+        "Shorten the prompt that each request sends",
+        "Raise the output token limit of each request",
+        "Put several small tasks into each request"
       ],
       "correctIndex": 3,
-      "explanation": "A key that is in code or shipped to clients can be copied and abused, so only the server should be able to read it.",
+      "explanation": "Combining tasks uses the spare token capacity and needs fewer requests.",
       "source": {
-        "title": "Production best practices",
+        "title": "Rate limits",
         "publisher": "OpenAI API documentation",
-        "url": "https://developers.openai.com/api/docs/guides/production-best-practices"
+        "url": "https://developers.openai.com/api/docs/guides/rate-limits"
       }
     },
     {
@@ -924,15 +924,15 @@
     {
       "id": "ai-engineer-052",
       "competencyKey": "ai.ai-api-services",
-      "text": "What is a benefit of putting an AI gateway between applications and model providers?",
+      "text": "Several apps send all their model calls through one AI gateway. Which risk does this add?",
       "options": [
-        "Lower latency, because requests take a shorter path to the model",
-        "Central control of access, quotas, monitoring and failover",
-        "Higher provider quotas, because requests share one connection",
-        "Better answers, because the gateway tunes the model on traffic"
+        "Each app becomes tied to the API of one model provider",
+        "Token use becomes harder to measure for each of the apps",
+        "A gateway outage can stop the AI features of all the apps",
+        "Each app must now store its own copy of the provider's key"
       ],
-      "correctIndex": 1,
-      "explanation": "A gateway gives one place to apply access, limits and monitoring across many consumers.",
+      "correctIndex": 2,
+      "explanation": "The gateway is on the path of each call, so it can be a single point of failure and needs its own high availability.",
       "source": {
         "title": "Access Foundry Models and other language models through a gateway",
         "publisher": "Microsoft Learn",
@@ -1158,19 +1158,19 @@
     {
       "id": "ai-engineer-065",
       "competencyKey": "ai.prompt-injection-privacy",
-      "text": "What is indirect prompt injection?",
+      "text": "An assistant can read private data and untrusted emails, but it has no tool for sending messages. How could a malicious email still make it leak data to an attacker?",
       "options": [
-        "A user typing instructions that override the system prompt",
-        "Poisoned examples added to the data that trains the model",
-        "Instructions hidden in content the model reads, such as a web page",
-        "A request crafted to make the model reveal its secret system prompt"
+        "By repeating the data inside the model's system prompt",
+        "By showing a link or image whose address contains the data",
+        "By saving the data in the model's weights for later users",
+        "By filling the context window with copies of the data"
       ],
-      "correctIndex": 2,
-      "explanation": "The attacker has no direct access to the system and plants text that the application later feeds to the model.",
+      "correctIndex": 1,
+      "explanation": "Loading the image or clicking the link sends a web request, and its address carries the data to the attacker's server.",
       "source": {
-        "title": "Prompt injection is not SQL injection (it may be worse)",
-        "publisher": "National Cyber Security Centre (NCSC)",
-        "url": "https://www.ncsc.gov.uk/blog-post/prompt-injection-is-not-sql-injection"
+        "title": "The lethal trifecta for AI agents: private data, untrusted content, and external communication",
+        "publisher": "Simon Willison's Weblog",
+        "url": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/"
       }
     },
     {
@@ -1248,15 +1248,15 @@
     {
       "id": "ai-engineer-070",
       "competencyKey": "ai.llmops-deployment",
-      "text": "What does a feature flag allow when releasing a new prompt or model?",
+      "text": "During unusually heavy load, a team switches off AI recommendations so that the rest of the product keeps working. Which category of feature toggle is this, in the article on martinfowler.com?",
       "options": [
-        "Scoring its answers against a labelled set of test cases",
-        "Undoing the data changes that it has made in production",
-        "Building and testing it again after each commit to the code",
-        "Turning it on or off without deploying the code again"
+        "Ops toggle",
+        "Release toggle",
+        "Experiment toggle",
+        "Permissioning toggle"
       ],
-      "correctIndex": 3,
-      "explanation": "Flags separate deployment from release and give a fast way to switch back.",
+      "correctIndex": 0,
+      "explanation": "Ops toggles control operational behaviour, for example to turn off a feature that is not vital while the system is under load.",
       "source": {
         "title": "Feature Toggles (aka Feature Flags)",
         "publisher": "Martin Fowler's website",
@@ -1266,19 +1266,19 @@
     {
       "id": "ai-engineer-071",
       "competencyKey": "ai.llmops-deployment",
-      "text": "What is a canary release?",
+      "text": "According to Google's MLOps guide, what does continuous integration for an ML system test besides code and components?",
       "options": [
-        "Switching all traffic at once to a second identical environment",
-        "Showing users two variants to learn which one they prefer",
-        "Sending copies of live requests to the new version and hiding its replies",
-        "Sending the new version to a small share of users before everyone gets it"
+        "Live traffic, drift and user feedback",
+        "Cloud quotas, budgets and regions",
+        "Notebooks, dashboards and reports",
+        "Data, data schemas and models"
       ],
       "correctIndex": 3,
-      "explanation": "Problems show up while they affect few users, and rollback is quick.",
+      "explanation": "An ML system can break because of its data or its model, so CI validates these as well as the code.",
       "source": {
-        "title": "Canary Release",
-        "publisher": "Martin Fowler's website",
-        "url": "https://martinfowler.com/bliki/CanaryRelease.html"
+        "title": "MLOps: Continuous delivery and automation pipelines in machine learning",
+        "publisher": "Google Cloud Architecture Center",
+        "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
       }
     },
     {
@@ -1302,15 +1302,15 @@
     {
       "id": "ai-engineer-073",
       "competencyKey": "ai.ai-observability",
-      "text": "What is a span in distributed tracing?",
+      "text": "In an OpenTelemetry trace, where should you record the model name and the token counts of a model call?",
       "options": [
-        "The full path of a request through all the services it touches",
-        "One timed operation within a request, such as a model or tool call",
-        "A numeric measurement of a service, aggregated over time",
-        "A timestamped text message that is written by a service"
+        "In the status of its span",
+        "In the links of its span",
+        "In the attributes of its span",
+        "In the trace ID of its span"
       ],
-      "correctIndex": 1,
-      "explanation": "A trace is made of spans, which show where time went and how steps relate.",
+      "correctIndex": 2,
+      "explanation": "Attributes are key-value pairs that describe the operation that a span tracks.",
       "source": {
         "title": "Traces",
         "publisher": "OpenTelemetry Documentation",
@@ -1338,15 +1338,15 @@
     {
       "id": "ai-engineer-075",
       "competencyKey": "ai.ai-observability",
-      "text": "What does drift monitoring look for?",
+      "text": "A model that predicts customer spending was accurate at launch. Its code and weights have not changed. Why can its predictions still get worse?",
       "options": [
-        "A rise in the average time that the service takes to send an answer",
-        "A shift in production data compared with a baseline dataset",
-        "A difference in quality between two candidate models",
-        "A growing share of requests that end in an error"
+        "Each prediction it serves changes its learned weights a little",
+        "Customer habits change, so the patterns it learned no longer hold",
+        "Its training data is deleted, so it forgets the older examples",
+        "Its random seed expires, so its outputs become less precise"
       ],
       "correctIndex": 1,
-      "explanation": "Live data can move away from the data the model was built on, which can lower quality without any code change.",
+      "explanation": "A model keeps the patterns of its training data, so it loses accuracy when real behaviour moves away from them.",
       "source": {
         "title": "Introduction to Model Monitoring",
         "publisher": "Google Cloud Documentation",
@@ -1410,19 +1410,19 @@
     {
       "id": "ai-engineer-079",
       "competencyKey": "ai.latency-cost-scaling",
-      "text": "When does provisioned throughput make the most sense?",
+      "text": "In Microsoft Foundry, a provisioned deployment without a reservation gets no requests for a weekend. What is billed for that time?",
       "options": [
-        "For overnight jobs whose results can wait until the next day",
-        "For steady, high-volume traffic that needs predictable capacity",
-        "For a prototype that receives a few requests each week",
-        "For rare bursts of traffic with long idle periods between them"
+        "Only a small storage fee for the deployed model",
+        "Nothing, because billing depends on the tokens used",
+        "Half the hourly price, because the deployment is idle",
+        "The full hourly price of the deployed throughput units"
       ],
-      "correctIndex": 1,
-      "explanation": "Reserved capacity is paid for at a fixed price whether it is used or not, so it suits consistent demand.",
+      "correctIndex": 3,
+      "explanation": "Provisioned deployments are billed by the hour for the units deployed, with or without traffic, until they are deleted.",
       "source": {
-        "title": "Provisioned Throughput overview",
-        "publisher": "Google Cloud Documentation",
-        "url": "https://docs.cloud.google.com/gemini/platform/models/consumption-options/provisioned-throughput"
+        "title": "Provisioned throughput billing and cost management",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput-billing"
       }
     },
     {
@@ -1500,15 +1500,15 @@
     {
       "id": "ai-engineer-084",
       "competencyKey": "ai.mcp-agent-protocols",
-      "text": "An MCP server accepts any token that a client sends and passes it on to another API. Why does the MCP specification forbid this?",
+      "text": "An MCP client offers one-click setup of a local MCP server. What must it do before it runs the setup command, according to the MCP security guidance?",
       "options": [
-        "Security controls that rely on the token's audience are bypassed",
-        "The token stops working as soon as a second service receives it",
-        "The other API has to open a new MCP session for each call",
-        "The protocol allows API keys, but not OAuth tokens, for other APIs"
+        "Show the user the exact command and get approval",
+        "Ask the model whether the command looks harmful",
+        "Check that the server has a valid TLS certificate",
+        "Run the command once to see which tools it offers"
       ],
       "correctIndex": 0,
-      "explanation": "This is called token passthrough. It also makes audit trails unreliable, so a server must accept only tokens that were issued for it.",
+      "explanation": "The command runs code with the client's privileges, so the user must see all of it and agree first.",
       "source": {
         "title": "Security Best Practices",
         "publisher": "Model Context Protocol specification",
@@ -1698,19 +1698,19 @@
     {
       "id": "ai-engineer-095",
       "competencyKey": "ai.cloud-ai-platforms",
-      "text": "What is the preferred way for a cloud workload to authenticate to a model service?",
+      "text": "A VPC reaches Amazon Bedrock through an interface endpoint. What can limit which Bedrock actions and models are allowed through that endpoint?",
       "options": [
-        "Short-lived credentials issued to its own workload identity",
-        "A long-lived API key kept in an environment variable",
-        "A shared service account key that is rotated each year",
-        "An API key written into the container image at build time"
+        "A network ACL rule",
+        "A security group rule",
+        "A custom endpoint policy",
+        "A route table entry"
       ],
-      "correctIndex": 0,
-      "explanation": "Short-lived credentials leave no stored key to steal and limit how long a leaked one can be used.",
+      "correctIndex": 2,
+      "explanation": "An endpoint policy names the allowed principals, actions and resources, while the other controls work on network traffic.",
       "source": {
-        "title": "Secrets Management Cheat Sheet",
-        "publisher": "OWASP Cheat Sheet Series",
-        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+        "title": "Use interface VPC endpoints (AWS PrivateLink) to create a private connection between your VPC and Amazon Bedrock",
+        "publisher": "Amazon Bedrock User Guide (AWS)",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html"
       }
     },
     {

@@ -636,15 +636,15 @@
     {
       "id": "platform-sre-engineer-036",
       "competencyKey": "platform.incident-response-rca",
-      "text": "Why appoint one person to handle communication during an incident?",
+      "text": "During a managed incident, a developer outside the operations team thinks of a quick fix. According to Google's SRE book, what should the developer do?",
       "options": [
-        "Customers hear nothing until the root cause has been confirmed",
-        "The incident commander is free to make the technical fix in person",
-        "The status updates can take the place of a postmortem later on",
-        "Responders can work on the fix while stakeholders still get updates"
+        "Apply the fix at once and then report it in the incident channel",
+        "Apply the fix to one server first and watch whether it helps",
+        "Pass the idea on, as just the operations team changes the system",
+        "Keep the idea for the postmortem, when there is time to review it"
       ],
-      "correctIndex": 3,
-      "explanation": "A communications lead sends the updates, so the people who fix the problem do not have to.",
+      "correctIndex": 2,
+      "explanation": "Uncoordinated changes can make an incident worse, so one group makes all the changes to the system.",
       "source": {
         "title": "Managing Incidents",
         "publisher": "Google SRE Book",
@@ -708,15 +708,15 @@
     {
       "id": "platform-sre-engineer-040",
       "competencyKey": "platform.automation-scripting",
-      "text": "A Python script runs an external command with user input. How should the input be handled to keep this safe?",
+      "text": "A command started with subprocess.run(cmd, timeout=10) is still running after 10 seconds. What does Python do?",
       "options": [
-        "Joined into one string and run with shell=True",
-        "Wrapped in double quotes and run with shell=True",
-        "Placed in an f-string and passed to os.system()",
-        "Passed as a list of arguments, without a shell"
+        "Raises TimeoutExpired but leaves the command running",
+        "Kills the command and raises a TimeoutExpired exception",
+        "Kills the command and returns a non-zero exit code",
+        "Stops waiting and returns the output captured so far"
       ],
-      "correctIndex": 3,
-      "explanation": "Without a shell, special characters in the input are passed on as data and not read as shell commands.",
+      "correctIndex": 1,
+      "explanation": "subprocess.run kills the child process, waits for it to end and then raises TimeoutExpired, which the script can handle.",
       "source": {
         "title": "subprocess — Subprocess management",
         "publisher": "Python Software Foundation",
@@ -1032,15 +1032,15 @@
     {
       "id": "platform-sre-engineer-058",
       "competencyKey": "platform.cost-efficiency",
-      "text": "What lets an organization allocate cloud cost to the teams that caused it?",
+      "text": "Three teams use 50%, 35% and 15% of a shared platform. Its cost was split in proportion to use, and is now split evenly. Who pays more than before?",
       "options": [
-        "Automatic alerts on unusual daily spend",
-        "Larger commitment discounts on compute",
-        "Consistent tags and account structure",
-        "A forecast of next year's cloud spend"
+        "Only the team that uses 50%",
+        "The teams that use 50% and 35%",
+        "The teams that use 35% and 15%",
+        "Only the team that uses 15%"
       ],
-      "correctIndex": 2,
-      "explanation": "Costs can be assigned when resources can be traced to an owner.",
+      "correctIndex": 3,
+      "explanation": "With an even split each team pays about 33%, which is more than 15% but less than 35% and 50%.",
       "source": {
         "title": "Allocation",
         "publisher": "FinOps Foundation",
@@ -1068,19 +1068,19 @@
     {
       "id": "platform-sre-engineer-060",
       "competencyKey": "platform.cost-efficiency",
-      "text": "Which is an example of a unit cost metric?",
+      "text": "A virtual machine must run day and night and cannot scale out. Its CPU and memory use always stay very low. Which step cuts waste best?",
       "options": [
-        "Requests per second for each server",
-        "Cloud cost per customer transaction",
-        "Cloud cost growth since last month",
-        "CPU usage per server in one cluster"
+        "Move it to a smaller machine size",
+        "Schedule it to stop each night",
+        "Buy a discount for its current size",
+        "Add a second machine beside it"
       ],
-      "correctIndex": 1,
-      "explanation": "A unit cost metric divides spending by a unit of value, such as one transaction.",
+      "correctIndex": 0,
+      "explanation": "This is called rightsizing: the resource is matched to what the workload really needs.",
       "source": {
-        "title": "Unit Economics",
+        "title": "Usage Optimization",
         "publisher": "FinOps Foundation",
-        "url": "https://www.finops.org/framework/capabilities/unit-economics/"
+        "url": "https://www.finops.org/framework/capabilities/usage-optimization/"
       }
     },
     {
@@ -1104,15 +1104,15 @@
     {
       "id": "platform-sre-engineer-062",
       "competencyKey": "platform.ai-infrastructure",
-      "text": "How does a container request a GPU that a Kubernetes device plugin exposes?",
+      "text": "The nodes of a Kubernetes cluster have different types of GPU. How do you make a Pod run on the type that it needs?",
       "options": [
-        "By adding the GPU count as an annotation on its namespace",
-        "By setting the GPU resource in the container's limits",
-        "By adding a label with the GPU model to the pod's metadata",
-        "By running the container with privileged access to the node"
+        "Set a higher GPU limit in the Pod to ask for the faster type",
+        "Give the Pod a higher priority class than the other Pods",
+        "Label the nodes by GPU type and select that label in the Pod",
+        "Store the GPU type in a ConfigMap that the Pod reads at start"
       ],
-      "correctIndex": 1,
-      "explanation": "The plugin exposes a resource such as nvidia.com/gpu, which the container lists under its limits.",
+      "correctIndex": 2,
+      "explanation": "A node selector or node affinity in the Pod matches the label, so the scheduler uses only the right nodes.",
       "source": {
         "title": "Schedule GPUs",
         "publisher": "Kubernetes",
@@ -1212,15 +1212,15 @@
     {
       "id": "platform-sre-engineer-068",
       "competencyKey": "platform.developer-enablement",
-      "text": "Which is one of DORA's software delivery metrics?",
+      "text": "Which deployments does DORA's change fail rate count as failed?",
       "options": [
-        "Mean time between failures",
-        "Change lead time",
-        "Test code coverage",
-        "Sprint velocity"
+        "Those that stop in the pipeline because an automated test fails",
+        "Those that need immediate intervention, such as a rollback",
+        "Those that reach production later than the planned date",
+        "Those that bring a feature that few of the users adopt"
       ],
       "correctIndex": 1,
-      "explanation": "It measures the time from a commit to its deployment in production.",
+      "explanation": "The metric is the share of deployments that cause a problem which has to be fixed at once.",
       "source": {
         "title": "DORA's software delivery performance metrics",
         "publisher": "DORA",
@@ -1230,15 +1230,15 @@
     {
       "id": "platform-sre-engineer-069",
       "competencyKey": "platform.developer-enablement",
-      "text": "Which use of its delivery metrics does DORA list as a pitfall?",
+      "text": "A company reports one average of DORA's delivery metrics for 40 very different services. What does DORA advise instead?",
       "options": [
-        "Making the metrics themselves a goal for teams to reach",
-        "Measuring them for one application or service at a time",
-        "Choosing several metrics that pull against each other",
-        "Sharing all the metrics between development and operations"
+        "Rank the services against each other by their results",
+        "Report the one metric that improved most this year",
+        "Measure the delivery speed of each engineer separately",
+        "Measure each application or service on its own"
       ],
-      "correctIndex": 0,
-      "explanation": "Broad targets push teams to game the metrics instead of improving.",
+      "correctIndex": 3,
+      "explanation": "Services differ in context, so a blended number hides where a team can improve.",
       "source": {
         "title": "DORA's software delivery performance metrics",
         "publisher": "DORA",
@@ -1356,15 +1356,15 @@
     {
       "id": "platform-sre-engineer-076",
       "competencyKey": "platform.compliance-automation",
-      "text": "What does AWS CloudTrail record?",
+      "text": "An AWS account has no CloudTrail trail and no event data store. An auditor asks for management events from six months ago. What is the problem?",
       "options": [
-        "IP traffic to and from the network interfaces in a VPC",
-        "Log lines that applications write to their output stream",
-        "Account actions taken through the console, CLI and APIs",
-        "CPU, disk and network metrics of the running instances"
+        "Event history goes back only 90 days",
+        "Event history leaves out management events",
+        "Event history starts only after a trail exists",
+        "Event history holds only failed API calls"
       ],
-      "correctIndex": 2,
-      "explanation": "These events form an audit trail of who did what and when.",
+      "correctIndex": 0,
+      "explanation": "Event history is there by default but covers the past 90 days, so longer retention needs a trail or an event data store.",
       "source": {
         "title": "What Is AWS CloudTrail?",
         "publisher": "Amazon Web Services",
@@ -1446,19 +1446,19 @@
     {
       "id": "platform-sre-engineer-081",
       "competencyKey": "platform.ai-agent-operations",
-      "text": "What keeps an autonomous agent from running on indefinitely?",
+      "text": "A bulk job on the Claude API goes from no traffic to full speed at once. It gets 429 errors although it is under its token limits. What helps?",
       "options": [
-        "An upper limit on iterations, after which the run ends",
-        "A lower temperature that makes its answers vary less",
-        "A larger context window that holds the whole history",
-        "A log of its tool calls that is reviewed after the run"
+        "Create a second API key and split the requests between the two",
+        "Raise max_tokens so that each request can finish in one call",
+        "Start the job at a low rate and spread its requests evenly",
+        "Send each failed request again at once until it succeeds"
       ],
-      "correctIndex": 0,
-      "explanation": "Explicit limits keep control even when the model does not finish.",
+      "correctIndex": 2,
+      "explanation": "A sharp increase in usage can cause 429 errors by itself, so traffic should rise gradually.",
       "source": {
-        "title": "Building effective AI agents",
+        "title": "Rate limits",
         "publisher": "Anthropic",
-        "url": "https://www.anthropic.com/research/building-effective-agents"
+        "url": "https://platform.claude.com/docs/en/api/rate-limits"
       }
     },
     {
@@ -1536,15 +1536,15 @@
     {
       "id": "platform-sre-engineer-086",
       "competencyKey": "platform.model-gateway-reliability",
-      "text": "What does the LiteLLM Router do across several deployments of a model?",
+      "text": "In the LiteLLM Router, one deployment of a model has order=1 and another has order=2. When does the router try the second one?",
       "options": [
-        "Balances requests across them and retries when one fails",
-        "Starts extra replicas of them when the load gets higher",
-        "Splits each long prompt across them and joins the answers",
-        "Scores the answers from each of them and returns the best"
+        "For every other request, so that both share the load",
+        "After requests to the first deployment have failed",
+        "When the second deployment has the lower response time",
+        "Before the first one, because a higher number goes first"
       ],
-      "correctIndex": 0,
-      "explanation": "It picks a deployment for each request and handles failures with retries and fallbacks.",
+      "correctIndex": 1,
+      "explanation": "A lower order value means a higher priority, and the router moves to the next level when a request fails.",
       "source": {
         "title": "Router - Load Balancing",
         "publisher": "LiteLLM",
@@ -1572,15 +1572,15 @@
     {
       "id": "platform-sre-engineer-088",
       "competencyKey": "platform.model-gateway-reliability",
-      "text": "Why put a gateway in front of several model deployments?",
+      "text": "A gateway can send requests to a provisioned deployment or to a pay-per-token deployment of the same model. Which routing usually makes the best use of both?",
       "options": [
-        "To raise the quota of deployments within one subscription",
-        "To cut the latency of calls to models in other regions",
-        "To spread load and fail over without changing each client",
-        "To let each client choose its own backend and retry policy"
+        "Use the pay-per-token one first, and send the overflow to the provisioned one",
+        "Split the requests evenly between the two deployments at all times of the day",
+        "Keep the provisioned one idle until the pay-per-token one has an outage",
+        "Use the provisioned one first, and send the overflow to the pay-per-token one"
       ],
-      "correctIndex": 2,
-      "explanation": "Clients keep one endpoint while the gateway picks a backend.",
+      "correctIndex": 3,
+      "explanation": "The provisioned capacity is paid for in any case, so it makes sense to use it up before paying for each token.",
       "source": {
         "title": "Use a gateway in front of multiple model deployments or instances",
         "publisher": "Microsoft Learn (Azure Architecture Center)",

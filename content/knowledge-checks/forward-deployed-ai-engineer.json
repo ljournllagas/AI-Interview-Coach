@@ -312,15 +312,15 @@
     {
       "id": "forward-deployed-ai-engineer-018",
       "competencyKey": "forward.solution-architecture",
-      "text": "What does an entry in an architecture decision record capture?",
+      "text": "A design will change in two phases: a quick fix now and a lasting solution next year. How does Microsoft advise you to record this in the architecture decision record?",
       "options": [
-        "A log of the code changes that each release contained",
-        "A plan of the tasks, owners and dates for the build",
-        "A diagram of the system's parts and how they connect",
-        "A decision, with its context and its consequences"
+        "As one record that is edited when each phase starts",
+        "As a separate decision record for each of the phases",
+        "As one record that is written after the last phase",
+        "As a design guide that explains both of the phases"
       ],
-      "correctIndex": 3,
-      "explanation": "It preserves why a choice was made, so that later teams do not reopen or contradict it by accident.",
+      "correctIndex": 1,
+      "explanation": "Each phase is a decision of its own, so it gets its own record. A reader can then see what was decided for each phase.",
       "source": {
         "title": "Maintain an architecture decision record (ADR) - Microsoft Azure Well-Architected Framework | Microsoft Learn",
         "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
@@ -348,15 +348,15 @@
     {
       "id": "forward-deployed-ai-engineer-020",
       "competencyKey": "forward.solution-architecture",
-      "text": "Why route an application's model calls through an AI gateway?",
+      "text": "An assistant's answers can contain a user's private account data. How can the application cache these answers safely?",
       "options": [
-        "To make the model's answers more accurate on the customer's facts",
-        "To train the model on the requests that the applications send to it",
-        "To apply authentication, rate limits and logging in one central place",
-        "To let the model remember what each user said in earlier sessions"
+        "Share each entry between users who ask the same question",
+        "Encrypt one shared cache and give entries a short life",
+        "Add the model version to the key of each shared entry",
+        "Tie each cache entry to the user and the access policy"
       ],
-      "correctIndex": 2,
-      "explanation": "A gateway handles these shared concerns once, so each application does not have to build them again.",
+      "correctIndex": 3,
+      "explanation": "A private answer must be returned only to someone who is allowed to see it. The cache key and the policy must limit each entry to that user.",
       "source": {
         "title": "Application Design for AI Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
         "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
@@ -366,19 +366,19 @@
     {
       "id": "forward-deployed-ai-engineer-021",
       "competencyKey": "forward.solution-architecture",
-      "text": "In a basic RAG request flow, what does the orchestrator do with the top search results?",
+      "text": "A legal, a finance and a security agent each check the same contract. None needs another agent's findings, and a last step merges the results. Which orchestration pattern fits best?",
       "options": [
-        "It puts them in a prompt with the query for the model",
-        "It splits them into chunks and adds them to the index",
-        "It uses them as training data to update the model",
-        "It turns them into vectors and ranks the whole index"
+        "Sequential orchestration",
+        "Handoff orchestration",
+        "Concurrent orchestration",
+        "Magentic orchestration"
       ],
-      "correctIndex": 0,
-      "explanation": "The model answers from the passages in its prompt; chunking and embedding of documents happen earlier, in the data pipeline.",
+      "correctIndex": 2,
+      "explanation": "The agents work on the same input and do not depend on each other, so they can run at the same time and their results can be combined.",
       "source": {
-        "title": "Design and develop a RAG solution",
+        "title": "AI Agent Orchestration Patterns",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
-        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide"
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
       }
     },
     {
@@ -438,19 +438,19 @@
     {
       "id": "forward-deployed-ai-engineer-025",
       "competencyKey": "forward.knowledge-grounding",
-      "text": "Where should document permissions be enforced in a RAG application?",
+      "text": "You must change the structure of a live RAG index. Users must be able to keep searching, and you need a quick way back. What fits best?",
       "options": [
-        "After the answer, by searching it for sensitive looking words",
-        "At retrieval, so unauthorized text never reaches the model",
-        "At sign-in, by checking that the user works for the customer",
-        "In the prompt, by telling the model which files are secret"
+        "Build a new index next to the old one, test it, then switch",
+        "Delete the old index first, then rebuild it with the new fields",
+        "Change the live index at night, when few users are searching",
+        "Stop all queries until the live index has its new structure"
       ],
-      "correctIndex": 1,
-      "explanation": "Results are trimmed to what the caller may read, so the model cannot reveal text that it never received.",
+      "correctIndex": 0,
+      "explanation": "With side-by-side indexes, the old index serves users until the new one is tested. If there is a problem, queries can go back to the old index.",
       "source": {
-        "title": "Document-level access control in Foundry IQ (Azure AI Search)",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+        "title": "Grounding Data Design for AI Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/ai/grounding-data-design"
       }
     },
     {
@@ -474,15 +474,15 @@
     {
       "id": "forward-deployed-ai-engineer-027",
       "competencyKey": "forward.workflow-automation",
-      "text": "In Anthropic's guidance, what is the difference between a workflow and an agent?",
+      "text": "A coding assistant gets a change request. Which files must change, and how many, differs for each request and cannot be predicted. Which workflow in Anthropic's guide fits best?",
       "options": [
-        "A workflow uses a single model; an agent uses several models",
-        "A workflow has no access to tools; an agent can call tools",
-        "A workflow follows set code paths; an agent directs its own steps",
-        "A workflow waits for human approval; an agent runs without it"
+        "Prompt chaining",
+        "Orchestrator-workers",
+        "Evaluator-optimizer",
+        "Routing"
       ],
-      "correctIndex": 2,
-      "explanation": "In a workflow the code fixes the order of steps, while in an agent the model chooses its steps and tools.",
+      "correctIndex": 1,
+      "explanation": "In this workflow, a central model decides the subtasks for each input and gives them to worker models. The other workflows do not split a task into subtasks at run time.",
       "source": {
         "title": "Building effective AI agents",
         "publisher": "Anthropic",
@@ -510,51 +510,51 @@
     {
       "id": "forward-deployed-ai-engineer-029",
       "competencyKey": "forward.workflow-automation",
-      "text": "An automated run waits two days for human approval. What lets it resume, even if the server restarts in that time?",
+      "text": "In AWS Step Functions, a task still fails after its last retry. What can send the run to a clean-up state, so that the whole run does not fail?",
       "options": [
-        "A server process that stays open until the person replies",
-        "A longer context window, so the model recalls each step",
-        "A saved copy of the run's state that can be loaded again",
-        "A retry rule that starts the run again after the approval"
+        "A higher BackoffRate in the retry settings",
+        "A TimeoutSeconds value on the failing task",
+        "A Catch field that names the clean-up state",
+        "A JitterStrategy of FULL for the retries"
       ],
       "correctIndex": 2,
-      "explanation": "The saved state does not depend on a running process, so the run can wait as long as needed and then resume.",
+      "explanation": "A catcher applies when the retries do not solve the error, and it moves the run to the state that it names. The other settings only change retry delays or the time limit.",
       "source": {
-        "title": "Interrupts",
-        "publisher": "LangChain Docs",
-        "url": "https://docs.langchain.com/oss/python/langgraph/interrupts"
+        "title": "Handling errors in Step Functions workflows",
+        "publisher": "Amazon Web Services documentation",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-030",
       "competencyKey": "forward.workflow-automation",
-      "text": "A step charges a card, then pauses for approval. On resume, the step runs again from its start. What prevents a second charge?",
+      "text": "One model call writes a translation, a second call reviews it, and the first call then revises it. When is this loop most worth its extra cost?",
       "options": [
-        "Retrying the charge with exponential backoff and jitter",
-        "Saving the chat history just before the pause begins",
-        "Writing a log entry each time that a charge is made",
-        "Making the charge idempotent, so a repeat has no effect"
+        "When criteria are clear and revision brings a measurable gain",
+        "When the answer must reach the user with as little delay as possible",
+        "When the inputs fall into types that need separate handlers",
+        "When the work splits into parts that can run side by side"
       ],
-      "correctIndex": 3,
-      "explanation": "Work done before the pause is repeated on resume, so it must be safe to run more than once.",
+      "correctIndex": 0,
+      "explanation": "The reviewing call needs clear criteria to judge against, and the loop pays off only if the revisions really improve the result.",
       "source": {
-        "title": "Interrupts",
-        "publisher": "LangChain Docs",
-        "url": "https://docs.langchain.com/oss/python/langgraph/interrupts"
+        "title": "Building effective AI agents",
+        "publisher": "Anthropic",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-031",
       "competencyKey": "forward.cost-latency-capacity",
-      "text": "When does prompt caching help most?",
+      "text": "Two customers run the same application, each in its own OpenAI organization, with an identical system prompt. Can a call from one customer reuse the prompt cache of the other?",
       "options": [
-        "When many requests end with the same long instructions",
-        "When many requests ask the same thing in different words",
-        "When many requests share a long, identical opening section",
-        "When many short requests are sent at the same moment"
+        "No, caches are kept for one chat session only",
+        "Yes, the opening text of both prompts is the same",
+        "Yes, the cache belongs to the model they both use",
+        "No, caches are not shared between organizations"
       ],
-      "correctIndex": 2,
-      "explanation": "A cache hit needs the start of the prompt to match exactly, so put fixed content first.",
+      "correctIndex": 3,
+      "explanation": "The opening text must match to use the cache, but this works only inside one organization. Each customer therefore builds and uses its own cache.",
       "source": {
         "title": "Prompt caching",
         "publisher": "OpenAI API documentation",
@@ -582,15 +582,15 @@
     {
       "id": "forward-deployed-ai-engineer-033",
       "competencyKey": "forward.cost-latency-capacity",
-      "text": "What does streaming a response mainly improve?",
+      "text": "An assistant calls a model three times in a row: to rewrite the question, to classify it and to answer it. One call could hold all the information needed. Which change is most likely to cut the total wait?",
       "options": [
-        "The number of requests allowed per minute",
-        "The total number of tokens that are billed",
-        "How soon the user sees the first words",
-        "The factual accuracy of the final answer"
+        "Add a retry to each of the three requests",
+        "Combine the three steps into one request",
+        "Stream the output of the classifying step",
+        "Use a longer timeout for the three requests"
       ],
-      "correctIndex": 2,
-      "explanation": "Perceived latency drops even though total generation time is similar.",
+      "correctIndex": 1,
+      "explanation": "Each call in a sequence adds its own waiting time. If one request has all the information that it needs, it removes two of these waits.",
       "source": {
         "title": "Latency optimization",
         "publisher": "OpenAI API documentation",
@@ -600,15 +600,15 @@
     {
       "id": "forward-deployed-ai-engineer-034",
       "competencyKey": "forward.cost-latency-capacity",
-      "text": "Requests start failing with \"too many requests\". What is the best client behaviour?",
+      "text": "A subscription has used all of its Azure OpenAI quota for one model and deployment type in one region. Data rules allow other regions. What can give the application more capacity?",
       "options": [
-        "Retry at once, since failed requests do not use up the limit",
-        "Retry every second until each of the requests gets through",
-        "Wait as the retry header says, or back off with jitter",
-        "Send the request again with a higher output token limit"
+        "Deploy the model in another region that has free quota",
+        "Add a second deployment of that type in the same region",
+        "Create a second Azure resource in the same region",
+        "Raise the output token limit of each request it sends"
       ],
-      "correctIndex": 2,
-      "explanation": "The header tells the client how long to wait. Without it, growing random delays ease the load, and failed requests still count toward the limit.",
+      "correctIndex": 0,
+      "explanation": "Quota is counted for each subscription, region, model and deployment type. Another region has its own quota, but more resources in the same region share the used one.",
       "source": {
         "title": "Manage Azure OpenAI in Microsoft Foundry Models quota - Microsoft Foundry | Microsoft Learn",
         "publisher": "Microsoft Learn (Microsoft Foundry)",
@@ -708,15 +708,15 @@
     {
       "id": "forward-deployed-ai-engineer-040",
       "competencyKey": "forward.enterprise-integration",
-      "text": "A producer will add new fields to its messages over time. What should the encoding offer so that existing consumers keep working?",
+      "text": "A team changes its messages between systems from JSON to a compact binary format. What does it give up?",
       "options": [
-        "Text that a person can read without a tool",
-        "Support for optional fields or default values",
-        "A smaller message size than plain JSON text",
-        "Separate encryption of each message field"
+        "Schemas that describe the message fields",
+        "Small messages that use little bandwidth",
+        "Payloads that people can read directly",
+        "Support for more than one message type"
       ],
-      "correctIndex": 1,
-      "explanation": "Producers and consumers are updated at different times. Optional fields and defaults let each side handle messages from another schema version.",
+      "correctIndex": 2,
+      "explanation": "People can read JSON as plain text, but a binary payload must be decoded first. This makes it harder to inspect messages when something goes wrong.",
       "source": {
         "title": "Message Encoding Considerations - Azure Architecture Center | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -870,19 +870,19 @@
     {
       "id": "forward-deployed-ai-engineer-049",
       "competencyKey": "forward.customer-data-onboarding",
-      "text": "What does lineage help answer during a data onboarding problem?",
+      "text": "A data profile in Azure Databricks compares a customer table with a baseline table to measure drift. What should the baseline table hold?",
       "options": [
-        "Where a bad value came from and what it has affected",
-        "How many null values each column of a table holds",
-        "Which users have permission to read a given table",
-        "What a business term in a report officially means"
+        "The newest rows of the customer table",
+        "The rows that failed earlier checks",
+        "A summary of the drift found so far",
+        "Data of the quality that you expect"
       ],
-      "correctIndex": 0,
-      "explanation": "Tracing origin and downstream use speeds up diagnosis and repair.",
+      "correctIndex": 3,
+      "explanation": "The baseline is the reference for the comparison, so it should show what good data looks like. Drift then shows how far the customer table moves away from it.",
       "source": {
-        "title": "Data lineage in classic Microsoft Purview Data Catalog | Microsoft Learn",
+        "title": "Data profiling - Azure Databricks | Microsoft Learn",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/purview/data-gov-classic-lineage"
+        "url": "https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/data-quality-monitoring/data-profiling"
       }
     },
     {
@@ -906,15 +906,15 @@
     {
       "id": "forward-deployed-ai-engineer-051",
       "competencyKey": "forward.deployment-environments",
-      "text": "What is a main trade-off of a dedicated deployment per customer, compared with a shared one?",
+      "text": "Most customers share one multitenant deployment, but one customer gets its own deployment for data isolation. What does Microsoft call this tenancy model?",
       "options": [
-        "Weaker isolation, but lower cost and operating effort",
-        "Easier updates, but a higher risk of data leaks",
-        "Stronger isolation, but higher cost and operating effort",
-        "Lower cost, but more effect from busy neighbours"
+        "Vertically partitioned deployments",
+        "Horizontally partitioned deployments",
+        "Fully multitenant deployments",
+        "Automated single-tenant deployments"
       ],
-      "correctIndex": 2,
-      "explanation": "Each customer's data and load are separate, but infrastructure is not shared and each copy must be maintained.",
+      "correctIndex": 0,
+      "explanation": "Vertical partitioning mixes shared and dedicated deployments for different tenants. Horizontal partitioning shares some components and keeps others separate for each tenant.",
       "source": {
         "title": "Tenancy models for a multitenant solution",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -996,19 +996,19 @@
     {
       "id": "forward-deployed-ai-engineer-056",
       "competencyKey": "forward.customer-evaluation",
-      "text": "What is a known weakness of using a language model to judge other models' answers?",
+      "text": "In Google Cloud's Gen AI evaluation service, what are adaptive rubrics?",
       "options": [
-        "It needs a reference answer before it can give a score",
-        "It can give a score but cannot give reasons for it",
-        "It cannot compare two answers to the same question",
-        "It can favour an answer for its position or its length"
+        "One set of criteria used for all prompts",
+        "Scores that experts give to each answer",
+        "Pass or fail tests made for each prompt",
+        "Python functions with custom scoring logic"
       ],
-      "correctIndex": 3,
-      "explanation": "Studies found position, verbosity and self-enhancement biases in model judges.",
+      "correctIndex": 2,
+      "explanation": "Adaptive rubrics are made to fit each prompt, so each answer is tested on what its own prompt asks for. Static rubrics use the same criteria for all prompts.",
       "source": {
-        "title": "[2306.05685] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
-        "publisher": "arXiv",
-        "url": "https://arxiv.org/abs/2306.05685"
+        "title": "Gen AI evaluation service overview | Gemini platform | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/evaluation"
       }
     },
     {
@@ -1032,19 +1032,19 @@
     {
       "id": "forward-deployed-ai-engineer-058",
       "competencyKey": "forward.customer-evaluation",
-      "text": "Two experts grade the same answers, and their Cohen's kappa is 0. What does this mean?",
+      "text": "In the 2023 MT-Bench and Chatbot Arena study, how often did strong LLM judges agree with human preferences?",
       "options": [
-        "They gave a different grade to each of the answers",
-        "They agree no more than chance alone would predict",
-        "They gave the same grade to each of the answers",
-        "They agree on exactly half of the graded answers"
+        "Over 99% of the time, more often than people agree",
+        "Over 80% of the time, about as often as people agree",
+        "About 60% of the time, less often than people agree",
+        "About 50% of the time, the same as a random choice"
       ],
       "correctIndex": 1,
-      "explanation": "Kappa corrects for chance agreement. A value of 1 means complete agreement, and 0 means no agreement beyond chance.",
+      "explanation": "The study found over 80% agreement, which is about the level of agreement between two people. This supports the use of LLM judges, but it does not make them perfect.",
       "source": {
-        "title": "cohen_kappa_score — scikit-learn 1.10.0 documentation",
-        "publisher": "scikit-learn developers",
-        "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html"
+        "title": "[2306.05685] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2306.05685"
       }
     },
     {
@@ -1122,15 +1122,15 @@
     {
       "id": "forward-deployed-ai-engineer-063",
       "competencyKey": "forward.field-debugging",
-      "text": "What does a distributed trace show?",
+      "text": "In OpenTelemetry, you want to record the exact moment at which something happened during a longer span. What should you add to the span?",
       "options": [
-        "The number of calls an endpoint received in an hour",
-        "All the messages that one service wrote to its log",
-        "The processor use of each server during an outage",
-        "The path and timing of one request across services"
+        "A span attribute",
+        "A span link",
+        "A span status",
+        "A span event"
       ],
       "correctIndex": 3,
-      "explanation": "Spans show where time went and where errors arose.",
+      "explanation": "A span event has its own timestamp, so it shows when something happened in the span. An attribute describes the span but has no time of its own.",
       "source": {
         "title": "Traces | OpenTelemetry",
         "publisher": "OpenTelemetry",
@@ -1140,15 +1140,15 @@
     {
       "id": "forward-deployed-ai-engineer-064",
       "competencyKey": "forward.field-debugging",
-      "text": "What lets logs and spans from several services be reliably tied to one request?",
+      "text": "Your public API accepts trace context headers from callers outside your organization. Why should you be careful with these headers?",
       "options": [
-        "Setting the clocks of all servers to the same time",
-        "Passing a trace context along with each call",
-        "Sending the logs of all services to one central store",
-        "Using the same log format in each of the services"
+        "Forged headers could distort your trace data",
+        "The headers can replace a caller's access token",
+        "Callers could read your spans with the headers",
+        "The headers count against a caller's rate limit"
       ],
-      "correctIndex": 1,
-      "explanation": "Each service receives the same trace identifier and adds it to its telemetry. Shared storage, formats or clocks do not identify the request.",
+      "correctIndex": 0,
+      "explanation": "Anyone outside can send false trace headers. A service can ignore or clean context from sources that it does not trust.",
       "source": {
         "title": "Context propagation | OpenTelemetry",
         "publisher": "OpenTelemetry",
@@ -1158,15 +1158,15 @@
     {
       "id": "forward-deployed-ai-engineer-065",
       "competencyKey": "forward.field-debugging",
-      "text": "What is the aim of a blameless postmortem?",
+      "text": "According to Google's SRE book, when should a team define which incidents need a postmortem?",
       "options": [
-        "To find the person whose mistake led to the incident",
-        "To restore service while the incident is still active",
-        "To understand contributing causes and prevent recurrence",
-        "To work out the credit owed to the affected customers"
+        "While an incident is active",
+        "Before an incident occurs",
+        "After the root cause is found",
+        "Once users start to complain"
       ],
-      "correctIndex": 2,
-      "explanation": "It looks for the causes of an incident without blaming a person or team, so that a repeat becomes less likely.",
+      "correctIndex": 1,
+      "explanation": "If the criteria are set in advance, everyone knows when a postmortem is necessary and nobody has to debate it after an incident.",
       "source": {
         "title": "Postmortem Culture: Learning from Failure",
         "publisher": "Google (Site Reliability Engineering book)",
@@ -1212,15 +1212,15 @@
     {
       "id": "forward-deployed-ai-engineer-068",
       "competencyKey": "forward.security-privacy-review",
-      "text": "When should threat modeling ideally be done?",
+      "text": "In a security review, what does a data flow diagram show?",
       "options": [
-        "During design, and again when the system changes",
-        "After launch, once real attack data is available",
-        "Before each audit, when evidence must be gathered",
-        "After coding ends, just before the release test"
+        "How likely each threat is and how much it would cost",
+        "Which controls an auditor has tested and approved",
+        "How data moves in the system and to outside parties",
+        "Which steps an attacker would take, in time order"
       ],
-      "correctIndex": 0,
-      "explanation": "Flaws found in the design cost less to fix, and the model must stay in step with the system.",
+      "correctIndex": 2,
+      "explanation": "The diagram models the system, its data flows and the outside entities that it works with. Reviewers then use it to look for threats.",
       "source": {
         "title": "Threat Modeling - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -1266,15 +1266,15 @@
     {
       "id": "forward-deployed-ai-engineer-071",
       "competencyKey": "forward.agent-safety-controls",
-      "text": "What is indirect prompt injection?",
+      "text": "An injected prompt makes a model add a remote Markdown image to its answer, with private chat data in the image's address. What is the danger when the app displays the answer?",
       "options": [
-        "A user typing commands that tell the model to drop its rules",
-        "A database query that is altered through a web form field",
-        "Training data altered so that the model learns a backdoor",
-        "Instructions hidden in content that the model later reads"
+        "Loading the image adds the data to the model's weights",
+        "The image file runs as code with the rights of the user",
+        "The image text replaces the system prompt of the app",
+        "Loading the image sends the data to another server"
       ],
       "correctIndex": 3,
-      "explanation": "Web pages, emails and files can carry hostile instructions that the model then follows. In direct injection, the user types them.",
+      "explanation": "To load a remote image, the app requests its address. The data in the address then reaches the server of the attacker, so apps should block such images.",
       "source": {
         "title": "LLM Prompt Injection Prevention - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -1284,15 +1284,15 @@
     {
       "id": "forward-deployed-ai-engineer-072",
       "competencyKey": "forward.agent-safety-controls",
-      "text": "An injected prompt takes control of an agent. What most limits the harm that it can do?",
+      "text": "An agent receives a message with a valid signature from another agent. The message asks it to delete records. What must the agent still check before it acts?",
       "options": [
-        "An alert goes out when the agent behaves in an odd way",
-        "The agent holds only the tools and permissions it needs",
-        "The agent's prompt tells it to refuse harmful requests",
-        "Delimiters mark the text that came from outside the app"
+        "Whether the message was changed on its way",
+        "Whether the sender may request this action",
+        "Whether the message came from that sender",
+        "Whether both agents use the same model"
       ],
       "correctIndex": 1,
-      "explanation": "An agent cannot misuse a tool or permission that it does not have. Alerts come after the act, and wording in a prompt is not enforced.",
+      "explanation": "A valid signature shows who sent the message and that it was not changed. It does not show that the sender has permission for the action.",
       "source": {
         "title": "AI Agent Security - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -1410,37 +1410,37 @@
     {
       "id": "forward-deployed-ai-engineer-079",
       "competencyKey": "forward.responsible-ai-obligations",
-      "text": "In NIST's generative AI risk guidance, what does \"confabulation\" refer to?",
+      "text": "Under the EU AI Act, which of these AI-generated items must be clearly labelled when it is published?",
       "options": [
-        "False content that is presented with confidence",
-        "Personal data leaked from the training set",
-        "Outputs that become too uniform across users",
-        "Hidden instructions that change the model's task"
+        "A realistic fake video of a real politician",
+        "A landscape drawing in the style of a cartoon",
+        "A product photo with a more even background",
+        "A weather chart drawn from public station data"
       ],
       "correctIndex": 0,
-      "explanation": "NIST uses the word for what is often called hallucination: wrong or false content that a model states with confidence.",
+      "explanation": "The Act asks for a clear and visible label on deep fakes, because people can take them for real.",
       "source": {
-        "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile (NIST AI 600-1)",
-        "publisher": "NIST",
-        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+        "title": "AI Act | Shaping Europe’s digital future",
+        "publisher": "European Commission",
+        "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-080",
       "competencyKey": "forward.adoption-change",
-      "text": "In the ADKAR model, what does the first A stand for?",
+      "text": "In Kotter's 8-step process, what should leaders do after the first successes?",
       "options": [
-        "Alignment",
-        "Awareness",
-        "Ability",
-        "Assessment"
+        "Declare the change complete and go back to normal work",
+        "Pause the change until the slowest teams have caught up",
+        "Press harder and use the new credibility for more change",
+        "Hand the change to a new team that sets its own vision"
       ],
-      "correctIndex": 1,
-      "explanation": "ADKAR stands for awareness, desire, knowledge, ability and reinforcement.",
+      "correctIndex": 2,
+      "explanation": "Kotter advises leaders to keep up the pace after early wins. The wins give them credibility to improve more systems until the vision is real.",
       "source": {
-        "title": "The Prosci ADKAR® Model | Prosci",
-        "publisher": "Prosci",
-        "url": "https://www.prosci.com/methodology/adkar"
+        "title": "The 8-Step Process for Leading Change | Dr. John Kotter",
+        "publisher": "Kotter",
+        "url": "https://www.kotterinc.com/methodology/8-steps/"
       }
     },
     {
@@ -1590,19 +1590,19 @@
     {
       "id": "forward-deployed-ai-engineer-089",
       "competencyKey": "forward.delivery-leadership",
-      "text": "A risk register entry states a risk, its likelihood and its impact. What else does it need?",
+      "text": "A team finishes stories worth 5, 8 and 3 points in a sprint. Another story, worth 8 points, is 90% done when the sprint ends. What is the velocity of this sprint?",
       "options": [
-        "A root cause and a lesson learned",
-        "An estimate and a sprint number",
-        "An owner and a planned response",
-        "A sponsor and a signed approval"
+        "16 points",
+        "20 points",
+        "23 points",
+        "24 points"
       ],
-      "correctIndex": 2,
-      "explanation": "An owner and a response turn a worry into something that is monitored and managed.",
+      "correctIndex": 0,
+      "explanation": "Only complete stories count, so the velocity is 5 + 8 + 3 = 16. The unfinished story moves to a later sprint.",
       "source": {
-        "title": "Project risk management: How to identify, assess, and respond to risks",
+        "title": "Sprint Velocity in Scrum | Atlassian",
         "publisher": "Atlassian",
-        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management"
+        "url": "https://www.atlassian.com/agile/project-management/velocity-scrum"
       }
     },
     {

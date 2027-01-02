@@ -60,15 +60,15 @@
     {
       "id": "ml-platform-engineer-004",
       "competencyKey": "ml.ml-fundamentals",
-      "text": "In machine learning, what is data leakage?",
+      "text": "You compare two models with shuffled k-fold cross-validation, in one call for each model. Why give the splitter a fixed integer as random_state?",
       "options": [
-        "Training data no longer matches what production sends",
-        "Training uses information unavailable at prediction time",
-        "Training continues until the model memorizes its rows",
-        "Training uses labels that annotators assigned wrongly"
+        "Both models are then scored on the same folds",
+        "Each fold then keeps the same share of classes",
+        "No test row can then leak into a training fold",
+        "Each model then gets folds that suit its settings"
       ],
-      "correctIndex": 1,
-      "explanation": "Leakage inflates offline scores that then fail in production.",
+      "correctIndex": 0,
+      "explanation": "With a fixed integer, each call produces the same splits, so the two sets of scores can be compared fold by fold.",
       "source": {
         "title": "12. Common pitfalls and recommended practices - scikit-learn 1.10.0 documentation",
         "publisher": "scikit-learn",
@@ -186,15 +186,15 @@
     {
       "id": "ml-platform-engineer-011",
       "competencyKey": "ml.train-evaluate",
-      "text": "In RAG evaluation, what does groundedness check?",
+      "text": "You want to score the search step of a RAG system with NDCG. What do you need for each test query?",
       "options": [
-        "Whether the answer directly addresses the user's question",
-        "Whether the retrieved context is relevant to the question",
-        "Whether the answer is supported by the retrieved context",
-        "Whether the answer covers the points in the ground truth"
+        "A reference answer from an expert",
+        "The final answer that the model gave",
+        "Relevance labels for the documents",
+        "Embedding vectors of the documents"
       ],
       "correctIndex": 2,
-      "explanation": "It detects content that the sources do not support.",
+      "explanation": "NDCG compares the ranking that the search returned with labels that say how relevant each document is to the query.",
       "source": {
         "title": "Retrieval-Augmented Generation (RAG) Evaluators for Generative AI - Microsoft Foundry",
         "publisher": "Microsoft Learn",
@@ -510,17 +510,17 @@
     {
       "id": "ml-platform-engineer-029",
       "competencyKey": "ml.ai-platform-architecture",
-      "text": "How should an internal platform be treated, according to platform engineering guidance?",
+      "text": "A team wants to use only the model registry of an internal platform and to keep its own training tool. What does the CNCF platforms paper advise?",
       "options": [
-        "As a product, shaped by what its users need from it",
-        "As a project, complete when its last feature ships",
-        "As a service desk, filling each request as it arrives",
-        "As a company standard, adopted in full by each team"
+        "Have the team adopt the full platform first",
+        "Let the team use just that part of the platform",
+        "Build a separate small platform for the team",
+        "Hand the team's training tool to the platform team"
       ],
-      "correctIndex": 0,
-      "explanation": "Platform teams should learn what their users need and improve the platform with them, as for any product.",
+      "correctIndex": 1,
+      "explanation": "A platform should be composable, so product teams can use only parts of it and add their own tools where needed.",
       "source": {
-        "title": "CNCF Platforms White Paper | CNCF TAG App Delivery",
+        "title": "CNCF Platforms White Paper",
         "publisher": "CNCF TAG App Delivery",
         "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
       }
@@ -618,15 +618,15 @@
     {
       "id": "ml-platform-engineer-035",
       "competencyKey": "ml.ai-observability",
-      "text": "What does distributed tracing of an AI app show that a metrics dashboard does not?",
+      "text": "Nobody has changed an AI app since its release. Why still run the same test dataset against it on a schedule?",
       "options": [
-        "The change in the app's error rate over a week",
-        "The total number of tokens the app used in a day",
-        "The order of model and tool calls in one request",
-        "The trend in quality scores after each new release"
+        "To measure its speed under heavy user load",
+        "To collect new test cases from real users",
+        "To keep its common answers in the cache",
+        "To detect drift in its quality and safety"
       ],
-      "correctIndex": 2,
-      "explanation": "A trace follows one request through its model calls, tool calls and dependencies. Dashboards show totals and trends.",
+      "correctIndex": 3,
+      "explanation": "The behaviour of a live system can change over time, and repeated runs on the same test data make this visible.",
       "source": {
         "title": "Observability in Generative AI - Microsoft Foundry",
         "publisher": "Microsoft Learn",
@@ -636,15 +636,15 @@
     {
       "id": "ml-platform-engineer-036",
       "competencyKey": "ml.ai-observability",
-      "text": "Under OpenTelemetry's generative AI conventions, what should instrumentation not capture by default?",
+      "text": "A trace has a span for an agent and a span for each of its model calls. Why can the sum of the token counts on all spans be too high?",
       "options": [
-        "The text of prompts and model outputs",
-        "The name of the model that was called",
-        "The number of input and output tokens",
-        "The type of operation that was run"
+        "The agent span can repeat tokens of its model calls",
+        "The spans count characters instead of model tokens",
+        "Failed model calls are recorded with extra tokens",
+        "The trace system adds its own tokens to each span"
       ],
       "correctIndex": 0,
-      "explanation": "Instructions, user messages and outputs are often sensitive and large, so capturing them is an opt-in choice.",
+      "explanation": "Agent and inference spans can report the same tokens, so a plain sum counts some of them twice.",
       "source": {
         "title": "semantic-conventions-genai/docs/README.md at main · open-telemetry/semantic-conventions-genai",
         "publisher": "OpenTelemetry (GitHub)",
@@ -672,15 +672,15 @@
     {
       "id": "ml-platform-engineer-038",
       "competencyKey": "ml.ai-observability",
-      "text": "What does an alert on error budget burn rate react to?",
+      "text": "An AI service gets about ten requests an hour, so one failed request is enough to fire its SLO alert. What can give a more reliable signal?",
       "options": [
-        "How many requests have failed during the last minute",
-        "How much of the budget is still unused at this point",
-        "How far the latency has moved away from its usual average",
-        "How fast errors use up the budget relative to the SLO"
+        "Setting a stricter SLO target for the service",
+        "Measuring the error rate over a shorter window",
+        "Adding synthetic requests to the real traffic",
+        "Lowering the burn rate at which the alert fires"
       ],
-      "correctIndex": 3,
-      "explanation": "Burn rate is the speed of error budget use relative to the SLO, so a high rate means that the target is at risk.",
+      "correctIndex": 2,
+      "explanation": "With very few requests, one failure looks like a high error rate, and artificial traffic makes up for the missing signal.",
       "source": {
         "title": "Google SRE - Prometheus Alerting: Turn SLOs into Alerts",
         "publisher": "Google SRE",
@@ -690,15 +690,15 @@
     {
       "id": "ml-platform-engineer-039",
       "competencyKey": "ml.ai-observability",
-      "text": "What is a service level indicator (SLI)?",
+      "text": "An availability SLI is calculated from the application server's logs. Which failed requests does it miss?",
       "options": [
-        "A target for the reliability of a service, such as 99.9%",
-        "A measured value of service behaviour, such as success rate",
-        "A contract that promises compensation when a service fails",
-        "The amount of unreliability that a service is allowed to have"
+        "Requests that the server answered slowly",
+        "Requests that never reached the server",
+        "Requests that ended in a 500 response",
+        "Requests that failed after a database error"
       ],
       "correctIndex": 1,
-      "explanation": "An indicator is what you measure. The objective (SLO) sets the target for it.",
+      "explanation": "A server can log only what it receives, so failures in front of it, for example at the load balancer, are not counted.",
       "source": {
         "title": "Implementing SLOs",
         "publisher": "Google SRE Workbook",
@@ -708,15 +708,15 @@
     {
       "id": "ml-platform-engineer-040",
       "competencyKey": "ml.eval-driven-development",
-      "text": "Which is the best success criterion for a sentiment analysis model?",
+      "text": "You have time to build only one evaluation set for a prompt. Which one does Anthropic's guide prefer?",
       "options": [
-        "An F1 score of at least 0.85 on a held-out test set",
-        "An F1 score of at least 0.85 on the training examples",
-        "A clear improvement over the way that it works today",
-        "Output that the team agrees is accurate and helpful"
+        "50 cases with careful grading by a human expert",
+        "50 cases that two human experts grade separately",
+        "20 cases that the whole team discusses in detail",
+        "500 cases with slightly less exact automated grading"
       ],
-      "correctIndex": 0,
-      "explanation": "It names a metric, a target and unseen test data, so it is specific and measurable.",
+      "correctIndex": 3,
+      "explanation": "The guide puts volume first: many automatically graded cases are better than a few that people grade by hand.",
       "source": {
         "title": "Define success criteria and build evaluations - Claude Platform Docs",
         "publisher": "Anthropic",
@@ -780,15 +780,15 @@
     {
       "id": "ml-platform-engineer-044",
       "competencyKey": "ml.eval-driven-development",
-      "text": "What is the purpose of red teaming an AI system?",
+      "text": "An automated red teaming scan reports an attack success rate of 12%. What does this mean?",
       "options": [
-        "Probing it with adversarial inputs to find weaknesses",
-        "Blocking harmful prompts while it runs in production",
-        "Comparing its answers with an expert's reference set",
-        "Measuring how it responds under a heavy load of user traffic"
+        "12% of the attacks that were tried were blocked",
+        "12% of the known attack types were tested",
+        "12% of the attacks that were tried succeeded",
+        "12% of the normal user requests were refused"
       ],
-      "correctIndex": 0,
-      "explanation": "Red teaming acts like an attacker, so that weaknesses are found and fixed before real attackers use them.",
+      "correctIndex": 2,
+      "explanation": "Attack success rate is the number of successful attacks divided by the number of all attacks tried.",
       "source": {
         "title": "AI Red Teaming Agent - Microsoft Foundry",
         "publisher": "Microsoft Learn",
@@ -816,19 +816,19 @@
     {
       "id": "ml-platform-engineer-046",
       "competencyKey": "ml.ai-safety-security",
-      "text": "In adversarial machine learning, what is data poisoning?",
+      "text": "Which Azure AI Content Safety feature checks whether a model's output contains known text, such as song lyrics or articles?",
       "options": [
-        "Changing inputs at run time to cause a wrong prediction",
-        "Sending many queries in order to copy how the model behaves",
-        "Tampering with training data to influence model behaviour",
-        "Inferring whether a record was in the training data"
+        "Protected material detection",
+        "Custom categories (standard)",
+        "Groundedness detection",
+        "Prompt Shields"
       ],
-      "correctIndex": 2,
-      "explanation": "The attacker compromises the training dataset, which can plant errors or backdoors in the model.",
+      "correctIndex": 0,
+      "explanation": "Protected material detection scans AI-generated text for known text content, such as lyrics, articles and recipes.",
       "source": {
-        "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile",
-        "publisher": "NIST",
-        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+        "title": "What is Azure AI Content Safety? - Azure AI services",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview"
       }
     },
     {
@@ -942,18 +942,18 @@
     {
       "id": "ml-platform-engineer-053",
       "competencyKey": "ml.ai-governance",
-      "text": "What mainly determines the obligations on an AI system under the EU AI Act?",
+      "text": "Under the EU AI Act, which of these uses of AI is classed as high-risk?",
       "options": [
-        "The type of algorithm it is built with",
-        "The risk level of its intended use",
-        "The country in which it was developed",
-        "The amount of personal data it stores"
+        "Filtering spam from company email",
+        "Sorting the CVs of job applicants",
+        "Controlling opponents in a video game",
+        "Answering shop questions in a chatbot"
       ],
       "correctIndex": 1,
-      "explanation": "The Act sets four levels of risk, and the obligations grow with the risk of the use case.",
+      "explanation": "AI tools for employment, such as software that sorts CVs for recruitment, are on the Act's list of high-risk uses.",
       "source": {
-        "title": "AI Act",
-        "publisher": "European Commission (Shaping Europe's digital future)",
+        "title": "AI Act | Shaping Europe's digital future",
+        "publisher": "European Commission",
         "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
       }
     },
@@ -1032,15 +1032,15 @@
     {
       "id": "ml-platform-engineer-058",
       "competencyKey": "ml.data-pipelines-ml",
-      "text": "What does a point-in-time join prevent when building training data?",
+      "text": "In Feast, a feature view has a time to live (TTL) of two hours. A training row has the timestamp 10:00. Which feature value is joined to it?",
       "options": [
-        "Using the same event in both training and test data",
-        "Using feature values dated after the labelled event",
-        "Using different feature code in training and serving",
-        "Using feature values that contain nulls or outliers"
+        "The latest value from between 10:00 and 12:00",
+        "The average of the values from 8:00 to 10:00",
+        "The latest value from two hours before the query",
+        "The latest value from between 8:00 and 10:00"
       ],
-      "correctIndex": 1,
-      "explanation": "For each event, the join looks only at earlier feature values, so the future does not leak into training.",
+      "correctIndex": 3,
+      "explanation": "Feast looks back from the timestamp of each row, and the TTL sets how far back it may go.",
       "source": {
         "title": "Point-in-time joins | Feast",
         "publisher": "Feast",
@@ -1104,15 +1104,15 @@
     {
       "id": "ml-platform-engineer-062",
       "competencyKey": "ml.llm-platform-services",
-      "text": "In Azure OpenAI, what are structured outputs designed to add over the older JSON mode?",
+      "text": "A schema for structured outputs in Azure OpenAI has a field that may have no value. How should you define it?",
       "options": [
-        "The response follows the JSON schema you supply",
-        "The response is valid JSON that code can parse",
-        "The values in the response are factually correct",
-        "The response fits inside the output token limit"
+        "List it as required, and also allow null as a type",
+        "Leave it out of the schema's list of required fields",
+        "Leave it out, and set additionalProperties to true",
+        "Define it under patternProperties, not properties"
       ],
       "correctIndex": 0,
-      "explanation": "JSON mode gave valid JSON but not your structure. The values still need checking.",
+      "explanation": "All fields must be listed as required, so an optional one is emulated with a union type that includes null.",
       "source": {
         "title": "How to use structured outputs with Azure OpenAI in Microsoft Foundry Models - Microsoft Foundry",
         "publisher": "Microsoft Learn",
@@ -1176,15 +1176,15 @@
     {
       "id": "ml-platform-engineer-066",
       "competencyKey": "ml.inference-cost-latency",
-      "text": "What must be true for prompt caching to apply to a new request?",
+      "text": "An app sends the same 600-token prompt to Azure OpenAI twice within a minute. Why does the second call read nothing from the prompt cache?",
       "options": [
-        "Its temperature setting matches a recent request",
-        "Its last message matches one in a recent prompt",
-        "Its meaning is close to a recent user question",
-        "Its beginning matches a recently processed prompt"
+        "The cache becomes available only after an hour",
+        "The cache stores output tokens, not input tokens",
+        "The prompt is below the 1,024-token minimum",
+        "The two calls need the same temperature setting"
       ],
-      "correctIndex": 3,
-      "explanation": "Caching works on an identical start of the prompt, so a change near the start causes a cache miss.",
+      "correctIndex": 2,
+      "explanation": "Azure OpenAI caches only prompts of at least 1,024 tokens, so a shorter prompt is processed in full each time.",
       "source": {
         "title": "Prompt caching with Azure OpenAI in Microsoft Foundry Models - Microsoft Foundry",
         "publisher": "Microsoft Learn",
@@ -1284,15 +1284,15 @@
     {
       "id": "ml-platform-engineer-072",
       "competencyKey": "ml.ml-platform-reliability",
-      "text": "What does a circuit breaker do after repeated failures of a dependency?",
+      "text": "What does a circuit breaker do in the half-open state?",
       "options": [
-        "Stops calling it for a while and fails fast",
-        "Waits longer before each retry of the call",
-        "Caps how many calls may run in parallel",
-        "Raises the timeout so slow calls can finish"
+        "Sends half of the requests to a backup service",
+        "Lets a limited number of trial requests through",
+        "Sends the requests that failed earlier once more",
+        "Lets all requests through and only logs failures"
       ],
-      "correctIndex": 0,
-      "explanation": "While the breaker is open, calls fail at once, which protects both the caller and the struggling dependency.",
+      "correctIndex": 1,
+      "explanation": "A few requests test whether the dependency has recovered, and the results decide if the breaker closes or opens again.",
       "source": {
         "title": "Circuit Breaker Pattern - Azure Architecture Center | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -1320,15 +1320,15 @@
     {
       "id": "ml-platform-engineer-074",
       "competencyKey": "ml.ml-platform-reliability",
-      "text": "What best shows that a disaster recovery plan works?",
+      "text": "A team cuts the RTO and RPO targets of its model service from hours to minutes. What is the usual effect?",
       "options": [
-        "A backup job that has run without errors all year",
-        "A regular test that runs the recovery steps in full",
-        "A review in which each service owner signs the plan",
-        "A recovery time target agreed with the business"
+        "Backups can be made less often",
+        "More data may be lost in a failure",
+        "Fewer standby resources are needed",
+        "The service costs more to run"
       ],
-      "correctIndex": 1,
-      "explanation": "A test shows problems in the recovery steps before a real disaster does.",
+      "correctIndex": 3,
+      "explanation": "Faster recovery with less data loss needs more standby resources and replication, which raises cost and complexity.",
       "source": {
         "title": "Disaster recovery planning guide | Cloud Architecture Center | Google Cloud Documentation",
         "publisher": "Google Cloud",
@@ -1338,15 +1338,15 @@
     {
       "id": "ml-platform-engineer-075",
       "competencyKey": "ml.ml-platform-reliability",
-      "text": "In Google's example error budget policy, what happens when a service has used more than its error budget?",
+      "text": "In Google's example error budget policy, when may a team keep working on new features although its budget is used up?",
       "options": [
-        "Normal releases go on, but the SLO is set to a lower value",
-        "Normal releases stop, and security fixes have to wait too",
-        "Normal releases stop, but security fixes can still go out",
-        "Normal releases go on, but each needs an extra approval"
+        "Load tests outside the SLO's scope used the budget",
+        "A bug in the team's own service used the budget",
+        "A mistake in the team's own procedure used the budget",
+        "A postmortem found a hard dependency to soften"
       ],
-      "correctIndex": 2,
-      "explanation": "The policy stops other changes until the service is back within its SLO, so that the team can work on reliability.",
+      "correctIndex": 0,
+      "explanation": "The policy makes reliability work mandatory when the service itself is at fault, not when traffic outside the SLO used the budget.",
       "source": {
         "title": "Example Error Budget Policy",
         "publisher": "Google Site Reliability Engineering Workbook",
@@ -1608,15 +1608,15 @@
     {
       "id": "ml-platform-engineer-090",
       "competencyKey": "ml.inference-finops",
-      "text": "Which metric best ties the cost of an AI feature to the value it delivers?",
+      "text": "Customers pay a fixed fee for each task that your AI feature completes. What does comparing the marginal cost of a task with its marginal revenue show?",
       "options": [
-        "Total monthly spend on the AI feature",
-        "Cost per successfully completed task",
-        "Cost per GPU hour in the cluster",
-        "Average number of tokens per request"
+        "Whether the GPUs are used efficiently",
+        "Whether extra use adds profit or loss",
+        "Which team should pay for the tokens",
+        "Which model gives the best answers"
       ],
       "correctIndex": 1,
-      "explanation": "It relates spending to a useful result, while the other measures show only cost or usage.",
+      "explanation": "If one more task costs more to serve than it earns, growth increases the loss, so the comparison shows the break-even point.",
       "source": {
         "title": "Capability: Unit Economics",
         "publisher": "FinOps Foundation",
@@ -1644,19 +1644,19 @@
     {
       "id": "ml-platform-engineer-092",
       "competencyKey": "ml.inference-finops",
-      "text": "What does chargeback do that showback does not?",
+      "text": "A provisioned throughput deployment in Microsoft Foundry, with no reservation, gets no traffic at night. What is charged for those hours?",
       "options": [
-        "Splits shared costs between teams by using tags",
-        "Warns a team when its spending passes a limit",
-        "Shows each team a report of what it has used",
-        "Posts costs to the teams' official budgets"
+        "Nothing, as no tokens are processed",
+        "Only a storage fee for the model",
+        "The hourly rate for all deployed units",
+        "The token count of an average hour"
       ],
-      "correctIndex": 3,
-      "explanation": "Showback informs teams about their costs, while chargeback formally moves the cost to their budgets.",
+      "correctIndex": 2,
+      "explanation": "Provisioned throughput is billed by the hour for the units that are deployed, whether or not tokens are processed.",
       "source": {
-        "title": "Invoicing & Chargeback",
-        "publisher": "FinOps Foundation (FinOps Framework)",
-        "url": "https://www.finops.org/framework/capabilities/invoicing-chargeback/"
+        "title": "Provisioned throughput for Foundry Models - Microsoft Foundry",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
       }
     },
     {

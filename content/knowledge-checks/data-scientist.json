@@ -708,15 +708,15 @@
     {
       "id": "data-scientist-040",
       "competencyKey": "data.feature-leakage",
-      "text": "What is a benefit of cross-validating one pipeline object that holds both preprocessing and model?",
+      "text": "A scikit-learn ColumnTransformer has steps for three of a table's five columns and otherwise uses default settings. What happens to the other two columns?",
       "options": [
-        "The transforms are fitted once on all rows, so folds are comparable",
-        "Each fold then fits the transforms on its own training part only",
-        "A final test set is no longer needed, because nothing can leak",
-        "The best transforms are then chosen without any parameter search"
+        "They are passed through unchanged",
+        "They are scaled to unit variance",
+        "They are dropped from the output",
+        "They cause an error during the fit"
       ],
-      "correctIndex": 1,
-      "explanation": "The pipeline refits its transforms inside each training split, so held-out rows do not leak into them.",
+      "correctIndex": 2,
+      "explanation": "Columns with no step are dropped by default. Setting remainder='passthrough' keeps them.",
       "source": {
         "title": "8.1. Pipelines and composite estimators — scikit-learn 1.10.0 documentation",
         "publisher": "scikit-learn",
@@ -1068,15 +1068,15 @@
     {
       "id": "data-scientist-060",
       "competencyKey": "data.text-llm-analysis",
-      "text": "An LLM will label text for a study. What best shows whether its labels are accurate?",
+      "text": "An LLM labels each text in a dataset several times. Which texts should a researcher review by hand first?",
       "options": [
-        "Ask the model to rate its confidence in each label",
-        "Run it twice and check that both sets agree",
-        "Check that the share of each label looks balanced",
-        "Compare its labels with human labels on a sample"
+        "Those whose label is the same in each run",
+        "Those whose label is the most common one",
+        "Those whose text has the fewest words",
+        "Those whose label changes between the runs"
       ],
       "correctIndex": 3,
-      "explanation": "Only a comparison with trusted human labels shows how often the labels are right for this task.",
+      "explanation": "In a study of LLM annotation, texts with the same label in each run were labelled more accurately, so changing labels point to difficult cases.",
       "source": {
         "title": "Automated Annotation with Generative AI Requires Validation",
         "publisher": "arXiv (Pangakis, Wolken and Fasching)",
@@ -1482,19 +1482,19 @@
     {
       "id": "data-scientist-083",
       "competencyKey": "data.reproducible-analysis",
-      "text": "A pipeline run trained a model last month. Which recorded details help most to reproduce that run?",
+      "text": "A reviewer asks for a different axis on a chart from a very slow analysis. Which saved items let you change the chart without running the analysis again?",
       "options": [
-        "The start time and duration of each step, and who ran it",
-        "The evaluation metrics for the training and testing sets",
-        "The traffic, latency and error rate of the served model",
-        "The pipeline version, parameters and location of its data"
+        "The values shown in the chart and the plotting code",
+        "The raw input data and the code of the analysis",
+        "The chart as an image file in high resolution",
+        "The list of packages and the log of the last run"
       ],
-      "correctIndex": 3,
-      "explanation": "These show what code ran, with which settings and on which data.",
+      "correctIndex": 0,
+      "explanation": "With the plotted values stored, only the plotting step has to run again. Raw input data would need the full analysis.",
       "source": {
-        "title": "MLOps: Continuous delivery and automation pipelines in machine learning | Cloud Architecture Center | Google Cloud Documentation",
-        "publisher": "Google Cloud Architecture Center",
-        "url": "https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+        "title": "Ten Simple Rules for Reproducible Computational Research | PLOS Computational Biology",
+        "publisher": "PLOS Computational Biology",
+        "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003285"
       }
     },
     {
@@ -1572,19 +1572,19 @@
     {
       "id": "data-scientist-088",
       "competencyKey": "data.problem-framing",
-      "text": "What is a good reason to hold back from machine learning for now?",
+      "text": "A training programme did well at some sites and poorly at others. The team wants to learn how it was delivered and what worked less well. Which evaluation fits?",
       "options": [
-        "A simple rule meets the need, and there is little data yet",
-        "The current rule has grown complex and is hard to maintain",
-        "There is a lot of data, and the goal is clearly defined",
-        "The target is easy to measure and is logged for each user"
+        "An impact evaluation",
+        "A process evaluation",
+        "A value for money evaluation",
+        "A cost-benefit analysis"
       ],
-      "correctIndex": 0,
-      "explanation": "A simple heuristic can ship a product, and machine learning can wait until there is data and a clear goal.",
+      "correctIndex": 1,
+      "explanation": "A process evaluation looks at how an intervention is implemented. The other methods measure its effects or compare its costs with its benefits.",
       "source": {
-        "title": "Rules of Machine Learning: Best Practices for ML Engineering",
-        "publisher": "Google for Developers",
-        "url": "https://developers.google.com/machine-learning/guides/rules-of-ml"
+        "title": "Magenta Book: Central Government guidance on evaluation (HTML)",
+        "publisher": "HM Treasury",
+        "url": "https://www.gov.uk/government/publications/the-magenta-book/magenta-book-central-government-guidance-on-evaluation-html"
       }
     },
     {
@@ -1644,19 +1644,19 @@
     {
       "id": "data-scientist-092",
       "competencyKey": "data.metric-design",
-      "text": "An AI system is tuned to one metric, and the results become gamed and short-sighted. Which change best limits this harm?",
+      "text": "An app gains users each month, and the total number of uploaded photos also rises. Which metric best shows whether people use the upload feature more than before?",
       "options": [
-        "Raise the target for the metric by a small step each quarter",
-        "Report the metric more often and to a larger number of teams",
-        "Use several metrics together with qualitative accounts",
-        "Swap the metric for a single one that has less random noise"
+        "Photos uploaded in total each month",
+        "Photos uploaded in total since launch",
+        "Active users in total each month",
+        "Photos uploaded per active user"
       ],
-      "correctIndex": 2,
-      "explanation": "A slate of metrics and qualitative accounts give a fuller picture that is harder to game.",
+      "correctIndex": 3,
+      "explanation": "Totals rise when the user base grows. An average per user removes that effect and shows the change in behaviour.",
       "source": {
-        "title": "The Problem with Metrics is a Fundamental Problem for AI",
-        "publisher": "arXiv (Thomas and Uminsky)",
-        "url": "https://arxiv.org/abs/2002.08512"
+        "title": "Measuring the User Experience on a Large Scale: User-Centered Metrics for Web Applications",
+        "publisher": "ACM",
+        "url": "https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/36299.pdf"
       }
     },
     {

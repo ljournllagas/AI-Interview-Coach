@@ -60,19 +60,19 @@
     {
       "id": "cloud-solutions-architect-004",
       "competencyKey": "cloud.reference-architecture",
-      "text": "What does a \"golden path\" give development teams?",
+      "text": "Heavy queries from one tenant of a SaaS application slow down the shared database for the others. Which design fixes this and still shares some infrastructure?",
       "options": [
-        "A ticket queue where the platform team builds each service for them",
-        "A supported, self-service way to build and ship a common kind of service",
-        "A set of architecture standards that each team must implement itself",
-        "A shared production environment where new releases are tested first"
+        "Give each tenant its own copy of the complete application",
+        "Keep the shared database, and add a tenant ID to each table",
+        "Share the application tier, and give each tenant its own database",
+        "Keep the shared database, and add more application instances"
       ],
-      "correctIndex": 1,
-      "explanation": "Golden paths make the well-supported choice the easy one without removing team ownership.",
+      "correctIndex": 2,
+      "explanation": "With a separate database for each tenant, one tenant's queries no longer compete with the others, while the application tier stays shared.",
       "source": {
-        "title": "What is platform engineering?",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/platform-engineering/what-is-platform-engineering"
+        "title": "Tenancy models for a multitenant solution",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/considerations/tenancy-models"
       }
     },
     {
@@ -384,15 +384,15 @@
     {
       "id": "cloud-solutions-architect-022",
       "competencyKey": "cloud.zero-trust-security",
-      "text": "A request comes from inside the corporate network. How does Zero Trust treat it?",
+      "text": "An administrator needs elevated Azure rights for about one hour each month. Which access fits Zero Trust best?",
       "options": [
-        "It allows it if the source address is on the approved list",
-        "It allows it because the internal network is a trusted place",
-        "It still authenticates and authorizes it like any other request",
-        "It skips authorization because the device is already signed in"
+        "A permanent admin role protected by multifactor sign-in",
+        "A just-in-time elevation that ends after a short time",
+        "A permanent admin role that works only on office devices",
+        "A shared admin account with its password kept in a vault"
       ],
-      "correctIndex": 2,
-      "explanation": "Being inside a network perimeter is not evidence that a request is legitimate.",
+      "correctIndex": 1,
+      "explanation": "Least privilege also limits time: the rights exist only while the task needs them, so a stolen account is worth less.",
       "source": {
         "title": "Zero Trust security in Azure",
         "publisher": "Microsoft Learn",
@@ -564,15 +564,15 @@
     {
       "id": "cloud-solutions-architect-032",
       "competencyKey": "cloud.integration-api-architecture",
-      "text": "How should a large collection be returned by a web API?",
+      "text": "A mobile page must send 25 small requests to one API before it can load. Which change to the API design helps most?",
       "options": [
-        "In one compressed response, so that the client makes one call",
-        "In one full response, so that the client can filter the items",
-        "In pages, with a limit on items and a way to get the next page",
-        "As a list of item links that the client then requests one by one"
+        "Split each resource into several smaller ones",
+        "Offer one resource for each database table",
+        "Use POST instead of GET for the requests",
+        "Return related data together in larger resources"
       ],
-      "correctIndex": 2,
-      "explanation": "Pagination bounds the response size and protects the service and the client.",
+      "correctIndex": 3,
+      "explanation": "Many small resources make an API chatty. Combining related data lets the client load the page with fewer round trips.",
       "source": {
         "title": "Best practices for RESTful web API design",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -672,15 +672,15 @@
     {
       "id": "cloud-solutions-architect-038",
       "competencyKey": "cloud.ai-solution-architecture",
-      "text": "How should a team prepare for the retirement of a hosted model that its application uses?",
+      "text": "In Microsoft Foundry, a model that your company already deploys is now deprecated but not yet retired. What does this mean?",
       "options": [
-        "Wait for the provider to name a replacement and then start to test it",
-        "Choose the replacement that has the best scores in public benchmarks",
-        "Evaluate possible replacements early with your own prompts and data",
-        "Pin the model version so that the provider keeps it in service"
+        "Your deployments keep working, but new customers cannot use the model",
+        "Your deployments return errors, but you can still export their settings",
+        "Your deployments keep working, but you can no longer create or manage them",
+        "Your deployments go back to preview, so their weights and API can change"
       ],
-      "correctIndex": 2,
-      "explanation": "A retired model stops answering requests, so tests on your own workload must be done before that date.",
+      "correctIndex": 0,
+      "explanation": "Deprecation closes the model to new customers. Requests from existing customers fail only after the model is retired.",
       "source": {
         "title": "Microsoft Foundry Models lifecycle and support policy",
         "publisher": "Microsoft Learn",
@@ -690,19 +690,19 @@
     {
       "id": "cloud-solutions-architect-039",
       "competencyKey": "cloud.ai-solution-architecture",
-      "text": "An AI assistant finds and reads company documents on behalf of the signed-in user. Which permissions should decide what it can read?",
+      "text": "A user asks a RAG assistant to compare the leave policies of three countries. Each policy is in its own document. Which step before the search helps most?",
       "options": [
-        "Those of one service account that all users of the assistant share",
-        "Those of the team that built the assistant and maintains it",
-        "Those that the signed-in user has and delegates to the assistant",
-        "Those that the system prompt describes for each group of users"
+        "Shorten the question to its two most important words",
+        "Break the question into one subquery for each country",
+        "Correct the spelling and the grammar of the question",
+        "Limit the search to the document that changed last"
       ],
-      "correctIndex": 2,
-      "explanation": "With delegated permissions, the assistant can read only what the user may read. Broader access could reveal restricted content, and a system prompt is an instruction that the model may not follow.",
+      "correctIndex": 1,
+      "explanation": "Each simpler subquery can find the passages for one country, and the results are then combined as context for the answer.",
       "source": {
-        "title": "Architecture and governance for AI agents",
-        "publisher": "Microsoft Learn (Cloud Adoption Framework)",
-        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai-agents/architecture-governance"
+        "title": "Information retrieval",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval"
       }
     },
     {
@@ -762,19 +762,19 @@
     {
       "id": "cloud-solutions-architect-043",
       "competencyKey": "cloud.cost-finops",
-      "text": "Why track cost per transaction as well as total spend?",
+      "text": "A company holds reservations for Azure virtual machines, but its workloads now change often. Which step makes its commitment more flexible?",
       "options": [
-        "It shows which team owns each resource on the invoice",
-        "It shows whether efficiency holds as the business grows",
-        "It shows how much of the monthly budget is still unspent",
-        "It shows which reservations are not being fully used"
+        "Trade in the reservations for a savings plan",
+        "Limit the reservations to one resource group",
+        "Pay for the reservations monthly, not upfront",
+        "Set a budget alert for the reserved machines"
       ],
-      "correctIndex": 1,
-      "explanation": "Unit cost links spending to the value delivered, so growth can be told apart from waste.",
+      "correctIndex": 0,
+      "explanation": "Azure lets customers trade in such reservations for a savings plan, which is a more flexible commitment.",
       "source": {
-        "title": "Unit Economics",
-        "publisher": "FinOps Foundation",
-        "url": "https://www.finops.org/framework/capabilities/unit-economics/"
+        "title": "Self-service trade-in for savings plans",
+        "publisher": "Microsoft Learn (Microsoft Cost Management)",
+        "url": "https://learn.microsoft.com/en-us/azure/cost-management-billing/savings-plan/reservation-trade-in"
       }
     },
     {
@@ -816,19 +816,19 @@
     {
       "id": "cloud-solutions-architect-046",
       "competencyKey": "cloud.operability-slo",
-      "text": "Why is 100% usually the wrong availability target for a service?",
+      "text": "What does a service level agreement (SLA) add to a service level objective (SLO)?",
       "options": [
-        "It turns the internal objective into a contract with the users",
-        "It leaves an error budget that is too large for the team to use",
-        "It measures response time and no longer counts failed requests",
-        "It costs greatly more, and users rarely notice the difference"
+        "A measured indicator that shows the service level",
+        "A target value that the service should reach",
+        "Explicit consequences when the target is missed",
+        "A time window over which the results count"
       ],
-      "correctIndex": 3,
-      "explanation": "Each step toward 100% costs more and slows new features, while users see almost no gain.",
+      "correctIndex": 2,
+      "explanation": "An SLA is a contract with users, so a miss has a consequence, such as a refund. An SLO is only the target.",
       "source": {
-        "title": "Embracing Risk",
+        "title": "Service Level Objectives",
         "publisher": "Google SRE",
-        "url": "https://sre.google/sre-book/embracing-risk/"
+        "url": "https://sre.google/sre-book/service-level-objectives/"
       }
     },
     {
@@ -870,15 +870,15 @@
     {
       "id": "cloud-solutions-architect-049",
       "competencyKey": "cloud.operability-slo",
-      "text": "What does a distributed trace show?",
+      "text": "An engineer reads the logs of several services to debug one slow request. What makes these logs much more useful?",
       "options": [
-        "The number of requests that a service receives each minute",
-        "The share of requests that meet the latency objective",
-        "The path of one request through the services that handle it",
-        "The messages that one service writes while it is running"
+        "Each entry carries the host name of its server",
+        "Each service writes its entries to its own file",
+        "Each service logs at its most detailed level",
+        "Each entry carries the trace ID of its request"
       ],
-      "correctIndex": 2,
-      "explanation": "A trace joins the spans of one request, so you can follow it from service to service.",
+      "correctIndex": 3,
+      "explanation": "With a trace ID, the entries that belong to the same request can be found and put in context across services.",
       "source": {
         "title": "Observability primer",
         "publisher": "OpenTelemetry",
@@ -1230,33 +1230,33 @@
     {
       "id": "cloud-solutions-architect-069",
       "competencyKey": "cloud.delivery-engineering",
-      "text": "What does the provenance of a build artifact describe?",
+      "text": "Before a Bicep deployment runs, a team wants to see which Azure resources it would create, change or delete. What should the team use?",
       "options": [
-        "What built it, by which process and from which inputs",
-        "Which known vulnerabilities its dependencies contain",
-        "Which tests it passed and how much code they covered",
-        "Which licences apply to the packages that it includes"
+        "The Bicep linter",
+        "The what-if operation",
+        "The decompile command",
+        "The Azure activity log"
       ],
-      "correctIndex": 0,
-      "explanation": "Provenance records the entity that built the package, the build process and the top-level input.",
+      "correctIndex": 1,
+      "explanation": "What-if compares the file with the current resources and lists the expected changes without making them.",
       "source": {
-        "title": "Build: Track Basics",
-        "publisher": "SLSA (The Linux Foundation)",
-        "url": "https://slsa.dev/spec/v1.2/build-track-basics"
+        "title": "What is Bicep?",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview"
       }
     },
     {
       "id": "cloud-solutions-architect-070",
       "competencyKey": "cloud.quality-test-strategy",
-      "text": "What does the test pyramid recommend?",
+      "text": "A test through the user interface finds a bug that no unit test caught. What does Martin Fowler advise before you fix the bug?",
       "options": [
-        "Many tests through the UI and few tests of single units",
-        "An equal number of unit, service and end-to-end tests",
-        "Unit tests for new code and end-to-end tests for old code",
-        "Many fast unit tests and few slow end-to-end tests"
+        "Reproduce the bug with a unit test",
+        "Add more UI tests for the same screen",
+        "Replace the UI test with a manual check",
+        "Rewrite the UI test so that it runs faster"
       ],
-      "correctIndex": 3,
-      "explanation": "Tests through the UI are slow, brittle and expensive to write, so most tests should sit at a lower level.",
+      "correctIndex": 0,
+      "explanation": "A unit test that shows the bug is fast and precise, and it helps to keep the bug from coming back.",
       "source": {
         "title": "Test Pyramid",
         "publisher": "martinfowler.com",
@@ -1320,15 +1320,15 @@
     {
       "id": "cloud-solutions-architect-074",
       "competencyKey": "cloud.quality-test-strategy",
-      "text": "Two services are owned by different teams. Which test catches a breaking change in their interface before release?",
+      "text": "A team's unit tests break at each refactoring, although the behaviour of the code stays the same. What is the most likely cause?",
       "options": [
-        "A load test of the provider's interface",
-        "A contract test of the provider's interface",
-        "A unit test of the provider's business rules",
-        "A smoke test of the provider after it goes live"
+        "They cover edge cases in addition to the normal path",
+        "They run on each commit instead of once every night",
+        "They check internal structure instead of observable behaviour",
+        "They call the public methods instead of the private ones"
       ],
-      "correctIndex": 1,
-      "explanation": "Contract tests fail when the provider no longer meets what its consumers expect, so the change does not go live.",
+      "correctIndex": 2,
+      "explanation": "Tests that are tied to how the code is built fail when its structure changes, even if its results are still right.",
       "source": {
         "title": "The Practical Test Pyramid",
         "publisher": "Martin Fowler (article by Ham Vocke)",
@@ -1356,19 +1356,19 @@
     {
       "id": "cloud-solutions-architect-076",
       "competencyKey": "cloud.ai-assisted-engineering",
-      "text": "Generated HTML from a model is shown on a web page. What risk must be handled?",
+      "text": "An organization wants to lower the licence risk of code that GitHub Copilot suggests inline. Which setting addresses this most directly?",
       "options": [
-        "Cross-site scripting from unescaped output",
-        "SQL injection through the page's search field",
-        "Path traversal through an uploaded file name",
-        "Session fixation through a reused session ID"
+        "Scanning its repositories for stored secrets",
+        "Excluding its private files from the context",
+        "Requiring signed commits on each repository",
+        "Blocking suggestions that match public code"
       ],
-      "correctIndex": 0,
-      "explanation": "Model output must be encoded or sanitized like any untrusted input.",
+      "correctIndex": 3,
+      "explanation": "Code that matches public code can fall under that code's licence. Copilot can be set to block such matches.",
       "source": {
-        "title": "LLM05:2025 Improper Output Handling",
-        "publisher": "OWASP Gen AI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md"
+        "title": "Application card: GitHub Copilot inline suggestions",
+        "publisher": "GitHub Docs",
+        "url": "https://docs.github.com/en/copilot/responsible-use/inline-suggestions"
       }
     },
     {
@@ -1428,15 +1428,15 @@
     {
       "id": "cloud-solutions-architect-080",
       "competencyKey": "cloud.ai-agent-landing-zone",
-      "text": "How should a production agent authenticate to an Azure resource?",
+      "text": "A company requires multifactor authentication (MFA) for its staff. How should Conditional Access control an AI agent that runs without a user?",
       "options": [
-        "With a client secret that is kept in its configuration file",
-        "With an access token that is copied from a developer's session",
-        "With a managed identity, so that no secret has to be stored",
-        "With the resource's access key, kept in an environment variable"
+        "With the staff policy, and MFA codes sent to the agent's sponsor",
+        "With a separate policy that uses risk signals and named locations",
+        "With the staff policy, and one MFA check when the agent is created",
+        "With a separate policy that asks for a longer password than staff use"
       ],
-      "correctIndex": 2,
-      "explanation": "A managed identity removes stored secrets, so there is nothing to copy or leak.",
+      "correctIndex": 1,
+      "explanation": "An agent cannot answer an interactive prompt such as MFA, so its policy must rely on signals that need no person.",
       "source": {
         "title": "Best practices for Microsoft Entra Agent ID",
         "publisher": "Microsoft Learn",

@@ -852,15 +852,15 @@
     {
       "id": "full-stack-product-engineer-048",
       "competencyKey": "full.api-contracts",
-      "text": "What does the \"problem details\" standard define?",
+      "text": "A problem details response holds an extension member that the client does not know. What must the client do?",
       "options": [
-        "A common format for describing HTTP API endpoints",
-        "A common format for tracing HTTP API requests",
-        "A common format for describing HTTP API errors",
-        "A common format for versioning HTTP API schemas"
+        "Reject the whole response as not valid",
+        "Ignore it and use the members it knows",
+        "Show its value to the user as the error",
+        "Repeat the request until it is left out"
       ],
-      "correctIndex": 2,
-      "explanation": "Fields such as type, title, status and detail are shared.",
+      "correctIndex": 1,
+      "explanation": "RFC 9457 makes clients ignore unknown extensions, so an API can add members later without breaking them.",
       "source": {
         "title": "RFC 9457 - Problem Details for HTTP APIs",
         "publisher": "IETF",
@@ -870,19 +870,19 @@
     {
       "id": "full-stack-product-engineer-049",
       "competencyKey": "full.api-contracts",
-      "text": "A payment request is retried after a timeout. How is a double charge prevented?",
+      "text": "A customer record has 40 fields. Which request is meant for changing just its phone number?",
       "options": [
-        "Send a new idempotency key with each retry",
-        "Wait longer between each retry of the request",
-        "Send the same idempotency key with each retry",
-        "Send the same amount and customer in each retry"
+        "GET /customers/7 with the new number in the query",
+        "POST /customers with a body that holds the new number",
+        "PUT /customers/7 with a body that holds the new number",
+        "PATCH /customers/7 with a body that holds the new number"
       ],
-      "correctIndex": 2,
-      "explanation": "The server sees the key again, treats the request as a retry and does not repeat a successful payment.",
+      "correctIndex": 3,
+      "explanation": "PATCH sends a set of changes to an existing resource. PUT is meant to send the complete resource.",
       "source": {
-        "title": "Idempotent requests | Stripe API Reference",
-        "publisher": "Stripe",
-        "url": "https://docs.stripe.com/api/idempotent_requests"
+        "title": "Web API Design Best Practices - Azure Architecture Center | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design"
       }
     },
     {
@@ -942,15 +942,15 @@
     {
       "id": "full-stack-product-engineer-053",
       "competencyKey": "full.product-data-modeling",
-      "text": "What does a foreign key constraint guarantee?",
+      "text": "Order rows refer to a product through a PostgreSQL foreign key that has no ON DELETE clause. What usually happens when you delete the product?",
       "options": [
-        "The value is unique within its own table",
-        "The column gets its own index automatically",
-        "The column can never hold a null value",
-        "Each non-null value matches a referenced row"
+        "The delete fails with an error",
+        "The order rows are deleted too",
+        "The order rows get a null product",
+        "The orders keep the old product ID"
       ],
-      "correctIndex": 3,
-      "explanation": "The database rejects a non-null value that has no matching row in the referenced table.",
+      "correctIndex": 0,
+      "explanation": "The default action is NO ACTION. The order rows would break the constraint, so the database refuses the delete.",
       "source": {
         "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
         "publisher": "PostgreSQL Global Development Group",
@@ -960,15 +960,15 @@
     {
       "id": "full-stack-product-engineer-054",
       "competencyKey": "full.product-data-modeling",
-      "text": "How should \"each email may register only once\" be enforced reliably?",
+      "text": "A nullable price column has CHECK (price > 0). What does PostgreSQL do with a new row whose price is null?",
       "options": [
-        "With a unique constraint on the email column",
-        "With a query in the application before insert",
-        "With a primary key on the user ID column",
-        "With a non-unique index on the email column"
+        "It rejects the row, as null is not greater than zero",
+        "It rejects the row, as a check also implies NOT NULL",
+        "It accepts the row, as the check gives null, not false",
+        "It accepts the row, but it stores zero as the price"
       ],
-      "correctIndex": 0,
-      "explanation": "The database checks it on every insert, so two sign-ups at the same time cannot both succeed.",
+      "correctIndex": 2,
+      "explanation": "A check passes when its result is true or null. Add NOT NULL to the column to keep nulls out.",
       "source": {
         "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
         "publisher": "PostgreSQL Global Development Group",
@@ -1230,19 +1230,19 @@
     {
       "id": "full-stack-product-engineer-069",
       "competencyKey": "full.testing-strategy",
-      "text": "Why add integration tests that use a test database when unit tests already mock it?",
+      "text": "Your checkout page calls a delivery-price service that another company runs. What does Playwright advise for a browser test of the page?",
       "options": [
-        "They run faster than unit tests that use mocks",
-        "They test each method in isolation from the rest",
-        "They check that the code works with the database",
-        "They show how the database acts under heavy load"
+        "Supply the service's response from the test itself",
+        "Call the real service with a much longer timeout",
+        "Call the real service, and retry the failed tests",
+        "Skip the test while the real service is not available"
       ],
-      "correctIndex": 2,
-      "explanation": "Unit tests replace the database with fakes, so they cannot show that a query fails on a real one. Integration tests use the real components together.",
+      "correctIndex": 0,
+      "explanation": "You don't control the other company's service, so the test should set the response that it needs and check your own page.",
       "source": {
-        "title": "Integration tests in ASP.NET Core",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests"
+        "title": "Best Practices | Playwright",
+        "publisher": "Playwright",
+        "url": "https://playwright.dev/docs/best-practices"
       }
     },
     {
@@ -1284,15 +1284,15 @@
     {
       "id": "full-stack-product-engineer-072",
       "competencyKey": "full.release-feature-flags",
-      "text": "What is a canary release?",
+      "text": "In a canary release, why compare the new version with the old one at the same time, and not with last week's metrics?",
       "options": [
-        "Giving a change to a small share of traffic first",
-        "Switching all traffic at once to a second environment",
-        "Showing two designs to see which one users prefer",
-        "Going back to the old version when errors increase"
+        "A release then needs no plan for a rollback",
+        "Both versions then serve equal shares of users",
+        "The new version can then reach all users sooner",
+        "Metrics also change over time for other reasons"
       ],
-      "correctIndex": 0,
-      "explanation": "Only part of the traffic gets the change at first, and its health is compared with the current version before it goes wider.",
+      "correctIndex": 3,
+      "explanation": "Traffic and other conditions change from week to week. Two versions that run side by side meet the same conditions.",
       "source": {
         "title": "Canarying Releases",
         "publisher": "Google SRE Workbook",
@@ -1428,15 +1428,15 @@
     {
       "id": "full-stack-product-engineer-080",
       "competencyKey": "full.ai-product-features",
-      "text": "A model returns JSON that a backend function will use as its arguments. How should the JSON be handled?",
+      "text": "Which browser control best limits the harm if a script in a model's answer reaches the page?",
       "options": [
-        "Accept it once it parses as valid JSON",
-        "Validate it as strictly as user input",
-        "Accept it if the prompt set the format",
-        "Ask the model to confirm that it is right"
+        "A CORS policy that lists the trusted origins",
+        "A strict Content Security Policy for the page",
+        "A SameSite=Strict setting on the session cookie",
+        "An HSTS header that forces the use of HTTPS"
       ],
       "correctIndex": 1,
-      "explanation": "Model output can be wrong or manipulated, so it needs the same checks as input from any user.",
+      "explanation": "A strict Content Security Policy limits which scripts the browser runs, so an injected script can be blocked.",
       "source": {
         "title": "LLM05:2025 Improper Output Handling",
         "publisher": "OWASP Gen AI Security Project",
@@ -1464,33 +1464,33 @@
     {
       "id": "full-stack-product-engineer-082",
       "competencyKey": "full.ai-product-features",
-      "text": "Which task is a better fit for AI assistance than for full automation?",
+      "text": "An AI feature sometimes gives wrong results that neither its users nor the system notice. What is the best way to find them?",
       "options": [
-        "A dull data entry job that is repeated many times a day",
-        "A calculation that people are not able to do by hand",
-        "An awkward chore such as renaming hundreds of old files",
-        "A high-stakes decision that a person must answer for"
+        "Count the error reports that its users send in",
+        "Search the server logs for requests that failed",
+        "Stress-test the feature in a planned quality check",
+        "Set an alert for a rise in crashes and timeouts"
       ],
-      "correctIndex": 3,
-      "explanation": "People usually want or need to stay in control when stakes are high or they are responsible for the outcome.",
+      "correctIndex": 2,
+      "explanation": "No one reports these errors and nothing fails, so the team has to look for them with planned testing.",
       "source": {
-        "title": "User Needs + Defining Success",
-        "publisher": "Google People + AI Research (People + AI Guidebook)",
-        "url": "https://pair.withgoogle.com/chapter/user-needs/"
+        "title": "Errors + Graceful Failure",
+        "publisher": "Google PAIR",
+        "url": "https://pair.withgoogle.com/chapter/errors-failing/"
       }
     },
     {
       "id": "full-stack-product-engineer-083",
       "competencyKey": "full.product-discovery",
-      "text": "What is the main goal of a discovery phase?",
+      "text": "In discovery, a team learns that a supplier contract limits what the service can do. What does GOV.UK advise it to work out about the limit?",
       "options": [
-        "Agree a fixed list of features and a release date",
-        "Understand the problem before committing to build",
-        "Choose the technology and design for the service",
-        "Build a first version that a few users can try out"
+        "Whether the limit is fixed or can be changed",
+        "How to design the new service to fit the limit",
+        "Which other supplier could build the service",
+        "How much it costs to build within the limit"
       ],
-      "correctIndex": 1,
-      "explanation": "The team learns what problem needs to be solved first. It may even conclude that nothing should be built.",
+      "correctIndex": 0,
+      "explanation": "Some constraints are hard and some are soft. The team should find out which ones it can do something about.",
       "source": {
         "title": "How the discovery phase works - Service Manual - GOV.UK",
         "publisher": "GOV.UK",
@@ -1590,15 +1590,15 @@
     {
       "id": "full-stack-product-engineer-089",
       "competencyKey": "full.product-analytics-experiments",
-      "text": "What should an A/B test have before it starts?",
+      "text": "A team compares the two groups of an A/B test on data from the weeks before the test. Why?",
       "options": [
-        "A treatment group of users who volunteered",
-        "A plan to check daily and stop once p < 0.05",
-        "A separate success metric for each group",
-        "A hypothesis and agreed success metrics"
+        "To find how many users the test needs",
+        "To predict if the change will help the users",
+        "To see if the groups already differed then",
+        "To learn how long the effect would last"
       ],
-      "correctIndex": 3,
-      "explanation": "The metrics must be able to support or disprove the hypothesis. Agreeing both first prevents picking the story afterwards.",
+      "correctIndex": 2,
+      "explanation": "Neither group had the change at that time, so a clear difference shows a bias between the groups.",
       "source": {
         "title": "Patterns of Trustworthy Experimentation: Pre-Experiment Stage - Microsoft Research",
         "publisher": "Microsoft Research",
@@ -1626,33 +1626,33 @@
     {
       "id": "full-stack-product-engineer-091",
       "competencyKey": "full.product-analytics-experiments",
-      "text": "An A/B test with many thousands of users is planned for a 50/50 split but ends at 60/40. What does this indicate?",
+      "text": "An A/B test changes a page inside an export dialog that 2% of users open. Which comparison shows the effect of the change most clearly?",
       "options": [
-        "A normal random variation that can be left as it is",
-        "A sign that users preferred the larger of the groups",
-        "A likely fault that makes the results unsafe to trust",
-        "A need to run the test longer until the groups even out"
+        "Users in the test group with users in the control group",
+        "Users who opened the dialog, in the test and control groups",
+        "Users who opened it with those who did not, in the test group",
+        "Users who opened it in the test group with the control group"
       ],
-      "correctIndex": 2,
-      "explanation": "This is a sample ratio mismatch. It suggests broken assignment or logging, so the results cannot be trusted.",
+      "correctIndex": 1,
+      "explanation": "The other 98% of users cannot be affected and only add noise. The same condition must apply to both groups to keep the comparison fair.",
       "source": {
-        "title": "Patterns of Trustworthy Experimentation: During-Experiment Stage",
-        "publisher": "Microsoft Research",
-        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-during-experiment-stage"
+        "title": "Patterns of Trustworthy Experimentation: Post-Experiment Stage",
+        "publisher": "Microsoft Research (Experimentation Platform)",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/"
       }
     },
     {
       "id": "full-stack-product-engineer-092",
       "competencyKey": "full.architecture-decisions",
-      "text": "What does an architecture decision record contain?",
+      "text": "Where does Michael Nygard's article on architecture decision records say to keep them?",
       "options": [
-        "The goal, the tasks and the delivery dates",
-        "The context, the decision and its consequences",
-        "The incident, its cause and the follow-up work",
-        "The endpoints, the schemas and the error codes"
+        "In the team's online wiki",
+        "In the issue tracker",
+        "In a shared document folder",
+        "In the project repository"
       ],
-      "correctIndex": 1,
-      "explanation": "It preserves why a choice was made.",
+      "correctIndex": 3,
+      "explanation": "The records are small text files that stay with the project's code, so developers can find them there.",
       "source": {
         "title": "Documenting Architecture Decisions",
         "publisher": "Cognitect",
@@ -1662,19 +1662,19 @@
     {
       "id": "full-stack-product-engineer-093",
       "competencyKey": "full.architecture-decisions",
-      "text": "A past architecture decision no longer holds. What should happen to its record?",
+      "text": "A team plans to rebuild an old system with exactly the same features. What problem does Martin Fowler point out?",
       "options": [
-        "Delete it so that only current decisions remain",
-        "Mark it superseded and link to the new record",
-        "Rewrite it so that it states the new decision",
-        "Leave it marked accepted and add a new record"
+        "The team will build behaviour that is no longer wanted",
+        "The team will have to keep the old programming language",
+        "The new system will need the same database as the old one",
+        "The new system will be slower than the one it replaces"
       ],
-      "correctIndex": 1,
-      "explanation": "Readers can still see what was decided before and which record replaced it.",
+      "correctIndex": 0,
+      "explanation": "Much of what an old system does is no longer wanted, so copying it is wasted work.",
       "source": {
-        "title": "Documenting Architecture Decisions",
-        "publisher": "Cognitect",
-        "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+        "title": "Strangler Fig",
+        "publisher": "martinfowler.com (Martin Fowler)",
+        "url": "https://martinfowler.com/bliki/StranglerFigApplication.html"
       }
     },
     {
@@ -1698,19 +1698,19 @@
     {
       "id": "full-stack-product-engineer-095",
       "competencyKey": "full.architecture-decisions",
-      "text": "What is the strangler fig approach to replacing a legacy system?",
+      "text": "Which of these decisions most deserves an architecture decision record?",
       "options": [
-        "Move functions to the new system piece by piece",
-        "Rewrite the whole system and switch over at once",
-        "Run both systems in parallel and compare results",
-        "Put a new interface on the old system and keep it"
+        "Which developer will build the payment page",
+        "Which date the payment page will go live on",
+        "Which outside service will handle payments",
+        "Which text the payment button will show"
       ],
-      "correctIndex": 0,
-      "explanation": "Incremental replacement lowers risk and delivers value sooner.",
+      "correctIndex": 2,
+      "explanation": "The choice adds a dependency that is hard to change later. A record is meant for decisions that affect the structure, dependencies or interfaces.",
       "source": {
-        "title": "Strangler Fig",
-        "publisher": "martinfowler.com (Martin Fowler)",
-        "url": "https://martinfowler.com/bliki/StranglerFigApplication.html"
+        "title": "Documenting Architecture Decisions",
+        "publisher": "Cognitect",
+        "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
       }
     },
     {
