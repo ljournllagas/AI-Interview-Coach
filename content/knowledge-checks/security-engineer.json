@@ -474,7 +474,7 @@
     {
       "id": "security-engineer-027",
       "competencyKey": "security.appsec-testing",
-      "text": "In responsible (coordinated) disclosure, when are the full details of a vulnerability published?",
+      "text": "In responsible (coordinated) disclosure, when are the full details of a vulnerability normally published?",
       "options": [
         "Once a patch for the vulnerability is available",
         "As soon as the vulnerability has been identified",
@@ -482,7 +482,7 @@
         "When the organization decides to publish them"
       ],
       "correctIndex": 0,
-      "explanation": "The first report is private, and the details become public after users can get a patch.",
+      "explanation": "The first report is private, and the details normally become public after users can get a patch.",
       "source": {
         "title": "Vulnerability Disclosure Cheat Sheet",
         "publisher": "OWASP Cheat Sheet Series",
@@ -528,15 +528,15 @@
     {
       "id": "security-engineer-030",
       "competencyKey": "security.devsecops-pipeline",
-      "text": "How does OWASP advise a CI/CD pipeline to authenticate to other systems?",
+      "text": "A secret scan in the CI pipeline finds a working API key in a commit from last week. What should the team do first to contain the leak?",
       "options": [
-        "Short-lived OIDC tokens through workload identity federation",
-        "Long-lived API keys kept in encrypted pipeline variables",
-        "A shared service account with a password that is rotated",
-        "A personal access token of the engineer who owns the pipeline"
+        "Move the key from the code into a secrets manager",
+        "Delete the key from the code in a new commit",
+        "Revoke the key and issue a new one to replace it",
+        "Limit read access to the repository to the team"
       ],
-      "correctIndex": 0,
-      "explanation": "Short-lived tokens leave no stored key in the pipeline for an attacker to steal and reuse.",
+      "correctIndex": 2,
+      "explanation": "Anyone who has seen the key can use it until it is revoked. The other steps can follow, but they leave the exposed key valid.",
       "source": {
         "title": "Secrets Management - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -806,7 +806,7 @@
         "As a legal duty that starts once a breach is reported"
       ],
       "correctIndex": 1,
-      "explanation": "Preparation and improvement run across the whole framework.",
+      "explanation": "It helps organizations build incident response into all the risk management activities that CSF 2.0 describes.",
       "source": {
         "title": "SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile | CSRC",
         "publisher": "NIST",
@@ -1014,19 +1014,19 @@
     {
       "id": "security-engineer-057",
       "competencyKey": "security.security-automation",
-      "text": "What does AWS Well-Architected advise when you automate the remediation of noncompliant resources?",
+      "text": "A Python security script applies a fix with subprocess.run. How do you make a non-zero exit code raise an error?",
       "options": [
-        "Use remediation in place of an incident response program",
-        "Test and validate the actions, and set up human oversight",
-        "Grant the automation broad access so that no fix is blocked",
-        "Log only the failed actions to keep the audit trail short"
+        "Pass shell=True to the run call",
+        "Pass check=True to the run call",
+        "Pass capture_output=True to the run call",
+        "Pass nothing, as run raises it by default"
       ],
       "correctIndex": 1,
-      "explanation": "An untested fix can disrupt the business, and people must be able to step in.",
+      "explanation": "By default, run returns the exit code and the script carries on, so a failed fix can go unnoticed.",
       "source": {
-        "title": "SEC04-BP04 Initiate remediation for non-compliant resources",
-        "publisher": "Amazon Web Services",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/sec_detect_investigate_events_noncompliant_resources.html"
+        "title": "subprocess - Subprocess management - Python 3.15.3 documentation",
+        "publisher": "Python Software Foundation",
+        "url": "https://docs.python.org/3/library/subprocess.html#security-considerations"
       }
     },
     {
@@ -1518,15 +1518,15 @@
     {
       "id": "security-engineer-085",
       "competencyKey": "security.ai-model-integrity",
-      "text": "What is the main danger of loading an untrusted pickle file?",
+      "text": "Why is it dangerous to load an untrusted pickle file?",
       "options": [
-        "It can run arbitrary code as it loads",
-        "It can round the weights as it loads",
-        "It can put tensors on the wrong device",
-        "It can drop layers that have no name"
+        "Unpickling can run code that the file's author chose",
+        "Unpickling sends a copy of your data to the file's author",
+        "Unpickling turns off the memory protection of the process",
+        "Unpickling installs every package that the file refers to"
       ],
       "correctIndex": 0,
-      "explanation": "Unpickling can import and call functions chosen by the author.",
+      "explanation": "A pickle can tell the loader to import functions such as exec and to call them.",
       "source": {
         "title": "Pickle Scanning · Hugging Face",
         "publisher": "Hugging Face",
@@ -1575,12 +1575,12 @@
       "text": "Where does joint guidance from NSA, CISA and partners advise you to store model weights?",
       "options": [
         "In the container image that ships the inference code",
-        "In a code repository with branch protection turned on",
+        "On the local disk of each server that runs the model",
         "In a shared encrypted bucket that all engineers can read",
         "In an isolated place such as a protected vault or an HSM"
       ],
       "correctIndex": 3,
-      "explanation": "The guidance says to isolate weight storage, because stolen or altered weights compromise the whole system.",
+      "explanation": "The guidance says to isolate weight storage and to limit access to the weights, as they are the essence of the AI system.",
       "source": {
         "title": "Deploying AI Systems Securely: Best Practices for Deploying Secure and Resilient AI Systems",
         "publisher": "National Security Agency (NSA) Artificial Intelligence Security Center, with CISA, FBI and partner agencies",

@@ -1158,37 +1158,37 @@
     {
       "id": "dotnet-backend-engineer-065",
       "competencyKey": "dotnet.automated-testing",
-      "text": "What is a flaky test?",
+      "text": "Which of these unit tests is not repeatable?",
       "options": [
         "One that breaks when the code is refactored",
         "One that passes although the code has a defect",
         "One that both passes and fails on the same code",
-        "One that calls a real database or web service"
+        "One that needs several minutes to finish a single run"
       ],
       "correctIndex": 2,
-      "explanation": "The result changes although the code does not. Teams then start to ignore failures. Common causes are timing, shared state and reliance on outside systems.",
+      "explanation": "A repeatable test gives the same result on each run if nothing has changed. A test that does not is often called flaky, and teams start to ignore its failures.",
       "source": {
-        "title": "Flaky Tests at Google and How We Mitigate Them",
-        "publisher": "Google Testing Blog",
-        "url": "https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html"
+        "title": "Unit testing best practices for .NET",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices"
       }
     },
     {
       "id": "dotnet-backend-engineer-066",
       "competencyKey": "dotnet.automated-testing",
-      "text": "What does high line coverage show by itself?",
+      "text": "What does a high code coverage percentage show by itself?",
       "options": [
-        "That the tests ran most of the lines",
+        "That the tests ran most of the code",
         "That the tests checked most of the results",
         "That the tests found most of the defects",
         "That the tests tried most of the inputs"
       ],
       "correctIndex": 0,
-      "explanation": "A test can run a line without asserting anything about it. Coverage is useful for finding untested code, not for proving quality.",
+      "explanation": "Coverage shows how much of the code the tests run. A test can run a line without checking its result, so a high percentage does not prove high quality.",
       "source": {
-        "title": "Code Coverage Best Practices",
-        "publisher": "Google Testing Blog",
-        "url": "https://testing.googleblog.com/2020/08/code-coverage-best-practices.html"
+        "title": "Unit testing best practices for .NET",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices"
       }
     },
     {

@@ -136,7 +136,7 @@
       "options": [
         "Through a NAT gateway that sits in each workload VPC",
         "Through an internet gateway attached to each workload VPC",
-        "Through a transit gateway to NAT in a shared egress VPC",
+        "Through a transit gateway to NAT in a shared VPC",
         "Through interface endpoints hosted in a shared VPC"
       ],
       "correctIndex": 2,
@@ -618,7 +618,7 @@
     {
       "id": "platform-sre-engineer-035",
       "competencyKey": "platform.incident-response-rca",
-      "text": "In Google's SRE book, what is the incident commander's main job once the other roles are filled?",
+      "text": "In Google's SRE book, what is the incident commander's role once the other roles are filled?",
       "options": [
         "Making the changes to production that restore the service",
         "Sending regular status updates to the people affected",
@@ -708,7 +708,7 @@
     {
       "id": "platform-sre-engineer-040",
       "competencyKey": "platform.automation-scripting",
-      "text": "How should a Python script pass user input to an external command safely?",
+      "text": "A Python script runs an external command with user input. How should the input be handled to keep this safe?",
       "options": [
         "Joined into one string and run with shell=True",
         "Wrapped in double quotes and run with shell=True",

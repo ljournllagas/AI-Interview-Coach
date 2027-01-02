@@ -58,7 +58,13 @@ async function download(url, file) {
         const pdf = body.subarray(0, 5).toString() === '%PDF-';
         const saved = file + (pdf ? '.pdf' : '.html');
         writeFileSync(saved, body);
-        if (!pdf) return { text: htmlToText(body.toString('utf8')) };
+        if (!pdf) {
+          const text = htmlToText(body.toString('utf8'));
+          if (text.trim().length > 200 || attempt === 3) return { text };
+          problem = 'the page is empty';
+          await sleep(attempt * 20_000);
+          continue;
+        }
         await run('pdftotext', ['-q', saved, `${file}.txt`]);
         return { text: readFileSync(`${file}.txt`, 'utf8').replace(/-\n/g, '') };
       }
