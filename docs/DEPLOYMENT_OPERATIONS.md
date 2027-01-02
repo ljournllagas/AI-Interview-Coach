@@ -160,13 +160,15 @@ Do not run production deployment while an interview is active. Before deployment
 
 ### Knowledge Check
 
-Settings, both `false` in `appsettings.json` and absent from `deploy/cloudrun.env.json`, both read on each request: `Features:KnowledgeChecks` offers a `reviewed` bank, and `Features:DraftKnowledgeChecks` also offers a `draft` bank (local and e2e only). `node scripts/knowledge-check-review.mjs` writes one review file for each bank to `artifacts/knowledge-check-review/`.
+Settings, both `false` in `appsettings.json`, both read on each request: `Features:KnowledgeChecks` offers a `reviewed` bank, and `Features:DraftKnowledgeChecks` also offers a `draft` bank (local and e2e only). Production sets `Features__KnowledgeChecks` to `"true"` in `deploy/cloudrun.env.json` (D-177). The deploy replaces all settings of the service, so a setting added by hand is lost at the next deploy. Never add `Features__DraftKnowledgeChecks` there.
+
+`node scripts/knowledge-check-review.mjs` writes one review file for each bank to `artifacts/knowledge-check-review/`. `docs/reviews/knowledge-check/{profileKey}.jsonl` holds the review of each question, with a quote from its source page. `node scripts/knowledge-check-quotes.mjs <folder outside the repo>` saves the source pages and confirms that each quote is still there. When you change a question, change its review line and run the script.
 
 Deploy and rollback (D-176, migration `KnowledgeCheckAttempts`):
 
-- Get one green weekly backup before the deploy that carries the migration.
-- Deploy with `Features:KnowledgeChecks` off. Turn it on only after all 11 banks are `reviewed`.
-- Rollback: turn the setting off. After a `knowledge_check` certificate exists, do not deploy a release older than this one, because it cannot read that certificate.
+- Get one green weekly backup before the deploy that carries the migration. The owner waived this for the first release (D-177), so no backup was taken.
+- Keep all 11 banks `reviewed`. A bank that goes back to `draft` is not offered.
+- Rollback: set `Features__KnowledgeChecks` to `"false"` in `deploy/cloudrun.env.json` and deploy. After a `knowledge_check` certificate exists, do not deploy a release older than this one, because it cannot read that certificate.
 - On an older release, "Delete all my data" leaves the attempts. Delete that user's `knowledge_check_attempts` rows by hand.
 
 The new replay script fails on a database without the new table, so a restore applies the migrations first.

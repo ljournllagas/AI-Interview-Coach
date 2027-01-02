@@ -1,14 +1,14 @@
 {
   "profileKey": "cloud-solutions-architect",
   "version": 1,
-  "reviewStatus": "draft",
+  "reviewStatus": "reviewed",
   "questions": [
     {
       "id": "cloud-solutions-architect-001",
       "competencyKey": "cloud.reference-architecture",
       "text": "When does Fowler's \"microservice premium\" advise against microservices?",
       "options": [
-        "When the system is simple enough for a monolith to manage comfortably",
+        "When the system is simple enough to manage comfortably as a monolith",
         "When different parts of the system have very different scaling requirements",
         "When the system is so large that one team can no longer understand all of it",
         "When the organization has several teams that need to release independently"
@@ -60,33 +60,33 @@
     {
       "id": "cloud-solutions-architect-004",
       "competencyKey": "cloud.reference-architecture",
-      "text": "What does a \"golden path\" give development teams?",
+      "text": "Heavy queries from one tenant of a SaaS application slow down the shared database for the others. Which design fixes this and still shares some infrastructure?",
       "options": [
-        "A guarantee that a service built with it will never have an incident",
-        "A supported, self-service way to build and ship a common kind of service",
-        "A mandatory approval from an architect before every single code change",
-        "One fixed technology that no team is ever permitted to deviate from"
+        "Give each tenant its own copy of the complete application",
+        "Keep the shared database, and add a tenant ID to each table",
+        "Share the application tier, and give each tenant its own database",
+        "Keep the shared database, and add more application instances"
       ],
-      "correctIndex": 1,
-      "explanation": "Golden paths make the well-supported choice the easy one without removing team ownership.",
+      "correctIndex": 2,
+      "explanation": "With a separate database for each tenant, one tenant's queries no longer compete with the others, while the application tier stays shared.",
       "source": {
-        "title": "What is platform engineering?",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/platform-engineering/what-is-platform-engineering"
+        "title": "Tenancy models for a multitenant solution",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/considerations/tenancy-models"
       }
     },
     {
       "id": "cloud-solutions-architect-005",
       "competencyKey": "cloud.azure-platform-services",
-      "text": "A short task must run only when a file is uploaded and then stop. Which Azure compute option fits best?",
+      "text": "A short piece of code must run each time a file is uploaded. The team does not want to manage servers or a cluster. Which Azure compute service fits best?",
       "options": [
-        "A Virtual Machine Scale Set with a minimum of three instances",
-        "A self-managed Kubernetes cluster built for this one task",
-        "A dedicated virtual machine that runs continuously",
+        "Azure Virtual Machines",
+        "Azure Kubernetes Service",
+        "Azure Batch",
         "Azure Functions"
       ],
       "correctIndex": 3,
-      "explanation": "Serverless functions are event-driven and consume compute only while they run.",
+      "explanation": "Azure Functions is a serverless, event-driven service that runs code when a trigger, such as a file upload, occurs.",
       "source": {
         "title": "Choose an Azure compute service",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -132,15 +132,15 @@
     {
       "id": "cloud-solutions-architect-008",
       "competencyKey": "cloud.azure-platform-services",
-      "text": "How should an architect treat the lock-in risk of a managed service?",
+      "text": "What does UK government guidance advise about the lock-in risk of a managed cloud service?",
       "options": [
-        "Wrap each service call in five layers of abstraction before any release",
-        "Ignore it, because moving between providers never requires any real work",
-        "Weigh the cost of leaving against the value gained, and record the choice",
-        "Refuse every managed service so that no dependency on a provider ever exists"
+        "Use only the features that every provider offers, to keep it portable",
+        "Run each workload on two providers, to keep the cost of leaving low",
+        "Weigh the impact of changing provider against the benefit of staying",
+        "Accept it without an exit plan, because cloud data can be exported"
       ],
       "correctIndex": 2,
-      "explanation": "Lock-in is a trade-off to manage, and avoiding it completely has a high cost of its own.",
+      "explanation": "Lock-in is a trade-off to manage. Avoiding provider-specific services is difficult and is likely to reduce functionality.",
       "source": {
         "title": "Managing technical lock-in in the cloud",
         "publisher": "GOV.UK (Government Digital Service and Central Digital and Data Office)",
@@ -152,10 +152,10 @@
       "competencyKey": "cloud.resilience-dr",
       "text": "What is an availability zone?",
       "options": [
-        "A second region on another continent that holds a copy of the resources",
-        "A network rule that blocks traffic from countries outside the region",
-        "A physically separate location in a region with independent power and cooling",
-        "A rack inside one data centre that shares power with the other racks"
+        "A paired region that holds a copy of the resources for disaster recovery",
+        "A group of virtual machines that Azure restarts at the same time",
+        "One or more data centres in a region with their own power, cooling and network",
+        "A set of server racks in one data centre that share a power source"
       ],
       "correctIndex": 2,
       "explanation": "Zones protect against the failure of a data centre within one region.",
@@ -186,15 +186,15 @@
     {
       "id": "cloud-solutions-architect-011",
       "competencyKey": "cloud.resilience-dr",
-      "text": "What is the only reliable way to know that a disaster recovery plan works?",
+      "text": "What verifies that a disaster recovery plan meets its recovery targets in real conditions?",
       "options": [
-        "Confirm that the backup jobs report a success status",
-        "Test the failover and restore procedures regularly",
-        "Have the architect review the document once a year",
-        "Buy the highest service tier that the provider offers"
+        "A status report of successful backup jobs",
+        "A recovery drill in the production environment",
+        "A review of the plan by its stakeholders",
+        "A tabletop exercise with the whole recovery team"
       ],
       "correctIndex": 1,
-      "explanation": "Untested recovery plans often fail because of missing steps, permissions or dependencies.",
+      "explanation": "Only a production drill measures the real recovery time and data loss. Reviews and tabletop exercises prepare the team, but they do not run the recovery.",
       "source": {
         "title": "Architecture strategies for disaster recovery",
         "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
@@ -206,10 +206,10 @@
       "competencyKey": "cloud.resilience-dr",
       "text": "What does a failover group for Azure SQL Database provide?",
       "options": [
-        "A single database that is written to in two regions at the same moment",
-        "A replacement for backups when someone deletes a table by mistake",
+        "Two copies of the database that both accept writes at the same time",
+        "Point-in-time restore of a table that was deleted by mistake",
         "A stable listener endpoint that follows the primary after a failover",
-        "A guarantee that no transaction can ever be lost in a regional outage"
+        "Zero data loss when the primary region fails without any warning"
       ],
       "correctIndex": 2,
       "explanation": "Applications connect to the listener, so the connection string need not change after failover.",
@@ -224,13 +224,13 @@
       "competencyKey": "cloud.network-architecture",
       "text": "What does an Azure private endpoint do?",
       "options": [
-        "Encrypts the data that the service has stored on its own disks",
-        "Gives a service a private IP address inside your virtual network",
-        "Gives a virtual network a public IP address on the open internet",
-        "Balances traffic between the same service in two or more regions"
+        "Filters traffic to a service by the address range of the caller",
+        "Gives a service an IP address from your virtual network's range",
+        "Opens the public address of a service to one selected subnet",
+        "Connects an on-premises network to Azure over a private circuit"
       ],
       "correctIndex": 1,
-      "explanation": "The service is then reached privately, and public access can be disabled.",
+      "explanation": "The endpoint is a network interface with a private IP address in your virtual network. The service is then reached privately, and public access can be disabled.",
       "source": {
         "title": "What is a private endpoint?",
         "publisher": "Microsoft Learn",
@@ -242,9 +242,9 @@
       "competencyKey": "cloud.network-architecture",
       "text": "In a hub-spoke topology, what belongs in the hub?",
       "options": [
-        "The application code and database of every workload in the company",
-        "Only the developers' test environments and their temporary resources",
-        "One copy of each spoke's data so that every spoke can be rebuilt",
+        "The application tiers and databases that make up each of the workloads",
+        "The development and test environments of the workload teams",
+        "The resources of one workload that must stay isolated from others",
         "Shared services such as the firewall and connectivity to on-premises"
       ],
       "correctIndex": 3,
@@ -262,7 +262,7 @@
       "options": [
         "Yes, provided that both spokes are in the same region",
         "No, because virtual network peering is not transitive",
-        "No, because spokes are never permitted to communicate",
+        "No, because a virtual network can have only one peering",
         "Yes, because all peered networks form one flat network"
       ],
       "correctIndex": 1,
@@ -278,10 +278,10 @@
       "competencyKey": "cloud.network-architecture",
       "text": "What is Azure Private Link service used for?",
       "options": [
-        "Publishing your own service to all users over the public internet",
-        "Offering your own service to consumers over private connectivity",
-        "Copying a virtual network from one subscription into another one",
-        "Replacing the identity provider that signs users in to a service"
+        "Connecting your on-premises network to Azure through a dedicated circuit",
+        "Letting consumers reach your own service from their own virtual networks",
+        "Joining your virtual network to a consumer's network through peering",
+        "Resolving internal host names for resources in your virtual networks"
       ],
       "correctIndex": 1,
       "explanation": "Consumers connect through a private endpoint in their own network without peering.",
@@ -296,10 +296,10 @@
       "competencyKey": "cloud.identity-governance",
       "text": "What are the three parts of an Azure role assignment?",
       "options": [
-        "A username, a password and a network address range",
-        "A policy, a budget and an alert recipient",
+        "A managed identity, an access key and a resource group",
+        "A user account, a policy definition and a region",
         "A security principal, a role definition and a scope",
-        "A subscription, a region and a resource type"
+        "A subscription, an owner group and an expiry date"
       ],
       "correctIndex": 2,
       "explanation": "An assignment grants a principal the permissions of a role at a particular scope.",
@@ -312,15 +312,15 @@
     {
       "id": "cloud-solutions-architect-018",
       "competencyKey": "cloud.identity-governance",
-      "text": "Which practice follows least privilege?",
+      "text": "A developer must manage the web apps in one resource group and nothing else. Which role assignment follows least privilege?",
       "options": [
-        "Grant Owner on the subscription to avoid later access requests",
-        "Grant Contributor on every subscription to each new developer",
-        "Grant a narrow role at the smallest scope that does the job",
-        "Share one administrator account among the members of the team"
+        "Contributor on that resource group",
+        "Website Contributor on the whole subscription",
+        "Website Contributor on that resource group",
+        "Reader on the subscription and its resources"
       ],
       "correctIndex": 2,
-      "explanation": "Narrow roles and scopes limit what a compromised or mistaken identity can change.",
+      "explanation": "It gives the needed actions on the needed resources and no more. Contributor covers other resource types too, and a subscription scope covers other resource groups.",
       "source": {
         "title": "What is Azure role-based access control (Azure RBAC)?",
         "publisher": "Microsoft Learn",
@@ -330,12 +330,12 @@
     {
       "id": "cloud-solutions-architect-019",
       "competencyKey": "cloud.identity-governance",
-      "text": "What is the purpose of an Azure landing zone?",
+      "text": "What is an Azure landing zone?",
       "options": [
         "A single resource group that holds all of the company's workloads",
         "A prepared, governed environment into which workloads can be deployed",
-        "A storage account where files are placed before they are processed",
-        "A test page that is shown while an application is being deployed"
+        "A storage area where raw data files arrive before they are processed",
+        "A test environment where each release is checked before production"
       ],
       "correctIndex": 1,
       "explanation": "It sets up management groups, identity, networking and policy before workloads arrive.",
@@ -348,33 +348,33 @@
     {
       "id": "cloud-solutions-architect-020",
       "competencyKey": "cloud.identity-governance",
-      "text": "Which tool prevents resources from being created in regions that are not allowed?",
+      "text": "A user has the Contributor role on a subscription and the Reader role on one resource group in it. What can the user do in that resource group?",
       "options": [
-        "Azure Policy",
-        "Azure Monitor",
-        "Azure Key Vault",
-        "Azure Advisor"
+        "Manage its resources, because role permissions add up",
+        "Only view its resources, because the narrower scope wins",
+        "Only view its resources, because the stricter role wins",
+        "Nothing, until one of the two conflicting roles is removed"
       ],
       "correctIndex": 0,
-      "explanation": "Azure Policy evaluates and enforces rules on resources, including allowed locations.",
+      "explanation": "Azure RBAC is additive, so the effective permissions are the sum of the role assignments. The Contributor role on the subscription also applies in the resource group, and the Reader role changes nothing.",
       "source": {
-        "title": "Considerations and recommendations for multitenant Azure landing zone scenarios",
-        "publisher": "Microsoft Learn (Cloud Adoption Framework)",
-        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/multi-tenant/considerations-recommendations"
+        "title": "What is Azure role-based access control (Azure RBAC)?",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/overview"
       }
     },
     {
       "id": "cloud-solutions-architect-021",
       "competencyKey": "cloud.zero-trust-security",
-      "text": "What are the three guiding principles of Zero Trust?",
+      "text": "What are the three guiding principles of Zero Trust in Microsoft's model?",
       "options": [
-        "Filter by address, hide the servers and rotate logs",
-        "Verify explicitly, use least privilege and assume breach",
-        "Trust the intranet, block the internet and audit yearly",
-        "Encrypt once, authenticate once and never ask again"
+        "Defend the perimeter, segment the network and encrypt all traffic",
+        "Verify explicitly, use least privilege and assume compromise",
+        "Protect confidentiality, protect integrity and ensure availability",
+        "Authenticate once, encrypt stored data and log each access request"
       ],
       "correctIndex": 1,
-      "explanation": "Zero Trust grants no implicit trust based on network location.",
+      "explanation": "These principles replace implicit trust based on network location. Microsoft's Zero Trust overview now says \"assume compromise\" for the principle that it earlier called \"assume breach\".",
       "source": {
         "title": "Zero Trust as a security foundation",
         "publisher": "Microsoft Learn",
@@ -384,15 +384,15 @@
     {
       "id": "cloud-solutions-architect-022",
       "competencyKey": "cloud.zero-trust-security",
-      "text": "A request comes from inside the corporate network. How does Zero Trust treat it?",
+      "text": "An administrator needs elevated Azure rights for about one hour each month. Which access fits Zero Trust best?",
       "options": [
-        "It allows it if the device has been connected for an hour",
-        "It allows it because the internal network is a trusted place",
-        "It still authenticates and authorizes it like any other request",
-        "It blocks it until an administrator approves each request"
+        "A permanent admin role protected by multifactor sign-in",
+        "A just-in-time elevation that ends after a short time",
+        "A permanent admin role that works only on office devices",
+        "A shared admin account with its password kept in a vault"
       ],
-      "correctIndex": 2,
-      "explanation": "Being inside a network perimeter is not evidence that a request is legitimate.",
+      "correctIndex": 1,
+      "explanation": "Least privilege also limits time: the rights exist only while the task needs them, so a stolen account is worth less.",
       "source": {
         "title": "Zero Trust security in Azure",
         "publisher": "Microsoft Learn",
@@ -402,15 +402,15 @@
     {
       "id": "cloud-solutions-architect-023",
       "competencyKey": "cloud.zero-trust-security",
-      "text": "What protects data while it moves between a client and a service?",
+      "text": "What protects data on the network between a client and an Azure service?",
       "options": [
-        "Encryption in transit, such as TLS",
-        "A daily backup kept in a second region",
-        "A strong password on the database account",
-        "Encryption at rest on the service's disks"
+        "Transport Layer Security",
+        "Transparent Data Encryption",
+        "Customer-managed keys",
+        "Azure Disk Encryption"
       ],
       "correctIndex": 0,
-      "explanation": "Encryption at rest protects stored data, while TLS protects it on the wire.",
+      "explanation": "TLS encrypts data in transit. Transparent Data Encryption and Azure Disk Encryption protect data at rest, and customer-managed keys give control of the keys for encryption at rest.",
       "source": {
         "title": "Azure encryption overview",
         "publisher": "Microsoft Learn",
@@ -420,19 +420,19 @@
     {
       "id": "cloud-solutions-architect-024",
       "competencyKey": "cloud.zero-trust-security",
-      "text": "How should Zero Trust be introduced into an estate with old and new systems?",
+      "text": "An organization starts to adopt Zero Trust across old and new systems. According to Microsoft, what do most adoptions start with?",
       "options": [
-        "By buying one product that provides Zero Trust without changes",
-        "Incrementally, starting with identity and the most critical assets",
-        "Only for new systems, leaving the old ones on a trusted network",
-        "All at once, by replacing each old system during one weekend"
+        "Network segmentation with firewalls",
+        "Access control based on identity",
+        "Encryption of data at rest",
+        "Immutable backups of critical data"
       ],
       "correctIndex": 1,
-      "explanation": "It is a strategy applied step by step, prioritized by risk.",
+      "explanation": "Most Zero Trust journeys start with access control and use identity as the primary control. Network security remains important, but it does not lead the strategy.",
       "source": {
-        "title": "Zero trust: building a mixed estate",
-        "publisher": "National Cyber Security Centre",
-        "url": "https://www.ncsc.gov.uk/guidance/zero-trust-building-a-mixed-estate"
+        "title": "Zero Trust security in Azure",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/security/fundamentals/zero-trust"
       }
     },
     {
@@ -440,9 +440,9 @@
       "competencyKey": "cloud.data-architecture",
       "text": "What does the CQRS pattern separate?",
       "options": [
-        "The encrypted columns from the unencrypted ones in a table",
-        "The application code from the infrastructure that runs it",
-        "The users who are internal from the users who are external",
+        "The log of past events from the current state of the data",
+        "The data that is used daily from the data in the archive",
+        "The data of each tenant from the data of other tenants",
         "The model that changes data from the model that reads it"
       ],
       "correctIndex": 3,
@@ -459,9 +459,9 @@
       "text": "What is a cost of using CQRS with a separate read store?",
       "options": [
         "Reads can be stale until the read store catches up",
-        "Writes can no longer be validated by the application",
-        "The system can no longer be deployed in the cloud",
-        "Queries must be written in the same model as commands"
+        "Reads and writes have to scale together as one unit",
+        "Reads and writes compete more for the same locks",
+        "Queries need more joins to build each result"
       ],
       "correctIndex": 0,
       "explanation": "Updating the read store asynchronously introduces eventual consistency.",
@@ -474,15 +474,15 @@
     {
       "id": "cloud-solutions-architect-027",
       "competencyKey": "cloud.data-architecture",
-      "text": "Which kind of store suits large analytical queries that aggregate a few columns over many rows?",
+      "text": "An application must find all employees who report directly or indirectly to a manager. Which kind of data store suits this query best?",
       "options": [
-        "A column-oriented analytical store",
-        "An in-memory cache of session objects",
-        "A row-oriented transactional database",
-        "A message queue with a dead-letter queue"
+        "A graph store",
+        "A key-value store",
+        "A document store",
+        "A time-series store"
       ],
       "correctIndex": 0,
-      "explanation": "Columnar storage reads only the needed columns and compresses them well.",
+      "explanation": "A graph store holds objects and their relationships, so it can follow a chain of relationships efficiently.",
       "source": {
         "title": "Choose an analytical data store in Azure",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -492,15 +492,15 @@
     {
       "id": "cloud-solutions-architect-028",
       "competencyKey": "cloud.data-architecture",
-      "text": "What does a lakehouse combine?",
+      "text": "What is a data lakehouse?",
       "options": [
-        "A cache in front of a document database in every deployed region",
-        "A relational database with a message broker for each of its tables",
-        "Low-cost data lake storage with warehouse-style tables and transactions",
-        "A backup vault with a content delivery network for static files"
+        "A data lake in which each domain team manages its own folder",
+        "A data warehouse that is loaded each night from a separate lake",
+        "Lake storage with warehouse features such as ACID transactions",
+        "A data warehouse that keeps its tables in memory for fast reports"
       ],
       "correctIndex": 2,
-      "explanation": "Open table formats add reliability and SQL performance on top of lake storage.",
+      "explanation": "A lakehouse combines the benefits of data lakes and data warehouses. In Azure Databricks, Delta Lake adds ACID transactions and schema enforcement to the lake.",
       "source": {
         "title": "What is a data lakehouse?",
         "publisher": "Microsoft Learn (Azure Databricks)",
@@ -512,9 +512,9 @@
       "competencyKey": "cloud.data-architecture",
       "text": "Which principle is part of data mesh?",
       "options": [
-        "Data is deleted as soon as the application that wrote it has used it",
-        "All data is copied into a single database with a single schema",
-        "One central team builds and owns each pipeline in the company",
+        "A central data office approves each query on sensitive data",
+        "Each domain loads its data into one shared warehouse schema",
+        "One central team builds and owns the pipelines of the domains",
         "Domain teams own their data and serve it as a product"
       ],
       "correctIndex": 3,
@@ -530,9 +530,9 @@
       "competencyKey": "cloud.integration-api-architecture",
       "text": "An API operation takes several minutes. What does the asynchronous request-reply pattern return first?",
       "options": [
-        "200 OK with an empty body while the work continues in secret",
+        "200 OK with a body that says the work has already finished",
         "504 Gateway Timeout so that the client knows it must wait",
-        "301 Moved Permanently to a server that will do the work",
+        "303 See Other with the address of the finished result",
         "202 Accepted with a location where the status can be checked"
       ],
       "correctIndex": 3,
@@ -546,15 +546,15 @@
     {
       "id": "cloud-solutions-architect-031",
       "competencyKey": "cloud.integration-api-architecture",
-      "text": "Which request should be safe to repeat with the same effect?",
+      "text": "By HTTP rules, which request must have the same effect when a client sends it once or several times?",
       "options": [
-        "POST that charges a card without any key",
-        "PUT of a full resource representation",
-        "POST that creates a new order each time",
-        "PATCH that adds one to a counter on each call"
+        "POST to /orders with a new order",
+        "PUT to /orders/12 with the full order",
+        "POST to /orders/12/items with one item",
+        "PATCH to /orders/12 that adds one unit"
       ],
       "correctIndex": 1,
-      "explanation": "PUT is defined as idempotent, while creating or incrementing changes the result every time.",
+      "explanation": "PUT must be idempotent: it replaces the resource with the same full content each time. POST and PATCH are not guaranteed to be idempotent.",
       "source": {
         "title": "Best practices for RESTful web API design",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -564,15 +564,15 @@
     {
       "id": "cloud-solutions-architect-032",
       "competencyKey": "cloud.integration-api-architecture",
-      "text": "How should a large collection be returned by a web API?",
+      "text": "A mobile page must send 25 small requests to one API before it can load. Which change to the API design helps most?",
       "options": [
-        "As a compressed file that is rebuilt on every single call",
-        "In one response, so that the client makes only one call",
-        "In pages, with a limit and a way to get the next page",
-        "As one request per item, each requested by its number"
+        "Split each resource into several smaller ones",
+        "Offer one resource for each database table",
+        "Use POST instead of GET for the requests",
+        "Return related data together in larger resources"
       ],
-      "correctIndex": 2,
-      "explanation": "Pagination bounds the response size and protects the service and the client.",
+      "correctIndex": 3,
+      "explanation": "Many small resources make an API chatty. Combining related data lets the client load the page with fewer round trips.",
       "source": {
         "title": "Best practices for RESTful web API design",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -582,15 +582,15 @@
     {
       "id": "cloud-solutions-architect-033",
       "competencyKey": "cloud.integration-api-architecture",
-      "text": "How can one slow dependency bring down a whole system?",
+      "text": "Which caller behaviour can turn one slow backend into a cascading failure?",
       "options": [
-        "Callers hold resources while waiting and retries add more load",
-        "Each caller is automatically shut down by the cloud provider",
-        "The network encrypts the traffic twice and halves the bandwidth",
-        "The slow service uses up the disk space of all of its callers"
+        "Callers hold threads while they wait, and retries add more load",
+        "Callers give up after a short deadline and release their threads",
+        "Callers reject some new requests before their queues are full",
+        "Callers return cached or simpler results during the slowdown"
       ],
       "correctIndex": 0,
-      "explanation": "Deadlines, limited retries and load shedding stop the failure from spreading.",
+      "explanation": "Waiting requests use up the caller's threads, and retries send even more traffic to the slow backend. Short deadlines, load shedding and simpler results limit the failure.",
       "source": {
         "title": "Addressing Cascading Failures",
         "publisher": "Google SRE",
@@ -600,33 +600,33 @@
     {
       "id": "cloud-solutions-architect-034",
       "competencyKey": "cloud.integration-api-architecture",
-      "text": "What does an API management service typically provide in front of backend APIs?",
+      "text": "What does an API gateway typically provide in front of backend services?",
       "options": [
-        "A compiler that turns the backend code into a different language",
-        "A single entry point that applies authentication, quotas and policies",
-        "A guarantee that the backend services never return an error",
-        "A database in which every backend service stores its business data"
+        "A broker that delivers each event to the services that subscribed",
+        "A single entry point that handles routing, authentication and logging",
+        "A shared store for the business data that the services exchange",
+        "A scheduler that places and restarts the containers of each service"
       ],
       "correctIndex": 1,
-      "explanation": "A gateway centralizes cross-cutting concerns for API consumers.",
+      "explanation": "Clients call the gateway instead of each service, so shared concerns are handled in one place.",
       "source": {
-        "title": "Workspaces in Azure API Management",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/azure/api-management/workspaces-overview"
+        "title": "Microservices architecture style",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
       }
     },
     {
       "id": "cloud-solutions-architect-035",
       "competencyKey": "cloud.ai-solution-architecture",
-      "text": "What should be in place before tuning a RAG solution's chunking and retrieval?",
+      "text": "In Microsoft's RAG design guide, what should a team gather before it works on chunking and retrieval?",
       "options": [
-        "The largest model available, so that retrieval quality matters less",
-        "A production launch, so that only real users judge the first version",
-        "An evaluation set of representative questions with expected answers",
-        "A decision never to change the embedding model after the first index"
+        "Groundedness and relevancy scores for the model's answers",
+        "Metadata such as titles and keywords for each text chunk",
+        "Representative test documents and a set of test queries",
+        "Embedding distances that show how similar the chunks are"
       ],
       "correctIndex": 2,
-      "explanation": "Without a test set, there is no way to tell whether a change helps.",
+      "explanation": "Test documents and queries let the team judge whether a later change to chunking or retrieval helps.",
       "source": {
         "title": "Design and develop a RAG solution",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -636,15 +636,15 @@
     {
       "id": "cloud-solutions-architect-036",
       "competencyKey": "cloud.ai-solution-architecture",
-      "text": "Why add a reranking step after the first retrieval?",
+      "text": "In a RAG solution, why add a reranking step after the first retrieval?",
       "options": [
-        "It removes the need to create embeddings for the documents",
-        "It encrypts the passages before they are sent to the model",
-        "It reorders the candidates so that the most relevant come first",
-        "It doubles the number of documents that are held in the index"
+        "It finds relevant chunks in the index that the first retrieval missed",
+        "It splits a complex question into several simpler search queries",
+        "It reorders the retrieved chunks so that the most relevant come first",
+        "It adds titles and keywords to the chunks before they are indexed"
       ],
       "correctIndex": 2,
-      "explanation": "A reranker scores each candidate against the query more carefully than the initial search.",
+      "explanation": "A reranker scores each retrieved chunk against the query more carefully than the initial search.",
       "source": {
         "title": "Information retrieval",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -654,35 +654,35 @@
     {
       "id": "cloud-solutions-architect-037",
       "competencyKey": "cloud.ai-solution-architecture",
-      "text": "An AI agent can issue refunds. Which control matters most?",
+      "text": "An AI agent can issue refunds. Which control best limits the damage from a wrong or manipulated decision?",
       "options": [
-        "Record the refunds only if a customer complains later",
-        "Give the agent access to all of the finance systems",
-        "Ask the model in its prompt to be careful with money",
-        "Limit the amount and require human approval above it"
+        "Log each refund and review the log at the end of the month",
+        "Tell the model in its prompt to refuse large refunds",
+        "Use a more capable model with a lower temperature",
+        "Require a person to approve refunds above a set amount"
       ],
       "correctIndex": 3,
-      "explanation": "Enforced limits and approval bound the damage from errors or injected instructions.",
+      "explanation": "Approval outside the model stops a costly refund before it happens, even if the model is wrong. A log shows the damage only afterwards.",
       "source": {
-        "title": "LLM06:2025 Excessive Agency",
-        "publisher": "OWASP Gen AI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM06_ExcessiveAgency.md"
+        "title": "Architecture and governance for AI agents",
+        "publisher": "Microsoft Learn (Cloud Adoption Framework)",
+        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai-agents/architecture-governance"
       }
     },
     {
       "id": "cloud-solutions-architect-038",
       "competencyKey": "cloud.ai-solution-architecture",
-      "text": "How should an architecture prepare for hosted models being retired?",
+      "text": "In Microsoft Foundry, a model that your company already deploys is now deprecated but not yet retired. What does this mean?",
       "options": [
-        "Copy the hosted model's weights into your own storage account",
-        "Hard-code the model name in each service that makes a call to it",
-        "Keep the model choice configurable and re-evaluate before switching",
-        "Assume that a model stays available for as long as it is being used"
+        "Your deployments keep working, but new customers cannot use the model",
+        "Your deployments return errors, but you can still export their settings",
+        "Your deployments keep working, but you can no longer create or manage them",
+        "Your deployments go back to preview, so their weights and API can change"
       ],
-      "correctIndex": 2,
-      "explanation": "Models have lifecycles, so upgrades should be a routine, tested change.",
+      "correctIndex": 0,
+      "explanation": "Deprecation closes the model to new customers. Requests from existing customers fail only after the model is retired.",
       "source": {
-        "title": "Foundry Models lifecycle and support policy",
+        "title": "Microsoft Foundry Models lifecycle and support policy",
         "publisher": "Microsoft Learn",
         "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirements"
       }
@@ -690,33 +690,33 @@
     {
       "id": "cloud-solutions-architect-039",
       "competencyKey": "cloud.ai-solution-architecture",
-      "text": "Where should the authorization for documents used by an AI assistant be enforced?",
+      "text": "A user asks a RAG assistant to compare the leave policies of three countries. Each policy is in its own document. Which step before the search helps most?",
       "options": [
-        "In the user interface, which hides the restricted search results",
-        "In the model's training, which excludes the confidential names",
-        "In the retrieval layer, using the identity of the signed-in user",
-        "In the system prompt, which tells the model what it may reveal"
+        "Shorten the question to its two most important words",
+        "Break the question into one subquery for each country",
+        "Correct the spelling and the grammar of the question",
+        "Limit the search to the document that changed last"
       ],
-      "correctIndex": 2,
-      "explanation": "Content the user may not see must never reach the model's context.",
+      "correctIndex": 1,
+      "explanation": "Each simpler subquery can find the passages for one country, and the results are then combined as context for the answer.",
       "source": {
-        "title": "LLM06:2025 Excessive Agency",
-        "publisher": "OWASP Gen AI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM06_ExcessiveAgency.md"
+        "title": "Information retrieval",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval"
       }
     },
     {
       "id": "cloud-solutions-architect-040",
       "competencyKey": "cloud.cost-finops",
-      "text": "What does a budget in Azure Cost Management do by default when it is exceeded?",
+      "text": "What does a budget in Microsoft Cost Management do by default when it is exceeded?",
       "options": [
-        "Reduces the size of each virtual machine by one step",
-        "Deletes the most expensive resources in the subscription",
-        "Blocks every new deployment until the next billing month",
-        "Sends the configured alerts, without stopping resources"
+        "It lowers the autoscale limits of the resources in its scope",
+        "It blocks new deployments in its scope until the next period",
+        "It stops the resources in its scope until the next period",
+        "It sends the configured alerts, and the resources keep running"
       ],
       "correctIndex": 3,
-      "explanation": "Budgets notify; stopping or changing resources needs explicit automation.",
+      "explanation": "A budget notifies people. Reducing or stopping charges needs an action group that runs automated actions.",
       "source": {
         "title": "What is Microsoft Cost Management",
         "publisher": "Microsoft Learn",
@@ -726,15 +726,15 @@
     {
       "id": "cloud-solutions-architect-041",
       "competencyKey": "cloud.cost-finops",
-      "text": "What makes cloud cost allocation to teams possible?",
+      "text": "What makes it possible to assign cloud cost to the team that caused it?",
       "options": [
-        "A single shared resource group for all of the workloads",
-        "A monthly invoice total that is divided into equal parts",
-        "A consistent structure of subscriptions and resource tags",
-        "A rule that engineers must not look at any cost reports"
+        "A shared reservation that covers the usage of several teams",
+        "A budget with an alert on the total spend of the organization",
+        "A consistent structure of accounts or subscriptions, and tags",
+        "An invoice total that is divided equally between the teams"
       ],
       "correctIndex": 2,
-      "explanation": "Tags and hierarchy let spend be attributed to its owner.",
+      "explanation": "Accounts and tags show who owns each resource, so its cost can be assigned to that owner.",
       "source": {
         "title": "Allocation",
         "publisher": "FinOps Foundation",
@@ -744,15 +744,33 @@
     {
       "id": "cloud-solutions-architect-042",
       "competencyKey": "cloud.cost-finops",
-      "text": "When do reservations or savings plans save money?",
+      "text": "Which usage pattern suits a reservation or savings plan best?",
       "options": [
-        "When there is a steady baseline of usage that will continue",
-        "When the workload runs for a few hours once in each quarter",
-        "When the resources are already free under a trial agreement",
-        "When nobody knows whether the project will survive the month"
+        "A steady baseline that continues for the whole commitment term",
+        "Batch jobs that run at irregular times and can be interrupted",
+        "A test environment that is used for a few days in each month",
+        "A new service whose demand cannot be predicted at this time"
       ],
       "correctIndex": 0,
-      "explanation": "A commitment discounts usage but is wasted if the usage disappears.",
+      "explanation": "You commit in advance for a lower price, so the discount pays off only when usage stays consistent.",
+      "source": {
+        "title": "What is Microsoft Cost Management",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/overview-cost-management"
+      }
+    },
+    {
+      "id": "cloud-solutions-architect-043",
+      "competencyKey": "cloud.cost-finops",
+      "text": "A company holds reservations for Azure virtual machines, but its workloads now change often. Which step makes its commitment more flexible?",
+      "options": [
+        "Trade in the reservations for a savings plan",
+        "Limit the reservations to one resource group",
+        "Pay for the reservations monthly, not upfront",
+        "Set a budget alert for the reserved machines"
+      ],
+      "correctIndex": 0,
+      "explanation": "Azure lets customers trade in such reservations for a savings plan, which is a more flexible commitment.",
       "source": {
         "title": "Self-service trade-in for savings plans",
         "publisher": "Microsoft Learn (Microsoft Cost Management)",
@@ -760,35 +778,17 @@
       }
     },
     {
-      "id": "cloud-solutions-architect-043",
-      "competencyKey": "cloud.cost-finops",
-      "text": "Why track cost per transaction as well as total spend?",
-      "options": [
-        "It makes the total monthly invoice lower by itself",
-        "It shows whether efficiency holds as the business grows",
-        "It fixes the price that the provider charges for a year",
-        "It removes the need to tag or group any resources"
-      ],
-      "correctIndex": 1,
-      "explanation": "Unit cost connects spending to value delivered.",
-      "source": {
-        "title": "Unit Economics",
-        "publisher": "FinOps Foundation",
-        "url": "https://www.finops.org/framework/capabilities/unit-economics/"
-      }
-    },
-    {
       "id": "cloud-solutions-architect-044",
       "competencyKey": "cloud.cost-finops",
-      "text": "Total spend rose 20% while active customers rose 40%. What does a unit cost view show?",
+      "text": "Total spend rose 20% while active customers rose 40%. What happened to the cost per customer?",
       "options": [
-        "The budget has been exceeded by exactly 20%",
-        "The cost of serving each customer has fallen",
-        "The system has become less efficient to run",
-        "Nothing, since only the total bill matters"
+        "It rose by about 20%",
+        "It fell by about 14%",
+        "It fell by about 20%",
+        "It fell by about 50%"
       ],
       "correctIndex": 1,
-      "explanation": "Dividing spend by a business measure separates growth from waste.",
+      "explanation": "Divide 1.20 by 1.40 to get about 0.86, so each customer costs about 14% less than before.",
       "source": {
         "title": "Unit Economics",
         "publisher": "FinOps Foundation",
@@ -798,15 +798,15 @@
     {
       "id": "cloud-solutions-architect-045",
       "competencyKey": "cloud.operability-slo",
-      "text": "Which is a good service level indicator for a web API?",
+      "text": "Which is the best service level indicator (SLI) for a web API that customers use?",
       "options": [
-        "The number of lines in the API's configuration repository",
-        "The proportion of requests served successfully within 300 ms",
-        "The average age of the engineers who are on the on-call rota",
-        "The number of virtual machines that the API is running on"
+        "The average CPU use of the servers behind the API",
+        "The share of requests that succeed within 300 ms",
+        "The agreed target of 99.9% successful requests",
+        "The number of API releases in the last month"
       ],
       "correctIndex": 1,
-      "explanation": "An indicator should measure what users experience, such as success and latency.",
+      "explanation": "An indicator measures what users experience, such as success and latency. A target for that measure is an objective (SLO).",
       "source": {
         "title": "Service Level Objectives",
         "publisher": "Google SRE",
@@ -816,19 +816,19 @@
     {
       "id": "cloud-solutions-architect-046",
       "competencyKey": "cloud.operability-slo",
-      "text": "Why not set an availability target of 100%?",
+      "text": "What does a service level agreement (SLA) add to a service level objective (SLO)?",
       "options": [
-        "It is easy to reach, so it gives the team nothing to work toward at all",
-        "A target of 100% means that monitoring is no longer permitted to alert",
-        "Cloud providers forbid their customers from setting a target of 100%",
-        "It costs greatly more and users cannot tell the difference from very high"
+        "A measured indicator that shows the service level",
+        "A target value that the service should reach",
+        "Explicit consequences when the target is missed",
+        "A time window over which the results count"
       ],
-      "correctIndex": 3,
-      "explanation": "The right target balances user needs against cost and the speed of change.",
+      "correctIndex": 2,
+      "explanation": "An SLA is a contract with users, so a miss has a consequence, such as a refund. An SLO is only the target.",
       "source": {
-        "title": "Embracing Risk",
+        "title": "Service Level Objectives",
         "publisher": "Google SRE",
-        "url": "https://sre.google/sre-book/embracing-risk/"
+        "url": "https://sre.google/sre-book/service-level-objectives/"
       }
     },
     {
@@ -837,9 +837,9 @@
       "text": "What is an error budget?",
       "options": [
         "The amount of unreliability allowed by the service level objective",
-        "The money set aside to pay customers when a service is unavailable",
-        "The count of exceptions that the logging system can store each day",
-        "The number of engineers available to work on defects in a sprint"
+        "The credit that customers receive when a service misses its SLA",
+        "The time allowed to restore the service after an outage has started",
+        "The number of failed requests at which the on-call team is paged"
       ],
       "correctIndex": 0,
       "explanation": "With a 99.9% objective, the remaining 0.1% is the budget.",
@@ -852,15 +852,15 @@
     {
       "id": "cloud-solutions-architect-048",
       "competencyKey": "cloud.operability-slo",
-      "text": "What are the three signals most commonly named in observability?",
+      "text": "According to OpenTelemetry, which signals must application code emit to be observable?",
       "options": [
-        "Builds, tests and releases",
-        "Alerts, tickets and emails",
-        "CPU, memory and disk",
+        "Alerts, dashboards and reports",
+        "CPU, memory and disk use",
+        "Latency, traffic and errors",
         "Traces, metrics and logs"
       ],
       "correctIndex": 3,
-      "explanation": "OpenTelemetry describes traces, metrics and logs as core signals.",
+      "explanation": "These are types of telemetry. Latency or CPU use are values that a metric can hold, and alerts are built on top of the data.",
       "source": {
         "title": "Observability primer",
         "publisher": "OpenTelemetry",
@@ -870,15 +870,15 @@
     {
       "id": "cloud-solutions-architect-049",
       "competencyKey": "cloud.operability-slo",
-      "text": "What does a correlation or trace ID make possible?",
+      "text": "An engineer reads the logs of several services to debug one slow request. What makes these logs much more useful?",
       "options": [
-        "Preventing a client from sending the same request two times",
-        "Encrypting the request body from the client to the database",
-        "Following one request across the services that handled it",
-        "Choosing the cheapest region in which to run each service"
+        "Each entry carries the host name of its server",
+        "Each service writes its entries to its own file",
+        "Each service logs at its most detailed level",
+        "Each entry carries the trace ID of its request"
       ],
-      "correctIndex": 2,
-      "explanation": "Propagating the ID links logs and spans that belong to the same request.",
+      "correctIndex": 3,
+      "explanation": "With a trace ID, the entries that belong to the same request can be found and put in context across services.",
       "source": {
         "title": "Observability primer",
         "publisher": "OpenTelemetry",
@@ -888,15 +888,15 @@
     {
       "id": "cloud-solutions-architect-050",
       "competencyKey": "cloud.performance-scalability",
-      "text": "What must be decided when data is cached?",
+      "text": "Product prices are cached but can change in the database. What keeps users from seeing old prices for long?",
       "options": [
-        "Which programming language the cache is written in",
-        "Which users are allowed to clear their own browser",
-        "How to stop the source of truth from changing at all",
-        "How long it may be stale and how it is invalidated"
+        "Load the prices into the cache when the application starts",
+        "Give the cache more memory so that fewer entries are evicted",
+        "Keep a separate cache in the memory of each application instance",
+        "Set an expiration time and remove an entry when its price changes"
       ],
       "correctIndex": 3,
-      "explanation": "A cache trades freshness for speed, so expiry and invalidation need a policy.",
+      "explanation": "A cache trades freshness for speed, so it needs a rule for expiry and for invalidation after a change.",
       "source": {
         "title": "Caching guidance",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -910,7 +910,7 @@
       "options": [
         "Moving one instance to a larger machine size",
         "Adding or removing instances of a service",
-        "Splitting the source code into more repositories",
+        "Caching the results of frequent requests",
         "Adding more memory to a single database server"
       ],
       "correctIndex": 1,
@@ -926,10 +926,10 @@
       "competencyKey": "cloud.performance-scalability",
       "text": "What makes a web service easy to scale out?",
       "options": [
-        "It keeps no session state in the memory of one instance",
-        "It relies on each user always reaching the same instance",
+        "It keeps no user session in the memory of an instance",
+        "It sends each user back to the instance that served them first",
         "It stores uploaded files on the local disk of each instance",
-        "It holds an exclusive lock on the database while it runs"
+        "It runs on larger machines than its current load requires"
       ],
       "correctIndex": 0,
       "explanation": "Stateless instances can be added or removed without losing user data.",
@@ -942,15 +942,15 @@
     {
       "id": "cloud-solutions-architect-053",
       "competencyKey": "cloud.performance-scalability",
-      "text": "What should be done first when a system is said to be slow?",
+      "text": "In Google Cloud's performance optimization process, what should a team do before it designs the application?",
       "options": [
-        "Measure against a target to find where the time is spent",
-        "Rewrite the slowest-looking code in a lower-level language",
-        "Add a cache in front of each service that the system calls",
-        "Double the size of every component in the whole system"
+        "Define performance requirements for each layer of the stack",
+        "Rightsize the cloud resources that the application is using",
+        "Analyze logs, traces and metrics from the running system",
+        "Redesign components that no longer meet changing demand"
       ],
       "correctIndex": 0,
-      "explanation": "Measurement locates the bottleneck and avoids optimizing the wrong part.",
+      "explanation": "The requirements guide the design. Monitoring, rightsizing and redesign come later in the cycle.",
       "source": {
         "title": "Well-Architected Framework: Performance optimization pillar",
         "publisher": "Google Cloud",
@@ -962,10 +962,10 @@
       "competencyKey": "cloud.modernization-migration",
       "text": "How does the Strangler Fig pattern modernize a legacy system?",
       "options": [
-        "Freezes the system and builds new products next to it",
+        "Rewrites the system and moves all users over on one day",
         "Replaces functions step by step behind a routing layer",
-        "Copies the system to the cloud without any change at all",
-        "Rewrites the whole system and switches over on one day"
+        "Keeps the old system and puts a new API in front of it",
+        "Moves the system to cloud servers with its code unchanged"
       ],
       "correctIndex": 1,
       "explanation": "Traffic moves gradually to new components until the old system can be removed.",
@@ -980,8 +980,8 @@
       "competencyKey": "cloud.modernization-migration",
       "text": "What does \"rehost\" mean in a cloud migration?",
       "options": [
-        "Replacing a workload with a bought software as a service",
-        "Rebuilding a workload from nothing on cloud-native services",
+        "Replacing a workload with a software-as-a-service product",
+        "Rebuilding a workload as a new cloud-native solution",
         "Moving a workload with little or no change to its code",
         "Switching off a workload that is no longer being used"
       ],
@@ -996,15 +996,15 @@
     {
       "id": "cloud-solutions-architect-056",
       "competencyKey": "cloud.modernization-migration",
-      "text": "An application has no users and no business value. Which migration strategy applies?",
+      "text": "In the AWS migration strategies, which application is the best candidate for \"retire\"?",
       "options": [
-        "Retire it",
-        "Refactor it",
-        "Rehost it",
-        "Replatform it"
+        "One that has had no inbound connections for 90 days",
+        "One that needs hardware with no cloud equivalent",
+        "One that was upgraded in the data center last month",
+        "One whose vendor will release a SaaS version next year"
       ],
       "correctIndex": 0,
-      "explanation": "Decommissioning removes cost and risk and avoids migrating something unneeded.",
+      "explanation": "An application that nothing connects to can usually be shut down. The other cases are common reasons to retain an application for now.",
       "source": {
         "title": "About the migration strategies",
         "publisher": "AWS Prescriptive Guidance",
@@ -1016,28 +1016,28 @@
       "competencyKey": "cloud.modernization-migration",
       "text": "What is \"replatforming\"?",
       "options": [
-        "Redesigning the application's domain model before anything moves",
+        "Redesigning the application's architecture before anything moves",
         "Buying a different product that does the same job as a service",
-        "Making limited changes to use a managed capability during the move",
+        "Making limited code changes to use a managed platform in the move",
         "Keeping the application on-premises and connecting it by a VPN"
       ],
       "correctIndex": 2,
-      "explanation": "For example, moving a self-managed database to a managed service without redesigning the application.",
+      "explanation": "For example, a self-managed database moves to a managed database service, and the application is not redesigned.",
       "source": {
-        "title": "About the migration strategies",
-        "publisher": "AWS Prescriptive Guidance",
-        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html"
+        "title": "Migration strategies",
+        "publisher": "Microsoft Learn (Cloud Adoption Framework)",
+        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/migration/rationalization-strategies"
       }
     },
     {
       "id": "cloud-solutions-architect-058",
       "competencyKey": "cloud.architecture-governance",
-      "text": "What should an architecture decision record capture besides the decision?",
+      "text": "What should an architecture decision record (ADR) capture besides the decision itself?",
       "options": [
-        "The salary cost of the engineers who will implement it",
-        "The full source code of the components that are affected",
+        "The detailed design of each component and its interfaces",
+        "The project schedule and the owner of each delivery task",
         "The context, the options considered and the consequences",
-        "The names of everyone who attended each related meeting"
+        "The test results and release notes of the new version"
       ],
       "correctIndex": 2,
       "explanation": "Recording why lets later readers judge whether the reasons still hold.",
@@ -1070,13 +1070,13 @@
       "competencyKey": "cloud.architecture-governance",
       "text": "What is the purpose of a Well-Architected review of a workload?",
       "options": [
-        "To certify that the workload can never suffer any failure again",
-        "To count the resources so that licences can be renewed on time",
-        "To find risks against quality pillars and prioritize improvements",
-        "To choose a different cloud provider for the whole organization"
+        "To certify that it meets the legal and industry rules that apply to it",
+        "To run it under peak load and record the highest throughput reached",
+        "To assess its design against quality pillars and get recommendations",
+        "To compare its running cost with the prices of other cloud providers"
       ],
       "correctIndex": 2,
-      "explanation": "The review assesses the design against pillars such as reliability and security.",
+      "explanation": "The review examines the design against pillars such as reliability and security, and recommends improvements.",
       "source": {
         "title": "Azure Well-Architected Review",
         "publisher": "Microsoft Learn",
@@ -1086,15 +1086,15 @@
     {
       "id": "cloud-solutions-architect-061",
       "competencyKey": "cloud.stakeholder-leadership",
-      "text": "Which set lists the five pillars of the Azure Well-Architected Framework?",
+      "text": "Higher reliability would raise the cost of a workload. How does the Azure Well-Architected Framework treat such a conflict between pillars?",
       "options": [
-        "Reliability, security, cost, operational excellence and performance",
-        "Plan, build, test, release and operate",
-        "Compute, storage, network, database and identity",
-        "Strategy, plan, ready, adopt and govern"
+        "As a trade-off to balance against the business requirements",
+        "As a design error to remove before the workload goes live",
+        "As a question of rank, with cost decided before reliability",
+        "As a gap that the provider's service level agreement covers"
       ],
       "correctIndex": 0,
-      "explanation": "The pillars are reliability, security, cost optimization, operational excellence and performance efficiency.",
+      "explanation": "The framework asks teams to balance decisions across the pillars, based on what the business needs.",
       "source": {
         "title": "What is the Azure Well-Architected Framework?",
         "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
@@ -1106,31 +1106,31 @@
       "competencyKey": "cloud.stakeholder-leadership",
       "text": "A stakeholder wants the highest availability at the lowest cost. What should the architect do?",
       "options": [
-        "Show the trade-off with options and let the business choose the target",
-        "Choose the cheapest design and do not mention the availability",
-        "Choose the most expensive design without discussing the price",
-        "Promise both and decide later which of the two will be given up"
+        "Show what each availability level costs and agree on a target together",
+        "Design for the highest availability and look for savings after launch",
+        "Choose the cheapest design and add redundancy after the first outage",
+        "Use the availability in the provider's SLA as the target for the system"
       ],
       "correctIndex": 0,
-      "explanation": "Architects make trade-offs visible so that the people accountable can decide.",
+      "explanation": "The business can weigh the loss from downtime against the cost, so both sides can agree on a realistic target.",
       "source": {
-        "title": "Well-Architected Framework: Cost optimization pillar",
-        "publisher": "Google Cloud",
-        "url": "https://docs.cloud.google.com/architecture/framework/cost-optimization"
+        "title": "Architecture strategies for defining reliability targets",
+        "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/reliability/metrics"
       }
     },
     {
       "id": "cloud-solutions-architect-063",
       "competencyKey": "cloud.stakeholder-leadership",
-      "text": "What should a cloud adoption plan start from?",
+      "text": "According to Microsoft's Cloud Adoption Framework, who should have overall accountability for Azure adoption?",
       "options": [
-        "The personal preference of the most senior engineer there",
-        "The list of newest services that the provider has released",
-        "The number of virtual machines that the company now owns",
-        "The business outcomes that the move is meant to achieve"
+        "The engineer who knows the Azure services and their limits best",
+        "The lead of the team whose workload is the first to move to Azure",
+        "The finance analyst who checks the Azure invoices every month",
+        "Someone with authority to align cloud investment with business goals"
       ],
       "correctIndex": 3,
-      "explanation": "Outcomes decide which workloads move, in what order and how success is judged.",
+      "explanation": "This person oversees progress against the cloud strategy and is the escalation point for decisions that affect the whole organization.",
       "source": {
         "title": "Planning for Azure adoption",
         "publisher": "Microsoft Learn (Cloud Adoption Framework)",
@@ -1140,15 +1140,15 @@
     {
       "id": "cloud-solutions-architect-064",
       "competencyKey": "cloud.stakeholder-leadership",
-      "text": "How should an architect explain technical risk to executives?",
+      "text": "An architect explains an outage risk to executives. Which information best helps them decide how much to spend on reliability?",
       "options": [
-        "By avoiding the subject until an outage makes it unavoidable",
-        "With detailed network diagrams and the names of each protocol",
-        "With a single colour code and no explanation of what it means",
-        "In terms of business impact, likelihood and the choices available"
+        "The list of components that could fail, with the error rate of each",
+        "The SLA of each service in the design, with the credits that it pays",
+        "The number of open defects, sorted by their technical severity",
+        "The expected loss of revenue, compared with the cost of each option"
       ],
       "correctIndex": 3,
-      "explanation": "Leaders decide well when risk is linked to outcomes and options.",
+      "explanation": "Decision makers compare the loss from downtime with the cost of avoiding it.",
       "source": {
         "title": "Architecture strategies for defining reliability targets",
         "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
@@ -1158,15 +1158,15 @@
     {
       "id": "cloud-solutions-architect-065",
       "competencyKey": "cloud.delivery-engineering",
-      "text": "What is the purpose of continuous integration?",
+      "text": "What is the main purpose of continuous integration?",
       "options": [
-        "Merge all branches by hand on the day before a release",
-        "Build and test each change soon after it is committed",
-        "Move the source code to a new repository on each build",
-        "Release to production once at the end of each quarter"
+        "Deploy each approved build to production without manual steps",
+        "Merge and test code changes automatically to find bugs early",
+        "Create the same infrastructure in each environment from code",
+        "Watch the live application and alert the team about errors"
       ],
       "correctIndex": 1,
-      "explanation": "Frequent automated integration finds problems while they are small.",
+      "explanation": "Frequent automated merging and testing finds bugs while they are small and easy to fix.",
       "source": {
         "title": "What is Azure Pipelines?",
         "publisher": "Microsoft Learn",
@@ -1176,15 +1176,15 @@
     {
       "id": "cloud-solutions-architect-066",
       "competencyKey": "cloud.delivery-engineering",
-      "text": "What is a benefit of infrastructure as code with a tool such as Bicep?",
+      "text": "What is a benefit of defining infrastructure as code with Bicep?",
       "options": [
-        "Manual changes in the portal are automatically written back to code",
-        "Environments can be reviewed, versioned and recreated consistently",
-        "Resources no longer incur any cost once they are described in code",
-        "No permissions are needed in order to deploy the described resources"
+        "Changes made in the portal are written back to the Bicep file",
+        "The same file gives consistent results each time it is deployed",
+        "A local state file is kept, so Azure does not need to be queried",
+        "Resources in the file skip Azure Policy checks when they deploy"
       ],
       "correctIndex": 1,
-      "explanation": "Declarative templates make infrastructure repeatable and reviewable.",
+      "explanation": "Bicep files are idempotent, so deploying the same file again gives the same resources in the same state.",
       "source": {
         "title": "What is Bicep?",
         "publisher": "Microsoft Learn",
@@ -1196,10 +1196,10 @@
       "competencyKey": "cloud.delivery-engineering",
       "text": "What does it mean that a deployment template is declarative?",
       "options": [
-        "It lists the exact commands that must run one after another",
-        "It can be run only once against each resource group",
+        "It lists the commands to run and the order in which they run",
+        "It deletes and recreates the resources each time that it runs",
         "It states the desired end state, not the steps to reach it",
-        "It asks the operator to confirm each resource by hand"
+        "It reads the live resources and writes code to describe them"
       ],
       "correctIndex": 2,
       "explanation": "The platform works out what to create or change to match the description.",
@@ -1214,9 +1214,9 @@
       "competencyKey": "cloud.delivery-engineering",
       "text": "In GitOps, what is the source of truth for the desired state of a cluster?",
       "options": [
-        "The laptop of the engineer who last ran a deployment command",
-        "A shared document that describes the intended configuration",
-        "The live cluster, whose state is copied into Git once a month",
+        "The Kubernetes API server that holds the live object definitions",
+        "The container registry that stores the tagged release images",
+        "The log of the last deployment that the CI pipeline completed",
         "A Git repository that an agent reconciles the cluster against"
       ],
       "correctIndex": 3,
@@ -1230,33 +1230,33 @@
     {
       "id": "cloud-solutions-architect-069",
       "competencyKey": "cloud.delivery-engineering",
-      "text": "Why build an artifact once and promote it through environments?",
+      "text": "Before a Bicep deployment runs, a team wants to see which Azure resources it would create, change or delete. What should the team use?",
       "options": [
-        "What was tested is exactly what reaches production",
-        "It allows developers to edit the artifact in production",
-        "Each environment then needs no configuration of its own",
-        "The build can be skipped for environments after the first"
+        "The Bicep linter",
+        "The what-if operation",
+        "The decompile command",
+        "The Azure activity log"
       ],
-      "correctIndex": 0,
-      "explanation": "Rebuilding per environment can introduce differences that were never tested.",
+      "correctIndex": 1,
+      "explanation": "What-if compares the file with the current resources and lists the expected changes without making them.",
       "source": {
-        "title": "Build: Track Basics",
-        "publisher": "SLSA (The Linux Foundation)",
-        "url": "https://slsa.dev/spec/v1.2/build-track-basics"
+        "title": "What is Bicep?",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview"
       }
     },
     {
       "id": "cloud-solutions-architect-070",
       "competencyKey": "cloud.quality-test-strategy",
-      "text": "What does the test pyramid recommend?",
+      "text": "A test through the user interface finds a bug that no unit test caught. What does Martin Fowler advise before you fix the bug?",
       "options": [
-        "Many end-to-end tests and very few unit tests",
-        "Manual testing of each release instead of automation",
-        "An equal number of tests at each of the levels",
-        "Many fast unit tests and few slow end-to-end tests"
+        "Reproduce the bug with a unit test",
+        "Add more UI tests for the same screen",
+        "Replace the UI test with a manual check",
+        "Rewrite the UI test so that it runs faster"
       ],
-      "correctIndex": 3,
-      "explanation": "Lower-level tests are faster, cheaper and less brittle.",
+      "correctIndex": 0,
+      "explanation": "A unit test that shows the bug is fast and precise, and it helps to keep the bug from coming back.",
       "source": {
         "title": "Test Pyramid",
         "publisher": "martinfowler.com",
@@ -1268,13 +1268,13 @@
       "competencyKey": "cloud.quality-test-strategy",
       "text": "What does an integration test check that a unit test usually does not?",
       "options": [
-        "That a single function returns the expected value",
-        "That the product meets its sales target after launch",
-        "That components work together with real infrastructure",
-        "That the code follows the team's naming convention"
+        "That one method returns the value that is expected for a given input",
+        "That the app keeps its response time under a peak number of users",
+        "That parts of the app work together with infrastructure such as a database",
+        "That the packages that the app uses have no publicly known vulnerabilities"
       ],
       "correctIndex": 2,
-      "explanation": "Integration tests exercise boundaries such as databases, files and HTTP.",
+      "explanation": "Integration tests include supporting infrastructure, such as the database, file system and network.",
       "source": {
         "title": "Integration tests in ASP.NET Core",
         "publisher": "Microsoft Learn",
@@ -1286,13 +1286,13 @@
       "competencyKey": "cloud.quality-test-strategy",
       "text": "What is chaos engineering?",
       "options": [
-        "Turning off monitoring to see whether anyone notices the change",
-        "Random changes to production code by developers who are on call",
-        "Controlled experiments that test how a system behaves under failure",
-        "Releasing without testing in order to learn what users will find"
+        "Load tests that raise traffic until a system reaches its limit",
+        "Random inputs sent to an interface to find crashes in its code",
+        "Controlled experiments that show how a system copes with failure",
+        "Simulated attacks that look for gaps in a system's security"
       ],
       "correctIndex": 2,
-      "explanation": "Experiments start from a steady-state hypothesis and limit the blast radius.",
+      "explanation": "Teams introduce realistic failures in a controlled experiment to uncover weaknesses in the system.",
       "source": {
         "title": "PRINCIPLES OF CHAOS ENGINEERING",
         "publisher": "Principles of Chaos Engineering",
@@ -1302,15 +1302,15 @@
     {
       "id": "cloud-solutions-architect-073",
       "competencyKey": "cloud.quality-test-strategy",
-      "text": "What should limit a chaos experiment in production?",
+      "text": "A chaos experiment will run in production. What must the team make sure of?",
       "options": [
-        "A lack of any notice to the people on call",
-        "The removal of backups so that risk is realistic",
-        "A small blast radius and a way to stop it at once",
-        "A rule that it runs until something has broken"
+        "That it is run one time and is not repeated or automated",
+        "That the steady state is defined after the results are in",
+        "That any harm to customers is kept small and contained",
+        "That it uses internal metrics, not the system's output"
       ],
       "correctIndex": 2,
-      "explanation": "Experiments should reveal weaknesses without causing serious harm.",
+      "explanation": "The principles allow some short-term impact, but the team must minimize and contain the fallout.",
       "source": {
         "title": "PRINCIPLES OF CHAOS ENGINEERING",
         "publisher": "Principles of Chaos Engineering",
@@ -1320,15 +1320,15 @@
     {
       "id": "cloud-solutions-architect-074",
       "competencyKey": "cloud.quality-test-strategy",
-      "text": "Two services are owned by different teams. Which test catches a breaking change in their interface early?",
+      "text": "A team's unit tests break at each refactoring, although the behaviour of the code stays the same. What is the most likely cause?",
       "options": [
-        "A load test of the shared network",
-        "A contract test",
-        "A spelling check of the API document",
-        "A unit test of one private method"
+        "They cover edge cases in addition to the normal path",
+        "They run on each commit instead of once every night",
+        "They check internal structure instead of observable behaviour",
+        "They call the public methods instead of the private ones"
       ],
-      "correctIndex": 1,
-      "explanation": "Contract tests verify that the provider still meets what consumers expect.",
+      "correctIndex": 2,
+      "explanation": "Tests that are tied to how the code is built fail when its structure changes, even if its results are still right.",
       "source": {
         "title": "The Practical Test Pyramid",
         "publisher": "Martin Fowler (article by Ham Vocke)",
@@ -1338,15 +1338,15 @@
     {
       "id": "cloud-solutions-architect-075",
       "competencyKey": "cloud.ai-assisted-engineering",
-      "text": "What should a developer do before accepting an AI code suggestion?",
+      "text": "An AI code suggestion compiles and looks right. What should the developer do before relying on it?",
       "options": [
-        "Read and understand it, and check it with tests",
-        "Accept it when the suggestion is long and detailed",
-        "Accept it if it compiles on the first attempt",
-        "Ask the same assistant whether the code is correct"
+        "Review its logic and test that it behaves as intended",
+        "Accept it, because code that compiles is semantically correct",
+        "Accept it, because the tool's filters remove incorrect code",
+        "Ask the same assistant to confirm that the code is correct"
       ],
       "correctIndex": 0,
-      "explanation": "Suggestions can be plausible and wrong, and the developer remains responsible.",
+      "explanation": "Suggestions can look valid and still be wrong, and the developer is responsible for checking them.",
       "source": {
         "title": "Application card: GitHub Copilot inline suggestions",
         "publisher": "GitHub Docs",
@@ -1356,33 +1356,33 @@
     {
       "id": "cloud-solutions-architect-076",
       "competencyKey": "cloud.ai-assisted-engineering",
-      "text": "Generated HTML from a model is shown on a web page. What risk must be handled?",
+      "text": "An organization wants to lower the licence risk of code that GitHub Copilot suggests inline. Which setting addresses this most directly?",
       "options": [
-        "Cross-site scripting from unescaped output",
-        "Loss of precision in decimal arithmetic",
-        "Expiry of the site's TLS certificate",
-        "Deadlock in the database that stores it"
+        "Scanning its repositories for stored secrets",
+        "Excluding its private files from the context",
+        "Requiring signed commits on each repository",
+        "Blocking suggestions that match public code"
       ],
-      "correctIndex": 0,
-      "explanation": "Model output must be encoded or sanitized like any untrusted input.",
+      "correctIndex": 3,
+      "explanation": "Code that matches public code can fall under that code's licence. Copilot can be set to block such matches.",
       "source": {
-        "title": "OWASP LLM05: 2025 Improper Output Handling",
-        "publisher": "OWASP Gen AI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md"
+        "title": "Application card: GitHub Copilot inline suggestions",
+        "publisher": "GitHub Docs",
+        "url": "https://docs.github.com/en/copilot/responsible-use/inline-suggestions"
       }
     },
     {
       "id": "cloud-solutions-architect-077",
       "competencyKey": "cloud.ai-assisted-engineering",
-      "text": "What is a sensible boundary for a coding agent working on a repository?",
+      "text": "Which workflow is a sensible boundary for a coding agent on a repository?",
       "options": [
-        "It pushes directly to the main branch and deploys",
-        "It may disable failing tests so that its build passes",
-        "It holds the production database password in its prompt",
-        "It proposes changes on a branch that a person reviews"
+        "It commits to the default branch, and a person reviews it later",
+        "It approves and merges its own pull request when the tests pass",
+        "It works with a maintainer's token, and its commits are logged",
+        "It pushes to its own branch, and a person reviews before the merge"
       ],
       "correctIndex": 3,
-      "explanation": "Review and restricted permissions keep people in control of what ships.",
+      "explanation": "A separate branch and a human review before merging keep people in control of what ships.",
       "source": {
         "title": "Application card: GitHub Copilot Agents",
         "publisher": "GitHub Docs",
@@ -1392,15 +1392,15 @@
     {
       "id": "cloud-solutions-architect-078",
       "competencyKey": "cloud.ai-assisted-engineering",
-      "text": "Why measure the effect of AI tools on delivery instead of assuming it?",
+      "text": "Why measure the effect of AI tools on delivery instead of asking developers to estimate it?",
       "options": [
-        "Perceived speed can differ from the measured result",
-        "The tools report their own benefit with full accuracy",
-        "Developers are not able to use a tool that is unmeasured",
-        "Measuring makes the tools generate code much faster"
+        "Developers' own estimates of their speedup can be unreliable",
+        "Developers usually report that the tools have slowed them down",
+        "Estimates cover code quality, while measurement covers speed",
+        "One measured result stays valid for later versions of a tool"
       ],
       "correctIndex": 0,
-      "explanation": "Controlled studies have found gaps between how fast developers felt and what was measured.",
+      "explanation": "METR reports that developers' own estimates of their speedup can be quite unreliable.",
       "source": {
         "title": "We are Changing our Developer Productivity Experiment Design",
         "publisher": "METR",
@@ -1412,31 +1412,31 @@
       "competencyKey": "cloud.ai-agent-landing-zone",
       "text": "Why give each AI agent its own identity?",
       "options": [
-        "The agent's answers become more accurate and shorter",
-        "The agent then needs no permissions to call any service",
-        "All agents can share the administrator's credentials",
+        "Its calls to other services then need no role assignments",
+        "It then gets the same access as the person who created it",
+        "Its model calls then count against a separate token quota",
         "Its access can be scoped, audited and revoked on its own"
       ],
       "correctIndex": 3,
-      "explanation": "A distinct identity makes an agent's actions attributable and controllable.",
+      "explanation": "A distinct identity gives each agent independent access, accountability and lifecycle control.",
       "source": {
-        "title": "What is Microsoft Entra Agent ID?",
+        "title": "Best practices for Microsoft Entra Agent ID",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id"
+        "url": "https://learn.microsoft.com/en-us/entra/agent-id/best-practices-agent-id"
       }
     },
     {
       "id": "cloud-solutions-architect-080",
       "competencyKey": "cloud.ai-agent-landing-zone",
-      "text": "How should an agent authenticate to an Azure resource?",
+      "text": "A company requires multifactor authentication (MFA) for its staff. How should Conditional Access control an AI agent that runs without a user?",
       "options": [
-        "With the signed-in developer's own personal password",
-        "With a password written into the agent's system prompt",
-        "With a managed or agent identity and no stored secret",
-        "With a shared key that is committed to the repository"
+        "With the staff policy, and MFA codes sent to the agent's sponsor",
+        "With a separate policy that uses risk signals and named locations",
+        "With the staff policy, and one MFA check when the agent is created",
+        "With a separate policy that asks for a longer password than staff use"
       ],
-      "correctIndex": 2,
-      "explanation": "Platform-managed credentials avoid secrets that can be copied or leaked.",
+      "correctIndex": 1,
+      "explanation": "An agent cannot answer an interactive prompt such as MFA, so its policy must rely on signals that need no person.",
       "source": {
         "title": "Best practices for Microsoft Entra Agent ID",
         "publisher": "Microsoft Learn",
@@ -1446,12 +1446,12 @@
     {
       "id": "cloud-solutions-architect-081",
       "competencyKey": "cloud.ai-agent-landing-zone",
-      "text": "An agent is no longer used. What should happen to its identity?",
+      "text": "An AI agent is no longer used. What should happen to its identity?",
       "options": [
-        "Disable or delete it and remove its access",
-        "Raise its permissions so that it stays active",
-        "Rename it and leave its role assignments in place",
-        "Keep it in case another team wants to reuse it"
+        "Decommission it and remove the access that it has",
+        "Keep it enabled until its credentials expire",
+        "Mark it as inactive and keep its role assignments",
+        "Give its permissions to another agent that is active"
       ],
       "correctIndex": 0,
       "explanation": "Unused identities with access are an unnecessary attack surface.",
@@ -1464,15 +1464,15 @@
     {
       "id": "cloud-solutions-architect-082",
       "competencyKey": "cloud.ai-agent-landing-zone",
-      "text": "What distinguishes an AI agent from a single model call?",
+      "text": "What lets an AI agent act on other systems instead of only producing text?",
       "options": [
-        "It returns an answer without reading any input at all",
-        "It can choose and use tools over several steps toward a goal",
-        "It is a model that was trained again for each new request",
-        "It always runs without any instructions from a developer"
+        "A system prompt that names the systems and describes them",
+        "The tools that it can call, such as APIs and code execution",
+        "A larger context window that holds more of the task's data",
+        "Fine-tuning on documents that come from the other systems"
       ],
       "correctIndex": 1,
-      "explanation": "Agents combine a model with instructions and tools in a loop.",
+      "explanation": "Agents act through tools; a prompt, more context or more training does not connect the model to a system.",
       "source": {
         "title": "Agents in Microsoft Foundry",
         "publisher": "Microsoft Learn (Microsoft Foundry)",
@@ -1482,12 +1482,12 @@
     {
       "id": "cloud-solutions-architect-083",
       "competencyKey": "cloud.ai-agent-landing-zone",
-      "text": "Which capability helps an organization govern many agents?",
+      "text": "A company runs many AI agents and wants to review and retire them. What does it need first?",
       "options": [
-        "No logging, so that agent conversations stay private",
-        "One shared account that every agent signs in with",
-        "A rule that each team hides its agents from others",
-        "A central inventory with owners and policies"
+        "A shared service account that the agents sign in with",
+        "A gateway that spreads model calls over several regions",
+        "A common system prompt that the agents load at startup",
+        "An inventory that records each agent and its owner"
       ],
       "correctIndex": 3,
       "explanation": "You cannot govern or retire agents that nobody has recorded.",
@@ -1500,15 +1500,15 @@
     {
       "id": "cloud-solutions-architect-084",
       "competencyKey": "cloud.multi-region-ai-resilience",
-      "text": "What is a difference between a global and a regional model deployment?",
+      "text": "In Microsoft Foundry, what is a difference between a global and a regional model deployment?",
       "options": [
-        "A regional one cannot be called from an application in that region",
-        "A regional one is free while a global one is billed per token",
-        "A global one may process requests outside the deployment's region",
-        "A global one always keeps processing inside a single data centre"
+        "A global one stores data at rest in the regions that serve requests",
+        "A regional one has a higher default quota than a global standard one",
+        "A global one may process prompts outside the resource's geography",
+        "A global standard one costs more because it spans many regions"
       ],
       "correctIndex": 2,
-      "explanation": "Global deployments route for capacity, which affects data processing location.",
+      "explanation": "A global deployment can process prompts in any geography where the model is deployed, while data at rest stays in the designated geography.",
       "source": {
         "title": "Deployment types for Microsoft Foundry Models",
         "publisher": "Microsoft Learn (Microsoft Foundry)",
@@ -1520,13 +1520,13 @@
       "competencyKey": "cloud.multi-region-ai-resilience",
       "text": "How can an application survive a regional outage of a model service?",
       "options": [
-        "Increase the token limit of the deployment in the failed region",
-        "Deploy in a second region and fail over to it through a gateway",
-        "Retry the same endpoint continuously until the region returns",
-        "Cache the system prompt in the memory of each application instance"
+        "Turn on zone redundancy for the resources in the primary region",
+        "Deploy the model in a second region and fail over through a gateway",
+        "Raise the token quota of the deployment in the primary region",
+        "Retry the failed endpoint with longer waits between the attempts"
       ],
       "correctIndex": 1,
-      "explanation": "Redundant deployments and routing logic remove the single region dependency.",
+      "explanation": "A second regional deployment and failover logic remove the dependency on one region; zone redundancy covers only zone failures.",
       "source": {
         "title": "High availability and resiliency for Microsoft Foundry projects and Agent Services",
         "publisher": "Microsoft Learn (Microsoft Foundry)",
@@ -1536,15 +1536,15 @@
     {
       "id": "cloud-solutions-architect-086",
       "competencyKey": "cloud.multi-region-ai-resilience",
-      "text": "Why might an application use a cross-region inference profile?",
+      "text": "An application on Amazon Bedrock must use several AWS Regions but keep inference inside the EU. Which option fits?",
       "options": [
-        "To train the model separately in each of the listed regions",
-        "To avoid any need for identity permissions on the model calls",
-        "To guarantee that data never leaves the source region at all",
-        "To spread traffic and absorb bursts beyond one region's capacity"
+        "A global cross-Region inference profile",
+        "Provisioned Throughput in a single EU Region",
+        "On-demand calls to a model in one EU Region",
+        "An EU geographic cross-Region inference profile"
       ],
       "correctIndex": 3,
-      "explanation": "Requests are routed among regions in the profile, which raises throughput.",
+      "explanation": "A geographic profile routes requests among Regions inside one geography, while a global profile can use Regions worldwide.",
       "source": {
         "title": "Route model inference requests across AWS Regions with cross-Region inference",
         "publisher": "AWS (Amazon Bedrock User Guide)",
@@ -1556,17 +1556,17 @@
       "competencyKey": "cloud.multi-region-ai-resilience",
       "text": "Besides the model deployment, what must a recovery region for an AI app also have?",
       "options": [
-        "The data, indexes and configuration that the app depends on",
-        "Only a copy of the application's logo and style sheets",
-        "Nothing else, since a model holds all of the app's state",
-        "A different programming language for the same services"
+        "The data, search indexes and configuration that the app uses",
+        "A newer version of the model than the primary region runs",
+        "A separate Microsoft Entra tenant with its own user accounts",
+        "A fine-tuned model that is trained on that region's own data"
       ],
       "correctIndex": 0,
-      "explanation": "A second model endpoint is of no use if the knowledge index or settings are missing.",
+      "explanation": "A second model endpoint is of no use if the data, indexes or settings that the app needs are missing.",
       "source": {
-        "title": "Develop a disaster recovery plan for multi-region deployments",
-        "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
-        "url": "https://learn.microsoft.com/en-us/azure/well-architected/design-guides/disaster-recovery"
+        "title": "High availability and resiliency for Microsoft Foundry projects and Agent Services",
+        "publisher": "Microsoft Learn (Microsoft Foundry)",
+        "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/high-availability-resiliency"
       }
     },
     {
@@ -1574,13 +1574,13 @@
       "competencyKey": "cloud.sustainability-cost-design",
       "text": "What does the Software Carbon Intensity specification express?",
       "options": [
-        "The total electricity bill of a company for one year",
-        "The temperature of the processors under full load",
-        "The number of servers that a data centre can hold",
-        "Carbon emissions per unit of work done by the software"
+        "The total yearly emissions of a company's software",
+        "The share of a data centre's energy that is renewable",
+        "The electricity that a server uses during one hour",
+        "The carbon emissions per unit of work that software does"
       ],
       "correctIndex": 3,
-      "explanation": "A rate per functional unit allows fair comparison over time.",
+      "explanation": "The score is a rate per functional unit, such as a user or an API call, and not a total.",
       "source": {
         "title": "Software Carbon Intensity (SCI) Specification",
         "publisher": "Green Software Foundation",
@@ -1592,10 +1592,10 @@
       "competencyKey": "cloud.sustainability-cost-design",
       "text": "Which design choice usually reduces both cost and emissions?",
       "options": [
-        "Running every environment at full size all the time",
-        "Removing idle capacity by scaling with demand",
-        "Keeping all data in the most expensive storage tier",
-        "Replicating every workload to all available regions"
+        "Sizing for the yearly peak so that scaling is not needed",
+        "Scaling with demand so that little capacity is idle",
+        "Running a full standby copy in a second region",
+        "Using larger machines so that the load on each stays low"
       ],
       "correctIndex": 1,
       "explanation": "Unused resources consume money and energy without delivering value.",
@@ -1608,33 +1608,33 @@
     {
       "id": "cloud-solutions-architect-090",
       "competencyKey": "cloud.sustainability-cost-design",
-      "text": "A batch job is not time-critical. How can it be made greener?",
+      "text": "A batch job is not time-critical. How can its carbon emissions be reduced?",
       "options": [
         "Run it when or where the electricity is lower in carbon",
-        "Store its input twice so that reading it is faster",
-        "Run it repeatedly so that the servers never become idle",
-        "Move it to a larger machine that it cannot fully use"
+        "Run it in the region that has the lowest network latency",
+        "Split it over more servers so that each one is less busy",
+        "Run it as soon as it is ready so that it ends earlier"
       ],
       "correctIndex": 0,
-      "explanation": "Carbon-aware scheduling shifts flexible work to cleaner energy.",
+      "explanation": "Flexible work can move to a time or region with cleaner electricity.",
       "source": {
-        "title": "Sustainability workload documentation",
-        "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
-        "url": "https://learn.microsoft.com/en-us/azure/well-architected/sustainability/"
+        "title": "Software Carbon Intensity (SCI) Specification",
+        "publisher": "Green Software Foundation",
+        "url": "https://sci.greensoftware.foundation/"
       }
     },
     {
       "id": "cloud-solutions-architect-091",
       "competencyKey": "cloud.confidential-computing-sovereignty",
-      "text": "What does confidential computing protect?",
+      "text": "Which data does confidential computing add protection for?",
       "options": [
-        "Data while it is being processed, in a trusted execution environment",
-        "Data only while it is sent over a network between two services",
-        "Data only while it is stored on disk in an encrypted storage account",
-        "Source code from being read by the developers who maintain it"
+        "Data in use, while it is processed in memory",
+        "Data in transit, while it moves between services",
+        "Data at rest, while it is stored on a disk",
+        "Data in backups, while they are kept offsite"
       ],
       "correctIndex": 0,
-      "explanation": "It completes the protection of data at rest and in transit with protection in use.",
+      "explanation": "It runs the computation in a hardware-based trusted execution environment, which completes the protection at rest and in transit.",
       "source": {
         "title": "What is confidential computing?",
         "publisher": "Microsoft Learn",
@@ -1644,15 +1644,15 @@
     {
       "id": "cloud-solutions-architect-092",
       "competencyKey": "cloud.confidential-computing-sovereignty",
-      "text": "What is a reason to use customer-managed keys?",
+      "text": "What do customer-managed keys give a customer that platform-managed keys do not?",
       "options": [
-        "To let the provider choose when access to the data ends",
-        "To remove the need to back up the key that protects the data",
-        "To control the rotation and revocation of the encryption key",
-        "To make the stored data readable without any key at all"
+        "Encryption at rest, which is off without such a key",
+        "A stronger cipher than platform-managed keys use",
+        "Control over creating, managing and deleting the key",
+        "Key maintenance that is left fully to the provider"
       ],
       "correctIndex": 2,
-      "explanation": "Holding control of the key adds control and also the duty to protect it.",
+      "explanation": "The customer creates, manages and deletes the key, and so also has the duty to protect it.",
       "source": {
         "title": "Key management in Azure",
         "publisher": "Microsoft Learn",
@@ -1664,13 +1664,13 @@
       "competencyKey": "cloud.confidential-computing-sovereignty",
       "text": "What protection does a confidential virtual machine add?",
       "options": [
-        "Its disks are copied to a second region every few minutes",
-        "Its operating system can no longer receive any updates",
-        "Its memory is isolated and encrypted by the processor hardware",
-        "Its public address is hidden from every user of the internet"
+        "Its disks are replicated to a second region by default",
+        "Its guest administrators cannot see the data inside it",
+        "Hardware isolates it from the hypervisor and host code",
+        "Its network traffic passes through a dedicated firewall"
       ],
       "correctIndex": 2,
-      "explanation": "Hardware-based isolation keeps the host and hypervisor from reading guest memory.",
+      "explanation": "A hardware-enforced boundary separates the workload from the virtualization stack that runs it.",
       "source": {
         "title": "About Azure confidential VMs",
         "publisher": "Microsoft Learn",
@@ -1680,15 +1680,15 @@
     {
       "id": "cloud-solutions-architect-094",
       "competencyKey": "cloud.confidential-computing-sovereignty",
-      "text": "What does data residency mean?",
+      "text": "Which measure addresses a data residency requirement?",
       "options": [
-        "Where data is stored and processed geographically",
-        "How long data is kept before it must be deleted",
-        "How many copies of the data are kept for safety",
-        "Which team in a company is the owner of the data"
+        "Deploying the services only in approved geographies",
+        "Encrypting the data with a customer-managed key",
+        "Requiring customer approval for support access",
+        "Deleting the data when its retention period ends"
       ],
       "correctIndex": 0,
-      "explanation": "Residency requirements restrict the locations, which affects service and region choices.",
+      "explanation": "Residency is about where data is stored and processed, so the choice of location is what meets the requirement.",
       "source": {
         "title": "What is Sovereign Public Cloud?",
         "publisher": "Microsoft Learn",
@@ -1698,19 +1698,19 @@
     {
       "id": "cloud-solutions-architect-095",
       "competencyKey": "cloud.architecture-governance",
-      "text": "How should teams be kept within architecture standards without slowing each change?",
+      "text": "In the AWS process for architecture decision records (ADRs), a code reviewer finds a change that violates an accepted ADR. What does the reviewer do?",
       "options": [
-        "Let one architect review each line of code that is written",
-        "Require a board meeting before every single commit",
-        "Publish a long document and never check whether it is used",
-        "Automate checks with policy and offer approved defaults"
+        "Approve the change and record the violation as technical debt",
+        "Approve the change and mark the ADR as no longer valid",
+        "Correct the code for the author and then merge the change",
+        "Ask the author to update the code, and point them to the ADR"
       ],
       "correctIndex": 3,
-      "explanation": "Automated guardrails apply rules consistently while teams keep their speed.",
+      "explanation": "ADRs are a reference in code reviews. The author updates the code first, and then peers approve it and it is merged.",
       "source": {
-        "title": "Maintain an architecture decision record (ADR)",
-        "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
-        "url": "https://learn.microsoft.com/en-us/azure/well-architected/architect-role/architecture-decision-record"
+        "title": "Architectural decision record process",
+        "publisher": "AWS Prescriptive Guidance",
+        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html"
       }
     },
     {
@@ -1718,13 +1718,13 @@
       "competencyKey": "cloud.sustainability-cost-design",
       "text": "Old data is rarely read but must be kept for years. What reduces its cost and footprint?",
       "options": [
-        "Export it every night to a new storage account",
-        "Keep it on premium storage with three extra copies",
-        "Load it into an in-memory cache so that it is ready",
-        "Move it to a colder storage tier with a lifecycle rule"
+        "Cache it close to users so that each read costs less",
+        "Add a read replica that serves queries on the old data",
+        "Keep it in the main database and add indexes for it",
+        "Move it out of the main database to an archive tier"
       ],
       "correctIndex": 3,
-      "explanation": "Lifecycle rules place data on storage that matches how often it is used.",
+      "explanation": "Archiving old data reduces resource use, which lowers both cost and emissions.",
       "source": {
         "title": "Well-Architected Framework: Sustainability pillar",
         "publisher": "Google Cloud",

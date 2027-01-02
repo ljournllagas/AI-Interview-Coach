@@ -1,16 +1,16 @@
 {
   "profileKey": "data-engineer",
   "version": 1,
-  "reviewStatus": "draft",
+  "reviewStatus": "reviewed",
   "questions": [
     {
       "id": "data-engineer-001",
       "competencyKey": "data.dimensional-modeling",
       "text": "In a star schema, what does a fact table mainly hold?",
       "options": [
-        "A copy of every source system's tables with no changes at all",
+        "Totals that are already summarized for each separate report",
         "Descriptive attributes, such as a customer's name and segment",
-        "The metadata that describes each column in the warehouse",
+        "The history of changes to the attributes of each dimension",
         "Measurements of business events, with keys to the dimensions"
       ],
       "correctIndex": 3,
@@ -24,15 +24,15 @@
     {
       "id": "data-engineer-002",
       "competencyKey": "data.dimensional-modeling",
-      "text": "What should be decided first when designing a fact table?",
+      "text": "You have chosen the business process for a new fact table. What should you decide next?",
       "options": [
         "The grain: what exactly one row represents",
-        "The number of indexes that each dimension needs",
-        "The colour and order of the dashboard's charts",
-        "The name of the vendor of the reporting tool"
+        "The facts: which numeric measures each row stores",
+        "The dimensions: which context describes each row",
+        "The summary tables: which totals the reports read"
       ],
       "correctIndex": 0,
-      "explanation": "The grain determines which measures and dimensions belong in the table.",
+      "explanation": "The grain comes first because every dimension and measure in the table must be true at that grain.",
       "source": {
         "title": "What Is a Star Schema? Architecture Playbook",
         "publisher": "Teradata",
@@ -44,9 +44,9 @@
       "competencyKey": "data.dimensional-modeling",
       "text": "What is a conformed dimension?",
       "options": [
-        "One that only a single report is permitted to query",
+        "One that combines several unrelated flags in a single table",
         "One that stores the measurements of a business event",
-        "One that has been compressed to use less disk space",
+        "One whose old attribute values are overwritten on change",
         "One shared with the same meaning by several fact tables"
       ],
       "correctIndex": 3,
@@ -62,9 +62,9 @@
       "competencyKey": "data.dimensional-modeling",
       "text": "What does the bus matrix in dimensional warehouse design show?",
       "options": [
-        "Which users have run which dashboards this month",
-        "Which pipelines have failed on which calendar days",
-        "Which servers are linked by which network cables",
+        "Which source columns load which warehouse columns",
+        "Which user groups may query which data marts",
+        "Which data marts are refreshed on which schedule",
         "Which business processes share which dimensions"
       ],
       "correctIndex": 3,
@@ -81,30 +81,30 @@
       "text": "What is the benefit of partitioning a large table by date?",
       "options": [
         "Queries that filter on date can skip the other partitions",
-        "Duplicate rows are removed automatically as data arrives",
-        "Every query becomes faster, whatever column it filters on",
-        "The table no longer needs any storage for its older data"
+        "Rows with a repeated date are rejected when they are loaded",
+        "Queries that filter on any column read fewer partitions",
+        "Joins on customer ID no longer need to move data around"
       ],
       "correctIndex": 0,
       "explanation": "Partition pruning reduces the data scanned when the filter matches the partition column.",
       "source": {
-        "title": "When to partition tables on Databricks",
-        "publisher": "Databricks",
-        "url": "https://docs.databricks.com/aws/en/tables/partitions"
+        "title": "Optimize query computation",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/bigquery/docs/best-practices-performance-compute"
       }
     },
     {
       "id": "data-engineer-006",
       "competencyKey": "data.lakehouse-storage",
-      "text": "What usually happens if a table is partitioned on a high-cardinality column such as user ID?",
+      "text": "What usually happens if a large table is partitioned on a high-cardinality column such as user ID?",
       "options": [
-        "An error, because partitions may only be created on date columns",
-        "A single very large file that can no longer be read in parallel",
-        "Many tiny partitions and files, which slows queries and metadata work",
-        "Perfect pruning for every query with no cost of any other kind"
+        "The write fails, because a partition column must hold dates",
+        "One very large file that can no longer be read in parallel",
+        "Many tiny partitions and files, which slow down the queries",
+        "Fewer partitions than with a date column, so more is scanned"
       ],
       "correctIndex": 2,
-      "explanation": "Small files and excessive metadata outweigh the benefit of pruning.",
+      "explanation": "Many small files and extra metadata outweigh the benefit of pruning.",
       "source": {
         "title": "When to partition tables on Databricks",
         "publisher": "Databricks",
@@ -114,15 +114,15 @@
     {
       "id": "data-engineer-007",
       "competencyKey": "data.lakehouse-storage",
-      "text": "What does clustering a table on a column do?",
+      "text": "What does clustering a lakehouse table on a column do?",
       "options": [
-        "Encrypts the column so that only one role can read its values",
-        "Enforces that the values in the column are unique across rows",
-        "Copies the table to several warehouses so that each one has its own",
-        "Keeps similar values close together so that less data is scanned"
+        "Creates a separate directory for each value of the column",
+        "Enforces that the values in the column are unique",
+        "Stores a second copy of the column as a lookup index",
+        "Keeps similar values close together so that less is scanned"
       ],
       "correctIndex": 3,
-      "explanation": "Co-locating related values lets the engine skip files or blocks.",
+      "explanation": "Co-locating related values lets the engine skip files that cannot match a filter.",
       "source": {
         "title": "Use liquid clustering for tables",
         "publisher": "Databricks",
@@ -132,15 +132,15 @@
     {
       "id": "data-engineer-008",
       "competencyKey": "data.lakehouse-storage",
-      "text": "What do open table formats add to files in a data lake?",
+      "text": "What does a table format such as Delta Lake add to the files in a data lake?",
       "options": [
-        "A web server that renders dashboards for business users",
-        "A message broker that delivers each row to subscribers",
-        "Transactions, schema management and versioned snapshots",
-        "A guarantee that the source data contains no errors"
+        "A query engine that runs SQL without separate compute",
+        "Row-based files that suit many small single-row reads",
+        "Transactions, schema enforcement and a version history",
+        "Automatic copies of each file in a second cloud region"
       ],
       "correctIndex": 2,
-      "explanation": "Table metadata gives atomic writes and time travel over plain files.",
+      "explanation": "Its table metadata gives atomic writes, schema checks and older versions on top of plain files.",
       "source": {
         "title": "What is a data lakehouse?",
         "publisher": "Databricks",
@@ -150,15 +150,15 @@
     {
       "id": "data-engineer-009",
       "competencyKey": "data.streaming-ingestion",
-      "text": "What does at-least-once delivery mean?",
+      "text": "A Kafka consumer processes each message and then commits its offset. It crashes between the two steps. What happens after a restart?",
       "options": [
-        "No message is lost, but some may be delivered more than once",
-        "Messages are delivered only after a consumer asks twice for them",
-        "A message may be lost, but it is never delivered a second time",
-        "Each message is delivered exactly one time with no exceptions"
+        "The message is read again, so it may be processed twice",
+        "The message is skipped, so its result may be lost",
+        "The broker undoes the work, so it counts exactly once",
+        "The partition stays locked until the offset is reset"
       ],
       "correctIndex": 0,
-      "explanation": "Consumers therefore need idempotent processing or deduplication.",
+      "explanation": "This order gives at-least-once delivery, so consumers need idempotent processing or deduplication.",
       "source": {
         "title": "Kafka Message Delivery Guarantees",
         "publisher": "Confluent Documentation",
@@ -168,12 +168,12 @@
     {
       "id": "data-engineer-010",
       "competencyKey": "data.streaming-ingestion",
-      "text": "A consumer may receive the same event twice. How can loading stay correct?",
+      "text": "A consumer may receive the same event twice. Which way of writing keeps the target table correct?",
       "options": [
-        "Rely on the network never to send the same event a second time",
+        "Insert each event in its own transaction, so that no write is partial",
         "Upsert on a unique event key, so that a repeat changes nothing",
-        "Delete the whole table whenever a duplicate event is noticed",
-        "Append every event and let each report remove the duplicates"
+        "Insert each event with a newly generated ID, so that no key repeats",
+        "Add each amount to a running total, so that order does not matter"
       ],
       "correctIndex": 1,
       "explanation": "Idempotent writes make retries safe.",
@@ -186,33 +186,33 @@
     {
       "id": "data-engineer-011",
       "competencyKey": "data.streaming-ingestion",
-      "text": "What problem does the outbox pattern solve?",
+      "text": "A pipeline polls a table for rows with a new updated_at value. Which change does it miss that log-based change data capture records?",
       "options": [
-        "Ordering all of the events from every service in one global list",
-        "Saving a change and publishing its event without one happening alone",
-        "Removing the need for a database in services that publish events",
-        "Compressing events so that the broker needs much less disk space"
+        "Rows inserted since the last poll",
+        "Rows with a change in one column",
+        "Rows deleted from the source table",
+        "Rows updated long after their insert"
       ],
-      "correctIndex": 1,
-      "explanation": "The event is written in the same transaction as the data and relayed afterwards.",
+      "correctIndex": 2,
+      "explanation": "A deleted row is gone, so a query cannot return it. The database log still holds the delete.",
       "source": {
-        "title": "Reliable Microservices Data Exchange With the Outbox Pattern",
-        "publisher": "Debezium",
-        "url": "https://debezium.io/blog/2019/02/19/reliable-microservices-data-exchange-with-the-outbox-pattern/"
+        "title": "Debezium Features",
+        "publisher": "Debezium Documentation",
+        "url": "https://debezium.io/documentation/reference/stable/features.html"
       }
     },
     {
       "id": "data-engineer-012",
       "competencyKey": "data.streaming-ingestion",
-      "text": "A source adds a new field to its files. What should a robust ingestion job do?",
+      "text": "A source adds a new field to its files. How can ingestion handle this without silent data loss?",
       "options": [
-        "Silently drop each file that contains the unexpected field",
-        "Detect the change and evolve or quarantine by an agreed rule",
-        "Rename the other columns so that the new one fits first",
-        "Stop ingesting all sources until someone edits the code"
+        "Read with a fixed schema and ignore any field that it does not list",
+        "Detect the field, then add it to the schema or store it separately",
+        "Match the fields by position, so that their names no longer matter",
+        "Read each listed field as text, so that no type error can occur"
       ],
       "correctIndex": 1,
-      "explanation": "Handling schema change explicitly avoids silent data loss and surprise failures.",
+      "explanation": "Evolving the schema or keeping unexpected fields aside means that no new data disappears unnoticed.",
       "source": {
         "title": "Configure schema inference and evolution in Auto Loader",
         "publisher": "Databricks",
@@ -222,15 +222,15 @@
     {
       "id": "data-engineer-013",
       "competencyKey": "data.pipeline-orchestration",
-      "text": "What does the directed acyclic graph of a pipeline describe?",
+      "text": "What does the directed acyclic graph (DAG) of a pipeline describe?",
       "options": [
-        "A loop that repeats one task until its result stops changing",
-        "The physical servers and the network cables that connect them together",
-        "The tables and foreign keys of the warehouse's data model",
-        "The tasks and the dependencies that order them, with no cycles"
+        "The time slots in which each run may start and must end",
+        "The worker machines and which tasks each of them will run",
+        "The tables to load and the foreign keys between them",
+        "The tasks to run and the dependencies between them"
       ],
       "correctIndex": 3,
-      "explanation": "The scheduler runs a task when the tasks it depends on have succeeded.",
+      "explanation": "By default, the scheduler runs a task when the tasks that it depends on have succeeded.",
       "source": {
         "title": "Dag Runs",
         "publisher": "Apache Airflow Documentation",
@@ -240,11 +240,11 @@
     {
       "id": "data-engineer-014",
       "competencyKey": "data.pipeline-orchestration",
-      "text": "What is a backfill?",
+      "text": "In pipeline orchestration, what is a backfill?",
       "options": [
-        "Restoring a deleted cluster from its configuration file",
-        "Copying production data into a developer's test account",
-        "Filling empty columns with zero before a report is built",
+        "Restoring a table from its last backup after a failed load",
+        "Retrying a failed task by itself until it has succeeded",
+        "Starting a run early so that it ends before a busy period",
         "Running a pipeline for past periods, for example after a fix"
       ],
       "correctIndex": 3,
@@ -260,9 +260,9 @@
       "competencyKey": "data.pipeline-orchestration",
       "text": "What makes a daily load task safe to rerun?",
       "options": [
-        "It reads the current clock to decide what to process",
-        "It appends its rows again to the end of the same table",
-        "It can be run only by the engineer who first wrote it",
+        "It reads the newest rows that the source holds right now",
+        "It appends its rows together with the time of each run",
+        "It waits until the previous day's run has succeeded",
         "It overwrites or merges only the data for its own date"
       ],
       "correctIndex": 3,
@@ -278,10 +278,10 @@
       "competencyKey": "data.pipeline-orchestration",
       "text": "Why should a task not use the current time to choose which data to process?",
       "options": [
-        "It makes each run of the task cost a great deal more",
-        "The scheduler does not allow a task to read the clock",
+        "The scheduler could then not retry the task after a failure",
+        "The task would then need a lock on the table that it reads",
         "A rerun or backfill would then process a different period",
-        "The current time cannot be stored in a database column"
+        "Two tasks of the same run could then not run in parallel"
       ],
       "correctIndex": 2,
       "explanation": "Use the run's scheduled data interval so that reruns are reproducible.",
@@ -297,9 +297,9 @@
       "text": "In Spark, what is a shuffle?",
       "options": [
         "Redistributing data across partitions, for example for a join or group",
-        "Converting the application's code so that it runs without a driver",
-        "Reading input files in a random order to balance the storage system",
-        "Restarting a failed executor on another machine in the same cluster"
+        "Copying a small table in full to each executor, for example for a join",
+        "Moving cached partitions from memory to disk when space runs short",
+        "Starting a second copy of a slow task on another executor in the cluster"
       ],
       "correctIndex": 0,
       "explanation": "Shuffles move data over disk and network and are often the costly step.",
@@ -314,10 +314,10 @@
       "competencyKey": "data.batch-distributed-processing",
       "text": "Why can calling collect() on a very large dataset fail?",
       "options": [
-        "It is allowed only on datasets that have a single column",
+        "It copies all rows to each executor, which can run out of memory",
         "It brings all rows to the driver, which can run out of memory",
-        "It writes all rows to every executor at the same moment",
-        "It deletes the source files once the rows have been read"
+        "It sorts all rows before it returns them, which can fill the disk",
+        "It caches all rows on the executors, which can evict other data"
       ],
       "correctIndex": 1,
       "explanation": "The driver is one process, so large results should be written out in a distributed way.",
@@ -330,30 +330,30 @@
     {
       "id": "data-engineer-019",
       "competencyKey": "data.batch-distributed-processing",
-      "text": "One task in a stage runs far longer than the others. What is a likely cause?",
+      "text": "One task in a Spark stage runs far longer than the others. What is a likely cause?",
       "options": [
-        "A schema that has too few columns for the query to use",
+        "Too many partitions: each task has very little data to read",
         "Data skew: one key holds much more data than the rest",
-        "Too many executors that are all idle and waiting for work",
-        "A driver program that was written in a different language"
+        "Lazy evaluation: the stage waits until an action is called",
+        "A broadcast join: each executor receives the small table"
       ],
       "correctIndex": 1,
       "explanation": "A hot key produces one oversized partition, which can be addressed by salting or adaptive execution.",
       "source": {
-        "title": "Tuning",
+        "title": "Performance Tuning",
         "publisher": "Apache Spark",
-        "url": "https://spark.apache.org/docs/latest/tuning.html"
+        "url": "https://spark.apache.org/docs/latest/sql-performance-tuning.html"
       }
     },
     {
       "id": "data-engineer-020",
       "competencyKey": "data.batch-distributed-processing",
-      "text": "When is a broadcast join a good choice?",
+      "text": "In Spark, when is a broadcast join a good choice?",
       "options": [
         "When one side is small enough to copy to every executor",
-        "When both sides are far too large to fit in any memory",
-        "When the result must be sorted across the whole cluster",
-        "When neither table has a column that can be compared"
+        "When both sides are large and already sorted by the join key",
+        "When both sides are large and a few keys hold most of the rows",
+        "When both sides must keep all their rows, as in a full outer join"
       ],
       "correctIndex": 0,
       "explanation": "Broadcasting the small side avoids shuffling the large one.",
@@ -371,7 +371,7 @@
         "A left join returns only the rows that have a match",
         "An inner join keeps all rows from both of the tables",
         "A left join also keeps left rows that have no match",
-        "An inner join can be used only between two small tables"
+        "An inner join puts nulls where a row has no match"
       ],
       "correctIndex": 2,
       "explanation": "Unmatched left rows appear with nulls in the right-hand columns.",
@@ -387,9 +387,9 @@
       "text": "A join unexpectedly multiplies the revenue total. What is the likely reason?",
       "options": [
         "The join key is not unique on one side, so rows fan out",
-        "The database rounds each amount up during a join",
-        "An inner join always counts every row two times",
-        "The revenue column was declared with a decimal type"
+        "The join key has null values, so some rows find no match",
+        "The join is an inner join, so unmatched rows are dropped",
+        "The tables are joined in the wrong order, so rows repeat"
       ],
       "correctIndex": 0,
       "explanation": "Duplicate keys repeat the matching fact rows, which inflates sums.",
@@ -404,10 +404,10 @@
       "competencyKey": "data.transformation-semantics",
       "text": "What is a data test in a tool such as dbt?",
       "options": [
-        "A copy of production data used to try out a new model",
+        "A run of a model on fixed input rows with expected output",
         "A benchmark that measures how long each model takes",
         "A query that returns the rows that break an assertion",
-        "A check of the spelling of column names in the project"
+        "A check that the SQL of each model compiles without errors"
       ],
       "correctIndex": 2,
       "explanation": "The test fails when the query finds rows violating the rule, such as duplicate keys.",
@@ -420,12 +420,12 @@
     {
       "id": "data-engineer-024",
       "competencyKey": "data.transformation-semantics",
-      "text": "Why version a data model that other teams consume?",
+      "text": "Why keep an old and a new version of a shared data model live at the same time?",
       "options": [
         "A breaking change can ship while consumers migrate gradually",
-        "It stops any consumer from ever reading the older version",
-        "Each version is computed faster than the one that came before",
-        "Versioning removes the need to document what columns mean"
+        "The team can see who changed the code of the model and when",
+        "Reports can show the values that a row had at a past date",
+        "Queries can be split between the two to balance the load"
       ],
       "correctIndex": 0,
       "explanation": "Running versions side by side gives consumers time to move.",
@@ -438,15 +438,15 @@
     {
       "id": "data-engineer-025",
       "competencyKey": "data.data-quality",
-      "text": "Which data quality dimension is broken when one customer appears twice?",
+      "text": "A retry loads the same customers again. All columns are filled and have the right types. Which check should fail?",
       "options": [
-        "Accuracy of units",
-        "Uniqueness",
-        "Timeliness",
-        "Completeness"
+        "A completeness check on the customer ID",
+        "A uniqueness check on the customer ID",
+        "A freshness check on the time of the load",
+        "A schema check on the types of the columns"
       ],
       "correctIndex": 1,
-      "explanation": "Uniqueness requires that each real entity is recorded once.",
+      "explanation": "A uniqueness check finds keys that appear on more than one row.",
       "source": {
         "title": "Data quality use cases",
         "publisher": "Great Expectations",
@@ -456,12 +456,12 @@
     {
       "id": "data-engineer-026",
       "competencyKey": "data.data-quality",
-      "text": "A required column is null in 8% of rows. Which dimension is affected?",
+      "text": "All expected orders load on time, but 8% have no value in a required column. Which check should fail?",
       "options": [
-        "Consistency of naming",
-        "Uniqueness",
-        "Completeness",
-        "Timeliness"
+        "A volume check on the number of rows",
+        "A uniqueness check on the order ID",
+        "A completeness check on that column",
+        "A freshness check on the load time"
       ],
       "correctIndex": 2,
       "explanation": "Completeness measures whether required values are present.",
@@ -474,15 +474,15 @@
     {
       "id": "data-engineer-027",
       "competencyKey": "data.data-quality",
-      "text": "What does a freshness check detect?",
+      "text": "What does a freshness check on a table compare?",
       "options": [
-        "Values that fall outside the list that is allowed for a column",
-        "A column whose type changed in the most recent load",
-        "Two rows that share the same primary key in a table",
-        "Data that has not been updated within the expected time"
+        "Its number of rows with the number on a normal day",
+        "The types of its columns with an expected schema",
+        "Its key values with the keys of the parent table",
+        "The age of its newest data with an agreed limit"
       ],
       "correctIndex": 3,
-      "explanation": "Freshness compares the latest load time with an agreed threshold.",
+      "explanation": "A table is stale when its most recent timestamp is older than the limit allows.",
       "source": {
         "title": "Validate data freshness with GX",
         "publisher": "Great Expectations",
@@ -494,13 +494,13 @@
       "competencyKey": "data.data-quality",
       "text": "A critical check fails during a load. What is usually the best response?",
       "options": [
-        "Turn the check off so that the pipeline can finish on time",
-        "Stop bad data from being published and alert the owner",
-        "Delete the failed rows without keeping any record of them",
-        "Publish the data and mention it at the next monthly review"
+        "Publish the data on time and correct it in the next load",
+        "Hold back the new data and alert the owner of the dataset",
+        "Load the same data again until the check has passed",
+        "Remove the failing rows and publish the rest as complete"
       ],
       "correctIndex": 1,
-      "explanation": "Blocking or quarantining protects consumers and keeps evidence for the fix.",
+      "explanation": "Old but correct data is usually safer for consumers than wrong data, and the owner can find the cause.",
       "source": {
         "title": "Data Processing Pipelines",
         "publisher": "Google (Site Reliability Engineering Workbook)",
@@ -510,15 +510,15 @@
     {
       "id": "data-engineer-029",
       "competencyKey": "data.data-quality",
-      "text": "Where is it best to check data quality?",
+      "text": "Why check data as it enters a pipeline, and not only in the final tables?",
       "options": [
-        "Only once a year, during the audit of the finance department",
-        "Nowhere, if the source system belongs to a different team",
-        "Only in the dashboard, after the business users have seen it",
-        "At each important stage, starting as close to the source as possible"
+        "Raw data has fewer rows than the final tables, so checks cost less",
+        "Checks on raw data also find errors made by later transformations",
+        "Checks on raw data make checks on the final tables unnecessary",
+        "Errors can be stopped before they spread into the later tables"
       ],
       "correctIndex": 3,
-      "explanation": "Early checks stop errors from spreading into downstream datasets.",
+      "explanation": "Bad input that is not stopped early is copied into the datasets built from it.",
       "source": {
         "title": "Data Processing Pipelines",
         "publisher": "Google (Site Reliability Engineering Workbook)",
@@ -528,12 +528,12 @@
     {
       "id": "data-engineer-030",
       "competencyKey": "data.governance-catalog",
-      "text": "What is the purpose of classifying data?",
+      "text": "In data governance, what is the main purpose of classifying data?",
       "options": [
-        "To sort the rows of each table into the alphabetical order of their keys",
-        "To know which data is sensitive so that it can be handled correctly",
-        "To compress the largest tables so that they cost less to keep",
-        "To decide which programming language each pipeline should be in"
+        "To know where each table came from so that errors can be traced",
+        "To know which data is sensitive so that it can be protected",
+        "To know which tables are queried often so that they can be cached",
+        "To know which tables overlap so that they can be merged"
       ],
       "correctIndex": 1,
       "explanation": "Labels drive access controls, masking and retention.",
@@ -546,19 +546,19 @@
     {
       "id": "data-engineer-031",
       "competencyKey": "data.governance-catalog",
-      "text": "What does a data catalog help people do?",
+      "text": "What does a data catalog mainly help people do?",
       "options": [
-        "Run every query faster by caching its result forever",
+        "Schedule pipelines and see which of their runs failed",
         "Find datasets and see their meaning, owner and lineage",
-        "Replace backups by storing a second copy of each table",
-        "Write transformation code without reading any schema"
+        "Define a metric once and use it in different reports",
+        "Store raw files cheaply and query them later with SQL"
       ],
       "correctIndex": 1,
       "explanation": "A catalog makes data discoverable and accountable.",
       "source": {
-        "title": "What is Unity Catalog?",
-        "publisher": "Databricks",
-        "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/"
+        "title": "How to Move Beyond a Monolithic Data Lake to a Distributed Data Mesh",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/data-monolith-to-mesh.html"
       }
     },
     {
@@ -566,9 +566,9 @@
       "competencyKey": "data.governance-catalog",
       "text": "What does data lineage show?",
       "options": [
-        "How many people have opened the dashboard this month",
-        "The order in which the columns were added to a table",
-        "The price that was paid for each source of the data",
+        "Who has read or changed the data and at what time",
+        "Which values each row had before its last update",
+        "Which type and constraints each of the columns has",
         "Where data came from and what depends on it downstream"
       ],
       "correctIndex": 3,
@@ -584,13 +584,13 @@
       "competencyKey": "data.governance-catalog",
       "text": "What is federated computational governance in data mesh?",
       "options": [
-        "No common rules at all, so that each domain may decide alone",
-        "A tool that computes each team's salary from its data usage",
+        "Rules set by a central team that approves each change by hand",
+        "Rules that each domain sets alone and enforces in its own code",
         "Shared rules agreed across domains and enforced by the platform",
-        "One central committee that approves every change to any table"
+        "Shared rules agreed across domains and checked in yearly audits"
       ],
       "correctIndex": 2,
-      "explanation": "Global standards are automated while domains keep ownership.",
+      "explanation": "Domain and platform owners agree on global standards together, and the platform applies them automatically.",
       "source": {
         "title": "Data Mesh Principles and Logical Architecture",
         "publisher": "martinfowler.com (Zhamak Dehghani)",
@@ -600,15 +600,15 @@
     {
       "id": "data-engineer-034",
       "competencyKey": "data.governance-catalog",
-      "text": "What are tags on tables and columns useful for in data governance?",
+      "text": "What do tags on tables and columns directly help a data governance team to do?",
       "options": [
-        "Tracking sensitive data and ownership for policy and reporting",
-        "Storing a backup copy of each row in the tagged table",
-        "Making every query on the tagged table run a great deal faster",
-        "Replacing the access grants that users would otherwise need"
+        "Find the objects that hold sensitive data",
+        "Encrypt the values in sensitive columns",
+        "Check that sensitive columns hold valid values",
+        "Log each query that reads sensitive data"
       ],
       "correctIndex": 0,
-      "explanation": "Tags are labels that governance tools can search, audit and attach policies to.",
+      "explanation": "Tags are labels that can be queried, so the team can list sensitive objects and then protect them.",
       "source": {
         "title": "Introduction to object tagging",
         "publisher": "Snowflake Documentation",
@@ -621,12 +621,12 @@
       "text": "What does row-level security do?",
       "options": [
         "Limits which rows each user can see in the same table",
-        "Removes the rows that have not been read for a year",
-        "Limits how many rows a single query may insert at once",
-        "Encrypts each row with a key that is held by the user"
+        "Hides some of the column values in each row from users",
+        "Copies the rows of each user to a table of their own",
+        "Locks a row while a user changes it in a transaction"
       ],
       "correctIndex": 0,
-      "explanation": "A row access policy filters results according to who is querying.",
+      "explanation": "A row access policy decides which rows a query returns, for example by the role of the user.",
       "source": {
         "title": "Understanding row access policies",
         "publisher": "Snowflake Documentation",
@@ -638,13 +638,13 @@
       "competencyKey": "data.security-access",
       "text": "What does dynamic data masking do?",
       "options": [
+        "Replaces column values for good while the data is loaded",
+        "Encrypts column values on disk with a key for each user",
         "Hides or alters column values at query time for some users",
-        "Encrypts the network connection between the client and server",
-        "Deletes the original values after the first time they are read",
-        "Creates a separate physical copy of the table for each user"
+        "Leaves whole rows out of the query results of some users"
       ],
-      "correctIndex": 0,
-      "explanation": "The stored data is unchanged, and the result depends on the viewer's role.",
+      "correctIndex": 2,
+      "explanation": "The mask is applied when the query runs, so two users can see different values in the same column.",
       "source": {
         "title": "Row filters and column masks",
         "publisher": "Databricks",
@@ -654,15 +654,15 @@
     {
       "id": "data-engineer-037",
       "competencyKey": "data.security-access",
-      "text": "What is the benefit of granting access to roles instead of to individuals?",
+      "text": "In Unity Catalog, a production catalog must be reachable from the production workspace only, even for users who have grants on it. What enforces this?",
       "options": [
-        "Queries that are run by a role cost less than other queries",
-        "Individuals no longer have to sign in before they query data",
-        "A role can never be given more access than it really needs",
-        "Permissions are easier to review and change as people move"
+        "A workspace binding on the catalog",
+        "A row filter on each of its tables",
+        "A column mask on sensitive columns",
+        "A governed tag on the whole catalog"
       ],
-      "correctIndex": 3,
-      "explanation": "Membership changes are simple and grants stay consistent.",
+      "correctIndex": 0,
+      "explanation": "A binding limits where the catalog can be used. Filters and masks limit what a user sees in a table.",
       "source": {
         "title": "Access control in Unity Catalog",
         "publisher": "Databricks",
@@ -674,17 +674,17 @@
       "competencyKey": "data.security-access",
       "text": "A pipeline needs to read one schema. What should its service account be granted?",
       "options": [
-        "Read access to that schema only",
-        "The personal login of the lead engineer",
-        "Administrator rights on the account",
-        "Write access to every database, in case"
+        "Read-only access to that one schema",
+        "Read-only access to the whole database",
+        "Read and write access to that schema",
+        "The access of the engineer who built it"
       ],
       "correctIndex": 0,
       "explanation": "Least privilege limits the effect of a leaked credential or a bug.",
       "source": {
-        "title": "Access control in Unity Catalog",
-        "publisher": "Databricks",
-        "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/"
+        "title": "Data Processing Pipelines",
+        "publisher": "Google (Site Reliability Engineering Workbook)",
+        "url": "https://sre.google/workbook/data-processing/"
       }
     },
     {
@@ -692,13 +692,13 @@
       "competencyKey": "data.security-access",
       "text": "What is the advantage of attaching masking policies to tags?",
       "options": [
-        "The tagged columns are removed from all of the backups",
-        "Queries on tagged columns no longer consume any compute",
-        "Users can remove a tag to see the values that they need",
+        "Sensitive columns are found and tagged without manual work",
+        "Tagged values are encrypted before they are written to disk",
+        "A policy set directly on a column is overridden by the tag",
         "New columns with the tag are protected without separate setup"
       ],
       "correctIndex": 3,
-      "explanation": "Policy follows the classification, which scales better than per-column rules.",
+      "explanation": "The policy follows the tag, so a column that gets the tag, or inherits it from its table, is masked.",
       "source": {
         "title": "Tag-based masking policies",
         "publisher": "Snowflake Documentation",
@@ -708,12 +708,12 @@
     {
       "id": "data-engineer-040",
       "competencyKey": "data.analytics-serving",
-      "text": "What problem does a semantic layer solve?",
+      "text": "What problem does a semantic layer mainly solve?",
       "options": [
-        "Source systems sending data with the wrong time zone",
+        "Source tables arriving with duplicate rows or missing values",
         "Different tools computing the same metric in different ways",
-        "Pipelines that run out of memory during a large join",
-        "Disks filling up with old files that nobody remembers"
+        "Pipeline tasks running before the data they need has landed",
+        "Reports losing older values when a source row is overwritten"
       ],
       "correctIndex": 1,
       "explanation": "Metrics are defined once and reused by all consumers.",
@@ -728,13 +728,13 @@
       "competencyKey": "data.analytics-serving",
       "text": "What should a metric definition include to be unambiguous?",
       "options": [
-        "The calculation, the filters and the time grain that apply",
-        "The size in bytes of the table that the metric is read from",
-        "The job title of the person who asked for it most recently",
-        "The name of the dashboard and the colour of its line chart"
+        "The source data, the calculation and the filters used",
+        "The target value, the current value and the trend",
+        "The chart type, the axis scale and the number format",
+        "The owner, the refresh schedule and the storage format"
       ],
       "correctIndex": 0,
-      "explanation": "\"Revenue\" or \"active user\" varies unless these are stated.",
+      "explanation": "\"Revenue\" or \"active user\" can mean different things until the data, the formula and the filters are stated.",
       "source": {
         "title": "Unity Catalog metric views",
         "publisher": "Databricks",
@@ -746,17 +746,17 @@
       "competencyKey": "data.analytics-serving",
       "text": "What is the difference between a view and a materialized view?",
       "options": [
-        "A materialized view can be queried only by the person who created it",
-        "A view holds a private copy of the data that is never updated again",
         "A view stores its results, while a materialized view is computed on read",
+        "A materialized view ends with the session, while a view is kept for later",
+        "A view needs a refresh to show new rows, while a materialized view does not",
         "A materialized view stores its results, while a view is computed on read"
       ],
       "correctIndex": 3,
       "explanation": "Materializing trades storage and refresh cost for faster queries.",
       "source": {
-        "title": "Overview of semantic views",
-        "publisher": "Snowflake Documentation",
-        "url": "https://docs.snowflake.com/en/user-guide/views-semantic/overview"
+        "title": "Optimize query computation",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/bigquery/docs/best-practices-performance-compute"
       }
     },
     {
@@ -764,10 +764,10 @@
       "competencyKey": "data.analytics-serving",
       "text": "What does managed self-service BI usually mean?",
       "options": [
-        "Every user building their own pipelines from the source systems",
-        "Reports being exported to spreadsheets and edited by hand each day",
-        "Only the data team being allowed to create or change a report",
-        "Central, trusted data models with business users building reports"
+        "Data models and reports that are both built by business users",
+        "Data models and reports that are both built by a central team",
+        "Data models built by business users and reports by a central team",
+        "Data models built by a central team and reports by business users"
       ],
       "correctIndex": 3,
       "explanation": "Shared semantic models keep numbers consistent while users explore.",
@@ -780,69 +780,69 @@
     {
       "id": "data-engineer-044",
       "competencyKey": "data.analytics-serving",
-      "text": "A dashboard query is slow because it scans raw events each time. What helps most?",
+      "text": "A dashboard shows daily totals. It is slow because each load scans all raw events. What helps most?",
       "options": [
-        "Serve it from a pre-aggregated table at the grain it needs",
-        "Ask users to refresh the page less often during the day",
-        "Copy all of the raw events into a second table of the same size",
-        "Add more charts so that the scan is shared between them"
+        "Read the raw events through a view that sums them by day",
+        "Add a LIMIT clause to the query that sums the raw events",
+        "Read the totals from a table that is computed in advance",
+        "Run one query for each chart so that each query is shorter"
       ],
-      "correctIndex": 0,
-      "explanation": "Aggregating ahead of time reduces the data read at query time.",
+      "correctIndex": 2,
+      "explanation": "Totals that are computed ahead of time are small, so a page load no longer reads the raw events.",
       "source": {
-        "title": "Power BI usage scenarios: Managed self-service BI",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/power-bi/guidance/powerbi-implementation-planning-usage-scenario-managed-self-service-bi"
+        "title": "Optimize query computation",
+        "publisher": "Google Cloud Documentation",
+        "url": "https://docs.cloud.google.com/bigquery/docs/best-practices-performance-compute"
       }
     },
     {
       "id": "data-engineer-045",
       "competencyKey": "data.ml-data-readiness",
-      "text": "What is data leakage in model training?",
+      "text": "A model must score each card payment while the customer waits. From where should it read stored customer features?",
       "options": [
-        "Training with information that will not be available at prediction time",
-        "A public storage bucket that allows anyone to download the training data",
-        "A model that takes up more memory than the server is able to provide",
-        "Rows that are dropped by accident while a file is being transferred"
+        "The offline table that was used for training",
+        "A nightly export of the features to the lake",
+        "A dashboard extract in the data warehouse",
+        "An online store that serves live applications"
       ],
-      "correctIndex": 0,
-      "explanation": "Leakage gives optimistic test results that do not hold in production.",
+      "correctIndex": 3,
+      "explanation": "An online store serves feature values to live applications and real-time models. Offline tables suit training and batch scoring.",
       "source": {
-        "title": "Common pitfalls and recommended practices",
-        "publisher": "scikit-learn developers",
-        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+        "title": "Databricks Feature Store",
+        "publisher": "Databricks",
+        "url": "https://docs.databricks.com/aws/en/machine-learning/feature-store/"
       }
     },
     {
       "id": "data-engineer-046",
       "competencyKey": "data.ml-data-readiness",
-      "text": "A scaler is fitted on the whole dataset before the train and test split. What is wrong?",
+      "text": "A team wants to analyse patient records held in a secure data environment. How does it work with the data?",
       "options": [
-        "Nothing, since scaling never affects how a model performs",
-        "The split is no longer random once the values are scaled",
-        "Scaling can be applied only after a model has been trained",
-        "Test set statistics influence training, which leaks information"
+        "It downloads a copy without names to its own servers",
+        "It analyses the data inside, and the data stays there",
+        "It receives an encrypted extract that expires later",
+        "It queries the data through a public API with a key"
       ],
-      "correctIndex": 3,
-      "explanation": "Fit preprocessing on the training data only and apply it to the test data.",
+      "correctIndex": 1,
+      "explanation": "Approved users go to the data. The data does not leave, and outputs are checked before they are taken out.",
       "source": {
-        "title": "Common pitfalls and recommended practices",
-        "publisher": "scikit-learn developers",
-        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
+        "title": "Secure data environment for NHS health and social care data - policy guidelines",
+        "publisher": "Department of Health and Social Care (GOV.UK)",
+        "url": "https://www.gov.uk/government/publications/secure-data-environment-policy-guidelines/secure-data-environment-for-nhs-health-and-social-care-data-policy-guidelines"
       }
     },
     {
       "id": "data-engineer-047",
       "competencyKey": "data.ml-data-readiness",
-      "text": "What does a feature store help to prevent?",
+      "text": "A model was trained with features from Databricks Feature Store. A prediction request holds only a customer ID. Where do the feature values come from?",
       "options": [
-        "Models being trained on more data than can be held on one disk",
-        "Training and serving computing the same feature differently",
-        "Source systems changing their schema without any notice",
-        "Users seeing a dashboard that has too many filters on it"
+        "The caller computes them again before each request",
+        "The model reuses the values saved during training",
+        "The model looks up the latest values in the store",
+        "The model fills them in with the training averages"
       ],
-      "correctIndex": 1,
-      "explanation": "One definition used in both places reduces training-serving skew.",
+      "correctIndex": 2,
+      "explanation": "The model keeps the link to its features, so it can look up the current values by key when it predicts.",
       "source": {
         "title": "Databricks Feature Store",
         "publisher": "Databricks",
@@ -854,10 +854,10 @@
       "competencyKey": "data.ml-data-readiness",
       "text": "What does a point-in-time correct join ensure for training data?",
       "options": [
-        "The join runs at the same time of day on every training run",
-        "All examples are joined in the order that they were loaded",
-        "Each example uses the newest value that exists for a feature",
-        "Each example uses only feature values known at that moment"
+        "Each example gets the newest value that exists for a feature",
+        "Each example gets the average value of a feature over time",
+        "Each example gets a value only if no feature is missing",
+        "Each example gets feature values as of its own timestamp"
       ],
       "correctIndex": 3,
       "explanation": "Using later values would leak the future into the model.",
@@ -870,15 +870,15 @@
     {
       "id": "data-engineer-049",
       "competencyKey": "data.ml-data-readiness",
-      "text": "What must happen to a vector index when source documents are deleted?",
+      "text": "Documents behind a vector index are changed or deleted in the source table. What keeps search results correct?",
       "options": [
-        "Nothing, as embeddings no longer refer to any of the source text",
-        "Their embeddings must be removed so they are not retrieved",
-        "The index must be made larger to hold the deleted entries",
-        "The embedding model must be trained again from the start"
+        "Embed the user queries with a newer and larger model",
+        "Return more results for each query from the same index",
+        "Sync the index so that it matches the source table again",
+        "Add keyword search to the vector search on the same index"
       ],
-      "correctIndex": 1,
-      "explanation": "Stale vectors keep serving content that should be gone.",
+      "correctIndex": 2,
+      "explanation": "The index holds embeddings made earlier, so without a sync it can still return old or deleted content.",
       "source": {
         "title": "Databricks AI Search",
         "publisher": "Databricks",
@@ -888,15 +888,15 @@
     {
       "id": "data-engineer-050",
       "competencyKey": "data.realtime-analytics",
-      "text": "What is the difference between event time and processing time?",
+      "text": "A phone is offline, so a click made at 12:04 is received and processed by a stream job at 12:11. Which statement is correct?",
       "options": [
-        "Event time applies to batch jobs, and processing time to streams only",
-        "Event time is when it happened; processing time is when it is handled",
-        "Event time is when it is handled; processing time is when it happened",
-        "Event time is in UTC, while processing time is in the local time zone"
+        "Event time is 12:11, and processing time is 12:04",
+        "Event time is 12:04, and processing time is 12:11",
+        "Event time and processing time are the same: 12:11",
+        "Event time and processing time are the same: 12:04"
       ],
       "correctIndex": 1,
-      "explanation": "Delays and retries mean the two can differ considerably.",
+      "explanation": "Event time is when the event happened at its source, and processing time is when the job handles it.",
       "source": {
         "title": "Structured Streaming Programming Guide",
         "publisher": "Apache Spark",
@@ -926,10 +926,10 @@
       "competencyKey": "data.realtime-analytics",
       "text": "What does a target lag on an automatically refreshed table express?",
       "options": [
-        "The number of days before old rows in the table are removed",
-        "How far behind its sources the table is allowed to be",
-        "The longest time that one query against it may run",
-        "The delay before a new user may read from the table"
+        "How long its old rows are kept before they are removed",
+        "How far its data may fall behind the source tables",
+        "How long one refresh may run before it is stopped",
+        "How often its query results are removed from a cache"
       ],
       "correctIndex": 1,
       "explanation": "The system schedules refreshes to keep the data within that lag.",
@@ -942,15 +942,15 @@
     {
       "id": "data-engineer-053",
       "competencyKey": "data.realtime-analytics",
-      "text": "A dashboard is read once each morning. Which refresh design is sensible?",
+      "text": "A dashboard is read once each morning, but its table is refreshed every minute, day and night. What is the best way to cut the refresh cost?",
       "options": [
-        "A continuous stream that recomputes on every event",
-        "A scheduled batch refresh before the readers arrive",
-        "No refresh at all after the first time it is built",
-        "A refresh on each keystroke of every user's browser"
+        "Refresh it more often, so that each run handles fewer rows",
+        "Refresh the table once, shortly before it is read each day",
+        "Rebuild the whole table each minute instead of updating it",
+        "Keep the schedule, and cache the dashboard in the browser"
       ],
       "correctIndex": 1,
-      "explanation": "Freshness should match the need, because lower latency costs more.",
+      "explanation": "Fewer refreshes use less compute, and nobody reads the fresher data during the rest of the day.",
       "source": {
         "title": "Understanding costs for dynamic tables",
         "publisher": "Snowflake Documentation",
@@ -960,15 +960,15 @@
     {
       "id": "data-engineer-054",
       "competencyKey": "data.pipeline-reliability",
-      "text": "Which are the four golden signals of monitoring?",
+      "text": "Tasks in a pipeline often fail but succeed when retried, so the output looks normal. Which monitoring reveals this?",
       "options": [
-        "Rows, columns, tables and schemas",
-        "Latency, traffic, errors and saturation",
-        "Commits, builds, deploys and reviews",
-        "CPU, memory, disk and network cards"
+        "Black-box checks of the tables as users see them",
+        "White-box metrics from inside the pipeline",
+        "A freshness check on the final output tables",
+        "An uptime probe of the reporting dashboard"
       ],
       "correctIndex": 1,
-      "explanation": "Google's SRE book recommends these four for user-facing systems.",
+      "explanation": "Retries hide the failures from the outside. Internal metrics, such as retry counts, still show them.",
       "source": {
         "title": "Monitoring Distributed Systems",
         "publisher": "Google SRE",
@@ -978,15 +978,15 @@
     {
       "id": "data-engineer-055",
       "competencyKey": "data.pipeline-reliability",
-      "text": "What makes a pipeline alert worth paging someone for?",
+      "text": "Which pipeline problem should page someone at night instead of opening a ticket?",
       "options": [
-        "It repeats every minute for a problem that fixes itself",
-        "It signals real or imminent harm to consumers and needs action",
-        "It fires for each warning line that appears in any of the logs",
-        "It reports that a task started at the usual time this morning"
+        "A task failed once and then succeeded on its automatic retry",
+        "Storage use is growing and will reach its limit in about two months",
+        "A load is stuck and will soon break the agreed freshness target",
+        "A job took 10% longer than usual but finished within its target"
       ],
-      "correctIndex": 1,
-      "explanation": "Actionable alerts tied to service objectives avoid alert fatigue.",
+      "correctIndex": 2,
+      "explanation": "A page is for an urgent threat to a service objective; the other problems can wait for working hours.",
       "source": {
         "title": "Alerting on SLOs",
         "publisher": "Google SRE",
@@ -996,12 +996,12 @@
     {
       "id": "data-engineer-056",
       "competencyKey": "data.pipeline-reliability",
-      "text": "What should follow a serious data incident?",
+      "text": "The data is repaired after a serious data incident. What should follow?",
       "options": [
-        "A rule that forbids any further change to the pipeline",
-        "Silence, provided that the data was repaired in time",
-        "A search for the engineer who is to be held at fault",
-        "A blameless review with actions that prevent a repeat"
+        "A written report that names the person who caused the failure",
+        "A new alert for the failure, without a review of its cause",
+        "A freeze on all pipeline changes until the quarter ends",
+        "A blameless written review with actions to prevent a repeat"
       ],
       "correctIndex": 3,
       "explanation": "Learning from the system's weaknesses improves reliability.",
@@ -1014,19 +1014,19 @@
     {
       "id": "data-engineer-057",
       "competencyKey": "data.pipeline-reliability",
-      "text": "An optional enrichment service is down. What is a graceful way for a pipeline to respond?",
+      "text": "A pipeline's mean delay looks healthy, but some records still arrive very late. Which metric best reveals this?",
       "options": [
-        "Invent plausible values so that no column is empty",
-        "Load the core data, mark the gap and enrich it later",
-        "Discard the whole day's data and report a success",
-        "Retry without any limit and hold up every other job that is waiting"
+        "The mean delay, taken over a longer period",
+        "The number of records in each delay range",
+        "The median delay, in place of the mean",
+        "The number of records that fail in each run"
       ],
       "correctIndex": 1,
-      "explanation": "Degrading optional features keeps the essential function working.",
+      "explanation": "Counts per delay range show the slow tail, which a single average or median can hide.",
       "source": {
-        "title": "REL05-BP01 Implement graceful degradation to transform applicable hard dependencies into soft dependencies",
-        "publisher": "Amazon Web Services (AWS Well-Architected Framework)",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_mitigate_interaction_failure_graceful_degradation.html"
+        "title": "Monitoring Distributed Systems",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
       }
     },
     {
@@ -1034,13 +1034,13 @@
       "competencyKey": "data.warehouse-performance-cost",
       "text": "Why select only the needed columns in a columnar warehouse?",
       "options": [
-        "The warehouse deletes columns that are not selected often",
+        "Fewer rows are read, since unused columns act as a filter",
+        "The same data is read, but less is sent back to the client",
         "Less data is read, which makes queries faster and cheaper",
-        "Selecting all columns is rejected as a syntax error there",
-        "It changes the order in which the rows are stored on disk"
+        "Joins are avoided, since each column is a table of its own"
       ],
-      "correctIndex": 1,
-      "explanation": "Columnar engines read only the referenced columns.",
+      "correctIndex": 2,
+      "explanation": "Columnar engines store each column separately and read only the ones that the query uses.",
       "source": {
         "title": "Optimize query computation",
         "publisher": "Google Cloud Documentation",
@@ -1052,10 +1052,10 @@
       "competencyKey": "data.warehouse-performance-cost",
       "text": "What does auto-suspend on a virtual warehouse do?",
       "options": [
-        "Lowers the price of storage for the data that is kept",
-        "Cancels every query that runs for more than a minute",
+        "Stops a query that runs for longer than a set time limit",
+        "Stops compute when a monthly credit limit is reached",
         "Stops compute after idle time, so that it is not billed",
-        "Deletes all the tables that have not been queried recently"
+        "Moves compute to a smaller size when the load is low"
       ],
       "correctIndex": 2,
       "explanation": "Idle compute costs money, and the warehouse resumes when needed.",
@@ -1068,11 +1068,11 @@
     {
       "id": "data-engineer-060",
       "competencyKey": "data.warehouse-performance-cost",
-      "text": "What does buying reserved query capacity give compared with on-demand pricing?",
+      "text": "What does buying reserved query capacity give compared with on-demand pricing, which charges by data read?",
       "options": [
-        "Correct results even for queries that contain a mistake",
-        "Unlimited capacity that is billed only when idle",
-        "Free storage for all of the tables in the account",
+        "A lower price for each terabyte that a query reads",
+        "Faster queries, because each of them reads less data",
+        "Storage and query costs combined in one monthly fee",
         "Predictable capacity and cost for a steady workload"
       ],
       "correctIndex": 3,
@@ -1086,15 +1086,15 @@
     {
       "id": "data-engineer-061",
       "competencyKey": "data.warehouse-performance-cost",
-      "text": "How can a warehouse table that is filtered by date limit accidental full scans?",
+      "text": "A warehouse charges by bytes read. What can stop a very large query before it is charged?",
       "options": [
-        "Require a partition filter on queries against it",
-        "Remove the date column so that no one filters on it",
-        "Store each day's rows in a separate cloud account",
-        "Give every user administrator rights over the table"
+        "A limit on the bytes that one query may be billed for",
+        "A LIMIT clause that lets it return only a few rows",
+        "A timeout that cancels it after a number of minutes",
+        "An alert that is sent when monthly spend is too high"
       ],
       "correctIndex": 0,
-      "explanation": "Requiring the filter prevents expensive queries that read all history.",
+      "explanation": "The bytes are estimated before the query runs, and it fails without a charge if the estimate is over the limit.",
       "source": {
         "title": "Estimate and control costs",
         "publisher": "Google Cloud Documentation",
@@ -1104,15 +1104,15 @@
     {
       "id": "data-engineer-062",
       "competencyKey": "data.dataops",
-      "text": "What should continuous integration do for data pipeline code?",
+      "text": "A dbt project has 500 models, and a pull request changes two of them. Which models does dbt's continuous integration build and test?",
       "options": [
-        "Deploy each change to production before any test",
-        "Collect all changes and merge them once a year",
-        "Build and test each change before it is merged",
-        "Replace code review with a run in production"
+        "The two models and those that depend on them",
+        "The two models and those that they read from",
+        "The two models, without any related models",
+        "The full set of 500 models in the project"
       ],
-      "correctIndex": 2,
-      "explanation": "Early automated checks catch breakage while the change is small.",
+      "correctIndex": 0,
+      "explanation": "A change can break the models downstream of it, so these are tested too. Unaffected models are skipped to save time and cost.",
       "source": {
         "title": "Continuous integration in dbt",
         "publisher": "dbt Developer Hub",
@@ -1125,9 +1125,9 @@
       "text": "What does a unit test of a SQL transformation use?",
       "options": [
         "Small fixed input rows and the expected output rows",
-        "A full copy of the production database each time",
-        "A dashboard screenshot that a person compares by eye",
-        "Random data, with no expectation about the result"
+        "Rules that the loaded rows of the real table must meet",
+        "A copy of production tables and the results of last week",
+        "The run time and the cost of the query on a full table"
       ],
       "correctIndex": 0,
       "explanation": "Controlled inputs make logic errors reproducible.",
@@ -1140,15 +1140,15 @@
     {
       "id": "data-engineer-064",
       "competencyKey": "data.dataops",
-      "text": "Why is a zero-copy clone useful for development?",
+      "text": "A CI job tests a change to a very large incremental model. Why clone the production table into the CI schema first?",
       "options": [
-        "It makes changes in the clone appear in production at once",
-        "It gives a writable copy without duplicating storage at first",
-        "It runs every query against the clone without any compute",
-        "It removes all sensitive values from the data by itself"
+        "The test can run without the use of any compute at all",
+        "The test can add new rows without a costly full rebuild",
+        "The test leaves out the rows that hold sensitive values",
+        "The test moves the changed model to production sooner"
       ],
       "correctIndex": 1,
-      "explanation": "Only later changes consume extra storage.",
+      "explanation": "An incremental model needs an existing table to add to, and a clone provides one without building all the history again.",
       "source": {
         "title": "About dbt clone command",
         "publisher": "dbt Labs (dbt Developer Hub)",
@@ -1160,17 +1160,17 @@
       "competencyKey": "data.dataops",
       "text": "What is the benefit of separate development, test and production environments?",
       "options": [
-        "Code can be edited directly on production with no record",
-        "Each environment may then run a different version forever",
-        "Production no longer needs monitoring or access controls",
-        "Changes can be verified without risking production data"
+        "Production can skip the checks that ran in development",
+        "Each engineer can release changes without a review",
+        "Test results stay the same for any volume of data",
+        "Changes can be tested before they reach production data"
       ],
       "correctIndex": 3,
-      "explanation": "Isolation and promotion reduce the risk of each release.",
+      "explanation": "A change that fails in test or staging has not yet touched production data.",
       "source": {
-        "title": "CI/CD on Databricks",
-        "publisher": "Databricks",
-        "url": "https://docs.databricks.com/aws/en/dev-tools/ci-cd/"
+        "title": "Data Processing Pipelines",
+        "publisher": "Google (Site Reliability Engineering Workbook)",
+        "url": "https://sre.google/workbook/data-processing/"
       }
     },
     {
@@ -1196,13 +1196,13 @@
       "competencyKey": "data.data-architecture",
       "text": "What characterizes event-driven integration?",
       "options": [
-        "Consumers write directly into the producer's own database",
-        "Producers publish events without knowing who consumes them",
-        "Each producer must call every consumer and wait for replies",
-        "A nightly file is the only way for two systems to exchange"
+        "Systems tell each other which action to carry out next",
+        "Systems announce their changes and do not wait for a reply",
+        "Systems query each other's databases on a fixed schedule",
+        "Systems exchange a full export file at the end of each day"
       ],
       "correctIndex": 1,
-      "explanation": "Publishing events decouples systems in time and knowledge.",
+      "explanation": "The sender only reports that something changed, so the systems stay loosely coupled.",
       "source": {
         "title": "What do you mean by \"Event-Driven\"?",
         "publisher": "martinfowler.com",
@@ -1214,15 +1214,15 @@
       "competencyKey": "data.data-architecture",
       "text": "What is master data management concerned with?",
       "options": [
-        "The largest table that the warehouse currently stores",
+        "One ordered log of business events such as payments",
+        "One searchable catalog of the tables and their owners",
         "One consistent record of core entities such as customers",
-        "Which engineer has administrator rights on the cluster",
-        "The backup schedule for the log files of the pipelines"
+        "One storage area for the raw files of all the sources"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "It reconciles versions of key entities held in different systems.",
       "source": {
-        "title": "What is Master Data Management?",
+        "title": "What is master data management (MDM)?",
         "publisher": "IBM",
         "url": "https://www.ibm.com/think/topics/master-data-management"
       }
@@ -1232,13 +1232,13 @@
       "competencyKey": "data.data-architecture",
       "text": "What is a benefit of sharing data in place rather than sending file exports?",
       "options": [
-        "The data stops being subject to any privacy obligation",
-        "Each consumer is able to change the provider's own tables",
-        "The provider can no longer see or limit who has access",
-        "Consumers read current data without managing extra copies"
+        "Consumers query current data with no copy to maintain",
+        "Consumers can correct errors in the provider's tables",
+        "Consumers can query the data with no compute cost",
+        "Consumers keep access after the provider revokes it"
       ],
-      "correctIndex": 3,
-      "explanation": "Live sharing avoids stale duplicates while access stays controlled.",
+      "correctIndex": 0,
+      "explanation": "The data stays with the provider, so consumers see updates at once and store no duplicate.",
       "source": {
         "title": "About Secure Data Sharing",
         "publisher": "Snowflake documentation",
@@ -1250,13 +1250,13 @@
       "competencyKey": "data.data-architecture",
       "text": "In a medallion architecture, what does the gold layer hold?",
       "options": [
-        "Data modelled and aggregated for business use",
-        "Untouched copies of the files as they arrived",
-        "Only the error logs of the ingestion pipelines",
-        "Temporary rows that are deleted after each run"
+        "Raw data in the original file formats of each source",
+        "Refined and aggregated data for business reporting",
+        "Cleaned records that are not yet aggregated",
+        "Rejected rows that wait for a manual review"
       ],
-      "correctIndex": 0,
-      "explanation": "Gold tables serve reporting and analytics needs.",
+      "correctIndex": 1,
+      "explanation": "Gold tables are built from cleaned silver data to serve reporting and analytics needs.",
       "source": {
         "title": "What is the medallion lakehouse architecture?",
         "publisher": "Databricks",
@@ -1266,51 +1266,51 @@
     {
       "id": "data-engineer-071",
       "competencyKey": "data.ai-assisted-data-engineering",
-      "text": "An AI assistant writes SQL that a tool then runs. What is the safest setup?",
+      "text": "An AI assistant writes SQL that a tool then runs. Which setup best limits the harm of a bad query?",
       "options": [
-        "Run it with a read-only, limited account after validation",
-        "Run it at once, since generated SQL is always well formed",
-        "Run it against production first and check it afterwards",
-        "Run it as the account administrator so that it never fails"
+        "Check each query, then run it with a read-only account",
+        "Tell the assistant in its prompt to write only SELECT queries",
+        "Run each query with the rights of the pipeline's owner",
+        "Log each query, so that the team can review it later"
       ],
       "correctIndex": 0,
-      "explanation": "Generated queries are untrusted and could delete, expose or overload.",
+      "explanation": "A limited account blocks harmful changes even when a check or the prompt fails.",
       "source": {
-        "title": "LLM05:2025 Improper Output Handling",
-        "publisher": "OWASP Gen AI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md"
+        "title": "AI Agent Security Cheat Sheet",
+        "publisher": "OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html"
       }
     },
     {
       "id": "data-engineer-072",
       "competencyKey": "data.ai-assisted-data-engineering",
-      "text": "A generated query runs without errors. What still has to be checked?",
+      "text": "A pipeline uses a model with structured outputs to extract fields from documents. For one document, the model refuses to answer. What should the pipeline do?",
       "options": [
-        "That it computes what was asked, on known sample data",
-        "Only that the keywords are written in capital letters",
-        "Nothing, because a query that runs is a correct query",
-        "Only that the assistant says that the query is right"
+        "Parse the refusal, because it follows the same schema",
+        "Load the record with a default value in each field",
+        "Loosen the schema and then run the whole batch again",
+        "Detect the refusal and set the document aside for review"
       ],
-      "correctIndex": 0,
-      "explanation": "Wrong joins and filters give plausible but false results.",
+      "correctIndex": 3,
+      "explanation": "The schema does not apply to a refusal, so the code has to detect this case and handle it apart from normal records.",
       "source": {
-        "title": "LLM05:2025 Improper Output Handling",
-        "publisher": "OWASP Gen AI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM05_ImproperOutputHandling.md"
+        "title": "Structured model outputs",
+        "publisher": "OpenAI API",
+        "url": "https://developers.openai.com/api/docs/guides/structured-outputs"
       }
     },
     {
       "id": "data-engineer-073",
       "competencyKey": "data.ai-assisted-data-engineering",
-      "text": "A model extracts fields from invoices. How should its output be handled?",
+      "text": "A model with structured outputs labels support tickets with one of five categories. What in the schema stops it from inventing a sixth one?",
       "options": [
-        "Accept it if the response is longer than the source document it read",
-        "Load it directly, because a schema guarantees correct values",
-        "Validate it against a schema and business rules before loading",
-        "Store it as free text and let each report interpret it alone"
+        "A description that names the five categories",
+        "An enum that lists the five allowed values",
+        "A string type with a short maximum length",
+        "A rule that the category field is required"
       ],
-      "correctIndex": 2,
-      "explanation": "Correct shape does not mean correct values.",
+      "correctIndex": 1,
+      "explanation": "Enum values are enforced by the schema. A description is only a hint, and a required field can still hold any text.",
       "source": {
         "title": "Structured model outputs",
         "publisher": "OpenAI API",
@@ -1320,33 +1320,33 @@
     {
       "id": "data-engineer-074",
       "competencyKey": "data.ai-assisted-data-engineering",
-      "text": "An agent helps to operate pipelines. Which action should require human approval?",
+      "text": "An agent saves notes from the files it reads and uses them in later runs. What limits the risk that hidden instructions in one file affect those runs?",
       "options": [
-        "Dropping or rewriting a production table",
-        "Listing the schedules of the daily jobs",
-        "Summarizing the errors from last night",
-        "Reading the logs of a task that has failed"
+        "Encrypt the saved notes with a key for the agent",
+        "Make a daily backup of the notes that it saves",
+        "Check and clean the notes before they are saved",
+        "Store the notes as embeddings, not as plain text"
       ],
-      "correctIndex": 0,
-      "explanation": "Destructive, hard-to-reverse actions need a person to confirm them.",
+      "correctIndex": 2,
+      "explanation": "This attack is called memory poisoning. Encryption, backups and embeddings keep the harmful content in place.",
       "source": {
-        "title": "LLM06:2025 Excessive Agency",
-        "publisher": "OWASP Gen AI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM06_ExcessiveAgency.md"
+        "title": "AI Agent Security Cheat Sheet",
+        "publisher": "OWASP Cheat Sheet Series",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html"
       }
     },
     {
       "id": "data-engineer-075",
       "competencyKey": "data.ai-assisted-data-engineering",
-      "text": "What should be avoided when asking an external AI service for help with a pipeline?",
+      "text": "An engineer asks an external AI service for help with a pipeline. What should stay out of the prompt?",
       "options": [
-        "Reviewing its answer before any of it is put to use",
-        "Pasting real personal data or credentials into the prompt",
-        "Asking it to explain an error message from a test run",
-        "Describing the schema with made-up column descriptions"
+        "Invented rows that show the format of the input data",
+        "Customer records and credentials copied from production",
+        "An error message from which the secrets were removed",
+        "The result that is expected for a small test input"
       ],
       "correctIndex": 1,
-      "explanation": "Sensitive data sent to a third party may be stored or exposed.",
+      "explanation": "Sensitive data in a prompt can be stored or exposed outside the company.",
       "source": {
         "title": "AI Agent Security Cheat Sheet",
         "publisher": "OWASP Cheat Sheet Series",
@@ -1358,13 +1358,13 @@
       "competencyKey": "data.stakeholder-delivery",
       "text": "What should a good user story for a data request make clear?",
       "options": [
-        "Which index type the warehouse should create",
-        "The exact code that the engineer has to write",
-        "The number of meetings held before delivery",
-        "Who needs it, what they need and why it matters"
+        "Who needs it, what they need and why it matters",
+        "Which tables to join, on which keys and in what order",
+        "Who will build it, by which date and at what cost",
+        "Which tool to use, with which charts and filters"
       ],
-      "correctIndex": 3,
-      "explanation": "Knowing the purpose helps the team choose the right solution.",
+      "correctIndex": 0,
+      "explanation": "The goal shows whether the team solves the right problem and when the story is done.",
       "source": {
         "title": "Writing user stories",
         "publisher": "GOV.UK Service Manual",
@@ -1374,51 +1374,51 @@
     {
       "id": "data-engineer-077",
       "competencyKey": "data.stakeholder-delivery",
-      "text": "A stakeholder asks for \"a customer dashboard\". What should happen first?",
+      "text": "What do acceptance criteria add to a user story for a new report?",
       "options": [
-        "Choose the visual theme and the company's colours",
-        "Build every chart that the data could possibly show",
-        "Find out which decisions it should help them make",
-        "Promise a date before the sources are looked at"
+        "A checklist of outcomes that show the need is met",
+        "An estimate of the effort compared with other stories",
+        "A technical design of the tables and the queries",
+        "A rank that shows its priority in the backlog"
       ],
-      "correctIndex": 2,
-      "explanation": "Understanding the decision shapes the data, grain and freshness needed.",
+      "correctIndex": 0,
+      "explanation": "The team uses the list to confirm that the story is done and that the user's need is met.",
       "source": {
-        "title": "How the discovery phase works",
+        "title": "Writing user stories",
         "publisher": "GOV.UK Service Manual",
-        "url": "https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works"
+        "url": "https://www.gov.uk/service-manual/agile-delivery/writing-user-stories"
       }
     },
     {
       "id": "data-engineer-078",
       "competencyKey": "data.stakeholder-delivery",
-      "text": "A report showed wrong figures to leaders. What is the best first communication?",
+      "text": "A published report contained wrong figures. How should the team correct it?",
       "options": [
-        "Wait until the root cause is proven before saying anything at all",
-        "Say what is affected, what is not yet known and when to expect more",
-        "Blame the source team by name so that trust in the data team stays",
-        "Fix it quietly and hope that the figures were not used in decisions"
+        "Promptly but without a notice, so that readers keep their trust",
+        "At the next planned release, together with the other changes",
+        "In one final statement, once the full review has ended",
+        "Promptly and openly, stating what changed and by how much"
       ],
-      "correctIndex": 1,
-      "explanation": "Prompt, factual notice lets people avoid acting on bad data.",
+      "correctIndex": 3,
+      "explanation": "An open, early correction lets readers stop relying on the wrong figures.",
       "source": {
-        "title": "Managing Incidents",
-        "publisher": "Google SRE",
-        "url": "https://sre.google/sre-book/managing-incidents/"
+        "title": "The Code of Practice for Statistics",
+        "publisher": "Office for Statistics Regulation (UK Statistics Authority)",
+        "url": "https://osr.statisticsauthority.gov.uk/publications/the-code-of-practice-for-statistics/pages/5/"
       }
     },
     {
       "id": "data-engineer-079",
       "competencyKey": "data.stakeholder-delivery",
-      "text": "During a data incident, why have one person responsible for updates?",
+      "text": "The person who leads a long data incident goes off shift. What completes the handover to the next lead?",
       "options": [
-        "That person can then repair every system without any help",
-        "It means that no record of the incident needs to be kept",
-        "It stops anyone outside the data team from hearing of it",
-        "Stakeholders get consistent news while others work on the fix"
+        "The next lead is named in the incident document",
+        "The next lead has joined the incident channel",
+        "The current lead has posted a status summary",
+        "The next lead confirms that they are now in charge"
       ],
       "correctIndex": 3,
-      "explanation": "A clear communication role avoids conflicting messages and interruptions.",
+      "explanation": "A clear confirmation means that everyone knows who leads. A note or a summary alone can be missed.",
       "source": {
         "title": "Managing Incidents",
         "publisher": "Google SRE",
@@ -1428,15 +1428,15 @@
     {
       "id": "data-engineer-080",
       "competencyKey": "data.data-contracts-mesh",
-      "text": "What does a data contract define?",
+      "text": "What does a data contract between a producer and its consumers describe?",
       "options": [
-        "The legal price that a customer pays to buy the company's data",
-        "The salary and working hours of the engineers who own the data",
-        "The schema, meaning and quality a producer promises to consumers",
-        "The order in which the tasks of a pipeline run each night"
+        "The schema, quality and service levels of a dataset",
+        "The order, retries and schedule of a pipeline's tasks",
+        "The charts, filters and page layout of a dashboard",
+        "The tickets, sprints and velocity of a data team"
       ],
-      "correctIndex": 2,
-      "explanation": "A contract makes expectations explicit and testable.",
+      "correctIndex": 0,
+      "explanation": "The Open Data Contract Standard has sections for the schema, data quality and service-level agreement, so these expectations are explicit.",
       "source": {
         "title": "Definition: Open Data Contract Standard (ODCS)",
         "publisher": "Open Data Contract Standard (Bitol)",
@@ -1446,15 +1446,15 @@
     {
       "id": "data-engineer-081",
       "competencyKey": "data.data-contracts-mesh",
-      "text": "Which schema change is usually backward compatible for readers?",
+      "text": "Which schema change lets consumers that use the new schema still read old data?",
       "options": [
+        "Adding a required field that has no default value",
+        "Renaming a required field with no alias or default",
         "Adding an optional field that has a default value",
-        "Changing a field's type from string to integer",
-        "Removing a required field without any default",
-        "Renaming a field that consumers already read"
+        "Changing the type of a field from string to integer"
       ],
-      "correctIndex": 0,
-      "explanation": "New readers can still read old data by using the default.",
+      "correctIndex": 2,
+      "explanation": "Old records do not hold the new field, so the reader fills in the default value.",
       "source": {
         "title": "Schema Evolution and Compatibility for Schema Registry on Confluent Platform",
         "publisher": "Confluent Documentation",
@@ -1464,15 +1464,15 @@
     {
       "id": "data-engineer-082",
       "competencyKey": "data.data-contracts-mesh",
-      "text": "Where should a breaking schema change be caught?",
+      "text": "When is it best to catch a breaking schema change?",
       "options": [
-        "In a consumer's dashboard, only after its users report it",
-        "In the producer's pipeline, before it is released",
-        "Nowhere, since consumers should adapt at once",
-        "In the yearly audit of the data that was stored"
+        "When a consumer fails to read it, through an error alert",
+        "When the data is loaded, through a data quality test",
+        "When the model is next reviewed, through a design audit",
+        "When the producer registers it, before any data uses it"
       ],
-      "correctIndex": 1,
-      "explanation": "Automated compatibility checks stop breakage before it reaches consumers.",
+      "correctIndex": 3,
+      "explanation": "An automatic compatibility check can refuse the new schema before it reaches any consumer.",
       "source": {
         "title": "Schema Evolution and Compatibility for Schema Registry on Confluent Platform",
         "publisher": "Confluent Documentation",
@@ -1484,13 +1484,13 @@
       "competencyKey": "data.data-contracts-mesh",
       "text": "In data mesh, what does treating data as a product require?",
       "options": [
-        "It is stored only by a single central platform team",
-        "It is deleted when the project that made it has ended",
-        "It is sold to external customers for a monthly fee",
-        "It is discoverable, trustworthy, documented and owned"
+        "It is easy to find, well documented and trustworthy",
+        "It is stored and managed by one central platform team",
+        "It is kept raw, so that each user can clean it",
+        "It is copied into one schema that domains share"
       ],
-      "correctIndex": 3,
-      "explanation": "Product thinking focuses on the needs of the data's consumers.",
+      "correctIndex": 0,
+      "explanation": "Product thinking focuses on what the data's consumers need in order to use it.",
       "source": {
         "title": "What is data mesh? Principles and architecture",
         "publisher": "Google Cloud",
@@ -1502,17 +1502,17 @@
       "competencyKey": "data.data-contracts-mesh",
       "text": "What should a central data platform give domain teams in a mesh?",
       "options": [
-        "A rule that forbids teams from sharing data with each other",
-        "Full ownership of the meaning of every domain's data",
-        "A queue in which each request waits for central staff",
-        "Self-service tools and shared standards to publish data"
+        "Finished data products that it builds for each domain",
+        "Staff who own and clean the data of every domain",
+        "Self-service tools to build and manage data products",
+        "A request queue for changes to domain pipelines"
       ],
-      "correctIndex": 3,
+      "correctIndex": 2,
       "explanation": "The platform reduces the effort of owning data without taking ownership away.",
       "source": {
-        "title": "Planning for a unified data platform",
-        "publisher": "Microsoft Learn (Cloud Adoption Framework)",
-        "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/data/planning-unified-data-platform"
+        "title": "What is data mesh? Principles and architecture",
+        "publisher": "Google Cloud",
+        "url": "https://cloud.google.com/discover/what-is-data-mesh"
       }
     },
     {
@@ -1520,13 +1520,13 @@
       "competencyKey": "data.streaming-late-data-reconciliation",
       "text": "What is a watermark in stream processing?",
       "options": [
-        "A bound on how late data may be before a window is closed",
-        "The moment at which a consumer first joined the stream",
-        "A hidden mark that proves who first produced an event",
-        "The largest number of events that a topic is able to hold"
+        "The time at which the processor reads each event",
+        "An estimate of when a window's data has all arrived",
+        "The last message position that a consumer has committed",
+        "The longest time that a topic keeps its events"
       ],
-      "correctIndex": 0,
-      "explanation": "Watermarks let the engine emit results and discard old state.",
+      "correctIndex": 1,
+      "explanation": "When the watermark passes the end of a window, the engine can emit its result and treat later events as late.",
       "source": {
         "title": "Basics of the Beam model",
         "publisher": "Apache Beam documentation",
@@ -1536,51 +1536,51 @@
     {
       "id": "data-engineer-086",
       "competencyKey": "data.streaming-late-data-reconciliation",
-      "text": "What happens to state if a streaming aggregation never closes its windows?",
+      "text": "A streaming aggregation runs for weeks and never drops its old windows. What happens to its state?",
       "options": [
-        "It moves by itself into the source system for safe keeping",
-        "It stays the same size, whatever number of events arrive",
-        "It keeps growing until the job runs short of resources",
-        "It is compressed to nothing after the first hour of running"
+        "It stays at the size of the most recent window",
+        "It is cleared each time the job writes a result",
+        "It moves to the source topic at each checkpoint",
+        "It keeps growing and can use up the job's memory"
       ],
-      "correctIndex": 2,
-      "explanation": "A watermark or expiry is needed to bound state.",
+      "correctIndex": 3,
+      "explanation": "Each new window adds state. A watermark tells the engine when old state can be dropped.",
       "source": {
-        "title": "Beam Programming Guide",
-        "publisher": "Apache Beam",
-        "url": "https://beam.apache.org/documentation/programming-guide/"
+        "title": "Structured Streaming Programming Guide",
+        "publisher": "Apache Spark",
+        "url": "https://spark.apache.org/docs/latest/streaming/apis-on-dataframes-and-datasets.html"
       }
     },
     {
       "id": "data-engineer-087",
       "competencyKey": "data.streaming-late-data-reconciliation",
-      "text": "An event arrives after its window's result was published. What is a sound design?",
+      "text": "An event arrives after its window's first result was published. Which design keeps the counts correct?",
       "options": [
-        "Count it in the current window, even though it happened earlier",
-        "Delete it silently, so that published figures never change",
-        "Define a rule: update the result or route the event for correction",
-        "Stop the stream until someone decides what to do by hand"
+        "Update the count of the window in which the event happened",
+        "Add the event to the window that is open when it arrives",
+        "Drop the event, because its window has already reported a count",
+        "Change the event's timestamp to the time when it arrived"
       ],
-      "correctIndex": 2,
-      "explanation": "Late data handling should be explicit and visible to consumers.",
+      "correctIndex": 0,
+      "explanation": "The event time decides the window, so the earlier count has to be corrected.",
       "source": {
-        "title": "Timely Stream Processing",
-        "publisher": "Apache Flink",
-        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/"
+        "title": "Structured Streaming Programming Guide",
+        "publisher": "Apache Spark",
+        "url": "https://spark.apache.org/docs/latest/streaming/apis-on-dataframes-and-datasets.html"
       }
     },
     {
       "id": "data-engineer-088",
       "competencyKey": "data.streaming-late-data-reconciliation",
-      "text": "Why reconcile streaming totals against a later batch computation?",
+      "text": "A streaming job is set to wait longer for late events before it closes a window. What is the trade-off?",
       "options": [
-        "To make the streaming job run with a lower latency",
-        "To prove that no reconciliation will ever be needed",
-        "To avoid storing the raw events that were received",
-        "To find events that were missed, duplicated or arrived late"
+        "Totals are less complete, but final results come sooner",
+        "Totals are more complete, but final results come later",
+        "Totals are more complete, and the job stores less state",
+        "Totals stay the same, but duplicates are now removed"
       ],
-      "correctIndex": 3,
-      "explanation": "Comparing with a complete recomputation verifies correctness.",
+      "correctIndex": 1,
+      "explanation": "More late events are counted, but the final result must wait until the allowed delay has passed.",
       "source": {
         "title": "Structured Streaming Programming Guide",
         "publisher": "Apache Spark",
@@ -1592,17 +1592,17 @@
       "competencyKey": "data.data-product-strategy",
       "text": "What is the best sign that a data product is successful?",
       "options": [
-        "Its intended consumers use it to make decisions or run processes",
-        "It was delivered by the date in the plan, whether or not it is used",
-        "It has the largest number of columns of any table in the company",
-        "Its pipeline uses the newest engine that is available in the cloud"
+        "It holds more data than other tables in the warehouse",
+        "It was delivered on the planned date and within budget",
+        "Its source team finds the design simple to maintain",
+        "Its intended users rely on it and are satisfied with it"
       ],
-      "correctIndex": 0,
-      "explanation": "Value comes from use that meets a need.",
+      "correctIndex": 3,
+      "explanation": "The value of a data product comes from use that meets a need.",
       "source": {
-        "title": "What is data as a product (DaaP)?",
-        "publisher": "Google Cloud",
-        "url": "https://cloud.google.com/discover/what-is-data-as-a-product"
+        "title": "Data Mesh Principles and Logical Architecture",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/data-mesh-principles.html"
       }
     },
     {
@@ -1610,13 +1610,13 @@
       "competencyKey": "data.data-product-strategy",
       "text": "What problem with a single central data team does data mesh address?",
       "options": [
+        "It lacks engineers who know how to use big data tools",
+        "It lets each domain choose its own formats and standards",
         "It becomes a bottleneck that lacks each domain's knowledge",
-        "It is unable to use cloud services for any of its work",
-        "It gives each domain too much control over its own data",
-        "It stores too little data to be useful for any analysis"
+        "It leaves the data spread over the domains that create it"
       ],
-      "correctIndex": 0,
-      "explanation": "Moving ownership to domains scales with the organization.",
+      "correctIndex": 2,
+      "explanation": "Domain teams know their own data, and shared ownership removes the queue for one team.",
       "source": {
         "title": "How to Move Beyond a Monolithic Data Lake to a Distributed Data Mesh",
         "publisher": "martinfowler.com",
@@ -1626,33 +1626,33 @@
     {
       "id": "data-engineer-091",
       "competencyKey": "data.data-product-strategy",
-      "text": "What should a data product publish so that consumers can rely on it?",
+      "text": "What should a data product publish so that consumers can judge if its data is good enough for their use?",
       "options": [
-        "The personal details of each person who has worked on it",
-        "A promise that its schema and logic will change at any time",
-        "Its source code only, with no statement about the output",
-        "Its service levels, such as freshness and quality targets"
+        "Its run costs, such as the compute used for each load",
+        "Its service levels, such as timeliness and error rate",
+        "Its technology, such as the engine and orchestrator",
+        "Its size, such as the number of tables and rows it has"
       ],
-      "correctIndex": 3,
+      "correctIndex": 1,
       "explanation": "Explicit expectations let consumers decide whether it fits their use.",
       "source": {
-        "title": "What is data mesh? Principles and architecture",
-        "publisher": "Google Cloud",
-        "url": "https://cloud.google.com/discover/what-is-data-mesh"
+        "title": "How to Move Beyond a Monolithic Data Lake to a Distributed Data Mesh",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/articles/data-monolith-to-mesh.html"
       }
     },
     {
       "id": "data-engineer-092",
       "competencyKey": "data.data-product-strategy",
-      "text": "Several data requests compete. How should they be prioritized?",
+      "text": "Several data product requests compete for one team. How should they be prioritized?",
       "options": [
-        "By the order of the requesters' names in the alphabet",
-        "By which request uses the tool the team most enjoys",
-        "By which requester sends the largest number of messages about theirs",
-        "By expected value to the business against effort and risk"
+        "By business value and feasibility, using the same criteria",
+        "By the date on which the team received each of the requests",
+        "By the seniority of the person who sent each request",
+        "By the amount of source data that each request would use"
       ],
-      "correctIndex": 3,
-      "explanation": "Value and cost give a defensible order that stakeholders can discuss.",
+      "correctIndex": 0,
+      "explanation": "Consistent criteria give an order that stakeholders can understand and discuss.",
       "source": {
         "title": "Planning for a unified data platform",
         "publisher": "Microsoft Learn (Cloud Adoption Framework)",
@@ -1664,13 +1664,13 @@
       "competencyKey": "data.warehouse-finops-governance",
       "text": "What are the main cost components in a warehouse such as Snowflake?",
       "options": [
+        "User licences, databases and schemas",
+        "Queries, user roles and dashboards",
         "Compute, storage and data transfer",
-        "Tickets, meetings and training days",
-        "Schemas, views and stored comments",
-        "Dashboards, users and column names"
+        "Compute, user licences and backups"
       ],
-      "correctIndex": 0,
-      "explanation": "Each is metered separately, and compute is often the largest.",
+      "correctIndex": 2,
+      "explanation": "The total cost adds up these three parts, and each is measured in its own way.",
       "source": {
         "title": "Understanding overall cost",
         "publisher": "Snowflake Documentation",
@@ -1680,15 +1680,15 @@
     {
       "id": "data-engineer-094",
       "competencyKey": "data.warehouse-finops-governance",
-      "text": "What can a resource monitor do when a credit limit is reached?",
+      "text": "What can a Snowflake resource monitor do when a credit limit is reached?",
       "options": [
-        "Notify, and optionally suspend the assigned warehouses",
-        "Delete the queries and the tables that used the credits",
-        "Refund the credits that were used above the limit",
-        "Move the account to a cheaper cloud provider at once"
+        "Notify, and optionally shrink the assigned warehouses",
+        "Notify, and optionally stop all the serverless features",
+        "Notify, and optionally block new data from being loaded",
+        "Notify, and optionally suspend the assigned warehouses"
       ],
-      "correctIndex": 0,
-      "explanation": "Monitors put guardrails on compute spending.",
+      "correctIndex": 3,
+      "explanation": "It can send a notice only, or also suspend the warehouses, which stops their credit use.",
       "source": {
         "title": "Working with resource monitors",
         "publisher": "Snowflake Documentation",
@@ -1698,37 +1698,37 @@
     {
       "id": "data-engineer-095",
       "competencyKey": "data.warehouse-finops-governance",
-      "text": "What is the difference between showback and chargeback?",
+      "text": "A Snowflake warehouse starts, runs one 5-second query and is suspended right after it. How much warehouse time is billed?",
       "options": [
-        "Showback is done yearly; chargeback is done every hour",
-        "Showback bills teams; chargeback only reports the costs",
-        "Showback covers storage; chargeback covers compute only",
-        "Showback reports costs to teams; chargeback bills them"
+        "5 seconds",
+        "60 seconds",
+        "5 minutes",
+        "60 minutes"
       ],
-      "correctIndex": 3,
-      "explanation": "Both attribute spend, but only chargeback moves budget.",
+      "correctIndex": 1,
+      "explanation": "Billing is per second, but each start has a minimum of 60 seconds. Many short starts can therefore cost more than expected.",
       "source": {
-        "title": "Invoicing & Chargeback",
-        "publisher": "FinOps Foundation (FinOps Framework)",
-        "url": "https://www.finops.org/framework/capabilities/invoicing-chargeback/"
+        "title": "Understanding overall cost",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/cost-understanding-overall"
       }
     },
     {
       "id": "data-engineer-096",
       "competencyKey": "data.warehouse-finops-governance",
-      "text": "How can warehouse spend be attributed to teams?",
+      "text": "A Snowflake resource monitor covers the whole account, but the spend on AI services still grows without any alert. Why?",
       "options": [
-        "Tag or separate compute by team and report usage by it",
-        "Divide the monthly total by the number of all tables",
-        "Ask each team to guess how much compute it has used",
-        "Give all teams one warehouse and one shared login"
+        "Resource monitors send their alerts only after the month has ended",
+        "Resource monitors watch storage and data transfer, not credit use",
+        "Resource monitors do not track AI services, which need a budget",
+        "Resource monitors stop counting after they send their first alert"
       ],
-      "correctIndex": 0,
-      "explanation": "Attribution needs metadata that links usage to an owner.",
+      "correctIndex": 2,
+      "explanation": "Resource monitors work for warehouses. To monitor the credits of serverless features and AI services, use a budget instead.",
       "source": {
-        "title": "FinOps Domains",
-        "publisher": "FinOps Foundation",
-        "url": "https://www.finops.org/framework/domains/"
+        "title": "Working with resource monitors",
+        "publisher": "Snowflake Documentation",
+        "url": "https://docs.snowflake.com/en/user-guide/resource-monitors"
       }
     }
   ]

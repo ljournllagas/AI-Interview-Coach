@@ -41,7 +41,8 @@ Success:
 
 - **R9:** A Knowledge Check is offered when `Features:KnowledgeChecks` is on and the bank is `reviewed`. `Features:DraftKnowledgeChecks` also offers a `draft` bank.
 - **R10:** Both settings must be `false` in `appsettings.json`. Both must be `true` in `appsettings.Development.json`, `scripts/e2e-up.sh` and `scripts/e2e-up.ps1`.
-- **R53:** `deploy/cloudrun.env.json` must not set either setting. The server must read both on each request.
+- ~~**R53:** `deploy/cloudrun.env.json` must not set either setting. The server must read both on each request.~~ Replaced by R80.
+- **R80:** `deploy/cloudrun.env.json` must set `Features__KnowledgeChecks` to `"true"` and must not set `Features__DraftKnowledgeChecks`. The server must read both on each request.
 
 ### Attempt
 
@@ -156,8 +157,8 @@ Start, save and submit take the per-user lock `ScoreEventWriter.LockAsync`. One 
 
 ## Deploy and rollback
 
-- Get one green weekly backup before the deploy that carries the migration. The last three runs failed, the latest on 2026-12-27.
-- Deploy with `Features:KnowledgeChecks` off. Turn it on only after all 11 banks are `reviewed`.
+- Get one green weekly backup before the deploy that carries the migration. The last three runs failed, the latest on 2026-12-27. The user waived this for the first release (D-177).
+- ~~Deploy with `Features:KnowledgeChecks` off. Turn it on only after all 11 banks are `reviewed`.~~ All 11 banks are `reviewed`, and the first deploy turns it on (R80, D-177).
 - Rollback: turn the setting off. After a `knowledge_check` certificate exists, do not deploy a release older than this one, because it cannot read that certificate.
 - On an older release, "Delete all my data" leaves the attempts. Delete that user's `knowledge_check_attempts` rows by hand.
 - The new replay script fails on a database without the new table, so a restore applies the migrations first.

@@ -1,20 +1,20 @@
 {
   "profileKey": "forward-deployed-ai-engineer",
   "version": 1,
-  "reviewStatus": "draft",
+  "reviewStatus": "reviewed",
   "questions": [
     {
       "id": "forward-deployed-ai-engineer-001",
       "competencyKey": "forward.customer-discovery",
       "text": "What is the main idea of contextual inquiry?",
       "options": [
-        "Test a finished product in a lab with invented tasks",
-        "Ask managers to describe how their staff ought to work",
-        "Send a survey and rely only on the answers that come back",
+        "Test a design in a lab with tasks that you prepared",
+        "Ask managers to describe how their staff should work",
+        "Send a survey to many staff and compare their answers",
         "Watch and question people while they do their real work"
       ],
       "correctIndex": 3,
-      "explanation": "Observing work in place reveals steps people would not mention in a meeting.",
+      "explanation": "Seeing the work as it happens shows reasoning and details that people leave out when they describe it later.",
       "source": {
         "title": "Contextual Inquiry: Inspire Design by Observing and Interviewing Users in Their Context - NN/G",
         "publisher": "Nielsen Norman Group",
@@ -26,17 +26,17 @@
       "competencyKey": "forward.customer-discovery",
       "text": "A user says the process takes \"a few minutes\", but you see them use three extra spreadsheets. What should you do?",
       "options": [
-        "Tell the user to stop using them before the project starts",
-        "Record only the official process that was first described",
-        "Explore the workaround, since it shows an unmet need",
-        "Ignore the spreadsheets, as they are not part of the system"
+        "Record the official steps, as the new tool will replace them",
+        "Plan to rebuild them as features, as users clearly want them",
+        "Ask why they use them, as they show how work is really done",
+        "Keep the time they gave you, as users know their work best"
       ],
       "correctIndex": 2,
-      "explanation": "Workarounds are evidence of where the official process falls short.",
+      "explanation": "Discovery should show how people do the work now and what problems they have, and extra tools are a sign of both.",
       "source": {
-        "title": "Contextual Inquiry: Inspire Design by Observing and Interviewing Users in Their Context - NN/G",
-        "publisher": "Nielsen Norman Group",
-        "url": "https://www.nngroup.com/articles/contextual-inquiry/"
+        "title": "Learning about users and their needs - Service Manual - GOV.UK",
+        "publisher": "GOV.UK Service Manual",
+        "url": "https://www.gov.uk/service-manual/user-research/start-by-learning-user-needs"
       }
     },
     {
@@ -44,9 +44,9 @@
       "competencyKey": "forward.customer-discovery",
       "text": "A customer asks for \"a chatbot\". What is the best first response?",
       "options": [
-        "Agree the visual design of the chat window with their team",
-        "Start building the chatbot so that they see quick progress",
-        "Ask which chatbot vendor they would like to be compared with",
+        "Agree which channels and languages the chatbot will cover",
+        "Estimate the cost of building and running a small chatbot",
+        "Compare the chatbot products that fit their current stack",
         "Find out who needs to do what, and why it is hard today"
       ],
       "correctIndex": 3,
@@ -60,12 +60,12 @@
     {
       "id": "forward-deployed-ai-engineer-004",
       "competencyKey": "forward.customer-discovery",
-      "text": "What should a discovery phase produce?",
+      "text": "What is the main result of a discovery phase?",
       "options": [
-        "A fixed architecture that may not be changed afterwards",
-        "A signed-off user manual for the finished application",
+        "A tested prototype of the solution that users preferred",
+        "A working version of the service with its first users",
         "An understanding of the problem and whether to continue",
-        "A production release that is ready for all of the users"
+        "A detailed design and build plan for the chosen solution"
       ],
       "correctIndex": 2,
       "explanation": "Discovery is about learning the problem before committing to a solution.",
@@ -78,15 +78,15 @@
     {
       "id": "forward-deployed-ai-engineer-005",
       "competencyKey": "forward.customer-discovery",
-      "text": "Whom should discovery involve when a workflow crosses several teams?",
+      "text": "A workflow crosses several teams. Whom should you learn from during discovery?",
       "options": [
-        "The people who do, receive and depend on the work",
-        "The one team that happens to reply to messages first",
-        "Only the engineers who will write the integration code",
-        "Only the executive who approved the project budget"
+        "Users and the other teams involved, since each sees one part",
+        "The team that asked for the project, since it owns the need",
+        "The technical leads, since they know how the systems connect",
+        "The team managers, since they know best how the work is done"
       ],
       "correctIndex": 0,
-      "explanation": "Each group sees different constraints and failure points.",
+      "explanation": "Users and the teams along the workflow each know parts of the problem that the others do not see.",
       "source": {
         "title": "How the discovery phase works - Service Manual - GOV.UK",
         "publisher": "GOV.UK Service Manual",
@@ -104,25 +104,25 @@
         "When the task involves large amounts of text"
       ],
       "correctIndex": 0,
-      "explanation": "A deterministic solution is cheaper, testable and predictable.",
+      "explanation": "A simple rule-based solution is easier to build, explain, debug and maintain.",
       "source": {
-        "title": "Assessing if artificial intelligence is the right solution",
-        "publisher": "GOV.UK (Government Digital Service and Office for Artificial Intelligence)",
-        "url": "https://www.gov.uk/guidance/assessing-if-artificial-intelligence-is-the-right-solution"
+        "title": "User Needs + Defining Success",
+        "publisher": "Google PAIR",
+        "url": "https://pair.withgoogle.com/guidebook-v2/chapters/user-needs"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-007",
       "competencyKey": "forward.use-case-selection",
-      "text": "What makes a task a good candidate for AI assistance?",
+      "text": "Which task is the best candidate for full automation, rather than AI that assists a person?",
       "options": [
-        "It can be shown in a short and impressive demonstration",
-        "It uses the newest model that has been announced",
-        "It removes every person from the process at once",
-        "It adds value that users need and that rules do poorly"
+        "Deciding serious complaints, for which one manager must answer",
+        "Creating designs for a customer whose taste is hard to explain",
+        "Writing personal thank-you speeches, which staff enjoy doing",
+        "Sorting large numbers of similar forms, which staff find dull"
       ],
       "correctIndex": 3,
-      "explanation": "Start from user needs, then ask whether AI helps in a way other approaches cannot.",
+      "explanation": "Dull, repetitive work suits automation. When people enjoy a task, are responsible for the result or have tastes that are hard to explain, AI should assist them.",
       "source": {
         "title": "User Needs + Defining Success",
         "publisher": "Google PAIR",
@@ -132,33 +132,33 @@
     {
       "id": "forward-deployed-ai-engineer-008",
       "competencyKey": "forward.use-case-selection",
-      "text": "A use case has high value but errors could seriously harm people. What is sensible?",
+      "text": "A use case has high value, but errors could seriously harm people. What is sensible?",
       "options": [
-        "Weigh the risk and add controls, or choose not to proceed",
-        "Let the model decide on its own which errors are acceptable",
-        "Proceed at once, since high value outweighs any possible harm",
-        "Hide the error rate so that users keep trusting the system"
+        "Add controls such as human review, or decide not to proceed",
+        "Pick the most accurate model and let it act on its own",
+        "Launch it with a notice that the output may be incorrect",
+        "Launch it quickly and correct the errors that users report"
       ],
       "correctIndex": 0,
-      "explanation": "Risk responses include mitigating, transferring, avoiding or accepting, decided deliberately.",
+      "explanation": "Where errors can harm people, AI should not act on its own, so the risk needs controls or another approach.",
       "source": {
-        "title": "Manage - AIRC",
-        "publisher": "National Institute of Standards and Technology (NIST) AI Resource Center",
-        "url": "https://airc.nist.gov/airmf-resources/playbook/manage/"
+        "title": "Artificial Intelligence Playbook for the UK Government (HTML) - GOV.UK",
+        "publisher": "GOV.UK",
+        "url": "https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-009",
       "competencyKey": "forward.use-case-selection",
-      "text": "Before committing to an AI use case, what should be checked about data?",
+      "text": "Before committing to an AI use case, what should be checked about the data?",
       "options": [
-        "That no person has ever looked at the data before",
-        "That suitable data exists and may lawfully be used",
-        "That the data is large, whatever its quality may be",
-        "That the data is stored in the newest file format"
+        "That the data is labelled, since AI needs labelled examples",
+        "That the data is good enough, and that using it is lawful",
+        "That the data is large, since size makes up for poor quality",
+        "That the data is anonymous, since personal data is banned"
       ],
       "correctIndex": 1,
-      "explanation": "Without usable and permitted data, the use case is not feasible.",
+      "explanation": "AI depends on the quality and quantity of its data, and its use must be lawful.",
       "source": {
         "title": "Artificial Intelligence Playbook for the UK Government (HTML) - GOV.UK",
         "publisher": "GOV.UK",
@@ -170,35 +170,35 @@
       "competencyKey": "forward.scope-success-criteria",
       "text": "Which success criterion is best written?",
       "options": [
-        "The answers ought to be as good as they can possibly be",
-        "The system must feel modern and intelligent to use",
-        "The assistant should be very helpful to all users",
-        "90% of sampled drafts need no factual correction"
+        "Answers should score well when the customer reviews them",
+        "The system must respond quickly during busy office hours",
+        "The assistant should greatly reduce the number of mistakes",
+        "At least 90% of sampled drafts need no factual correction"
       ],
       "correctIndex": 3,
-      "explanation": "A criterion needs a measure, a threshold and a way to check it.",
+      "explanation": "It can be tested, because it gives a measure, a threshold and a way to check it.",
       "source": {
-        "title": "What is Requirements Gathering?",
-        "publisher": "Atlassian",
-        "url": "https://www.atlassian.com/work-management/project-management/requirements-gathering"
+        "title": "Karl Wiegers Describes 10 Requirements Traps to Avoid",
+        "publisher": "Karl Wiegers",
+        "url": "https://cs.hmc.edu/~mike/courses/mike121/readings/requirements/reqtraps.html"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-011",
       "competencyKey": "forward.scope-success-criteria",
-      "text": "Why write down what is out of scope?",
+      "text": "Why write down at the start what is in and out of scope?",
       "options": [
-        "To stop the customer from ever asking for changes",
-        "To prevent unspoken expectations from growing the work",
-        "To make the statement of work look longer and formal",
-        "To avoid having to agree on any success criteria"
+        "To fix the requirements so that later changes are refused",
+        "To lower the risk that the work keeps growing unplanned",
+        "To replace the need for a process that handles changes",
+        "To set the order in which the team builds the features"
       ],
       "correctIndex": 1,
-      "explanation": "Explicit exclusions surface disagreement early.",
+      "explanation": "Scope creep is most likely when the scope was never clearly defined.",
       "source": {
-        "title": "What is Requirements Gathering?",
-        "publisher": "Atlassian",
-        "url": "https://www.atlassian.com/work-management/project-management/requirements-gathering"
+        "title": "Karl Wiegers Describes 10 Requirements Traps to Avoid",
+        "publisher": "Karl Wiegers",
+        "url": "https://cs.hmc.edu/~mike/courses/mike121/readings/requirements/reqtraps.html"
       }
     },
     {
@@ -206,9 +206,9 @@
       "competencyKey": "forward.scope-success-criteria",
       "text": "What is a common trap when gathering requirements?",
       "options": [
-        "Noting who raised each requirement and for what reason",
-        "Checking back that a requirement was understood correctly",
-        "Asking users for concrete examples of their daily work",
+        "Asking several kinds of users instead of one spokesperson",
+        "Letting users judge a prototype before the list is final",
+        "Ranking some requirements as less important than others",
         "Recording proposed solutions as if they were the needs"
       ],
       "correctIndex": 3,
@@ -224,31 +224,31 @@
       "competencyKey": "forward.scope-success-criteria",
       "text": "Which is the clearest statement of a user need?",
       "options": [
-        "The system will use a vector database for all of its stored content",
-        "Users should like the new tool much more than they liked the old one",
+        "As a caseworker, I need a vector database, so that search is modern",
+        "As a caseworker, I need a better tool than the one that I use today",
         "As a caseworker, I need past decisions, so that I rule consistently",
-        "The portal must have a search box with rounded corners on each page"
+        "As a caseworker, I need a search box on each page of the new portal"
       ],
       "correctIndex": 2,
       "explanation": "A need states who, what and why, without fixing the solution.",
       "source": {
-        "title": "Identify user needs - GOV.UK content and publishing guidance",
-        "publisher": "GOV.UK",
-        "url": "https://www.gov.uk/guidance/content-design/user-needs"
+        "title": "Learning about users and their needs - Service Manual - GOV.UK",
+        "publisher": "GOV.UK Service Manual",
+        "url": "https://www.gov.uk/service-manual/user-research/start-by-learning-user-needs"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-014",
       "competencyKey": "forward.prototype-pilot",
-      "text": "What is the purpose of a minimum viable product?",
+      "text": "What is the main purpose of a minimum viable product?",
       "options": [
-        "To impress buyers with a demonstration of no real use",
-        "To learn the most about value with the least effort",
-        "To ship every planned feature in a rough first state",
-        "To postpone all contact with users until it is polished"
+        "To check whether the screens are easy for users to follow",
+        "To learn whether users get value, with the least effort",
+        "To launch all the planned features early, with less polish",
+        "To prove that the chosen technology can carry the load"
       ],
       "correctIndex": 1,
-      "explanation": "It tests the riskiest assumption with real users.",
+      "explanation": "It is the simplest version that lets a team judge whether users get real value before a full build.",
       "source": {
         "title": "Minimum Viable Product (MVP): Definition - NN/G",
         "publisher": "Nielsen Norman Group",
@@ -260,13 +260,13 @@
       "competencyKey": "forward.prototype-pilot",
       "text": "In a Wizard of Oz test, what happens?",
       "options": [
-        "Users read a slide deck and vote for the design they like",
-        "A hidden person produces the responses the system would",
-        "A model is trained on the users while they are watching",
-        "The system writes its own test cases and then grades them"
+        "Two live versions are shown to different groups of users",
+        "A hidden person gives the replies that the system would",
+        "Experts check the interface against a list of principles",
+        "Users sketch the screens that they would like to have"
       ],
       "correctIndex": 1,
-      "explanation": "It tests an interaction before the technology is built.",
+      "explanation": "Users seem to deal with a working system, so an interaction can be tested before the technology is built.",
       "source": {
         "title": "The Wizard of Oz Method in UX - NN/G",
         "publisher": "Nielsen Norman Group",
@@ -276,15 +276,15 @@
     {
       "id": "forward-deployed-ai-engineer-016",
       "competencyKey": "forward.prototype-pilot",
-      "text": "What should be in place before a pilot starts, to show its benefit afterwards?",
+      "text": "What must be in place before a pilot starts, so that any improvement can be calculated afterwards?",
       "options": [
-        "A press release that announces the expected improvements",
-        "A contract that commits the customer to a full rollout",
+        "An estimate of what the full rollout would cost to run",
+        "A benchmark of the model's scores on public test sets",
         "A baseline measurement of how the work performs today",
-        "A list of reasons to explain away any poor result"
+        "A plan to survey the users in the last week of the pilot"
       ],
       "correctIndex": 2,
-      "explanation": "Without a baseline, improvement cannot be demonstrated.",
+      "explanation": "Improvement is the difference from the starting point, so the starting point has to be measured first.",
       "source": {
         "title": "Measuring the benefits of your service - Service Manual - GOV.UK",
         "publisher": "GOV.UK Service Manual",
@@ -294,15 +294,15 @@
     {
       "id": "forward-deployed-ai-engineer-017",
       "competencyKey": "forward.prototype-pilot",
-      "text": "What is an alpha phase mainly for?",
+      "text": "In the GOV.UK service delivery phases, what is alpha mainly for?",
       "options": [
-        "Running the final service at full scale for the public",
+        "Learning who the users are and what problems they have",
         "Trying out solutions to test the riskiest assumptions",
-        "Retiring the old system and deleting all of its records",
-        "Writing the contract before the problem is understood"
+        "Running the full service and improving it over the years",
+        "Building the real service and opening it to more users"
       ],
       "correctIndex": 1,
-      "explanation": "It is acceptable, even expected, to discard alpha code.",
+      "explanation": "Alpha tries different solutions to the problems found in discovery, mostly with prototypes that can be thrown away.",
       "source": {
         "title": "How the alpha phase works",
         "publisher": "GOV.UK Service Manual",
@@ -312,15 +312,15 @@
     {
       "id": "forward-deployed-ai-engineer-018",
       "competencyKey": "forward.solution-architecture",
-      "text": "What does an architecture decision record capture?",
+      "text": "A design will change in two phases: a quick fix now and a lasting solution next year. How does Microsoft advise you to record this in the architecture decision record?",
       "options": [
-        "The names of the people who attended a meeting",
-        "Every line of code changed during a release",
-        "A diagram of the network with no explanation",
-        "A decision, its context and its consequences"
+        "As one record that is edited when each phase starts",
+        "As a separate decision record for each of the phases",
+        "As one record that is written after the last phase",
+        "As a design guide that explains both of the phases"
       ],
-      "correctIndex": 3,
-      "explanation": "It preserves why a choice was made for those who come later.",
+      "correctIndex": 1,
+      "explanation": "Each phase is a decision of its own, so it gets its own record. A reader can then see what was decided for each phase.",
       "source": {
         "title": "Maintain an architecture decision record (ADR) - Microsoft Azure Well-Architected Framework | Microsoft Learn",
         "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
@@ -332,13 +332,13 @@
       "competencyKey": "forward.solution-architecture",
       "text": "When is a multi-agent design justified over a single agent?",
       "options": [
-        "Whenever the project has a budget for more than one model to be used",
-        "Only when the customer asks for the word \"agentic\" in the proposal",
-        "Always, because more agents make every task both faster and cheaper",
-        "When one agent cannot reliably handle the tools or domains involved"
+        "When one agent must call a tool several times to finish the task",
+        "When a better prompt for one agent would already meet the need",
+        "When the main aim is to make fewer model calls for each request",
+        "When one agent cannot reliably handle the tools or security needs"
       ],
       "correctIndex": 3,
-      "explanation": "Added agents bring coordination cost, latency and new failure modes.",
+      "explanation": "Added agents bring coordination overhead, latency and new ways to fail, so they need a clear reason.",
       "source": {
         "title": "AI Agent Orchestration Patterns",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -348,15 +348,15 @@
     {
       "id": "forward-deployed-ai-engineer-020",
       "competencyKey": "forward.solution-architecture",
-      "text": "Why route model calls through a gateway or a single internal service?",
+      "text": "An assistant's answers can contain a user's private account data. How can the application cache these answers safely?",
       "options": [
-        "To remove the need to handle errors in the applications that call it",
-        "To make each model call slower so that the provider is not overloaded",
-        "To apply authentication, limits, logging and model changes in one place",
-        "To let every client hold its own copy of the provider's secret API key"
+        "Share each entry between users who ask the same question",
+        "Encrypt one shared cache and give entries a short life",
+        "Add the model version to the key of each shared entry",
+        "Tie each cache entry to the user and the access policy"
       ],
-      "correctIndex": 2,
-      "explanation": "A central point keeps keys off clients and makes policy consistent.",
+      "correctIndex": 3,
+      "explanation": "A private answer must be returned only to someone who is allowed to see it. The cache key and the policy must limit each entry to that user.",
       "source": {
         "title": "Application Design for AI Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
         "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
@@ -366,35 +366,35 @@
     {
       "id": "forward-deployed-ai-engineer-021",
       "competencyKey": "forward.solution-architecture",
-      "text": "A RAG answer is wrong. What should be checked first?",
+      "text": "A legal, a finance and a security agent each check the same contract. None needs another agent's findings, and a last step merges the results. Which orchestration pattern fits best?",
       "options": [
-        "Whether the right passages were retrieved at all",
-        "Whether the model's name appears in the prompt",
-        "Whether the user typed the question in capitals",
-        "Whether the font of the answer is easy to read"
+        "Sequential orchestration",
+        "Handoff orchestration",
+        "Concurrent orchestration",
+        "Magentic orchestration"
       ],
-      "correctIndex": 0,
-      "explanation": "Retrieval and generation fail differently and need different fixes.",
+      "correctIndex": 2,
+      "explanation": "The agents work on the same input and do not depend on each other, so they can run at the same time and their results can be combined.",
       "source": {
-        "title": "Design and Develop a RAG Solution on Azure - Azure Architecture Center | Microsoft Learn",
+        "title": "AI Agent Orchestration Patterns",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
-        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide"
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-022",
       "competencyKey": "forward.solution-architecture",
-      "text": "What affects how useful retrieved passages are in a RAG system?",
+      "text": "When documents are split for RAG, what should each chunk ideally hold?",
       "options": [
-        "The number of people who have signed up to use the application",
-        "How documents are split into chunks and what context is kept",
-        "The alphabetical order of the file names in the source folder",
-        "Only the colour scheme of the interface that shows the results"
+        "A meaningful part of the text about one idea",
+        "A mix of topics, so it matches more queries",
+        "A whole document, so that no context is lost",
+        "A title and keywords, so the index stays small"
       ],
-      "correctIndex": 1,
-      "explanation": "Chunking decides what can be found and whether it makes sense on its own.",
+      "correctIndex": 0,
+      "explanation": "A chunk about a single idea can be matched to a question and still makes sense when it is read alone.",
       "source": {
-        "title": "Design and Develop a RAG Solution on Azure - Azure Architecture Center | Microsoft Learn",
+        "title": "Design and develop a RAG solution",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
         "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide"
       }
@@ -404,13 +404,13 @@
       "competencyKey": "forward.knowledge-grounding",
       "text": "What is the purpose of grounding a model in retrieved documents?",
       "options": [
-        "To change the model's weights with each new question",
-        "To base answers on current, relevant source material",
-        "To guarantee that no answer can ever be incorrect",
-        "To remove the need to evaluate the system's output"
+        "To adjust the model's weights with the customer's own data",
+        "To base its answers on relevant data supplied with the request",
+        "To teach it the customer's tone and preferred writing style",
+        "To shorten each prompt so that every call costs less to run"
       ],
       "correctIndex": 1,
-      "explanation": "Grounding supplies facts at request time without retraining.",
+      "explanation": "Grounding adds context at request time, while fine-tuning changes the model itself.",
       "source": {
         "title": "Grounding Data Design for AI Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
         "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
@@ -420,15 +420,15 @@
     {
       "id": "forward-deployed-ai-engineer-024",
       "competencyKey": "forward.knowledge-grounding",
-      "text": "How should a grounded assistant behave when the sources do not contain the answer?",
+      "text": "Which measure shows how fresh a grounding index is?",
       "options": [
-        "Invent a citation that looks plausible",
-        "Produce a confident guess in any case",
-        "Quote a passage on a different topic",
-        "Say that it could not find the answer"
+        "The time that a typical search takes to return its results",
+        "The share of user questions that return at least one passage",
+        "The time from a source change until the index contains it",
+        "The number of documents that the index holds each month"
       ],
-      "correctIndex": 3,
-      "explanation": "Admitting the gap avoids fabricated answers.",
+      "correctIndex": 2,
+      "explanation": "The delay between a change at the source and its arrival in the index shows how stale the answers can be.",
       "source": {
         "title": "Grounding Data Design for AI Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
         "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
@@ -438,33 +438,33 @@
     {
       "id": "forward-deployed-ai-engineer-025",
       "competencyKey": "forward.knowledge-grounding",
-      "text": "Where should document permissions be enforced in a RAG application?",
+      "text": "You must change the structure of a live RAG index. Users must be able to keep searching, and you need a quick way back. What fits best?",
       "options": [
-        "After the answer, by searching it for sensitive looking words",
-        "At retrieval, so unauthorized text never reaches the model",
-        "Nowhere, if all users work for the same customer company",
-        "In the prompt, by asking the model to keep secrets to itself"
+        "Build a new index next to the old one, test it, then switch",
+        "Change the live index in place, one small step at a time",
+        "Change the live index at night, when few users are searching",
+        "Back up the source documents, then rebuild the live index"
       ],
-      "correctIndex": 1,
-      "explanation": "A model can be induced to reveal anything placed in its context.",
+      "correctIndex": 0,
+      "explanation": "With side-by-side indexes, the old index serves users until the new one is tested. If there is a problem, queries can go back to the old index.",
       "source": {
-        "title": "Security Filter Pattern - Foundry IQ (Azure AI Search) | Microsoft Learn",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+        "title": "Grounding Data Design for AI Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/ai/grounding-data-design"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-026",
       "competencyKey": "forward.knowledge-grounding",
-      "text": "A user loses access to a folder. What must the search index reflect?",
+      "text": "A user is removed from a folder's access list. The search index keeps its own copy of the permissions. When do results stop showing the folder's documents?",
       "options": [
-        "A copy of the documents in that user's private index",
-        "Nothing, because access rules apply only to the file store",
-        "The old permissions, until the index is rebuilt next year",
-        "The new permissions, so its documents stop being returned"
+        "As soon as the folder's new access list has been saved",
+        "After the user has signed out and then signed in again",
+        "After the application has cleared the model's prompt cache",
+        "After the index's copy of the permissions is refreshed"
       ],
       "correctIndex": 3,
-      "explanation": "Stale access data in an index is a data leak.",
+      "explanation": "Results are filtered with the permissions stored in the index, so an old copy can still expose the documents.",
       "source": {
         "title": "Document-level access control in Foundry IQ (Azure AI Search)",
         "publisher": "Microsoft Learn",
@@ -474,17 +474,17 @@
     {
       "id": "forward-deployed-ai-engineer-027",
       "competencyKey": "forward.workflow-automation",
-      "text": "What is the difference between a workflow and an agent, in LLM system design?",
+      "text": "A coding assistant gets a change request. Which files must change, and how many, differs for each request and cannot be predicted. Which workflow in Anthropic's guide fits best?",
       "options": [
-        "A workflow uses no model; an agent uses exactly one model call",
-        "A workflow is written in YAML; an agent is written in Python",
-        "A workflow follows set code paths; an agent directs its own steps",
-        "A workflow runs only at night; an agent runs only in the daytime"
+        "Prompt chaining",
+        "Orchestrator-workers",
+        "Evaluator-optimizer",
+        "Routing"
       ],
-      "correctIndex": 2,
-      "explanation": "Predictability favours workflows; open-ended tasks may need agents.",
+      "correctIndex": 1,
+      "explanation": "In this workflow, a central model decides the subtasks for each input and gives them to worker models. The other workflows do not split a task into subtasks at run time.",
       "source": {
-        "title": "Building effective agents",
+        "title": "Building effective AI agents",
         "publisher": "Anthropic",
         "url": "https://www.anthropic.com/research/building-effective-agents"
       }
@@ -494,15 +494,15 @@
       "competencyKey": "forward.workflow-automation",
       "text": "A process has fixed, well-known steps. What design is usually preferable?",
       "options": [
-        "A fixed workflow with model calls only where they are needed",
-        "One very long prompt that describes the entire company",
-        "A fully autonomous agent that decides the order every time",
-        "Several agents that debate which step ought to come first"
+        "A workflow in code that calls a model where it is needed",
+        "One agent that chooses its own steps and tools on each run",
+        "An orchestrator model that plans new subtasks for each run",
+        "Several agents that agree on the order of steps each time"
       ],
       "correctIndex": 0,
-      "explanation": "Use the simplest design that meets the need.",
+      "explanation": "Workflows give predictable, consistent results for well-defined tasks, and the simplest design that works is best.",
       "source": {
-        "title": "Building effective agents",
+        "title": "Building effective AI agents",
         "publisher": "Anthropic",
         "url": "https://www.anthropic.com/research/building-effective-agents"
       }
@@ -510,33 +510,15 @@
     {
       "id": "forward-deployed-ai-engineer-029",
       "competencyKey": "forward.workflow-automation",
-      "text": "What is needed to pause an automated run for human approval and resume it later?",
+      "text": "In AWS Step Functions, a task still fails after its last retry. What can send the run to a clean-up state, so that the whole run does not fail?",
       "options": [
-        "Keeping one server process open until the person has replied",
-        "Asking the model to remember the state without storing anything",
-        "Persisting the run's state so that it can continue from there",
-        "Starting the whole run again from the beginning after approval"
+        "A higher BackoffRate in the retry settings",
+        "A TimeoutSeconds value on the failing task",
+        "A Catch field that names the clean-up state",
+        "A JitterStrategy of FULL for the retries"
       ],
       "correctIndex": 2,
-      "explanation": "Durable checkpoints survive restarts and long waits.",
-      "source": {
-        "title": "Interrupts",
-        "publisher": "LangChain Docs",
-        "url": "https://docs.langchain.com/oss/python/langgraph/interrupts"
-      }
-    },
-    {
-      "id": "forward-deployed-ai-engineer-030",
-      "competencyKey": "forward.workflow-automation",
-      "text": "A step that charges a customer's card times out. What makes a retry safe?",
-      "options": [
-        "Assuming that a timeout always means nothing happened",
-        "Removing the error handling so the run does not stop",
-        "Retrying immediately and without limit until it succeeds",
-        "An idempotency key, so the charge cannot be applied twice"
-      ],
-      "correctIndex": 3,
-      "explanation": "A timeout leaves the outcome unknown, so repeated actions must be deduplicated.",
+      "explanation": "A catcher applies when the retries do not solve the error, and it moves the run to the state that it names. The other settings only change retry delays or the time limit.",
       "source": {
         "title": "Handling errors in Step Functions workflows",
         "publisher": "Amazon Web Services documentation",
@@ -544,17 +526,35 @@
       }
     },
     {
-      "id": "forward-deployed-ai-engineer-031",
-      "competencyKey": "forward.cost-latency-capacity",
-      "text": "When does prompt caching help most?",
+      "id": "forward-deployed-ai-engineer-030",
+      "competencyKey": "forward.workflow-automation",
+      "text": "A LangGraph node sends an email and then calls interrupt() to wait for an approval. What happens when the run resumes?",
       "options": [
-        "When every request is completely different from the others",
-        "When prompts are only a few words long and rarely repeated",
-        "When many requests share a long, identical opening section",
-        "When the shared text is placed at the very end and changes"
+        "The node continues after the interrupt, so the email is sent just once",
+        "The graph restarts from its first node, so every earlier step runs again",
+        "The node restarts from its beginning, so the email is sent a second time",
+        "The node is skipped, and the graph goes on with the node that follows it"
       ],
       "correctIndex": 2,
-      "explanation": "Caches match a stable prefix, so put fixed content first.",
+      "explanation": "Code before an interrupt runs again on resume. Put such an action after the interrupt, or make it safe to repeat.",
+      "source": {
+        "title": "Interrupts",
+        "publisher": "LangChain Docs",
+        "url": "https://docs.langchain.com/oss/python/langgraph/interrupts"
+      }
+    },
+    {
+      "id": "forward-deployed-ai-engineer-031",
+      "competencyKey": "forward.cost-latency-capacity",
+      "text": "Two customers run the same application, each in its own OpenAI organization, with an identical system prompt. Can a call from one customer reuse the prompt cache of the other?",
+      "options": [
+        "No, caches are kept for one chat session only",
+        "Yes, the opening text of both prompts is the same",
+        "Yes, the cache belongs to the model they both use",
+        "No, caches are not shared between organizations"
+      ],
+      "correctIndex": 3,
+      "explanation": "The opening text must match to use the cache, but this works only inside one organization. Each customer therefore builds and uses its own cache.",
       "source": {
         "title": "Prompt caching",
         "publisher": "OpenAI API documentation",
@@ -564,15 +564,15 @@
     {
       "id": "forward-deployed-ai-engineer-032",
       "competencyKey": "forward.cost-latency-capacity",
-      "text": "What usually reduces the latency of a model response?",
+      "text": "A model's answer starts quickly but takes too long to finish. What is most likely to help?",
       "options": [
-        "Adding unrelated text to the prompt",
-        "Generating fewer output tokens",
-        "Calling the model three times in a row",
-        "Asking for a much longer answer"
+        "Moving the fixed instructions to the start of the prompt",
+        "Asking the model for a shorter and more focused answer",
+        "Shortening the documents that are sent in the prompt",
+        "Requesting a higher limit on the requests per minute"
       ],
       "correctIndex": 1,
-      "explanation": "Generation time grows with output length.",
+      "explanation": "Each output token takes time to generate, while prompt length mostly affects how soon the answer starts.",
       "source": {
         "title": "Latency optimization",
         "publisher": "OpenAI API documentation",
@@ -582,15 +582,15 @@
     {
       "id": "forward-deployed-ai-engineer-033",
       "competencyKey": "forward.cost-latency-capacity",
-      "text": "What does streaming a response mainly improve?",
+      "text": "An assistant calls a model three times in a row: to rewrite the question, to classify it and to answer it. One call could hold all the information needed. Which change is most likely to cut the total wait?",
       "options": [
-        "The number of requests allowed per minute",
-        "The total number of tokens that are billed",
-        "How soon the user sees the first words",
-        "The factual accuracy of the final answer"
+        "Add a retry to each of the three requests",
+        "Combine the three steps into one request",
+        "Stream the output of the classifying step",
+        "Lower the temperature of the three requests"
       ],
-      "correctIndex": 2,
-      "explanation": "Perceived latency drops even though total generation time is similar.",
+      "correctIndex": 1,
+      "explanation": "Each call in a sequence adds its own waiting time. If one request has all the information that it needs, it removes two of these waits.",
       "source": {
         "title": "Latency optimization",
         "publisher": "OpenAI API documentation",
@@ -600,15 +600,15 @@
     {
       "id": "forward-deployed-ai-engineer-034",
       "competencyKey": "forward.cost-latency-capacity",
-      "text": "Requests start failing with \"too many requests\". What is a good client behaviour?",
+      "text": "A subscription has used all of its Azure OpenAI quota for one model and deployment type in one region. Data rules allow other regions. What can give the application more capacity?",
       "options": [
-        "Treat the error as a success and return an empty answer",
-        "Retry at once in a tight loop until every request gets through",
-        "Back off with jitter, honour retry hints and smooth the load",
-        "Open many more connections so that the limit is spread around"
+        "Deploy the model in another region that has free quota",
+        "Add a second deployment of that type in the same region",
+        "Create a second Azure resource in the same region",
+        "Raise the output token limit of each request it sends"
       ],
-      "correctIndex": 2,
-      "explanation": "Immediate retries make throttling worse.",
+      "correctIndex": 0,
+      "explanation": "Quota is counted for each subscription, region, model and deployment type. Another region has its own quota, but more resources in the same region share the used one.",
       "source": {
         "title": "Manage Azure OpenAI in Microsoft Foundry Models quota - Microsoft Foundry | Microsoft Learn",
         "publisher": "Microsoft Learn (Microsoft Foundry)",
@@ -621,14 +621,14 @@
       "text": "Several tenants share one model deployment. What is needed to attribute its cost fairly?",
       "options": [
         "Record the token usage of each tenant on every call",
-        "Divide the whole bill by the number of source files",
-        "Charge every tenant for the total amount that was used",
-        "Count how many times each tenant has opened the home page"
+        "Count the number of calls that each tenant makes",
+        "Split the monthly bill equally between the tenants",
+        "Read the usage of each tenant from the cloud bill"
       ],
       "correctIndex": 0,
-      "explanation": "Shared capacity needs per-tenant metering at the application or gateway.",
+      "explanation": "Cost follows tokens, and calls differ in size. With a shared deployment, the application or a gateway must record the tokens of each tenant.",
       "source": {
-        "title": "Multitenancy and Azure OpenAI",
+        "title": "Multitenancy and Foundry Models",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
         "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/service/openai"
       }
@@ -654,37 +654,37 @@
     {
       "id": "forward-deployed-ai-engineer-037",
       "competencyKey": "forward.enterprise-integration",
-      "text": "Which HTTP method is defined as idempotent?",
+      "text": "Service A retries its calls to service B, and B also retries its calls to service C. What is the main risk?",
       "options": [
-        "None of the methods",
-        "POST",
-        "CONNECT",
-        "PUT"
+        "B's retries cancel the retries that are made by A",
+        "C returns its errors straight to A and not to B",
+        "A receives an answer that belongs to another call",
+        "The retries multiply and can cause long delays"
       ],
       "correctIndex": 3,
-      "explanation": "Repeating the same PUT has the same intended effect as sending it once.",
+      "explanation": "Each retry by A can start a new set of retries by B. It is often better for the lower level to fail fast and report the reason.",
       "source": {
-        "title": "RFC 9110: HTTP Semantics",
-        "publisher": "RFC Editor",
-        "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+        "title": "Retry Pattern - Azure Architecture Center | Microsoft Learn",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-038",
       "competencyKey": "forward.enterprise-integration",
-      "text": "What does HTTP status 409 indicate?",
+      "text": "When is an anti-corruption layer unlikely to be worth adding?",
       "options": [
-        "The server does not recognize the requested resource",
-        "The request succeeded and a new resource was created",
-        "The client has not provided any valid authentication",
-        "The request conflicts with the resource's current state"
+        "When the legacy system is being replaced in stages",
+        "When the two systems use different data models",
+        "When old concepts must stay out of the new design",
+        "When both systems already share the same concepts"
       ],
       "correctIndex": 3,
-      "explanation": "Conflicts often arise from concurrent updates or duplicates.",
+      "explanation": "The layer translates between systems that give data different meanings. If the meanings match, it adds latency and upkeep for little gain.",
       "source": {
-        "title": "RFC 9110: HTTP Semantics",
-        "publisher": "RFC Editor",
-        "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+        "title": "Anti-corruption Layer pattern",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/anti-corruption-layer"
       }
     },
     {
@@ -692,10 +692,10 @@
       "competencyKey": "forward.enterprise-integration",
       "text": "What does an anti-corruption layer do?",
       "options": [
-        "Scans uploaded files for viruses before they are ever stored",
+        "Copies all data from the legacy system into the new system",
         "Translates between a legacy model and the new system's model",
-        "Deletes invalid records from the legacy system every night",
-        "Encrypts the database so that auditors cannot read its rows"
+        "Limits how many calls the new system sends to the legacy one",
+        "Stores messages until the legacy system is ready to read them"
       ],
       "correctIndex": 1,
       "explanation": "It keeps another system's concepts from leaking into yours.",
@@ -708,15 +708,15 @@
     {
       "id": "forward-deployed-ai-engineer-040",
       "competencyKey": "forward.enterprise-integration",
-      "text": "What matters when choosing an encoding for messages between services?",
+      "text": "A team changes its messages between systems from JSON to a compact binary format. What does it give up?",
       "options": [
-        "Whether the messages can be read by eye with no tool at all ever",
-        "Whether both sides can still read it as the schema changes",
-        "Whether the field names are written in the team's own language",
-        "Whether the encoding was invented most recently of all options"
+        "Schemas that describe the message fields",
+        "Small messages that use little bandwidth",
+        "Payloads that people can read directly",
+        "Support for more than one message type"
       ],
-      "correctIndex": 1,
-      "explanation": "Producers and consumers are updated at different times, so compatibility matters.",
+      "correctIndex": 2,
+      "explanation": "People can read JSON as plain text, but a binary payload must be decoded first. This makes it harder to inspect messages when something goes wrong.",
       "source": {
         "title": "Message Encoding Considerations - Azure Architecture Center | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -726,37 +726,37 @@
     {
       "id": "forward-deployed-ai-engineer-041",
       "competencyKey": "forward.identity-access",
-      "text": "What does least privilege mean for an application's identity?",
+      "text": "One user works in two customer tenants of your application. How should it decide what the user may do?",
       "options": [
-        "It borrows the password of the project lead",
-        "It gets administrator rights to avoid failures",
-        "It shares one account with all other services",
-        "It gets only the permissions its tasks require"
+        "By the highest role the user has in either tenant",
+        "By the user's role in the tenant they are using now",
+        "By the role the user received in their first tenant",
+        "By a default role for the user's email domain"
       ],
-      "correctIndex": 3,
-      "explanation": "Narrow permissions limit the damage of a mistake or compromise.",
+      "correctIndex": 1,
+      "explanation": "Permissions are enforced within the scope of a tenant. The same user can be an administrator in one tenant and have limited access in another.",
       "source": {
-        "title": "Identity and Access Management for SaaS Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "title": "Architectural Considerations for Identity in a Multitenant Solution - Azure Architecture Center | Microsoft Learn",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/azure/well-architected/saas/identity-access"
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/considerations/identity"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-042",
       "competencyKey": "forward.identity-access",
-      "text": "An assistant calls internal APIs on a user's behalf. Whose permissions should limit it?",
+      "text": "An assistant looks up internal data on a user's behalf. Whose permissions should limit what it can return?",
       "options": [
-        "The broadest service account that exists in the company",
-        "Whichever account was used during the first demonstration",
-        "Nobody's, because the model can judge what is appropriate",
-        "The signed-in user's, not a broad service account's"
+        "Those of the service account that runs the assistant",
+        "Those of the developer who built the integration",
+        "Those of the administrator who approved the assistant",
+        "Those of the signed-in user who asked the question"
       ],
       "correctIndex": 3,
-      "explanation": "Otherwise the assistant lets users reach data they could not access directly.",
+      "explanation": "If the user's identity is passed on, results contain only data that this user may see. A broad service account could expose more.",
       "source": {
-        "title": "Identity and Access Management for SaaS Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
-        "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/azure/well-architected/saas/identity-access"
+        "title": "Application Design for AI Workloads on Azure - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/ai/application-design"
       }
     },
     {
@@ -764,13 +764,13 @@
       "competencyKey": "forward.identity-access",
       "text": "What is SCIM used for?",
       "options": [
-        "Measuring how long a web page takes to load for each user",
-        "Converting speech into text during a recorded support call",
-        "Encrypting files while they are stored on a developer's laptop",
-        "Provisioning and deprovisioning user accounts across systems"
+        "Signing users in once to reach several applications",
+        "Granting an app limited access to a user's own data",
+        "Checking a second factor when a user signs in",
+        "Creating and removing user accounts across systems"
       ],
       "correctIndex": 3,
-      "explanation": "It is a standard protocol for managing identities.",
+      "explanation": "SCIM is a standard HTTP protocol for managing identities across domains. Other protocols handle sign-in and delegated access.",
       "source": {
         "title": "RFC 7644: System for Cross-domain Identity Management: Protocol",
         "publisher": "RFC Editor",
@@ -780,15 +780,15 @@
     {
       "id": "forward-deployed-ai-engineer-044",
       "competencyKey": "forward.identity-access",
-      "text": "Why prefer a managed or workload identity to a stored API secret?",
+      "text": "A customer's staff will sign in to your application through the customer's own identity provider. What does the customer gain?",
       "options": [
-        "It grants every service full access without configuration",
-        "It allows the secret to be pasted into client-side code",
-        "There is no long-lived credential to leak or rotate by hand",
-        "It means access no longer needs to be logged or reviewed"
+        "Its users receive the same role in each part of the application",
+        "The application no longer has to check what each user may do",
+        "It keeps control of its user accounts and their security policies",
+        "Its users get a separate password that works in your application only"
       ],
       "correctIndex": 2,
-      "explanation": "Short-lived platform-issued tokens reduce secret handling.",
+      "explanation": "Federation keeps the source of truth for users in the customer's own system. Your application must still enforce what each user may do.",
       "source": {
         "title": "Architectural Considerations for Identity in a Multitenant Solution - Azure Architecture Center | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -800,13 +800,13 @@
       "competencyKey": "forward.customer-data-onboarding",
       "text": "What is data profiling?",
       "options": [
-        "Copying data to a new server without ever looking at it",
-        "Building marketing profiles of the people who use the app",
+        "Moving data from a source system into a new set of tables",
+        "Recording where data came from and where it has moved to",
         "Examining data to learn its contents, quality and patterns",
-        "Measuring how much processor time each query has consumed"
+        "Replacing personal values in the data with masked values"
       ],
       "correctIndex": 2,
-      "explanation": "Profiling shows nulls, duplicates, ranges and surprises before they break things.",
+      "explanation": "Profiling computes summary statistics, such as the share of null values. It shows surprises before they break things.",
       "source": {
         "title": "Data profiling - Azure Databricks | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -816,15 +816,15 @@
     {
       "id": "forward-deployed-ai-engineer-046",
       "competencyKey": "forward.customer-data-onboarding",
-      "text": "A customer says a field is \"always filled in\". What should you do?",
+      "text": "A customer says a field is \"always filled in\". What best shows whether this is true?",
       "options": [
-        "Take their word and skip the check",
-        "Check it against the actual data",
-        "Make the column optional everywhere",
-        "Fill any gaps with made-up values"
+        "The description of the field in the data dictionary",
+        "The share of null and blank values in the data",
+        "A written confirmation from the data's owner",
+        "A form that marks the field as mandatory"
       ],
       "correctIndex": 1,
-      "explanation": "Descriptions of data often differ from what the data holds.",
+      "explanation": "Descriptions and forms show what should happen. Only the stored data shows how often the field is really empty.",
       "source": {
         "title": "Data profiling - Azure Databricks | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -836,13 +836,13 @@
       "competencyKey": "forward.customer-data-onboarding",
       "text": "Why express data expectations as automated tests?",
       "options": [
-        "The tests fix wrong values without telling anyone",
-        "People no longer need to agree on what is valid",
-        "New loads are checked the same way every time",
-        "The source system can then never send bad data"
+        "Wrong values are corrected while the data is loaded",
+        "The source system stops sending rows that are not valid",
+        "New loads can be checked in the same way each time",
+        "Large loads finish sooner than they do without tests"
       ],
       "correctIndex": 2,
-      "explanation": "Executable expectations catch drift early.",
+      "explanation": "An expectation is a verifiable statement about data. Automated tests can check it on each load, but they do not repair the data.",
       "source": {
         "title": "GX Core overview | Great Expectations",
         "publisher": "Great Expectations",
@@ -852,15 +852,15 @@
     {
       "id": "forward-deployed-ai-engineer-048",
       "competencyKey": "forward.customer-data-onboarding",
-      "text": "Customer records contain personal data not needed by the AI feature. What is best?",
+      "text": "You use a tool such as Presidio to find and mask personal data in customer records. What should you plan for?",
       "options": [
-        "Remove or mask it before it is sent or indexed",
-        "Send everything, in case it proves useful later",
-        "Move it into the system prompt for safety",
-        "Ask the model to forget it after reading it"
+        "It can miss some items, so add other safeguards",
+        "It finds only names, so search for numbers by hand",
+        "It reads only English, so translate the records first",
+        "It needs labelled records, so label them all first"
       ],
       "correctIndex": 0,
-      "explanation": "Data minimization reduces exposure.",
+      "explanation": "Automated detection cannot guarantee that it finds all sensitive information, so other protections are needed too.",
       "source": {
         "title": "Presidio",
         "publisher": "Presidio project (Data Privacy Stack)",
@@ -870,19 +870,19 @@
     {
       "id": "forward-deployed-ai-engineer-049",
       "competencyKey": "forward.customer-data-onboarding",
-      "text": "What does lineage help answer during a data onboarding problem?",
+      "text": "A data profile in Azure Databricks compares a customer table with a baseline table to measure drift. What should the baseline table hold?",
       "options": [
-        "Where a bad value came from and what it has affected",
-        "What the price of storage will be in ten years",
-        "How many engineers have worked for the vendor",
-        "Which user interface theme the customer likes best"
+        "The newest rows of the customer table",
+        "The rows that failed earlier checks",
+        "A summary of the drift found so far",
+        "Data of the quality that you expect"
       ],
-      "correctIndex": 0,
-      "explanation": "Tracing origin and downstream use speeds up diagnosis and repair.",
+      "correctIndex": 3,
+      "explanation": "The baseline is the reference for the comparison, so it should show what good data looks like. Drift then shows how far the customer table moves away from it.",
       "source": {
-        "title": "Data lineage in classic Microsoft Purview Data Catalog | Microsoft Learn",
+        "title": "Data profiling - Azure Databricks | Microsoft Learn",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/purview/data-gov-classic-lineage"
+        "url": "https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/data-quality-monitoring/data-profiling"
       }
     },
     {
@@ -890,10 +890,10 @@
       "competencyKey": "forward.deployment-environments",
       "text": "What is the point of rolling a change out in stages?",
       "options": [
-        "To give each customer a different and untested build",
+        "To compare two designs and see which one users prefer",
         "To catch problems while only a few users are affected",
-        "To avoid having any way of reversing the change",
-        "To make the release take as long as it possibly can"
+        "To complete the whole release in less time than before",
+        "To move some of the testing from before to after release"
       ],
       "correctIndex": 1,
       "explanation": "Progressive exposure with health checks limits the blast radius.",
@@ -906,15 +906,15 @@
     {
       "id": "forward-deployed-ai-engineer-051",
       "competencyKey": "forward.deployment-environments",
-      "text": "What is a main trade-off of a dedicated deployment per customer, compared with a shared one?",
+      "text": "Most customers share one multitenant deployment, but one customer gets its own deployment for data isolation. What does Microsoft call this tenancy model?",
       "options": [
-        "Weaker isolation together with much lower running cost",
-        "No difference, since tenants never affect one another",
-        "Stronger isolation at higher cost and operating effort",
-        "Lower effort, because each copy updates itself for free"
+        "Vertically partitioned deployments",
+        "Horizontally partitioned deployments",
+        "Fully multitenant deployments",
+        "Automated single-tenant deployments"
       ],
-      "correctIndex": 2,
-      "explanation": "Isolation, cost and operability pull against each other.",
+      "correctIndex": 0,
+      "explanation": "Vertical partitioning mixes shared and dedicated deployments for different tenants. Horizontal partitioning shares some components and keeps others separate for each tenant.",
       "source": {
         "title": "Tenancy models for a multitenant solution",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -924,15 +924,15 @@
     {
       "id": "forward-deployed-ai-engineer-052",
       "competencyKey": "forward.deployment-environments",
-      "text": "What must be planned for in an environment with no internet connection?",
+      "text": "An Azure Local site runs disconnected operations with a local control plane. In which order should its layers be updated?",
       "options": [
-        "How to skip updates for the life of the system",
-        "How to remove all logging to save disk space",
-        "How updates and models are brought in and verified",
-        "How to reach the public model API from inside it"
+        "Workloads, then Azure Local instances, then control plane",
+        "Azure Local instances, then control plane, then workloads",
+        "Control plane, then Azure Local instances, then workloads",
+        "Control plane, then workloads, then Azure Local instances"
       ],
       "correctIndex": 2,
-      "explanation": "Disconnected sites need an explicit, controlled transfer process.",
+      "explanation": "The new control plane version must be validated and applied before the layers that depend on it. Workloads depend on both lower layers.",
       "source": {
         "title": "Plan updates for Azure Local disconnected operations - Azure Local | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -944,13 +944,13 @@
       "competencyKey": "forward.deployment-environments",
       "text": "What is a deployment stamp?",
       "options": [
-        "A repeatable copy of the stack serving a set of tenants",
-        "A label that marks a build as having no known bugs",
-        "A signature that a manager adds before each release",
-        "The time at which the last deployment was completed"
+        "An independent copy of the stack that serves some tenants",
+        "A gateway that sends each request to the nearest region",
+        "A database snapshot that is used to restore one tenant",
+        "A test copy of production that receives no real users"
       ],
       "correctIndex": 0,
-      "explanation": "Stamps scale out and contain failures to their own tenants.",
+      "explanation": "More stamps can be added as tenants grow, and an outage in one stamp does not affect tenants on the others.",
       "source": {
         "title": "Deployment Stamps Pattern - Azure Architecture Center | Microsoft Learn",
         "publisher": "Microsoft Learn",
@@ -960,33 +960,33 @@
     {
       "id": "forward-deployed-ai-engineer-054",
       "competencyKey": "forward.customer-evaluation",
-      "text": "What should an evaluation set for a customer's use case contain?",
+      "text": "An assistant answers from a customer's documents. Which set of test queries is best?",
       "options": [
-        "Representative real cases, including hard and edge ones",
-        "Only the examples that the demonstration already handles",
-        "A single example that the customer happens to like",
-        "Random trivia questions from a public benchmark website"
+        "Queries that the documents cover, plus some they do not",
+        "Queries that the assistant already answers well in demos",
+        "Queries from a public benchmark of general knowledge",
+        "Queries that the documents cover, with no others added"
       ],
       "correctIndex": 0,
-      "explanation": "The set must reflect the inputs the system will actually meet.",
+      "explanation": "The set should reflect real questions. Queries that the documents do not cover show whether the assistant admits that it has no answer.",
       "source": {
-        "title": "Gen AI evaluation service overview | Gemini platform | Google Cloud Documentation",
-        "publisher": "Google Cloud",
-        "url": "https://docs.cloud.google.com/gemini/platform/models/evaluation"
+        "title": "Design and Develop a RAG Solution on Azure - Azure Architecture Center | Microsoft Learn",
+        "publisher": "Microsoft Learn (Azure Architecture Center)",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-055",
       "competencyKey": "forward.customer-evaluation",
-      "text": "When should the evaluation set be run again?",
+      "text": "Which scoring method needs a reference answer for each test case?",
       "options": [
-        "Only once, on the day before the first demonstration",
-        "Never, if the first results were good enough to ship",
-        "Only when the customer threatens to cancel the work",
-        "After each change to the prompt, model or retrieval"
+        "Measuring text overlap with a metric such as ROUGE",
+        "Asking a judge model which of two outputs is better",
+        "Checking outputs against a list of pass or fail rules",
+        "Comparing the number of output tokens in each answer"
       ],
-      "correctIndex": 3,
-      "explanation": "Changes can silently regress behaviour that used to work.",
+      "correctIndex": 0,
+      "explanation": "ROUGE and BLEU compare the output with a known correct text, so that text must exist. The other methods can work from the outputs alone.",
       "source": {
         "title": "Gen AI evaluation service overview | Gemini platform | Google Cloud Documentation",
         "publisher": "Google Cloud",
@@ -996,33 +996,33 @@
     {
       "id": "forward-deployed-ai-engineer-056",
       "competencyKey": "forward.customer-evaluation",
-      "text": "What is a caution when using a model to judge other models' answers?",
+      "text": "In Google Cloud's Gen AI evaluation service, what are adaptive rubrics?",
       "options": [
-        "It cannot produce a score for any text longer than a line",
-        "It always agrees exactly with what human experts would say",
-        "It must be the very same model as the one being judged",
-        "Its judgments have biases and should be checked by people"
+        "One set of criteria used for all prompts",
+        "Scores that experts give to each answer",
+        "Pass or fail tests made for each prompt",
+        "Python functions with custom scoring logic"
       ],
-      "correctIndex": 3,
-      "explanation": "Position, verbosity and self-preference biases have been observed.",
+      "correctIndex": 2,
+      "explanation": "Adaptive rubrics are made to fit each prompt, so each answer is tested on what its own prompt asks for. Static rubrics use the same criteria for all prompts.",
       "source": {
-        "title": "[2306.05685] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
-        "publisher": "arXiv",
-        "url": "https://arxiv.org/abs/2306.05685"
+        "title": "Gen AI evaluation service overview | Gemini platform | Google Cloud Documentation",
+        "publisher": "Google Cloud",
+        "url": "https://docs.cloud.google.com/gemini/platform/models/evaluation"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-057",
       "competencyKey": "forward.customer-evaluation",
-      "text": "Why involve domain experts in writing the grading criteria?",
+      "text": "Customer experts keep changing their grading criteria while they grade outputs. What is the most likely reason?",
       "options": [
-        "Experts always agree with each other, so one review is enough",
-        "Models cannot be run at all unless an expert is present to watch",
-        "It removes the need to look at any of the system's actual outputs",
-        "Good output is defined by their judgment and evolves with examples"
+        "The judge model needs new criteria for each batch",
+        "Criteria written by experts cannot be used by a model",
+        "The test set has too few cases to support any criteria",
+        "Grading real outputs helps them define their criteria"
       ],
       "correctIndex": 3,
-      "explanation": "Criteria are often discovered while grading real outputs.",
+      "explanation": "People need criteria to grade outputs, but grading also shapes the criteria. Some criteria depend on the outputs that people have seen.",
       "source": {
         "title": "Who Validates the Validators? Aligning LLM-Assisted Evaluation of LLM Outputs with Human Preferences",
         "publisher": "arXiv (Shankar, Zamfirescu-Pereira, Hartmann, Parameswaran, Arawjo)",
@@ -1032,19 +1032,19 @@
     {
       "id": "forward-deployed-ai-engineer-058",
       "competencyKey": "forward.customer-evaluation",
-      "text": "Two reviewers often disagree on whether answers are acceptable. What does this suggest?",
+      "text": "In the 2023 MT-Bench and Chatbot Arena study, how often did strong LLM judges agree with human preferences?",
       "options": [
-        "The model should be replaced immediately",
-        "Evaluation is pointless for this use case",
-        "One reviewer's grades should be deleted",
-        "The grading criteria need to be clarified"
+        "Over 99% of the time, more often than people agree",
+        "Over 80% of the time, about as often as people agree",
+        "About 60% of the time, less often than people agree",
+        "About 50% of the time, the same as a random choice"
       ],
-      "correctIndex": 3,
-      "explanation": "Low agreement means the standard is not yet well defined.",
+      "correctIndex": 1,
+      "explanation": "The study found over 80% agreement, which is about the level of agreement between two people. This supports the use of LLM judges, but it does not make them perfect.",
       "source": {
-        "title": "cohen_kappa_score — scikit-learn 1.10.0 documentation",
-        "publisher": "scikit-learn developers",
-        "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html"
+        "title": "[2306.05685] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+        "publisher": "arXiv",
+        "url": "https://arxiv.org/abs/2306.05685"
       }
     },
     {
@@ -1052,13 +1052,13 @@
       "competencyKey": "forward.production-handover",
       "text": "What is an operational readiness review for?",
       "options": [
-        "Rating each engineer's performance at the end of the year",
-        "Choosing the programming language at the start of a project",
-        "Negotiating the price of the next phase of the contract",
-        "Checking that a system can be run safely before it goes live"
+        "Finding which team was at fault for an earlier incident",
+        "Measuring how much traffic a service can handle",
+        "Estimating what a service will cost to run each month",
+        "Finding operational risks with lessons from past incidents"
       ],
       "correctIndex": 3,
-      "explanation": "It uses lessons from past incidents as a checklist.",
+      "explanation": "The review turns lessons from past incidents into questions that teams use to check a service for known risks.",
       "source": {
         "title": "Operational Readiness Reviews (ORR) - Operational Readiness Reviews (ORR)",
         "publisher": "Amazon Web Services",
@@ -1068,15 +1068,15 @@
     {
       "id": "forward-deployed-ai-engineer-060",
       "competencyKey": "forward.production-handover",
-      "text": "What does a receiving on-call team need most?",
+      "text": "You hand a service over to an on-call team. What should its playbook (runbook) mainly give them?",
       "options": [
-        "Every log line sent to each of them as a separate email",
-        "The personal phone number of the original developer only",
-        "Actionable alerts, runbooks and a clear escalation path",
-        "A copy of the sales presentation and the project logo"
+        "A record of the decisions behind the architecture",
+        "The reliability targets agreed with the service's users",
+        "Instructions for responding to each of the alerts",
+        "A full analysis of the causes of earlier outages"
       ],
       "correctIndex": 2,
-      "explanation": "Responders must be able to diagnose and act without the builder.",
+      "explanation": "A playbook entry explains an alert's severity and impact, and suggests how to debug, mitigate and resolve it.",
       "source": {
         "title": "Google SRE: What it Means Being On-Call? | Devops On-Call",
         "publisher": "Google",
@@ -1086,15 +1086,15 @@
     {
       "id": "forward-deployed-ai-engineer-061",
       "competencyKey": "forward.production-handover",
-      "text": "What is a good test that a handover has worked?",
+      "text": "A customer team will soon take over on-call for your system. What best prepares it to debug production faults?",
       "options": [
-        "The customer's team resolves a realistic fault on their own",
-        "The handover document is longer than fifty printed pages",
-        "The customer's team has received a link to the source code",
-        "The vendor's engineers can still fix every issue themselves"
+        "Role-playing recent incidents as a team exercise",
+        "Watching a recorded demonstration of the features",
+        "Reading the requirements agreed for the project",
+        "Getting administrator access to production systems"
       ],
       "correctIndex": 0,
-      "explanation": "Capability is shown by doing, not by receiving documents.",
+      "explanation": "Acting out real incidents lets people practise diagnosis and response before they are responsible for the system.",
       "source": {
         "title": "Google SRE: What it Means Being On-Call? | Devops On-Call",
         "publisher": "Google",
@@ -1106,13 +1106,13 @@
       "competencyKey": "forward.production-handover",
       "text": "Why involve the operating team early rather than at handover?",
       "options": [
-        "It removes the need for any monitoring after launch",
-        "Reliability concerns are cheaper to fix during design",
-        "The vendor can then stop documenting the system",
-        "They can then write all of the product requirements"
+        "Developers can hand over before the service is stable",
+        "Reliability problems cost less to fix during design",
+        "Training can be skipped when the service is handed over",
+        "Service targets can be set without asking the users"
       ],
       "correctIndex": 1,
-      "explanation": "Late review finds problems when change is expensive.",
+      "explanation": "Design decisions can be changed later, but at a high cost in effort and complexity.",
       "source": {
         "title": "The Evolving SRE Engagement Model",
         "publisher": "Google (Site Reliability Engineering book)",
@@ -1122,15 +1122,15 @@
     {
       "id": "forward-deployed-ai-engineer-063",
       "competencyKey": "forward.field-debugging",
-      "text": "What does a distributed trace show?",
+      "text": "In OpenTelemetry, you want to record the exact moment at which something happened during a longer span. What should you add to the span?",
       "options": [
-        "The history of commits made to a code repository",
-        "The total memory of every server in a data center",
-        "The list of users who are permitted to sign in",
-        "The path and timing of one request across services"
+        "A span attribute",
+        "A span link",
+        "A span status",
+        "A span event"
       ],
       "correctIndex": 3,
-      "explanation": "Spans show where time went and where errors arose.",
+      "explanation": "A span event has its own timestamp, so it shows when something happened in the span. An attribute describes the span but has no time of its own.",
       "source": {
         "title": "Traces | OpenTelemetry",
         "publisher": "OpenTelemetry",
@@ -1140,15 +1140,15 @@
     {
       "id": "forward-deployed-ai-engineer-064",
       "competencyKey": "forward.field-debugging",
-      "text": "What allows logs and spans from several services to be tied to one request?",
+      "text": "Your public API accepts trace context headers from callers outside your organization. Why should you be careful with these headers?",
       "options": [
-        "Writing all services in the same language",
-        "Passing a trace context along with each call",
-        "Restarting the services at the same moment",
-        "Giving every service the same host name"
+        "Forged headers could distort your trace data",
+        "The headers can replace a caller's access token",
+        "Callers could read your spans with the headers",
+        "The headers count against a caller's rate limit"
       ],
-      "correctIndex": 1,
-      "explanation": "Propagated identifiers correlate telemetry across boundaries.",
+      "correctIndex": 0,
+      "explanation": "Anyone outside can send false trace headers. A service can ignore or clean context from sources that it does not trust.",
       "source": {
         "title": "Context propagation | OpenTelemetry",
         "publisher": "OpenTelemetry",
@@ -1158,18 +1158,18 @@
     {
       "id": "forward-deployed-ai-engineer-065",
       "competencyKey": "forward.field-debugging",
-      "text": "What is the aim of a blameless postmortem?",
+      "text": "According to Google's SRE book, when should a team define which incidents need a postmortem?",
       "options": [
-        "To identify which person should be disciplined for it",
-        "To close the ticket without recording what was found",
-        "To understand contributing causes and prevent recurrence",
-        "To show the customer that nothing actually went wrong"
+        "While an incident is active",
+        "Before an incident occurs",
+        "After the root cause is found",
+        "Once users start to complain"
       ],
-      "correctIndex": 2,
-      "explanation": "People share facts openly when they are not at risk for doing so.",
+      "correctIndex": 1,
+      "explanation": "If the criteria are set in advance, everyone knows when a postmortem is necessary and nobody has to debate it after an incident.",
       "source": {
-        "title": "Google SRE - Blameless Postmortem for System Resilience",
-        "publisher": "Google",
+        "title": "Postmortem Culture: Learning from Failure",
+        "publisher": "Google (Site Reliability Engineering book)",
         "url": "https://sre.google/sre-book/postmortem-culture/"
       }
     },
@@ -1178,13 +1178,13 @@
       "competencyKey": "forward.field-debugging",
       "text": "What makes a postmortem action item likely to be done?",
       "options": [
-        "It is left unassigned so that anyone may take it",
-        "It has an owner, a priority and a way to track it",
-        "It is written so broadly that it can never end",
-        "It asks everyone to be more careful from now on"
+        "It is owned jointly by every team that was affected",
+        "It has an owner, a priority and a tracking number",
+        "It is worded broadly, so that teams can adapt it",
+        "It asks engineers to take more care in the future"
       ],
       "correctIndex": 1,
-      "explanation": "Vague actions with no owner tend to be forgotten.",
+      "explanation": "Clear ownership and tracking make follow-up possible, while vague actions are hard to finish.",
       "source": {
         "title": "Postmortem Culture: Learning from Failure",
         "publisher": "Google (The Site Reliability Workbook)",
@@ -1196,13 +1196,13 @@
       "competencyKey": "forward.security-privacy-review",
       "text": "Which question is central to threat modeling?",
       "options": [
-        "Which vendor offers the lowest price this quarter",
-        "How many features can be released before the audit",
-        "Which colour should the security warnings use",
+        "Which known flaws did the latest code scan report",
+        "Who caused the last incident, and how was it found",
+        "Which controls will the auditor ask us to prove",
         "What can go wrong, and what will we do about it"
       ],
       "correctIndex": 3,
-      "explanation": "It identifies threats and mitigations for a design.",
+      "explanation": "Threat modeling looks for possible threats to a design and chooses a response to each one.",
       "source": {
         "title": "Threat Modeling - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -1212,15 +1212,15 @@
     {
       "id": "forward-deployed-ai-engineer-068",
       "competencyKey": "forward.security-privacy-review",
-      "text": "When is threat modeling most useful?",
+      "text": "In a security review, what does a data flow diagram show?",
       "options": [
-        "During design, and again when the system changes",
-        "Once, on the day the system is finally retired",
-        "After launch, when changing the design is costly",
-        "Only after a serious breach has already occurred"
+        "How likely each threat is and how much it would cost",
+        "Which controls an auditor has tested and approved",
+        "How data moves in the system and to outside parties",
+        "Which steps an attacker would take, in time order"
       ],
-      "correctIndex": 0,
-      "explanation": "Early findings are cheaper to fix.",
+      "correctIndex": 2,
+      "explanation": "The diagram models the system, its data flows and the outside entities that it works with. Reviewers then use it to look for threats.",
       "source": {
         "title": "Threat Modeling - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -1232,13 +1232,13 @@
       "competencyKey": "forward.security-privacy-review",
       "text": "Under GDPR, who is the controller?",
       "options": [
-        "The party that only stores data on another's instructions",
+        "The party that stores the data on another's instructions",
         "The party that decides why and how data is processed",
         "The person whose personal data is being processed",
-        "The engineer who has the database administrator login"
+        "The authority that enforces the data protection rules"
       ],
       "correctIndex": 1,
-      "explanation": "A processor acts on the controller's behalf.",
+      "explanation": "The controller sets the purposes and means, and a processor acts on the controller's behalf.",
       "source": {
         "title": "Guidelines 07/2020 on the concepts of controller and processor in the GDPR",
         "publisher": "European Data Protection Board",
@@ -1248,17 +1248,17 @@
     {
       "id": "forward-deployed-ai-engineer-070",
       "competencyKey": "forward.security-privacy-review",
-      "text": "How should a security questionnaire about an AI system be answered?",
+      "text": "A cloud provider's highest listing in the CSA STAR Registry is Level 1. What does this give a customer's security reviewer?",
       "options": [
-        "By copying the answers given for another product",
-        "By leaving out the parts about the model provider",
-        "Accurately, with evidence, stating any gaps",
-        "With \"yes\" to every item to speed up the sale"
+        "An independent auditor's attestation of its controls",
+        "A recent penetration test report for its service",
+        "Its own account of how it implements the controls",
+        "A regulator's approval for handling personal data"
       ],
       "correctIndex": 2,
-      "explanation": "False assurances create legal and security risk.",
+      "explanation": "Level 1 is a self-assessment, while an independent third-party audit belongs to Level 2.",
       "source": {
-        "title": "STAR Self-Assessment",
+        "title": "STAR",
         "publisher": "Cloud Security Alliance",
         "url": "https://cloudsecurityalliance.org/star/self-assessment/"
       }
@@ -1266,55 +1266,55 @@
     {
       "id": "forward-deployed-ai-engineer-071",
       "competencyKey": "forward.agent-safety-controls",
-      "text": "What is indirect prompt injection?",
+      "text": "An injected prompt makes a model add a remote Markdown image to its answer, with private chat data in the image's address. What is the danger when the app displays the answer?",
       "options": [
-        "A model slowing down because its prompt is far too long",
-        "A database query that is altered through a web form field",
-        "A user guessing the administrator's password by repetition",
-        "Instructions hidden in content that the model later reads"
+        "Loading the image adds the data to the model's weights",
+        "The image file runs as code with the rights of the user",
+        "The image text replaces the system prompt of the app",
+        "Loading the image sends the data to another server"
       ],
       "correctIndex": 3,
-      "explanation": "Web pages, emails and documents can carry hostile instructions.",
+      "explanation": "To load a remote image, the app requests its address. The data in the address then reaches the server of the attacker, so apps should block such images.",
       "source": {
-        "title": "LLM01:2025 Prompt Injection",
-        "publisher": "OWASP Gen AI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM01_PromptInjection.md"
+        "title": "LLM Prompt Injection Prevention - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-072",
       "competencyKey": "forward.agent-safety-controls",
-      "text": "What reduces the risk of excessive agency?",
+      "text": "An agent receives a message with a valid signature from another agent. The message asks it to delete records. What must the agent still check before it acts?",
       "options": [
-        "Hide its actions from logs to reduce the noise",
-        "Give the agent only the tools and permissions it needs",
-        "Rely on a polite request in the prompt to be careful",
-        "Give it every tool so that it can always find a way"
+        "Whether the message was changed on its way",
+        "Whether the sender may request this action",
+        "Whether the message came from that sender",
+        "Whether both agents use the same model"
       ],
       "correctIndex": 1,
-      "explanation": "Limiting capability limits the harm a wrong decision can do.",
+      "explanation": "A valid signature shows who sent the message and that it was not changed. It does not show that the sender has permission for the action.",
       "source": {
-        "title": "LLM06:2025 Excessive Agency",
-        "publisher": "OWASP GenAI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM06_ExcessiveAgency.md"
+        "title": "AI Agent Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-073",
       "competencyKey": "forward.agent-safety-controls",
-      "text": "Which agent action most clearly calls for human confirmation?",
+      "text": "In OWASP's agent security guidance, which action needs an authorization check but no human approval?",
       "options": [
-        "Formatting a date for display",
-        "Summarizing the user's own note",
-        "Reading a public help article",
-        "Sending a payment to a new recipient"
+        "Writing a new file to a shared folder",
+        "Running code that the agent has written",
+        "Sending an email to an outside contact",
+        "Searching documents in the approved scope"
       ],
       "correctIndex": 3,
-      "explanation": "High-impact, hard-to-reverse actions need a check.",
+      "explanation": "The guidance rates searching and reading within scope as low risk. Writing files, sending email and running code also need human approval.",
       "source": {
-        "title": "LLM06:2025 Excessive Agency",
-        "publisher": "OWASP GenAI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM06_ExcessiveAgency.md"
+        "title": "AI Agent Security - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html"
       }
     },
     {
@@ -1324,11 +1324,11 @@
       "options": [
         "Validate them as untrusted input before acting",
         "Trust them, since the model is part of the system",
-        "Run them with the highest available privileges",
+        "Act on them if the user has already signed in",
         "Accept them if they are formatted as valid JSON"
       ],
       "correctIndex": 0,
-      "explanation": "Model output can be wrong or attacker-influenced.",
+      "explanation": "Model output can be wrong or influenced by an attacker, so the tool call and its values must be checked before they run.",
       "source": {
         "title": "AI Agent Security - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -1340,13 +1340,13 @@
       "competencyKey": "forward.agent-safety-controls",
       "text": "Why is a system prompt alone not enough to stop prompt injection?",
       "options": [
-        "A system prompt is visible only to the people who wrote it",
+        "System prompts apply to the first reply in a chat and then expire",
         "Instructions and data share one channel and can be overridden",
-        "Injection only happens when there is no system prompt at all",
-        "System prompts are ignored by every model in normal use"
+        "Injected text reaches the model before the system prompt does",
+        "System prompts cannot hold rules about what the model refuses"
       ],
       "correctIndex": 1,
-      "explanation": "Enforce limits in code and permissions, not only in wording.",
+      "explanation": "The model does not enforce a boundary between instructions and data, so limits must also be enforced in code and permissions.",
       "source": {
         "title": "LLM Prompt Injection Prevention - OWASP Cheat Sheet Series",
         "publisher": "OWASP",
@@ -1358,13 +1358,13 @@
       "competencyKey": "forward.responsible-ai-obligations",
       "text": "How does the EU AI Act broadly structure its obligations?",
       "options": [
-        "By the age of the company that provides the system",
-        "By the programming language that the system uses",
-        "By the number of parameters in every model only",
+        "By the country where the provider is established",
+        "By the size of the company that provides it",
+        "By the amount of personal data that is processed",
         "By the level of risk that an AI use presents"
       ],
       "correctIndex": 3,
-      "explanation": "Prohibited, high-risk, transparency and minimal-risk uses are treated differently.",
+      "explanation": "The Act sets four levels of risk: unacceptable, high, transparency, and minimal or no risk. The duties depend on the level.",
       "source": {
         "title": "AI Act | Shaping Europe’s digital future",
         "publisher": "European Commission",
@@ -1374,15 +1374,15 @@
     {
       "id": "forward-deployed-ai-engineer-077",
       "competencyKey": "forward.responsible-ai-obligations",
-      "text": "What is generally expected when people interact with an AI chatbot?",
+      "text": "Under the EU AI Act, what must people generally be told when they use a chatbot?",
       "options": [
-        "That they sign a contract before each question",
-        "That they are told they are dealing with an AI",
-        "That nothing about the system is ever disclosed",
-        "That the system claims to be a human employee"
+        "That a person will review each of its answers",
+        "That they are interacting with an AI system",
+        "Which data sets the model was trained on",
+        "Which company hosts the chatbot's servers"
       ],
       "correctIndex": 1,
-      "explanation": "Transparency lets people make informed choices.",
+      "explanation": "The transparency rules let people know that they are dealing with a machine, so that they can make an informed choice.",
       "source": {
         "title": "AI Act | Shaping Europe’s digital future",
         "publisher": "European Commission",
@@ -1410,51 +1410,51 @@
     {
       "id": "forward-deployed-ai-engineer-079",
       "competencyKey": "forward.responsible-ai-obligations",
-      "text": "In generative AI risk guidance, what does \"confabulation\" refer to?",
+      "text": "Under the EU AI Act, which of these AI-generated items must be clearly labelled when it is published?",
       "options": [
-        "Confidently presented content that is false",
-        "Training two models on the very same data",
-        "A model that refuses every request it gets",
-        "Encrypting the prompts before they are sent"
+        "A realistic fake video of a real politician",
+        "A landscape drawing in the style of a cartoon",
+        "A product photo with a more even background",
+        "A weather chart drawn from public station data"
       ],
       "correctIndex": 0,
-      "explanation": "It is the behaviour often called hallucination.",
+      "explanation": "The Act asks for a clear and visible label on deep fakes, because people can take them for real.",
       "source": {
-        "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile (NIST AI 600-1)",
-        "publisher": "NIST",
-        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+        "title": "AI Act | Shaping Europe’s digital future",
+        "publisher": "European Commission",
+        "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-080",
       "competencyKey": "forward.adoption-change",
-      "text": "In the ADKAR model, what does the first A stand for?",
+      "text": "In Kotter's 8-step process, what should leaders do after the first successes?",
       "options": [
-        "Approval of the budget for change",
-        "Awareness of the need for change",
-        "Automation of the manual process",
-        "Assessment of each worker's output"
+        "Declare the change complete and go back to normal work",
+        "Pause the change until the slowest teams have caught up",
+        "Press harder and use the new credibility for more change",
+        "Hand the change to a new team that sets its own vision"
       ],
-      "correctIndex": 1,
-      "explanation": "ADKAR is awareness, desire, knowledge, ability and reinforcement.",
+      "correctIndex": 2,
+      "explanation": "Kotter advises leaders to keep up the pace after early wins. The wins give them credibility to improve more systems until the vision is real.",
       "source": {
-        "title": "The Prosci ADKAR® Model | Prosci",
-        "publisher": "Prosci",
-        "url": "https://www.prosci.com/methodology/adkar"
+        "title": "The 8-Step Process for Leading Change | Dr. John Kotter",
+        "publisher": "Kotter",
+        "url": "https://www.kotterinc.com/methodology/8-steps/"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-081",
       "competencyKey": "forward.adoption-change",
-      "text": "Staff have been trained on a new tool but still do not use it. What should be looked into?",
+      "text": "Staff know why a new tool is needed, want to use it and know how it works, but cannot yet apply it in daily work. Which ADKAR element is missing?",
       "options": [
-        "Whether the model can be swapped for a much larger one",
-        "Whether the training slides used the correct brand colours",
-        "Whether the old system can be removed without telling them",
-        "Whether they want to and are able to use it in real work"
+        "Knowledge",
+        "Awareness",
+        "Desire",
+        "Ability"
       ],
       "correctIndex": 3,
-      "explanation": "Knowledge alone does not create desire or ability.",
+      "explanation": "In ADKAR, ability means putting new skills and behaviours into practice, which goes beyond knowing how.",
       "source": {
         "title": "The Prosci ADKAR® Model | Prosci",
         "publisher": "Prosci",
@@ -1466,13 +1466,13 @@
       "competencyKey": "forward.adoption-change",
       "text": "In Kotter's approach, why create short-term wins?",
       "options": [
-        "They keep the work hidden from the staff",
-        "Visible progress builds momentum and support",
-        "They replace the need for a clear vision",
-        "They allow the change effort to stop early"
+        "They show that the change effort can now be wound down",
+        "They make progress visible and energize people to go on",
+        "They remove the need for a guiding coalition of leaders",
+        "They give leaders more time to agree on a clear vision"
       ],
       "correctIndex": 1,
-      "explanation": "Early evidence counters doubt during a long change.",
+      "explanation": "Kotter says to recognize wins early and often, to track progress and keep people going. The change itself is not finished yet.",
       "source": {
         "title": "The 8-Step Process for Leading Change | Dr. John Kotter",
         "publisher": "Kotter",
@@ -1485,12 +1485,12 @@
       "text": "What do implementation frameworks such as CFIR help examine?",
       "options": [
         "Contextual factors that help or hinder adoption",
-        "The grammar of the prompts sent to a model",
-        "The network ports that an application opens",
-        "The asymptotic speed of a sorting algorithm"
+        "Returns on investment over a project's life",
+        "Stages that each person passes through in change",
+        "Statistical significance of a clinical trial result"
       ],
       "correctIndex": 0,
-      "explanation": "Setting, people and process shape whether an intervention takes hold.",
+      "explanation": "CFIR looks at the innovation, the settings, the people and the process to find barriers and facilitators to implementation.",
       "source": {
         "title": "Constructs",
         "publisher": "Consolidated Framework for Implementation Research",
@@ -1500,15 +1500,15 @@
     {
       "id": "forward-deployed-ai-engineer-084",
       "competencyKey": "forward.adoption-change",
-      "text": "Which is the better measure that a new assistant has been adopted?",
+      "text": "In Google's HEART framework, what do Adoption metrics track?",
       "options": [
-        "The attendance at the announcement meeting",
-        "The number of launch emails that were sent",
-        "The number of accounts that were created",
-        "Repeated use that completes real tasks"
+        "How many users from one period are still active later",
+        "How often each user visits the product in a week",
+        "How many users finish the tasks that they have started",
+        "How many new users start using the product in a period"
       ],
       "correctIndex": 3,
-      "explanation": "Accounts and announcements do not show sustained value.",
+      "explanation": "Adoption counts new users, such as accounts created in the last seven days. Retention shows whether those users are still there later.",
       "source": {
         "title": "Measuring the User Experience on a Large Scale: User-Centered Metrics for Web Applications",
         "publisher": "Google Research (Rodden, Hutchinson and Fu, CHI 2010)",
@@ -1518,15 +1518,15 @@
     {
       "id": "forward-deployed-ai-engineer-085",
       "competencyKey": "forward.executive-communication",
-      "text": "What should an executive status update lead with?",
+      "text": "A busy executive will read your short written update. How should you order it?",
       "options": [
-        "A chronological diary of each task that was attempted",
-        "The names of the libraries that the team has upgraded",
-        "A long account of how hard the past week has been",
-        "The conclusion, its impact and any decision needed"
+        "The background, then the method, then the key message",
+        "The work in the order in which the team completed it",
+        "The full set of figures, then what they seem to mean",
+        "The key message, then details from most to least vital"
       ],
       "correctIndex": 3,
-      "explanation": "Busy readers need the main point first.",
+      "explanation": "Assume that readers have little time. If they stop early, they have still read the most important point.",
       "source": {
         "title": "Writing about data – Government Analysis Function",
         "publisher": "Government Analysis Function",
@@ -1539,12 +1539,12 @@
       "text": "In UK government major project reporting, what does a delivery confidence assessment express?",
       "options": [
         "How likely the project is to meet its objectives on time and cost",
-        "How many of the project's documents have been published so far",
-        "How large the project's budget is compared with other projects",
-        "How satisfied the project team is with the tools that it has used"
+        "How much of the project's budget has been spent up to this point",
+        "How much public benefit the project will bring once it is complete",
+        "How closely the project has followed the rules for procurement"
       ],
       "correctIndex": 0,
-      "explanation": "It is a summary judgment that directs attention to projects at risk.",
+      "explanation": "It is a judgment about the likelihood of delivery, and it directs attention to projects with significant issues.",
       "source": {
         "title": "NISTA Major Projects Annual Report 2025-26",
         "publisher": "UK Government (National Infrastructure and Service Transformation Authority)",
@@ -1556,13 +1556,13 @@
       "competencyKey": "forward.executive-communication",
       "text": "A pilot's accuracy figure comes from only 30 cases. How should it be presented?",
       "options": [
-        "Rounded up so that it looks more convincing to readers",
+        "With two decimal places, to show that it was measured",
         "With the sample size and the uncertainty it implies",
-        "Without any number, and with only a positive adjective",
-        "As a guaranteed figure for all future production use"
+        "As the accuracy to expect after the full rollout",
+        "As a target that was met or missed, for easy reading"
       ],
       "correctIndex": 1,
-      "explanation": "Small samples give wide ranges, and readers should know that.",
+      "explanation": "A small sample gives a wide range of likely values, so readers need the sample size and the uncertainty to judge the figure.",
       "source": {
         "title": "Communicating quality, uncertainty and change – Government Analysis Function",
         "publisher": "Government Analysis Function",
@@ -1572,15 +1572,15 @@
     {
       "id": "forward-deployed-ai-engineer-088",
       "competencyKey": "forward.executive-communication",
-      "text": "In the DACI framework, who makes the final decision?",
+      "text": "In the DACI framework, what is the role of the driver?",
       "options": [
-        "The approver",
-        "The driver",
-        "The informed",
-        "The contributors"
+        "To run the process so that a decision is made on time",
+        "To make the final decision on behalf of the group",
+        "To give expert advice, with a voice but not a vote",
+        "To carry out the work after the decision is made"
       ],
       "correctIndex": 0,
-      "explanation": "The driver runs the process, and the approver decides.",
+      "explanation": "The driver gathers people and information and gets the decision made by the agreed date. The approver makes the decision.",
       "source": {
         "title": "DACI: A Decision-Making Framework | Atlassian Team Playbook",
         "publisher": "Atlassian",
@@ -1590,19 +1590,19 @@
     {
       "id": "forward-deployed-ai-engineer-089",
       "competencyKey": "forward.delivery-leadership",
-      "text": "What should a useful risk register entry contain?",
+      "text": "A team finishes stories worth 5, 8 and 3 points in a sprint. Another story, worth 8 points, is 90% done when the sprint ends. What is the velocity of this sprint?",
       "options": [
-        "Only a short title, so that the register stays easy to scan",
-        "The history of every meeting in which it was ever mentioned",
-        "The risk, its likelihood and impact, an owner and a response",
-        "A guarantee that the risk will not happen during the project"
+        "16 points",
+        "20 points",
+        "23 points",
+        "24 points"
       ],
-      "correctIndex": 2,
-      "explanation": "An owner and a response turn a worry into a managed item.",
+      "correctIndex": 0,
+      "explanation": "Only complete stories count, so the velocity is 5 + 8 + 3 = 16. The unfinished story moves to a later sprint.",
       "source": {
-        "title": "What is Project Risk Management?",
+        "title": "Sprint Velocity in Scrum | Atlassian",
         "publisher": "Atlassian",
-        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management"
+        "url": "https://www.atlassian.com/agile/project-management/velocity-scrum"
       }
     },
     {
@@ -1610,13 +1610,13 @@
       "competencyKey": "forward.delivery-leadership",
       "text": "What is a sound use of team velocity?",
       "options": [
-        "Proving that estimates are never wrong",
+        "Comparing the output of individual members",
         "Forecasting the team's own upcoming capacity",
         "Ranking teams against one another by points",
-        "Setting each individual's annual salary"
+        "Setting a target that must rise each sprint"
       ],
       "correctIndex": 1,
-      "explanation": "Points are relative to one team and are not comparable across teams.",
+      "explanation": "Velocity helps a team to plan how much work it can take on in future sprints. It is specific to one team.",
       "source": {
         "title": "Sprint Velocity in Scrum | Atlassian",
         "publisher": "Atlassian",
@@ -1626,51 +1626,51 @@
     {
       "id": "forward-deployed-ai-engineer-091",
       "competencyKey": "forward.delivery-leadership",
-      "text": "What should each project deliverable and decision have?",
+      "text": "A pilot depends on a customer system that may not be ready in time. You change the plan so that the pilot no longer needs that system. Which risk response is this?",
       "options": [
-        "The same owner for every item",
-        "No owner until problems appear",
-        "Clearly defined accountability",
-        "As many owners as possible"
+        "Accepting the risk",
+        "Transferring the risk",
+        "Avoiding the risk",
+        "Mitigating the risk"
       ],
       "correctIndex": 2,
-      "explanation": "Ambiguous accountability causes gaps and delays.",
+      "explanation": "The new plan removes the dependency, so this risk can no longer affect the pilot. Mitigation would only make the delay less likely or less harmful.",
       "source": {
-        "title": "Government Functional Standard GovS 002: Project delivery (HTML)",
-        "publisher": "UK Government Project Delivery Function",
-        "url": "https://projectdelivery.gov.uk/library-products/government-functional-standard-govs-002-project-delivery/"
+        "title": "Project risk management: How to identify, assess, and respond to risks",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-092",
       "competencyKey": "forward.delivery-leadership",
-      "text": "What is the difference between a risk and an issue?",
+      "text": "Which item in a project update is a risk, and not an issue?",
       "options": [
-        "A risk is large; an issue is always very small",
-        "A risk has no owner; an issue has no deadline",
-        "A risk may happen; an issue has already happened",
-        "A risk is technical; an issue is about money"
+        "Test data that arrived last week with many empty fields",
+        "A security review that the solution failed on Monday",
+        "A key engineer who could be moved before the launch",
+        "A licence bill that came in above the agreed budget"
       ],
       "correctIndex": 2,
-      "explanation": "Risks are managed in advance, while issues need action now.",
+      "explanation": "A risk is an uncertain event that could affect the project's goals if it occurs. The other three have already happened, so they are issues to resolve now.",
       "source": {
-        "title": "The Orange Book Management of Risk – Principles and Concepts - GOV.UK",
-        "publisher": "HM Treasury",
-        "url": "https://www.gov.uk/government/publications/orange-book/the-orange-book-management-of-risk-principles-and-concepts"
+        "title": "Project risk management: How to identify, assess, and respond to risks",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-093",
       "competencyKey": "forward.field-product-feedback",
-      "text": "Several customers ask for the same workaround. What should a field engineer do?",
+      "text": "Several customers ask for the same workaround. In product discovery, what is the opportunity here?",
       "options": [
-        "Build a separate private fork for every one of them",
-        "Promise it in the next release without asking anyone",
-        "Tell each customer that no one else has asked for it",
-        "Report the underlying need with evidence to product"
+        "The new feature that meets the requests",
+        "The revenue that the requests could bring",
+        "The experiment that tests the requests",
+        "The customer need behind the requests"
       ],
       "correctIndex": 3,
-      "explanation": "Repeated needs are product signals, not only local tasks.",
+      "explanation": "Opportunities are customer needs, pain points and desires. A feature is a solution, and revenue is a business result.",
       "source": {
         "title": "Product Discovery Basics: Everything You Need to Know",
         "publisher": "Product Talk",
@@ -1680,19 +1680,19 @@
     {
       "id": "forward-deployed-ai-engineer-094",
       "competencyKey": "forward.field-product-feedback",
-      "text": "What should a product request from the field include to be prioritized well?",
+      "text": "A field engineer reports a customer need. Which facts help the product team to judge its size?",
       "options": [
-        "Only the feature name and the word \"urgent\" in capitals",
-        "The opinion of the engineer about which team is at fault",
-        "The problem, who is affected, how often and the impact",
-        "The implementation that must be used, with no reason given"
+        "How many developers are needed, and for how long",
+        "How well it fits the strategy, and who sponsors it",
+        "How many customers are affected, and how often",
+        "How many rivals solve it, and at what price"
       ],
       "correctIndex": 2,
-      "explanation": "Evidence lets product compare it with other needs.",
+      "explanation": "Opportunity sizing looks at how many customers have the need and how often. Effort, strategy and market are separate questions.",
       "source": {
-        "title": "Prioritizing ideas for effective product development | Atlassian",
-        "publisher": "Atlassian",
-        "url": "https://www.atlassian.com/software/jira/product-discovery/resources/handbook/prioritization"
+        "title": "Opportunity Solution Trees: Visualize Your Discovery to Stay Aligned and Drive Outcomes",
+        "publisher": "Product Talk",
+        "url": "https://www.producttalk.org/opportunity-solution-trees/"
       }
     },
     {
@@ -1701,9 +1701,9 @@
       "text": "What does an opportunity solution tree connect?",
       "options": [
         "A desired outcome to opportunities and candidate solutions",
-        "The network routes between a client and a database server",
-        "Each source file to the tests that happen to cover its code",
-        "Every employee to the manager who approves their holiday"
+        "A product's releases to the dates on which they will ship",
+        "A user's steps to the feelings they have at each of them",
+        "A team's open tasks to the people who are working on them"
       ],
       "correctIndex": 0,
       "explanation": "It keeps solutions tied to needs that serve the outcome.",
@@ -1719,12 +1719,12 @@
       "text": "In the Shape Up method, why not keep a long backlog of requests?",
       "options": [
         "Important ideas come back, and old lists take time to tend",
-        "A backlog can be kept only by people outside the company",
-        "Every request must be built in the same week that it arrives",
-        "Writing down any idea is forbidden for the whole of the team"
+        "Customers vote on the open ideas to pick what comes next",
+        "Plans are fixed for a full year, so new ideas must wait",
+        "Each request is built as it arrives, so no list can grow"
       ],
       "correctIndex": 0,
-      "explanation": "Shape Up bets on a few shaped pitches rather than grooming a list.",
+      "explanation": "Shape Up bets on a few recent, shaped pitches instead of spending time on a growing list of old ideas.",
       "source": {
         "title": "Bets, Not Backlogs (Shape Up)",
         "publisher": "Basecamp (Ryan Singer, Shape Up)",
