@@ -546,19 +546,19 @@
     {
       "id": "data-scientist-031",
       "competencyKey": "data.causal-inference",
-      "text": "What is a synthetic control?",
+      "text": "Deaths per 10,000 households fell from 62 to 14 in the treated area and rose from 565 to 614 in the comparison area. What is the difference-in-differences estimate?",
       "options": [
-        "The treated unit's own past trend, projected forward past the treatment date",
-        "The single untreated unit that is closest to the treated one before treatment",
-        "A weighted mix of untreated units that matches the treated one before treatment",
-        "A plain average of all the untreated units over the same period as the treated one"
+        "A fall of 48",
+        "A fall of 600",
+        "A fall of 97",
+        "A rise of 1"
       ],
       "correctIndex": 2,
-      "explanation": "The weighted comparison stands in for what the treated unit would have done.",
+      "explanation": "The treated change (-48) minus the comparison change (+49) gives -97.",
       "source": {
-        "title": "Causal Inference: The Mixtape",
-        "publisher": "Scott Cunningham (author's online book)",
-        "url": "https://mixtape.scunning.com/10-synthetic_control"
+        "title": "9 Difference-in-Differences Fundamentals – Causal Inference: The Remix",
+        "publisher": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/09-difference_in_differences"
       }
     },
     {
@@ -736,9 +736,9 @@
       "correctIndex": 2,
       "explanation": "Features must be available at the moment the prediction would be made.",
       "source": {
-        "title": "PROBAST+AI: an updated quality, risk of bias, and applicability assessment tool for prediction models using regression or artificial intelligence methods (BMJ 2025;388:e082505)",
-        "publisher": "The BMJ, open-access copy in the Oxford University Research Archive",
-        "url": "https://ora.ox.ac.uk/objects/uuid:8b15c087-459b-43fa-ad03-1f66ed6ba370/files/s1g05fd94g"
+        "title": "12. Common pitfalls and recommended practices — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html"
       }
     },
     {

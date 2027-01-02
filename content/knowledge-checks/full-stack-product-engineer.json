@@ -297,7 +297,7 @@
       "text": "What does it mean for a web feature to be in Baseline?",
       "options": [
         "It is approved as a final standard by the W3C",
-        "It works in the newest Chrome without any flags",
+        "It ships in Chrome and is planned for other browsers",
         "It is safe to use in very old browser versions",
         "It works across the core set of major browsers"
       ],
@@ -1536,7 +1536,7 @@
     {
       "id": "full-stack-product-engineer-086",
       "competencyKey": "full.product-discovery",
-      "text": "Which concern is a business viability risk of a product idea?",
+      "text": "In the Silicon Valley Product Group's four product risks, which concern is a business viability risk?",
       "options": [
         "Users may not work out how to use it",
         "It may break the law on data protection",
@@ -1544,7 +1544,7 @@
         "Customers may see no value in using it"
       ],
       "correctIndex": 1,
-      "explanation": "Business viability includes legal compliance, ethics and the way the product goes to market.",
+      "explanation": "In this model, business viability includes legal compliance, ethics and the way the product goes to market. Customer value is a separate risk.",
       "source": {
         "title": "Product Risk Taxonomy",
         "publisher": "Silicon Valley Product Group (Marty Cagan)",

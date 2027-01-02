@@ -9,9 +9,9 @@
       "text": "What is the main job of Terraform state?",
       "options": [
         "Mapping configured resources to real-world objects",
-        "Storing the provider plugins that were downloaded",
-        "Keeping a history of every commit to the code",
-        "Encrypting the variables passed to each module"
+        "Storing the provider plugins that init downloaded",
+        "Pinning the provider versions that a team agreed on",
+        "Holding the input variable values for each module"
       ],
       "correctIndex": 0,
       "explanation": "State records which real object each resource in the configuration corresponds to.",
@@ -26,13 +26,13 @@
       "competencyKey": "platform.iac-terraform",
       "text": "What is a Terraform module?",
       "options": [
-        "A locked list of the provider versions that have been selected",
-        "A plugin that lets Terraform talk to a single cloud provider API",
-        "A saved plan file that can later be applied on another machine",
-        "A group of resource files managed together in one directory"
+        "A lock file that records the chosen provider versions",
+        "A plugin that lets Terraform call a cloud provider's API",
+        "A saved plan that can be applied later on another machine",
+        "A collection of resources that Terraform manages together"
       ],
       "correctIndex": 3,
-      "explanation": "A module is a collection of configuration files in a directory.",
+      "explanation": "HashiCorp defines a module as a collection of resources that Terraform manages together.",
       "source": {
         "title": "Modules overview",
         "publisher": "HashiCorp Developer",
@@ -42,17 +42,17 @@
     {
       "id": "platform-sre-engineer-003",
       "competencyKey": "platform.iac-terraform",
-      "text": "What does terraform state rm do to the real infrastructure object?",
+      "text": "What happens to the real infrastructure object when you run terraform state rm on it?",
       "options": [
-        "It moves it into the default workspace's state",
-        "It destroys it the next time a plan is applied",
-        "Nothing at all: Terraform merely stops tracking it",
-        "It destroys it at once, without showing a plan"
+        "It is marked for replacement at the next apply run",
+        "It is destroyed the next time a plan is applied",
+        "It stays in place, but Terraform stops tracking it",
+        "It is destroyed at once, without a plan being shown"
       ],
       "correctIndex": 2,
-      "explanation": "The command removes the binding from state and leaves the object in place.",
+      "explanation": "The command only removes the record from state. The real object continues to exist.",
       "source": {
-        "title": "terraform state rm command reference",
+        "title": "terraform state rm command",
         "publisher": "HashiCorp Developer",
         "url": "https://developer.hashicorp.com/terraform/cli/commands/state/rm"
       }
@@ -62,13 +62,13 @@
       "competencyKey": "platform.iac-terraform",
       "text": "What does HashiCorp recommend for combining modules?",
       "options": [
-        "Copying module code into each configuration by hand",
-        "Deeply nested modules that each create their own inputs",
-        "One module that holds every resource the company owns",
-        "A flat tree where the root wires modules together"
+        "A nested tree where each module calls the next one",
+        "A single large module with a switch per resource",
+        "A chain where child modules read one another's state",
+        "A flat tree of modules wired together by the root"
       ],
       "correctIndex": 3,
-      "explanation": "A flat composition lets dependencies be passed in and modules be reused.",
+      "explanation": "A flat tree with one level of child modules lets the root module pass in dependencies, so modules are easier to reuse.",
       "source": {
         "title": "Module Composition",
         "publisher": "HashiCorp (Terraform documentation)",
@@ -80,10 +80,10 @@
       "competencyKey": "platform.cloud-networking",
       "text": "What is an Amazon VPC?",
       "options": [
-        "A logically isolated virtual network that you define in the cloud",
-        "A physical data center that is reserved for one customer",
-        "A content cache placed at edge locations around the world",
-        "A managed DNS zone shared by every account that is in use"
+        "A logically isolated virtual network you define",
+        "A dedicated physical link from your site to AWS",
+        "An encrypted tunnel that links your office to AWS",
+        "A hub that joins several networks in one Region"
       ],
       "correctIndex": 0,
       "explanation": "You choose the address ranges, subnets and routing of a VPC.",
@@ -96,15 +96,15 @@
     {
       "id": "platform-sre-engineer-006",
       "competencyKey": "platform.cloud-networking",
-      "text": "One Application Load Balancer target fails its health checks while the others pass. What happens?",
+      "text": "One target behind an Application Load Balancer fails its health checks while the others pass. What happens to that target?",
       "options": [
-        "The load balancer keeps sending it an equal share of requests",
-        "The load balancer stops routing new requests to that one target",
-        "The load balancer returns errors for the whole target group",
-        "The load balancer terminates the instance that is behind it"
+        "It gets fewer requests until its checks pass again",
+        "It gets no new requests until its checks pass again",
+        "It gets requests as usual, and an alarm is raised",
+        "It is deregistered from the target group for good"
       ],
       "correctIndex": 1,
-      "explanation": "Requests go to the healthy targets while the unhealthy one is checked again.",
+      "explanation": "The load balancer routes requests only to healthy targets and keeps checking the unhealthy one.",
       "source": {
         "title": "Health checks for Application Load Balancer target groups",
         "publisher": "Amazon Web Services",
@@ -116,13 +116,13 @@
       "competencyKey": "platform.cloud-networking",
       "text": "What problem does AWS Transit Gateway mainly solve?",
       "options": [
-        "Blocking SQL injection attempts before they can reach an application",
-        "Giving every instance in a private subnet its own public IP address",
-        "Connecting many VPCs and on-premises networks through one hub",
-        "Caching static content close to users who are located in other regions"
+        "Giving instances in private subnets outbound internet access",
+        "Running a dedicated physical line from a data center to AWS",
+        "Connecting many VPCs and on-premises networks via one hub",
+        "Reaching AWS services privately without an internet gateway"
       ],
       "correctIndex": 2,
-      "explanation": "A transit gateway replaces a mesh of point-to-point connections.",
+      "explanation": "A transit gateway is a hub that interconnects VPCs and on-premises networks.",
       "source": {
         "title": "What is AWS Transit Gateway for Amazon VPC?",
         "publisher": "Amazon Web Services",
@@ -132,15 +132,15 @@
     {
       "id": "platform-sre-engineer-008",
       "competencyKey": "platform.cloud-networking",
-      "text": "In a centralized egress design, how do workload VPCs reach the internet?",
+      "text": "In a centralized egress design on AWS, how do workload VPCs reach the internet?",
       "options": [
-        "By peering directly with every internet service that they call",
-        "Through an internet gateway attached to every private subnet",
+        "Through a NAT gateway that sits in each workload VPC",
+        "Through an internet gateway attached to each workload VPC",
         "Through a transit gateway to NAT in a shared egress VPC",
-        "By assigning public IP addresses to all of their instances"
+        "Through interface endpoints hosted in a shared VPC"
       ],
       "correctIndex": 2,
-      "explanation": "Centralizing NAT gives one place to control and pay for outbound traffic.",
+      "explanation": "Workload VPCs send outbound traffic to shared NAT gateways, which avoids paying for NAT gateways in every VPC.",
       "source": {
         "title": "Using the NAT gateway for centralized IPv4 egress",
         "publisher": "Amazon Web Services (AWS Whitepaper: Building a Scalable and Secure Multi-VPC AWS Network Infrastructure)",
@@ -150,15 +150,15 @@
     {
       "id": "platform-sre-engineer-009",
       "competencyKey": "platform.cloud-platform-services",
-      "text": "Which AWS compute option runs code without you managing any servers?",
+      "text": "Which AWS compute service runs your code on demand, with no servers for you to provision or manage?",
       "options": [
         "AWS Lambda",
         "Amazon EC2",
         "AWS Outposts",
-        "Amazon EBS"
+        "Amazon Lightsail"
       ],
       "correctIndex": 0,
-      "explanation": "Lambda runs functions and handles the underlying servers for you.",
+      "explanation": "Lambda runs your code without you provisioning or managing servers.",
       "source": {
         "title": "Compute - Overview of Amazon Web Services",
         "publisher": "Amazon Web Services",
@@ -170,13 +170,13 @@
       "competencyKey": "platform.cloud-platform-services",
       "text": "What does EKS Pod Identity provide?",
       "options": [
-        "IAM credentials for pods through their service account",
-        "Single sign-on for engineers who use the cluster console",
-        "A stable IP address for each pod across all of its restarts",
-        "Automatic TLS certificates for traffic between pods in a cluster"
+        "AWS console sign-in for engineers through an identity provider",
+        "Cluster API access for IAM users through access entries",
+        "Mutual TLS certificates for pods through a service mesh sidecar",
+        "AWS credentials for pods through their Kubernetes service account"
       ],
-      "correctIndex": 0,
-      "explanation": "It associates an IAM role with a Kubernetes service account.",
+      "correctIndex": 3,
+      "explanation": "It maps an IAM role to a Kubernetes service account, and pods that use that account get the role's credentials.",
       "source": {
         "title": "Learn how EKS Pod Identity grants pods access to AWS services",
         "publisher": "Amazon Web Services",
@@ -188,10 +188,10 @@
       "competencyKey": "platform.cloud-platform-services",
       "text": "What is AWS Control Tower used for?",
       "options": [
-        "Scheduling containers across a large fleet of virtual machines",
-        "Balancing traffic between regions for one particular application",
+        "Finding unused resources and advising on cost savings",
+        "Collecting security findings from several AWS services and tools",
         "Setting up and governing a multi-account AWS environment",
-        "Tracing requests that pass between several different microservices"
+        "Provisioning stacks of resources from template files"
       ],
       "correctIndex": 2,
       "explanation": "It creates a landing zone and applies controls across accounts.",
@@ -206,13 +206,13 @@
       "competencyKey": "platform.cloud-platform-services",
       "text": "What does Google advise about service account keys?",
       "options": [
-        "Commit them to the repository so that builds can reach them",
-        "Keep them valid forever so that scheduled jobs never break",
-        "Avoid creating them when a safer way to authenticate is available",
-        "Share one key across all services to keep rotation simple"
+        "Store them in Secret Manager so that apps can load them there",
+        "Give keys used in production a short expiry time",
+        "Use them only when no safer way to authenticate is possible",
+        "Share one key across apps so that it is easier to rotate"
       ],
       "correctIndex": 2,
-      "explanation": "Long-lived keys are easy to leak, so other methods are preferred.",
+      "explanation": "Google says to treat these keys as an exception and to choose a more secure alternative whenever possible.",
       "source": {
         "title": "Best practices for managing service account keys",
         "publisher": "Google Cloud (Identity and Access Management documentation)",
@@ -222,15 +222,15 @@
     {
       "id": "platform-sre-engineer-013",
       "competencyKey": "platform.kubernetes",
-      "text": "A container goes over its memory limit. What typically happens?",
+      "text": "A container keeps using more memory than its limit. What typically happens?",
       "options": [
-        "It is throttled until its usage falls",
-        "It is moved live to a different node",
-        "Its limit is raised for it automatically",
-        "It is terminated as out of memory"
+        "The kernel throttles it until its use falls",
+        "The kubelet moves it to a node with more memory",
+        "The kubelet raises its limit to fit the new use",
+        "The kernel kills it for being out of memory"
       ],
       "correctIndex": 3,
-      "explanation": "Memory cannot be throttled like CPU, so the kernel kills the process.",
+      "explanation": "Memory limits are enforced with out-of-memory kills, while CPU limits are enforced by throttling.",
       "source": {
         "title": "Resource Management for Pods and Containers",
         "publisher": "Kubernetes",
@@ -240,15 +240,15 @@
     {
       "id": "platform-sre-engineer-014",
       "competencyKey": "platform.kubernetes",
-      "text": "What does a failing readiness probe do?",
+      "text": "A container in a Pod with the default restart policy keeps failing its liveness probe. What does the kubelet do?",
       "options": [
-        "Removes the pod from the endpoints of its Services",
-        "Marks the whole node as unable to take pods",
-        "Restarts the failing container straight away",
-        "Deletes the pod and schedules a replacement"
+        "It kills the container and then restarts it",
+        "It takes the pod out of Service endpoints",
+        "It deletes the pod and recreates it elsewhere",
+        "It delays other probes until the app starts"
       ],
       "correctIndex": 0,
-      "explanation": "Readiness controls whether a pod receives traffic; liveness controls restarts.",
+      "explanation": "A failed liveness probe makes the kubelet kill and restart the container. Readiness probes control traffic instead.",
       "source": {
         "title": "Configure Liveness, Readiness and Startup Probes",
         "publisher": "Kubernetes",
@@ -258,15 +258,15 @@
     {
       "id": "platform-sre-engineer-015",
       "competencyKey": "platform.kubernetes",
-      "text": "Why would the kubelet evict pods from a node?",
+      "text": "Why would the kubelet evict pods from its node?",
       "options": [
-        "To reclaim a resource, such as memory or disk, that is running low",
-        "To apply a new image tag that has been pushed to a registry",
-        "To rotate the certificates that are used by the API server",
-        "To spread pods out evenly after a new node joins the cluster"
+        "To free memory or disk space that is running low",
+        "To empty the node before an administrator's upgrade",
+        "To balance the load after a new node has joined",
+        "To stop a container that has passed its CPU limit"
       ],
       "correctIndex": 0,
-      "explanation": "Node-pressure eviction protects the node when resources run short.",
+      "explanation": "Node-pressure eviction reclaims resources so that the node does not run out of them.",
       "source": {
         "title": "Node-pressure Eviction",
         "publisher": "Kubernetes",
@@ -278,15 +278,15 @@
       "competencyKey": "platform.kubernetes",
       "text": "What happens to an EKS cluster whose Kubernetes version reaches the end of extended support?",
       "options": [
-        "EKS upgrades its control plane automatically",
-        "EKS deletes the cluster along with its workloads",
-        "The API server stops accepting any further requests",
-        "The cluster keeps that version for as long as you like"
+        "EKS upgrades its nodes but not its control plane",
+        "EKS keeps the version and raises the hourly charge",
+        "EKS blocks new workloads until you upgrade it",
+        "EKS upgrades its control plane to a newer version"
       ],
-      "correctIndex": 0,
-      "explanation": "Amazon EKS moves such clusters to a supported version.",
+      "correctIndex": 3,
+      "explanation": "EKS does not let a control plane stay on a version past extended support, so it upgrades it automatically.",
       "source": {
-        "title": "Understand the Kubernetes version lifecycle on EKS",
+        "title": "Understanding the Kubernetes version lifecycle on Amazon EKS",
         "publisher": "Amazon Web Services (Amazon EKS User Guide)",
         "url": "https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html"
       }
@@ -296,13 +296,13 @@
       "competencyKey": "platform.internal-developer-platform",
       "text": "What are Backstage Software Templates for?",
       "options": [
-        "Creating new components from a standard starting point",
-        "Storing the secrets that running services need to be able to read",
-        "Monitoring the uptime of services that are already in production",
-        "Reviewing pull requests automatically before they can be merged"
+        "Creating new components from ready-made code skeletons",
+        "Publishing docs that are written alongside the code",
+        "Recording who owns each service and how it is linked",
+        "Searching for services, documents and people in one place"
       ],
       "correctIndex": 0,
-      "explanation": "Templates scaffold new projects with the organization's conventions.",
+      "explanation": "Templates load code skeletons, fill in some variables and publish the result to a place such as GitHub.",
       "source": {
         "title": "Backstage Software Templates",
         "publisher": "Backstage",
@@ -314,10 +314,10 @@
       "competencyKey": "platform.internal-developer-platform",
       "text": "What does the Backstage Software Catalog keep track of?",
       "options": [
-        "Every log line that production services have ever written out",
-        "Cloud invoices and discount commitments for each of the accounts",
-        "Ownership and metadata for all of the software in an organization",
-        "Container images and the vulnerabilities found in each registry"
+        "Uptime and latency for an organization's services",
+        "Build and deployment history for an organization's code",
+        "Ownership and metadata for an organization's software",
+        "Cloud spend and usage totals for an organization's teams"
       ],
       "correctIndex": 2,
       "explanation": "The catalog shows what exists and who owns it.",
@@ -332,13 +332,13 @@
       "competencyKey": "platform.internal-developer-platform",
       "text": "According to DORA, how should a team treat an internal developer platform?",
       "options": [
-        "As a cost centre that has no need for any feedback",
-        "As a product whose users are the developers",
-        "As a gate where every change has to be approved",
-        "As a one-off project that ends when it launches"
+        "As a set of fixed standards that developers must follow",
+        "As a product that has the developers as its customers",
+        "As a ticket queue that handles developers' requests",
+        "As a complete build that launches in one big release"
       ],
       "correctIndex": 1,
-      "explanation": "A user-centred product approach is what makes a platform help delivery.",
+      "explanation": "DORA describes the platform as an internal product and the developers as its customers.",
       "source": {
         "title": "DORA | Capabilities: Platform engineering",
         "publisher": "DORA",
@@ -348,15 +348,15 @@
     {
       "id": "platform-sre-engineer-020",
       "competencyKey": "platform.internal-developer-platform",
-      "text": "How does the CNCF Platform Engineering Maturity Model suggest teams use its levels?",
+      "text": "How does the CNCF Platform Engineering Maturity Model suggest that teams use its levels?",
       "options": [
-        "To certify that a platform has passed a formal compliance audit",
-        "To see where they are and choose what to improve next",
-        "To require every team to reach the top level all at the same time",
-        "To rank individual engineers against one another every year"
+        "Plan to reach the highest level in each of the aspects",
+        "Find where you are, then look at the adjacent levels",
+        "Bring the aspects to one equal level before moving up",
+        "Give the organization one level to compare with others"
       ],
       "correctIndex": 1,
-      "explanation": "Higher levels cost more, so a team picks what is worth improving.",
+      "explanation": "The model says to find yourself in it and then look for opportunities in adjacent levels. The top level is not a goal in itself.",
       "source": {
         "title": "Platform Engineering Maturity Model",
         "publisher": "Cloud Native Computing Foundation (CNCF TAG App Delivery)",
@@ -368,13 +368,13 @@
       "competencyKey": "platform.release-engineering",
       "text": "What is a hermetic build?",
       "options": [
-        "One that is deployed to only a single region at any one time",
-        "One that is encrypted before it leaves the server that built it",
-        "One that does not depend on what is on the build machine",
-        "One that can only be started by a designated release manager"
+        "One that reuses cached results from earlier builds of the code",
+        "One that runs its steps in parallel on several build machines",
+        "One that is unaffected by software on the build machine",
+        "One that runs automatically whenever code is merged"
       ],
       "correctIndex": 2,
-      "explanation": "Hermetic builds use declared, versioned tools so results are repeatable.",
+      "explanation": "Hermetic builds use known versions of tools and dependencies, not what is installed on the machine.",
       "source": {
         "title": "Release Engineering",
         "publisher": "Google SRE Book",
@@ -386,12 +386,12 @@
       "competencyKey": "platform.release-engineering",
       "text": "What is a canary release?",
       "options": [
-        "Exposing a change to a small share of traffic and evaluating it",
-        "Testing a change only on the developer's own laptop before merging it",
-        "Releasing to every user at once and then watching the overall error rate",
-        "Running two full copies of production and never switching between them"
+        "Switching all traffic at once between two identical environments",
+        "Testing a change with synthetic load before any user can reach it",
+        "Turning a finished feature on for all users with a runtime flag",
+        "Exposing a change to a small share of traffic and evaluating it"
       ],
-      "correctIndex": 0,
+      "correctIndex": 3,
       "explanation": "A canary limits the damage a bad change can do while it is judged.",
       "source": {
         "title": "Canarying Releases",
@@ -404,10 +404,10 @@
       "competencyKey": "platform.release-engineering",
       "text": "What does SLSA build provenance describe?",
       "options": [
-        "Which engineers are on call for the service in which it runs",
-        "How, where and from what inputs an artifact was built",
-        "Which customers have installed each of the released versions",
-        "How fast an artifact runs when compared with the previous one"
+        "Which known vulnerabilities affect an artifact's packages",
+        "Where, how and from which inputs an artifact was built",
+        "Which licences cover the packages in an artifact",
+        "Who reviewed the source code before an artifact was built"
       ],
       "correctIndex": 1,
       "explanation": "Provenance lets a consumer check where an artifact came from.",
@@ -422,13 +422,13 @@
       "competencyKey": "platform.release-engineering",
       "text": "What does DORA find about approval by an external change board?",
       "options": [
-        "It is the most reliable way of all to lower change failure rates",
-        "It slows down delivery and does not lower the rate of failed changes",
-        "It has no effect at all on how quickly changes reach the users",
-        "It speeds up delivery by removing the need for any code review"
+        "It slows delivery but clearly lowers the change failure rate",
+        "It slows delivery, with no evidence of fewer failed changes",
+        "It has little effect on either delivery speed or failures",
+        "It speeds up delivery but raises the change failure rate"
       ],
       "correctIndex": 1,
-      "explanation": "DORA recommends peer review and automation instead.",
+      "explanation": "DORA found a negative effect on delivery and recommends peer review supported by automation instead.",
       "source": {
         "title": "Capabilities: Streamlining change approval",
         "publisher": "DORA (DevOps Research and Assessment, Google Cloud)",
@@ -440,13 +440,13 @@
       "competencyKey": "platform.slo-error-budgets",
       "text": "What is a service level indicator?",
       "options": [
-        "A quantitative measure of some aspect of the level of service provided",
-        "A contract that sets out penalties when the service is poor",
-        "A target date for shipping the next major feature to users",
-        "The number of engineers who are needed to run a service"
+        "A quantitative measure of one aspect of the service level",
+        "A target value or range for how well the service performs",
+        "A contract with users that states what a missed target costs",
+        "An allowed amount of failure for the service over a period"
       ],
       "correctIndex": 0,
-      "explanation": "An objective sets a target for an indicator.",
+      "explanation": "An indicator measures the service, and an objective sets a target for that measurement.",
       "source": {
         "title": "Service Level Objectives",
         "publisher": "Google SRE Book",
@@ -456,15 +456,15 @@
     {
       "id": "platform-sre-engineer-026",
       "competencyKey": "platform.slo-error-budgets",
-      "text": "Why not set an availability target of 100%?",
+      "text": "According to Google's SRE book, why is it undesirable to insist on meeting an SLO 100% of the time?",
       "options": [
-        "It costs far more than users can notice, and blocks change",
-        "It would require that the service is run in only a single region",
-        "Cloud providers do not allow targets of that kind to be published",
-        "Monitoring tools are unable to display a value above 99.9 percent"
+        "It makes alerts fire too late for engineers to step in",
+        "It means the indicator must be averaged over a longer window",
+        "It prevents the team from offering users a separate SLA",
+        "It slows releases and can demand costly, cautious designs"
       ],
-      "correctIndex": 0,
-      "explanation": "Beyond a point, extra reliability is invisible to users and expensive.",
+      "correctIndex": 3,
+      "explanation": "The book says it can reduce innovation and deployment and require expensive, overly conservative solutions.",
       "source": {
         "title": "Service Level Objectives",
         "publisher": "Google SRE Book",
@@ -474,15 +474,15 @@
     {
       "id": "platform-sre-engineer-027",
       "competencyKey": "platform.slo-error-budgets",
-      "text": "In Google's example error budget policy, what happens once the budget is used up?",
+      "text": "In Google's example error budget policy, what happens once the budget for the window is used up?",
       "options": [
-        "All monitoring is paused until the next quarter has begun",
-        "Releases are frozen except for urgent fixes and security issues",
-        "The target is lowered until the budget becomes positive again",
-        "The on-call rotation is handed over to the product managers"
+        "Changes go on, but each one needs a director's approval",
+        "Changes stop, apart from P0 issues and security fixes",
+        "Changes go on, but with smaller and slower rollouts",
+        "The target is lowered until the service meets it again"
       ],
       "correctIndex": 1,
-      "explanation": "The freeze moves effort to reliability until the service is back within its objective.",
+      "explanation": "The freeze on changes lasts until the service is back within its objective. P0 issues are the most urgent ones.",
       "source": {
         "title": "Example Error Budget Policy",
         "publisher": "Google SRE Workbook",
@@ -494,10 +494,10 @@
       "competencyKey": "platform.slo-error-budgets",
       "text": "What does a burn rate measure?",
       "options": [
-        "How quickly engineers respond after a page has been sent to them",
-        "How much money an outage costs for every minute that it lasts",
-        "How fast the error budget is consumed relative to the SLO",
-        "How many servers fail during any given week of normal operation"
+        "How much of the error budget is left in the SLO window",
+        "How long an alert keeps firing after a problem is fixed",
+        "How fast the error budget is used up, relative to the SLO",
+        "What share of the alerts fired were for significant events"
       ],
       "correctIndex": 2,
       "explanation": "A burn rate of 1 uses exactly the whole budget over the SLO window.",
@@ -510,15 +510,15 @@
     {
       "id": "platform-sre-engineer-029",
       "competencyKey": "platform.slo-error-budgets",
-      "text": "In the SRE Workbook, how is a service level indicator usually expressed?",
+      "text": "How does Google's SRE Workbook recommend expressing a service level indicator?",
       "options": [
-        "As the ratio of good events to total events",
-        "As the average CPU use across every one of the hosts",
-        "As the number of alerts that fired in one week",
-        "As the total count of errors since the launch"
+        "As good events divided by total events",
+        "As total errors minus allowed errors",
+        "As average latency over all of the hosts",
+        "As failed events divided by good events"
       ],
       "correctIndex": 0,
-      "explanation": "A ratio gives a figure from 0 to 100 percent that is easy to compare.",
+      "explanation": "This ratio gives a scale from 0% to 100% that is intuitive.",
       "source": {
         "title": "Implementing SLOs",
         "publisher": "Google SRE (The Site Reliability Workbook)",
@@ -530,10 +530,10 @@
       "competencyKey": "platform.observability-telemetry",
       "text": "In distributed tracing, what is a span?",
       "options": [
-        "A group of log files that are kept for the same service",
+        "One timestamped message attached to a trace",
         "One unit of work or operation within a trace",
-        "The time window over which a metric value is averaged",
-        "The network distance between two data center regions"
+        "One key-value pair that describes a request",
+        "One identifier shared by all parts of a trace"
       ],
       "correctIndex": 1,
       "explanation": "A trace is made of spans that are linked to one another.",
@@ -546,15 +546,15 @@
     {
       "id": "platform-sre-engineer-031",
       "competencyKey": "platform.observability-telemetry",
-      "text": "What lets spans from different services join the same trace?",
+      "text": "What lets spans from different services be joined into one trace?",
       "options": [
-        "Identical host names on all of the machines in the same cluster",
-        "A shared database into which every service writes all of its logs",
-        "Context, such as the trace ID, passed along with requests",
-        "Clocks that have been synchronized to within a single microsecond"
+        "Clocks that are closely synchronized between hosts",
+        "A service name that is the same on all of the spans",
+        "Context that travels with requests between services",
+        "A shared collector that receives all of the spans"
       ],
       "correctIndex": 2,
-      "explanation": "Context propagation carries the identifiers across service boundaries.",
+      "explanation": "Context propagation carries identifiers such as the trace ID across service boundaries.",
       "source": {
         "title": "Traces",
         "publisher": "OpenTelemetry",
@@ -566,10 +566,10 @@
       "competencyKey": "platform.observability-telemetry",
       "text": "What is an advantage of tail sampling?",
       "options": [
-        "It needs no memory because it does not hold any spans at all",
-        "It decides before any work has been done for the request",
-        "It can decide after seeing most or all of a trace",
-        "It guarantees that each and every span is stored forever"
+        "It makes the decision as early as possible in a trace",
+        "It runs without having to hold any spans in memory",
+        "It can weigh most or all of a trace before deciding",
+        "It is simpler to set up and run than head sampling"
       ],
       "correctIndex": 2,
       "explanation": "This lets it keep traces with errors or high latency.",
@@ -584,13 +584,13 @@
       "competencyKey": "platform.observability-telemetry",
       "text": "What is an OpenTelemetry Collector gateway?",
       "options": [
-        "A load balancer that routes user requests between different regions",
-        "A central collector that applications or agents send data to",
-        "A database in which traces are permanently stored and then queried",
-        "A library that has to be compiled into the code of the web browser"
+        "An agent that runs on the same host as each application and collects its telemetry",
+        "A standalone Collector service that applications or other Collectors send data to",
+        "A storage backend where teams query the traces, metrics and logs they have sent",
+        "A library built into each service that exports its data straight to a backend"
       ],
       "correctIndex": 1,
-      "explanation": "It is a standalone service that receives, processes and exports telemetry.",
+      "explanation": "It is one or more Collectors that run as a standalone service and give senders a single endpoint.",
       "source": {
         "title": "Gateway deployment pattern",
         "publisher": "OpenTelemetry",
@@ -602,13 +602,13 @@
       "competencyKey": "platform.observability-telemetry",
       "text": "What is OpenTelemetry?",
       "options": [
-        "A hosted dashboard product that stores and draws charts of all your metrics",
-        "A vendor-neutral framework for generating and exporting telemetry",
-        "A proprietary agent that works only with one particular cloud provider",
-        "A log file format that removes the need for any instrumentation of code"
+        "A storage backend that keeps traces, metrics and logs for querying later on",
+        "A vendor-neutral framework for generating, collecting and exporting telemetry",
+        "A commercial agent that sends telemetry to the tools of one cloud provider",
+        "A dashboard tool that draws charts of traces, metrics and logs from any source"
       ],
       "correctIndex": 1,
-      "explanation": "Storage and visualization are left to other tools.",
+      "explanation": "It is an open, vendor-neutral framework and toolkit; storage and visualization are left to other tools.",
       "source": {
         "title": "What is OpenTelemetry?",
         "publisher": "OpenTelemetry",
@@ -618,15 +618,15 @@
     {
       "id": "platform-sre-engineer-035",
       "competencyKey": "platform.incident-response-rca",
-      "text": "What is the incident commander's main job?",
+      "text": "In Google's SRE book, what is the incident commander's main job once the other roles are filled?",
       "options": [
-        "Deciding which person caused the incident to happen",
-        "Coordinating the response and delegating roles",
-        "Personally writing each of the fixes for the outage",
-        "Answering every customer support ticket before anyone"
+        "Making the changes to production that restore the service",
+        "Sending regular status updates to the people affected",
+        "Keeping the big picture and assigning responsibilities",
+        "Filing bugs and arranging handoffs for the longer term"
       ],
-      "correctIndex": 1,
-      "explanation": "The commander holds the overall state and hands out responsibilities.",
+      "correctIndex": 2,
+      "explanation": "The commander holds the high-level state and assigns work; operations, communication and planning do the other jobs.",
       "source": {
         "title": "Managing Incidents",
         "publisher": "Google SRE Book",
@@ -638,13 +638,13 @@
       "competencyKey": "platform.incident-response-rca",
       "text": "Why appoint one person to handle communication during an incident?",
       "options": [
-        "Only a single person is permitted to read the monitoring system",
-        "The incident commander is not allowed to speak with anyone else",
-        "It removes the need to keep any written record of the actions taken",
-        "Stakeholders get updates without distracting the responders"
+        "Customers hear nothing until the root cause has been confirmed",
+        "The incident commander is free to make the technical fix in person",
+        "The status updates can take the place of a postmortem later on",
+        "Responders can work on the fix while stakeholders still get updates"
       ],
       "correctIndex": 3,
-      "explanation": "A communications lead keeps others informed while the fix goes on.",
+      "explanation": "A communications lead sends the updates, so the people who fix the problem do not have to.",
       "source": {
         "title": "Managing Incidents",
         "publisher": "Google SRE Book",
@@ -656,13 +656,13 @@
       "competencyKey": "platform.incident-response-rca",
       "text": "What makes a postmortem blameless?",
       "options": [
-        "It looks for system causes and assumes good intentions",
-        "It leaves out the timeline so that nobody can be identified",
-        "It is written only by the manager of the team that was at fault",
-        "It records no action items so that nobody will feel criticised"
+        "It looks for contributing causes and assumes that people meant well",
+        "It names the person at fault but does not recommend a punishment",
+        "It keeps human actions out of the timeline and lists only faults",
+        "It is written by an outside team that played no part in the incident"
       ],
       "correctIndex": 0,
-      "explanation": "People report honestly when a mistake is not punished.",
+      "explanation": "It looks for what contributed to the incident and does not accuse a person or team of bad conduct.",
       "source": {
         "title": "Postmortem Culture: Learning from Failure",
         "publisher": "Google SRE Book",
@@ -674,13 +674,13 @@
       "competencyKey": "platform.incident-response-rca",
       "text": "You are paged for a user-facing outage. What is a sound first priority?",
       "options": [
-        "Mitigate the impact, then look for the root cause",
-        "Find the root cause before you change anything at all",
-        "Wait for the next shift so that a rested person can act",
-        "Write the postmortem while all the details are still fresh"
+        "Reduce the impact on users, then work on the root cause",
+        "Find the root cause, then choose the change that fixes it",
+        "Collect the logs and a full timeline, then start to respond",
+        "Write and test a permanent fix, then roll it out to users"
       ],
       "correctIndex": 0,
-      "explanation": "Reducing harm to users comes before a full explanation.",
+      "explanation": "The on-call engineer first minimizes the impact on users and then makes sure that the issue is fully addressed.",
       "source": {
         "title": "On-Call",
         "publisher": "Google SRE Workbook",
@@ -692,13 +692,13 @@
       "competencyKey": "platform.incident-response-rca",
       "text": "In PagerDuty's scheme, what should you do if you are unsure which severity applies?",
       "options": [
-        "Wait until the cause is known",
-        "Let the customers decide which it is",
-        "Treat it as the lower severity",
-        "Treat it as the higher of the two severity levels"
+        "Agree on the level with all of the responders",
+        "Treat it as the lower level and raise it later",
+        "Leave it unset until the cause has been found",
+        "Treat it as the higher of the levels in doubt"
       ],
       "correctIndex": 3,
-      "explanation": "Reclassifying later is safer than under-reacting now.",
+      "explanation": "PagerDuty says to assume the higher level; the severity can be discussed after the incident.",
       "source": {
         "title": "Severity Levels",
         "publisher": "PagerDuty Incident Response Documentation",
@@ -710,13 +710,13 @@
       "competencyKey": "platform.automation-scripting",
       "text": "How should a Python script pass user input to an external command safely?",
       "options": [
-        "Lowercased first and then joined with spaces",
-        "Written to a file that the shell then sources",
         "Joined into one string and run with shell=True",
-        "As list items, without invoking a shell"
+        "Wrapped in double quotes and run with shell=True",
+        "Placed in an f-string and passed to os.system()",
+        "Passed as a list of arguments, without a shell"
       ],
       "correctIndex": 3,
-      "explanation": "Without a shell, the input cannot be read as extra commands.",
+      "explanation": "Without a shell, special characters in the input are passed on as data and not read as shell commands.",
       "source": {
         "title": "subprocess — Subprocess management",
         "publisher": "Python Software Foundation",
@@ -728,13 +728,13 @@
       "competencyKey": "platform.automation-scripting",
       "text": "What does check=True do in subprocess.run?",
       "options": [
-        "Prints the command and asks for confirmation before it is run",
-        "Runs the command a second time to confirm that output matches",
-        "Verifies that the program file is signed before it is started",
+        "Raises an exception if the command writes any text to stderr",
+        "Captures the output so that the script can inspect it later on",
+        "Ends the command if it runs for longer than the time allowed",
         "Raises an exception if the command exits with a non-zero status"
       ],
       "correctIndex": 3,
-      "explanation": "A failed command then cannot go unnoticed.",
+      "explanation": "A non-zero exit code raises CalledProcessError, so a failed command does not go unnoticed.",
       "source": {
         "title": "subprocess — Subprocess management",
         "publisher": "Python Software Foundation",
@@ -746,13 +746,13 @@
       "competencyKey": "platform.automation-scripting",
       "text": "In Go, what is context.Context used for across goroutines?",
       "options": [
-        "Locking the memory that two goroutines both write to",
-        "Choosing which processor a goroutine will run on",
-        "Carrying deadlines and cancellation signals",
-        "Turning returned errors into panics at boundaries"
+        "Locking memory that two or more goroutines both write to",
+        "Limiting how many goroutines can run at the same moment",
+        "Carrying deadlines, cancellation signals and request values",
+        "Collecting the results that several goroutines send back"
       ],
       "correctIndex": 2,
-      "explanation": "Cancelling a context lets all work done for a request stop.",
+      "explanation": "A Context passes these to all goroutines that handle a request, so they can stop together.",
       "source": {
         "title": "Go Concurrency Patterns: Context",
         "publisher": "The Go Programming Language",
@@ -764,13 +764,13 @@
       "competencyKey": "platform.automation-scripting",
       "text": "What is a benefit of automation beyond saving time, according to Google's SRE book?",
       "options": [
-        "Removal of any need to monitor the systems",
-        "Freedom from having to maintain the code used",
-        "Consistency in how a task is carried out",
-        "A guarantee that no failure can ever happen"
+        "Less impact when a task is started by mistake",
+        "More practice for operators in fixing faults",
+        "More consistency in how a task is carried out",
+        "Less need to maintain the code that is used"
       ],
       "correctIndex": 2,
-      "explanation": "A machine performs the same steps the same way each time.",
+      "explanation": "People rarely do a task the same way each time, and a machine does.",
       "source": {
         "title": "The Evolution of Automation at Google",
         "publisher": "Google SRE Book",
@@ -782,12 +782,12 @@
       "competencyKey": "platform.automation-scripting",
       "text": "What does Google's Shell Style Guide advise for large or complex scripts?",
       "options": [
-        "Keep them in shell and remove all of the comments",
+        "Split them into several smaller shell scripts",
+        "Port them from bash to portable POSIX sh",
         "Rewrite them in a more structured language",
-        "Split them into many aliases that live in a shell profile",
-        "Compile them into a binary by passing extra flags"
+        "Move the complex parts into shell aliases"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "The guide limits shell to small utilities and wrapper scripts.",
       "source": {
         "title": "Shell Style Guide",
@@ -800,10 +800,10 @@
       "competencyKey": "platform.capacity-performance",
       "text": "What does the USE method check for every resource?",
       "options": [
-        "Users, sessions and page events",
-        "Uptime, security and encryption levels",
-        "Units, spend and efficiency",
-        "Utilization, saturation and error counts"
+        "Uptime, saturation and efficiency",
+        "Usage, scalability and elasticity",
+        "Utilization, stability and efficiency",
+        "Utilization, saturation and errors"
       ],
       "correctIndex": 3,
       "explanation": "It is a checklist for finding resource bottlenecks quickly.",
@@ -819,9 +819,9 @@
       "text": "In the USE method, what is saturation?",
       "options": [
         "The number of error events that the resource has reported",
-        "Extra work queued up that the resource cannot yet service at all",
+        "Extra work, often queued, that the resource cannot service",
         "The share of time during which the resource was kept busy",
-        "The highest throughput that the vendor says it can reach"
+        "The highest throughput that the resource reaches under load"
       ],
       "correctIndex": 1,
       "explanation": "A queue shows demand beyond what the resource can do now.",
@@ -836,10 +836,10 @@
       "competencyKey": "platform.capacity-performance",
       "text": "What does the Horizontal Pod Autoscaler change?",
       "options": [
-        "The version of the image that the pods are running",
-        "The number of pod replicas of a workload",
-        "The number of nodes available in the cluster",
-        "The CPU and memory limits of the running pods"
+        "The number of nodes that the cluster can use",
+        "The number of pod replicas that a workload runs",
+        "The CPU and memory requests of the running pods",
+        "The share of traffic that each pod replica gets"
       ],
       "correctIndex": 1,
       "explanation": "It adds or removes replicas according to observed metrics.",
@@ -854,13 +854,13 @@
       "competencyKey": "platform.capacity-performance",
       "text": "What is load shedding?",
       "options": [
-        "Moving every incoming request onto a single very large server",
-        "Deliberately dropping some requests in order to keep serving the rest",
-        "Adding more servers until the latency has returned to normal",
-        "Delaying all deployments for as long as traffic remains high"
+        "Moving some requests to another region that has spare room",
+        "Adding more servers until the latency returns to normal",
+        "Dropping some requests so that the rest can still be served",
+        "Holding requests in a queue until there is enough room for them"
       ],
-      "correctIndex": 1,
-      "explanation": "Refusing work early is better than failing every request.",
+      "correctIndex": 2,
+      "explanation": "Under overload, a server returns an error for excess requests so that it can keep serving the others.",
       "source": {
         "title": "Managing Load",
         "publisher": "Google SRE Workbook",
@@ -870,15 +870,15 @@
     {
       "id": "platform-sre-engineer-049",
       "competencyKey": "platform.capacity-performance",
-      "text": "According to Google's SRE book, what causes roughly 70% of outages?",
+      "text": "In Google's SRE book, what is inorganic growth in demand?",
       "options": [
-        "Attacks from outside the company",
-        "Failures of the hardware",
-        "Sudden spikes in traffic",
-        "Changes to a live system"
+        "Demand driven by natural adoption and use by customers",
+        "Demand created by bots and not by any real customers",
+        "Demand that is met by adding new servers automatically",
+        "Demand driven by events such as launches and campaigns"
       ],
       "correctIndex": 3,
-      "explanation": "This is why SRE favours progressive rollouts and quick rollback.",
+      "explanation": "Inorganic growth comes from business-driven events; organic growth comes from natural adoption. Capacity plans need both.",
       "source": {
         "title": "Introduction",
         "publisher": "Google SRE (Site Reliability Engineering book)",
@@ -890,13 +890,13 @@
       "competencyKey": "platform.reliability-patterns",
       "text": "Why add exponential backoff to retries?",
       "options": [
-        "To make the first attempt succeed much more often",
-        "To give a struggling service time to recover",
-        "To remove the need for having any timeouts on calls",
-        "To guarantee that each request is applied exactly once"
+        "To make each request safe to apply more than one time",
+        "To keep frequent retries from overloading the service",
+        "To reject calls at once while the service is not working",
+        "To give the user a faster reply when a call has failed"
       ],
       "correctIndex": 1,
-      "explanation": "Spacing out retries avoids adding load to a service in trouble.",
+      "explanation": "Waiting longer between attempts avoids the extra load and contention that rapid retries cause.",
       "source": {
         "title": "Retry with backoff pattern",
         "publisher": "Amazon Web Services",
@@ -908,10 +908,10 @@
       "competencyKey": "platform.reliability-patterns",
       "text": "What does an open circuit breaker do?",
       "options": [
-        "Fails calls immediately without trying the dependency",
-        "Queues calls without limit until the dependency answers them",
-        "Lets every call through so that the dependency can recover",
-        "Encrypts calls while the dependency is being inspected"
+        "Fails calls immediately without contacting the dependency",
+        "Retries each call with a longer wait until it succeeds",
+        "Queues calls and sends them once the dependency recovers",
+        "Sends each call to the dependency as it normally would"
       ],
       "correctIndex": 0,
       "explanation": "Failing fast protects both the caller and the failing service.",
@@ -924,15 +924,15 @@
     {
       "id": "platform-sre-engineer-052",
       "competencyKey": "platform.reliability-patterns",
-      "text": "What typically drives a cascading failure?",
+      "text": "What makes a failure cascade from one server to the next?",
       "options": [
-        "Load from failed servers shifting onto those still healthy",
-        "Dashboards that refresh less often during the hours of the night",
-        "Several engineers taking their holidays at the same time of year",
-        "A single typing mistake in a comment inside a configuration file"
+        "Load from a failed server moves to the ones still running",
+        "Servers drop excess requests to protect their capacity",
+        "Clients wait for longer between retries after each new error",
+        "Servers return simpler results when they are under load"
       ],
       "correctIndex": 0,
-      "explanation": "Each overloaded server that fails adds load to the rest.",
+      "explanation": "The remaining servers take on the extra load, become overloaded and fail in turn.",
       "source": {
         "title": "Addressing Cascading Failures",
         "publisher": "Google SRE Book",
@@ -944,13 +944,13 @@
       "competencyKey": "platform.reliability-patterns",
       "text": "What is the main benefit of a cell-based architecture?",
       "options": [
-        "Latency drops to zero for every user in every part of the world",
-        "All customers share one single stack, which is simpler to operate",
-        "No monitoring is needed because the cells repair themselves",
-        "A failure is contained to part of the customers or traffic"
+        "Each customer's data is replicated across all the cells",
+        "One shared stack serves all customers at a lower cost",
+        "Latency is lower because cells run close to the users",
+        "A failure stays within part of the customers or traffic"
       ],
       "correctIndex": 3,
-      "explanation": "Independent cells limit the scope of impact.",
+      "explanation": "Cells are isolated from each other, so a failure in one leaves the others unaffected.",
       "source": {
         "title": "Why use a cell-based architecture?",
         "publisher": "Amazon Web Services (AWS Well-Architected)",
@@ -960,15 +960,15 @@
     {
       "id": "platform-sre-engineer-054",
       "competencyKey": "platform.platform-security",
-      "text": "Is a Kubernetes Secret encrypted in etcd by default?",
+      "text": "How does Kubernetes store a Secret in etcd by default?",
       "options": [
-        "Yes, because base64 encoding of the value is a form of encryption",
-        "Yes, every cluster encrypts it with a key that the user holds",
-        "No, a Secret is never stored and lives only in the memory of a node",
-        "No, it is stored unencrypted unless encryption at rest is set"
+        "Encrypted with a key that the API server generates",
+        "Encrypted, because base64 encoding hides the real value",
+        "As a hash, so that the value cannot be read back",
+        "Unencrypted, unless encryption at rest is configured"
       ],
       "correctIndex": 3,
-      "explanation": "Base64 is only an encoding; encryption at rest must be configured.",
+      "explanation": "Secrets are stored unencrypted by default, so encryption at rest must be turned on.",
       "source": {
         "title": "Secrets",
         "publisher": "Kubernetes",
@@ -978,15 +978,15 @@
     {
       "id": "platform-sre-engineer-055",
       "competencyKey": "platform.platform-security",
-      "text": "What does OpenID Connect add on top of OAuth 2.0?",
+      "text": "Why use OpenID Connect when a GitHub Actions workflow needs cloud access?",
       "options": [
-        "An identity layer, so that a client can verify who has signed in",
-        "A protocol for encrypting the disks of database servers",
-        "A format for firewall rules on the traffic between services",
-        "A way of storing passwords inside the client application"
+        "It gets a short-lived token, so no long-lived key is stored",
+        "It keeps the cloud access key encrypted as a repository secret",
+        "It lets the workflow reuse one access token across all its jobs",
+        "It gives the workflow access with no trust set up in the cloud"
       ],
       "correctIndex": 0,
-      "explanation": "It introduces the ID token, which describes the authentication.",
+      "explanation": "The workflow requests an access token that is valid for a single job, so cloud credentials need not be stored in GitHub.",
       "source": {
         "title": "OpenID Connect",
         "publisher": "GitHub Docs",
@@ -996,15 +996,15 @@
     {
       "id": "platform-sre-engineer-056",
       "competencyKey": "platform.platform-security",
-      "text": "Which gives the strongest isolation between tenants?",
+      "text": "Which gives the strongest isolation between tenants in Kubernetes?",
       "options": [
-        "Separate namespaces in one cluster",
-        "A separate cluster for each one of the tenants",
-        "Separate Deployments in one namespace",
-        "Separate labels on shared pods"
+        "A dedicated namespace for each tenant",
+        "A dedicated cluster for each tenant",
+        "A dedicated node pool for each tenant",
+        "A virtual cluster for each tenant"
       ],
       "correctIndex": 1,
-      "explanation": "Separate clusters do not share a control plane or nodes.",
+      "explanation": "Tenants with their own clusters share no control plane or nodes, at the price of more cost and administration.",
       "source": {
         "title": "Multi-tenancy",
         "publisher": "Kubernetes",
@@ -1014,15 +1014,15 @@
     {
       "id": "platform-sre-engineer-057",
       "competencyKey": "platform.platform-security",
-      "text": "How does NIST SP 800-190 advise fixing a vulnerability in a running container?",
+      "text": "How does NIST SP 800-190 advise fixing a vulnerable package in a running container?",
       "options": [
-        "Rebuild the image and redeploy the container rather than patch it in place",
-        "Leave it running until the next yearly maintenance window opens",
-        "Log in to each running container and upgrade the packages by hand",
-        "Give the container more privileges so that it can update itself"
+        "Rebuild the image, then redeploy the container from it",
+        "Patch the package inside the container, then restart it",
+        "Patch the host system, then restart the container on it",
+        "Limit the container's privileges, then keep it running"
       ],
       "correctIndex": 0,
-      "explanation": "Containers are meant to be replaced from an updated image.",
+      "explanation": "Containers are not changed in place; they are replaced by new ones created from an updated image.",
       "source": {
         "title": "Application Container Security Guide (NIST SP 800-190)",
         "publisher": "National Institute of Standards and Technology (NIST)",
@@ -1032,12 +1032,12 @@
     {
       "id": "platform-sre-engineer-058",
       "competencyKey": "platform.cost-efficiency",
-      "text": "What helps most in allocating shared cloud cost to teams?",
+      "text": "What lets an organization allocate cloud cost to the teams that caused it?",
       "options": [
-        "Turning off all of the billing data exports",
-        "One bill paid from a central budget only",
+        "Automatic alerts on unusual daily spend",
+        "Larger commitment discounts on compute",
         "Consistent tags and account structure",
-        "A larger commitment discount each year"
+        "A forecast of next year's cloud spend"
       ],
       "correctIndex": 2,
       "explanation": "Costs can be assigned when resources can be traced to an owner.",
@@ -1053,9 +1053,9 @@
       "text": "Which is an example of usage optimization?",
       "options": [
         "Shutting down resources that sit idle",
-        "Negotiating a volume discount",
-        "Moving the invoice due date",
-        "Buying a one-year commitment"
+        "Negotiating a larger volume discount",
+        "Tagging resources with a cost center",
+        "Signing a one-year compute commitment"
       ],
       "correctIndex": 0,
       "explanation": "Usage optimization reduces what is consumed, not the price per unit.",
@@ -1070,13 +1070,13 @@
       "competencyKey": "platform.cost-efficiency",
       "text": "Which is an example of a unit cost metric?",
       "options": [
-        "Count of resources that carry a tag",
+        "Requests per second for each server",
         "Cloud cost per customer transaction",
-        "Number of engineers on the platform team",
-        "Total cloud invoice for the whole year"
+        "Cloud cost growth since last month",
+        "CPU usage per server in one cluster"
       ],
       "correctIndex": 1,
-      "explanation": "Unit metrics tie spending to the value it delivers.",
+      "explanation": "A unit cost metric divides spending by a unit of value, such as one transaction.",
       "source": {
         "title": "Unit Economics",
         "publisher": "FinOps Foundation",
@@ -1088,13 +1088,13 @@
       "competencyKey": "platform.cost-efficiency",
       "text": "How does chargeback differ from showback?",
       "options": [
-        "Costs are hidden from the teams that caused them to be spent",
-        "Costs are reported to teams but never charged against their budgets",
-        "Costs are refunded by the cloud provider at the end of each year",
-        "Costs are billed to team budgets, not only reported to them"
+        "It shows costs to teams but leaves their budgets alone",
+        "It reports costs in more detail and at shorter intervals",
+        "It sends costs to each team's official accounting budget",
+        "It splits shared costs, while showback covers direct costs"
       ],
-      "correctIndex": 3,
-      "explanation": "Showback informs; chargeback moves the money.",
+      "correctIndex": 2,
+      "explanation": "Showback only reports costs; chargeback formally posts them to the budgets.",
       "source": {
         "title": "Invoicing & Chargeback",
         "publisher": "FinOps Foundation",
@@ -1104,15 +1104,15 @@
     {
       "id": "platform-sre-engineer-062",
       "competencyKey": "platform.ai-infrastructure",
-      "text": "How does a pod request a GPU in Kubernetes?",
+      "text": "How does a container request a GPU that a Kubernetes device plugin exposes?",
       "options": [
-        "By running the container inside the network namespace of the host",
-        "With a device plugin resource set in the container's limits",
-        "With a special annotation that is placed on the whole namespace",
-        "By setting a CPU request above the total capacity of the node"
+        "By adding the GPU count as an annotation on its namespace",
+        "By setting the GPU resource in the container's limits",
+        "By adding a label with the GPU model to the pod's metadata",
+        "By running the container with privileged access to the node"
       ],
       "correctIndex": 1,
-      "explanation": "Vendor device plugins expose GPUs as schedulable resources.",
+      "explanation": "The plugin exposes a resource such as nvidia.com/gpu, which the container lists under its limits.",
       "source": {
         "title": "Schedule GPUs",
         "publisher": "Kubernetes",
@@ -1142,9 +1142,9 @@
       "competencyKey": "platform.ai-infrastructure",
       "text": "What does the NVIDIA GPU Operator automate?",
       "options": [
-        "Converting CPU programs so that they can run on any accelerator",
-        "Buying more GPU capacity from a cloud provider when it is needed",
-        "Writing the training code for models that will run on the GPUs",
+        "Adding GPU nodes to the cluster when pods are pending",
+        "Splitting a model's layers across the GPUs of a cluster",
+        "Choosing the GPU node on which each pending pod runs",
         "Installing and managing the GPU software that nodes need"
       ],
       "correctIndex": 3,
@@ -1158,15 +1158,15 @@
     {
       "id": "platform-sre-engineer-065",
       "competencyKey": "platform.ai-infrastructure",
-      "text": "What does PyTorch say about reproducing results exactly?",
+      "text": "What does PyTorch say about getting exactly the same results again?",
       "options": [
-        "It is guaranteed whenever the training runs on GPUs",
-        "It is always guaranteed once a single seed has been set",
-        "It is impossible even to reduce the sources of randomness",
-        "It is not guaranteed across releases or platforms"
+        "A fixed seed makes CPU and GPU runs give equal results",
+        "A fixed seed gives equal results across PyTorch releases",
+        "Deterministic algorithms give equal results on all platforms",
+        "Results can differ across releases, even with a fixed seed"
       ],
       "correctIndex": 3,
-      "explanation": "Seeds and deterministic algorithms help, but only within the same setup.",
+      "explanation": "PyTorch does not guarantee fully reproducible results across releases, commits or platforms.",
       "source": {
         "title": "Reproducibility",
         "publisher": "PyTorch",
@@ -1178,13 +1178,13 @@
       "competencyKey": "platform.developer-enablement",
       "text": "What does DORA find about documentation quality?",
       "options": [
-        "Documentation slows teams down once a service has reached production",
-        "Documentation has no link with how well the software gets delivered",
-        "Documentation matters only for products that are sold to outside users",
-        "Better documentation amplifies the effect of technical practices"
+        "It helps new team members but has little effect on others",
+        "It raises code quality but slows down software delivery",
+        "It amplifies the gains teams get from technical practices",
+        "It matters mainly for teams that have few other practices"
       ],
-      "correctIndex": 3,
-      "explanation": "Quality documentation makes other capabilities more effective.",
+      "correctIndex": 2,
+      "explanation": "Good documentation makes technical practices pay off more for the organization.",
       "source": {
         "title": "DORA | Capabilities: Documentation quality",
         "publisher": "DORA",
@@ -1196,10 +1196,10 @@
       "competencyKey": "platform.developer-enablement",
       "text": "According to the CNCF platforms paper, what is a goal of an internal platform?",
       "options": [
-        "Making every team operate its own infrastructure",
+        "Enforcing one mandatory set of tools for product teams",
         "Reducing the cognitive load carried by product teams",
-        "Replacing product teams with one central group",
-        "Removing all choice of tools from the developers"
+        "Running in-house copies of the managed cloud services",
+        "Moving daily operations tasks back to product teams"
       ],
       "correctIndex": 1,
       "explanation": "A platform offers common capabilities so that teams need not rebuild them.",
@@ -1214,13 +1214,13 @@
       "competencyKey": "platform.developer-enablement",
       "text": "Which is one of DORA's software delivery metrics?",
       "options": [
-        "Hours spent in meetings",
+        "Mean time between failures",
         "Change lead time",
-        "Lines of code written",
-        "Story points per sprint"
+        "Test code coverage",
+        "Sprint velocity"
       ],
       "correctIndex": 1,
-      "explanation": "Lead time measures how long a change takes to reach production.",
+      "explanation": "It measures the time from a commit to its deployment in production.",
       "source": {
         "title": "DORA's software delivery performance metrics",
         "publisher": "DORA",
@@ -1230,15 +1230,15 @@
     {
       "id": "platform-sre-engineer-069",
       "competencyKey": "platform.developer-enablement",
-      "text": "What does DORA caution against when using its delivery metrics?",
+      "text": "Which use of its delivery metrics does DORA list as a pitfall?",
       "options": [
-        "Setting them as targets to rank teams against each other",
-        "Tracking how they change for the same team across several months",
-        "Measuring them for just one application or service at a time",
-        "Discussing the results with the people who actually do the work"
+        "Making the metrics themselves a goal for teams to reach",
+        "Measuring them for one application or service at a time",
+        "Choosing several metrics that pull against each other",
+        "Sharing all the metrics between development and operations"
       ],
       "correctIndex": 0,
-      "explanation": "Targets and league tables invite gaming instead of improvement.",
+      "explanation": "Broad targets push teams to game the metrics instead of improving.",
       "source": {
         "title": "DORA's software delivery performance metrics",
         "publisher": "DORA",
@@ -1250,10 +1250,10 @@
       "competencyKey": "platform.developer-enablement",
       "text": "In Team Topologies, what is the purpose of an enabling team?",
       "options": [
-        "Approving every release that the other teams want to ship",
-        "Taking over the delivery work of the stream-aligned teams",
-        "Helping stream-aligned teams gain missing capabilities",
-        "Running the servers so that no other team is able to access them"
+        "Providing an internal product that other teams consume",
+        "Owning a subsystem that needs deep specialist knowledge",
+        "Helping stream-aligned teams to gain missing capabilities",
+        "Delivering value to customers along one business stream"
       ],
       "correctIndex": 2,
       "explanation": "It coaches other teams and does not keep the work for itself.",
@@ -1268,12 +1268,12 @@
       "competencyKey": "platform.service-ownership",
       "text": "After a major incident, what does PagerDuty's process have the incident commander do about the postmortem?",
       "options": [
-        "Write it alone within the hour",
-        "Skip it if the fix was a quick one",
-        "Pick one person to own it",
-        "Ask the customers to draft the timeline"
+        "Ask each responder to write a separate report of their own",
+        "Write the full report before ending the incident call",
+        "Leave it to the team whose service failed to decide",
+        "Designate an owner at the end of the call or soon after"
       ],
-      "correctIndex": 2,
+      "correctIndex": 3,
       "explanation": "A named owner makes sure the postmortem is finished.",
       "source": {
         "title": "Postmortem Process",
@@ -1286,10 +1286,10 @@
       "competencyKey": "platform.service-ownership",
       "text": "Which task is toil as Google's SRE book defines it?",
       "options": [
-        "Writing a tool that permanently replaces a manual step for the whole team",
-        "Manually restarting a service each time it runs out of memory",
-        "Attending a one-off planning meeting about the goals for next year",
-        "Designing an architecture that removes a failure that keeps recurring"
+        "Writing a tool that removes a manual step from each release",
+        "Restarting a service by hand each time it runs out of memory",
+        "Cleaning up the whole alerting configuration of a service",
+        "Completing human resources paperwork for a new team member"
       ],
       "correctIndex": 1,
       "explanation": "Toil is manual, repetitive, automatable work with no lasting value.",
@@ -1304,10 +1304,10 @@
       "competencyKey": "platform.service-ownership",
       "text": "What limit does Google set on the share of an SRE's time spent on toil?",
       "options": [
-        "Exactly 90 percent",
-        "No less than 75 percent",
+        "No more than 20 percent",
+        "No more than 35 percent",
         "No more than 50 percent",
-        "No more than 10 percent"
+        "No more than 70 percent"
       ],
       "correctIndex": 2,
       "explanation": "The rest is reserved for engineering work that has lasting value.",
@@ -1322,10 +1322,10 @@
       "competencyKey": "platform.service-ownership",
       "text": "What does full service ownership mean?",
       "options": [
-        "A single manager approves every change made to every service",
-        "The cloud provider is responsible for fixing the bugs you write",
-        "A separate operations team takes over once the launch is done",
-        "The team that builds a service also runs and supports it"
+        "A platform team runs the services that product teams build",
+        "An operations team takes over a service after its launch",
+        "Each service has a named manager who approves its changes",
+        "The team that builds a service also supports it once live"
       ],
       "correctIndex": 3,
       "explanation": "Ownership covers the whole life of the service, including production.",
@@ -1338,14 +1338,14 @@
     {
       "id": "platform-sre-engineer-075",
       "competencyKey": "platform.service-ownership",
-      "text": "What is an on-call engineer expected to do if they cannot resolve an alert?",
+      "text": "An on-call engineer cannot resolve an alert alone. What does Google's SRE book expect them to do?",
       "options": [
-        "Hand back the pager and sign off",
-        "Escalate and ask others for help",
-        "Keep working alone until it is fixed",
-        "Silence the alert until the morning"
+        "Involve other team members and escalate as needed",
+        "Keep investigating alone until the root cause is known",
+        "Restart the service, then close the alert if it clears",
+        "File a ticket so that the day shift can pick it up"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "Asking for help early is part of being on call, not a failure.",
       "source": {
         "title": "Being On-Call",
@@ -1358,10 +1358,10 @@
       "competencyKey": "platform.compliance-automation",
       "text": "What does AWS CloudTrail record?",
       "options": [
-        "The contents of every packet that crosses a VPC",
-        "Source code changes that are pushed to any repository",
+        "IP traffic to and from the network interfaces in a VPC",
+        "Log lines that applications write to their output stream",
         "Account actions taken through the console, CLI and APIs",
-        "The CPU and memory use of every instance each second"
+        "CPU, disk and network metrics of the running instances"
       ],
       "correctIndex": 2,
       "explanation": "These events form an audit trail of who did what and when.",
@@ -1374,15 +1374,15 @@
     {
       "id": "platform-sre-engineer-077",
       "competencyKey": "platform.compliance-automation",
-      "text": "What is Open Policy Agent?",
+      "text": "How do Open Policy Agent (OPA) and the service that queries it share the work?",
       "options": [
-        "A proxy that terminates TLS in front of web applications",
-        "A secrets vault that rotates database passwords on a fixed timer",
-        "A general-purpose engine that evaluates policies as code",
-        "A scanner that only finds known flaws in container images"
+        "OPA makes the decision, and the service enforces it",
+        "OPA enforces the decision that the service has made",
+        "OPA writes the policy, and the service evaluates it",
+        "OPA checks the identity, and the service sets the policy"
       ],
-      "correctIndex": 2,
-      "explanation": "It separates policy decisions from the software that enforces them.",
+      "correctIndex": 0,
+      "explanation": "OPA separates policy decisions from the software that enforces them.",
       "source": {
         "title": "Open Policy Agent (OPA)",
         "publisher": "Open Policy Agent",
@@ -1392,15 +1392,15 @@
     {
       "id": "platform-sre-engineer-078",
       "competencyKey": "platform.compliance-automation",
-      "text": "Which Gatekeeper enforcement point rejects a non-compliant object as it is being created?",
+      "text": "Which Gatekeeper enforcement point finds violations in objects that are already on the cluster?",
       "options": [
-        "The eviction manager of the kubelet",
-        "The webhook for validating admission",
-        "The periodic audit of the cluster",
-        "The horizontal pod autoscaler"
+        "validation.gatekeeper.sh",
+        "audit.gatekeeper.sh",
+        "gator.gatekeeper.sh",
+        "vap.k8s.io"
       ],
       "correctIndex": 1,
-      "explanation": "Audit reports on existing objects; the webhook blocks new ones.",
+      "explanation": "The audit checks resources on the cluster and reports violations; the webhook checks requests at admission.",
       "source": {
         "title": "Enforcement points in Gatekeeper",
         "publisher": "Gatekeeper",
@@ -1410,15 +1410,15 @@
     {
       "id": "platform-sre-engineer-079",
       "competencyKey": "platform.compliance-automation",
-      "text": "According to AS 1105, which audit evidence is generally more reliable?",
+      "text": "An auditor checks that database backups are encrypted. Which evidence is generally the most reliable under AS 1105?",
       "options": [
-        "Evidence recalled from memory by a manager",
-        "Evidence the auditor obtains directly",
-        "Evidence passed on verbally by the audited team",
-        "Evidence copied from an unverified spreadsheet"
+        "A screenshot of the setting sent by the database team",
+        "The setting, viewed by the auditor in the cloud console",
+        "The database team's answers to questions on the setting",
+        "The company's written policy that backups are encrypted"
       ],
       "correctIndex": 1,
-      "explanation": "Direct observation and inspection depend less on others.",
+      "explanation": "Evidence that the auditor obtains directly is more reliable than evidence obtained indirectly.",
       "source": {
         "title": "AS 1105: Audit Evidence",
         "publisher": "Public Company Accounting Oversight Board (PCAOB)",
@@ -1430,10 +1430,10 @@
       "competencyKey": "platform.ai-agent-operations",
       "text": "What does Anthropic advise when building agentic systems?",
       "options": [
-        "Give every agent every tool so that it never has to ask for any help",
-        "Always use a framework that hides the prompts and responses from you",
-        "Start with many cooperating agents and remove them as you learn more",
-        "Start simple and add complexity only when it is needed"
+        "Start with a framework, so that the basic code is tested",
+        "Start with several agents, then merge those that overlap",
+        "Start with full autonomy, then limit what the agent can do",
+        "Start with a simple solution and add complexity if needed"
       ],
       "correctIndex": 3,
       "explanation": "Extra agency costs latency and money, so it has to earn its place.",
@@ -1446,12 +1446,12 @@
     {
       "id": "platform-sre-engineer-081",
       "competencyKey": "platform.ai-agent-operations",
-      "text": "How should an autonomous agent be kept from running on indefinitely?",
+      "text": "What keeps an autonomous agent from running on indefinitely?",
       "options": [
-        "Set stopping conditions such as a maximum number of steps",
-        "Restart the whole server every hour regardless of the progress made",
-        "Ask the model politely in the prompt to be as quick as it can be",
-        "Remove all tool results from what the model is allowed to see"
+        "An upper limit on iterations, after which the run ends",
+        "A lower temperature that makes its answers vary less",
+        "A larger context window that holds the whole history",
+        "A log of its tool calls that is reviewed after the run"
       ],
       "correctIndex": 0,
       "explanation": "Explicit limits keep control even when the model does not finish.",
@@ -1466,13 +1466,13 @@
       "competencyKey": "platform.ai-agent-operations",
       "text": "A model API returns HTTP 429 with a retry-after header. What should the client do?",
       "options": [
-        "Treat the request as invalid and never send it again",
-        "Wait at least that long before retrying",
-        "Switch off TLS and send the same request again",
-        "Retry at once in a tight loop until it works"
+        "Retry at once, then double the wait after each new failure",
+        "Wait for at least the time in the header before it retries",
+        "Fix the request body, because the API says it is invalid",
+        "Ask for a new API key, because the current one was refused"
       ],
       "correctIndex": 1,
-      "explanation": "The header states when capacity is expected to be available.",
+      "explanation": "The header gives the number of seconds to wait before a retry can succeed.",
       "source": {
         "title": "Rate limits",
         "publisher": "Anthropic",
@@ -1484,10 +1484,10 @@
       "competencyKey": "platform.ai-agent-operations",
       "text": "What is the AWS Generative AI Lens?",
       "options": [
-        "Well-Architected guidance for generative AI workloads",
-        "A dashboard that reports the monthly token spend of an account",
-        "A tool that scans prompts for personal data before they are sent",
-        "A service that hosts and fine-tunes foundation models on your behalf"
+        "A set of best practices for generative AI workloads on AWS",
+        "A dashboard that reports the token spend of an AWS account",
+        "A tool that scans prompts for personal data before sending",
+        "A service that hosts and tunes foundation models for you"
       ],
       "correctIndex": 0,
       "explanation": "It applies the Well-Architected pillars to generative AI.",
@@ -1502,10 +1502,10 @@
       "competencyKey": "platform.ai-agent-operations",
       "text": "Which control helps against unbounded consumption in an LLM application?",
       "options": [
-        "Removing the timeouts from model requests",
-        "Longer maximum output for everyone",
-        "Rate limits and quotas per user",
-        "Unlimited retries on every failed call"
+        "Encoding output before a browser shows it",
+        "Keeping credentials out of the system prompt",
+        "Rate limits and usage quotas for each user",
+        "Screening documents before they are indexed"
       ],
       "correctIndex": 2,
       "explanation": "Limits stop one caller from exhausting capacity or budget.",
@@ -1518,15 +1518,15 @@
     {
       "id": "platform-sre-engineer-085",
       "competencyKey": "platform.model-gateway-reliability",
-      "text": "What does an AI gateway such as Cloudflare's sit between?",
+      "text": "How does caching in an AI gateway such as Cloudflare's cut cost and response time?",
       "options": [
-        "A developer and the repository that holds the prompts",
-        "A model and the GPUs that it is being trained on",
-        "An application and the model providers it calls",
-        "A vector database and the disks that store its vectors"
+        "It shortens each prompt before it goes to the provider",
+        "It moves the model weights to servers closer to the user",
+        "It answers from a stored response, not from the provider",
+        "It sends the simpler requests to a smaller, cheaper model"
       ],
       "correctIndex": 2,
-      "explanation": "This gives one place for logging, caching and rate limiting.",
+      "explanation": "A cached response is served by the gateway, so the model provider is not called.",
       "source": {
         "title": "Overview · Cloudflare AI Gateway docs",
         "publisher": "Cloudflare Docs",
@@ -1538,13 +1538,13 @@
       "competencyKey": "platform.model-gateway-reliability",
       "text": "What does the LiteLLM Router do across several deployments of a model?",
       "options": [
-        "Balances requests and retries or falls back on failure",
-        "Retrains each of them on the requests that have been received",
-        "Sends every request to all of them and adds up the answers",
-        "Merges their weights together into one larger model file"
+        "Balances requests across them and retries when one fails",
+        "Starts extra replicas of them when the load gets higher",
+        "Splits each long prompt across them and joins the answers",
+        "Scores the answers from each of them and returns the best"
       ],
       "correctIndex": 0,
-      "explanation": "Routing strategies choose a deployment for each request.",
+      "explanation": "It picks a deployment for each request and handles failures with retries and fallbacks.",
       "source": {
         "title": "Router - Load Balancing",
         "publisher": "LiteLLM",
@@ -1554,15 +1554,15 @@
     {
       "id": "platform-sre-engineer-087",
       "competencyKey": "platform.model-gateway-reliability",
-      "text": "What can a dynamic route in Cloudflare AI Gateway do?",
+      "text": "What do the nodes of a dynamic route in Cloudflare AI Gateway decide?",
       "options": [
-        "Choose a model using conditions, limits and fallbacks",
-        "Compile the application so that it can run without any gateway",
-        "Move the application's database into a region that is closer by",
-        "Rewrite the weights of the model according to who is asking it"
+        "How long a response stays in the cache before it expires",
+        "Which prompts are blocked because of unsafe content in them",
+        "Which log entries are kept, and for how long they are kept",
+        "Which model gets a request, based on conditions and limits"
       ],
-      "correctIndex": 0,
-      "explanation": "The routing logic is configured in the gateway, not in the application.",
+      "correctIndex": 3,
+      "explanation": "The flow of conditions, limits and fallbacks is set in the gateway, not in the application.",
       "source": {
         "title": "Dynamic routes · Cloudflare AI Gateway docs",
         "publisher": "Cloudflare Docs",
@@ -1574,12 +1574,12 @@
       "competencyKey": "platform.model-gateway-reliability",
       "text": "Why put a gateway in front of several model deployments?",
       "options": [
+        "To raise the quota of deployments within one subscription",
+        "To cut the latency of calls to models in other regions",
         "To spread load and fail over without changing each client",
-        "To remove the need for any authentication to reach the models",
-        "To make every model produce an identical answer each time it runs",
-        "To guarantee that no request can ever go beyond its given quota"
+        "To let each client choose its own backend and retry policy"
       ],
-      "correctIndex": 0,
+      "correctIndex": 2,
       "explanation": "Clients keep one endpoint while the gateway picks a backend.",
       "source": {
         "title": "Use a gateway in front of multiple model deployments or instances",
@@ -1590,15 +1590,15 @@
     {
       "id": "platform-sre-engineer-089",
       "competencyKey": "platform.multi-cloud-edge-resilience",
-      "text": "Which Route 53 routing policy sends traffic to a standby when the primary is unhealthy?",
+      "text": "Which Route 53 routing policy is designed for an active-passive setup?",
       "options": [
-        "Weighted routing",
+        "Latency routing",
         "Geolocation routing",
         "Failover routing",
-        "Simple routing"
+        "Multivalue answer routing"
       ],
       "correctIndex": 2,
-      "explanation": "Failover routing is used for active-passive setups with health checks.",
+      "explanation": "It sends traffic to the secondary resource when the primary one is unhealthy.",
       "source": {
         "title": "Choosing a routing policy",
         "publisher": "Amazon Web Services",
@@ -1608,15 +1608,15 @@
     {
       "id": "platform-sre-engineer-090",
       "competencyKey": "platform.multi-cloud-edge-resilience",
-      "text": "When would you purge content from a CDN cache?",
+      "text": "You changed a file on the origin. Why would you purge its URL from Cloudflare's cache?",
       "options": [
-        "When the origin changed and the cached copy is stale",
-        "When the cache hit ratio is higher than you had expected",
-        "When you want each request to be served from the edge",
-        "When a TLS certificate is about to reach its expiry date"
+        "So that the edge stops serving the old version right away",
+        "So that the edge no longer caches that file in the future",
+        "So that browsers delete the copies that they have saved",
+        "So that the origin sends the file with a longer lifetime"
       ],
       "correctIndex": 0,
-      "explanation": "Purging makes the CDN fetch a fresh copy from the origin.",
+      "explanation": "Purging removes the old cached copy, so the update is reflected immediately.",
       "source": {
         "title": "Purge cache · Cloudflare Cache (CDN) docs",
         "publisher": "Cloudflare Docs",
@@ -1626,15 +1626,15 @@
     {
       "id": "platform-sre-engineer-091",
       "competencyKey": "platform.multi-cloud-edge-resilience",
-      "text": "Why use a dedicated interconnect rather than the public internet between environments?",
+      "text": "In Google's reference architecture, how are four Dedicated Interconnect connections placed to reach 99.99% availability?",
       "options": [
-        "Because it is always free of charge, however much data is sent",
-        "For more predictable bandwidth over a private connection",
-        "So that there is no longer any need to plan IP address ranges",
-        "So that the applications in both places become stateless"
+        "In one metro, on four separate Cloud Routers",
+        "In two metros and different edge availability domains",
+        "In one metro, across different edge availability domains",
+        "In two metros, but in the same edge availability domain"
       ],
       "correctIndex": 1,
-      "explanation": "It avoids the variability of routes across the internet.",
+      "explanation": "The link then survives the loss of a whole metro or of one edge availability domain.",
       "source": {
         "title": "Networking for hybrid and multi-cloud workloads: Reference architectures",
         "publisher": "Google Cloud",
@@ -1644,12 +1644,12 @@
     {
       "id": "platform-sre-engineer-092",
       "competencyKey": "platform.multi-cloud-edge-resilience",
-      "text": "What does RFC 2182 advise about secondary DNS servers?",
+      "text": "Where does RFC 2182 say to place the secondary DNS servers of a zone?",
       "options": [
-        "Place them in different networks and places",
-        "Keep them all on the same subnet as the primary server",
-        "Run them all together on the same physical host",
-        "Use only one, to avoid answers that disagree"
+        "At dispersed places, on different parts of the network",
+        "At the local site, where they are easy to manage",
+        "Close to the primary, so that zone transfers are fast",
+        "In one data center, on servers with separate power"
       ],
       "correctIndex": 0,
       "explanation": "Separation stops a single failure from taking out every server.",
@@ -1662,15 +1662,15 @@
     {
       "id": "platform-sre-engineer-093",
       "competencyKey": "platform.chaos-resilience-program",
-      "text": "What does a chaos experiment start with?",
+      "text": "According to the Principles of Chaos Engineering, what is the first step of a chaos experiment?",
       "options": [
-        "A hypothesis about the system's steady state",
-        "A random shutdown of the whole of the production fleet",
-        "A list of the people to blame if anything should fail",
-        "A promise to the customers that nothing will go wrong"
+        "Introduce events such as server crashes or traffic spikes",
+        "Compare the control group with the experimental group",
+        "Automate the experiment so that it can run continuously",
+        "Define steady state as a measurable output of the system"
       ],
-      "correctIndex": 0,
-      "explanation": "The experiment then tries to disprove that the steady state holds.",
+      "correctIndex": 3,
+      "explanation": "The team then hypothesizes that this steady state will continue, and tries to disprove it.",
       "source": {
         "title": "Principles of Chaos Engineering",
         "publisher": "Principles of Chaos Engineering",
@@ -1680,15 +1680,15 @@
     {
       "id": "platform-sre-engineer-094",
       "competencyKey": "platform.chaos-resilience-program",
-      "text": "What is AWS Fault Injection Service?",
+      "text": "What happens to the target resources in an AWS Fault Injection Service (FIS) experiment?",
       "options": [
-        "A tool that generates synthetic user traffic from many countries",
-        "A scanner that looks for known vulnerabilities in your packages",
-        "A backup service that restores databases after they are deleted",
-        "A managed service for fault experiments on AWS workloads"
+        "AWS FIS replays their past failures from CloudWatch logs",
+        "AWS FIS predicts their behavior from a model of the system",
+        "AWS FIS makes temporary copies and runs the actions on them",
+        "AWS FIS performs real actions on the resources themselves"
       ],
       "correctIndex": 3,
-      "explanation": "It injects faults so that you can observe how a system responds.",
+      "explanation": "The actions are real, so AWS advises testing in a pre-production environment first.",
       "source": {
         "title": "What is AWS Fault Injection Service?",
         "publisher": "Amazon Web Services",
@@ -1698,15 +1698,15 @@
     {
       "id": "platform-sre-engineer-095",
       "competencyKey": "platform.chaos-resilience-program",
-      "text": "What should an AWS FIS experiment have so that it halts if things go wrong?",
+      "text": "What stops an AWS FIS experiment automatically when performance drops below an acceptable level?",
       "options": [
-        "A second experiment that runs at the very same time",
-        "A manual review of all of the logs after it has finished",
-        "A stop condition, such as a CloudWatch alarm",
-        "A longer timeout on every request that clients send"
+        "A scaling policy on the Auto Scaling group it targets",
+        "A CloudWatch alarm that you linked to the experiment",
+        "A Lambda function that AWS FIS runs after each action",
+        "A rule in AWS Config that marks a resource as changed"
       ],
-      "correctIndex": 2,
-      "explanation": "The experiment stops when the alarm is triggered.",
+      "correctIndex": 1,
+      "explanation": "The alarm acts as the stop condition of the experiment.",
       "source": {
         "title": "Planning your AWS FIS experiments",
         "publisher": "Amazon Web Services",
@@ -1718,10 +1718,10 @@
       "competencyKey": "platform.chaos-resilience-program",
       "text": "In the UK supervisory statement SS1/21, what is an impact tolerance?",
       "options": [
-        "The largest fine that a firm could pay and still remain in business",
-        "The share of staff who may be absent before work has to be stopped",
-        "The number of incidents a firm may report to its regulator in a year",
-        "The maximum tolerable level of disruption to an important business service"
+        "The likelihood of disruption that the board is ready to accept",
+        "The time within which a failed IT system has to be restored",
+        "The loss that a firm's capital can absorb during a disruption",
+        "The maximum tolerable disruption to an important business service"
       ],
       "correctIndex": 3,
       "explanation": "Firms must be able to stay within it in severe but plausible scenarios.",

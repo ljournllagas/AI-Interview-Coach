@@ -1014,19 +1014,19 @@
     {
       "id": "data-engineer-057",
       "competencyKey": "data.pipeline-reliability",
-      "text": "An optional enrichment service is down. What is a graceful way for a pipeline to respond?",
+      "text": "A pipeline's mean delay looks healthy, but some records still arrive very late. Which metric best reveals this?",
       "options": [
-        "Hold back the whole load until the service is back",
-        "Load the core data, mark the gap and enrich it later",
-        "Fill the gap with typical values, without a flag",
-        "Retry the service until it answers, then load the data"
+        "The mean delay, taken over a longer period",
+        "The number of records in each delay range",
+        "The median delay, in place of the mean",
+        "The number of records that fail in each run"
       ],
       "correctIndex": 1,
-      "explanation": "Degrading optional features keeps the essential function working.",
+      "explanation": "Counts per delay range show the slow tail, which a single average or median can hide.",
       "source": {
-        "title": "REL05-BP01 Implement graceful degradation to transform applicable hard dependencies into soft dependencies",
-        "publisher": "Amazon Web Services (AWS Well-Architected Framework)",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_mitigate_interaction_failure_graceful_degradation.html"
+        "title": "Monitoring Distributed Systems",
+        "publisher": "Google SRE",
+        "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
       }
     },
     {

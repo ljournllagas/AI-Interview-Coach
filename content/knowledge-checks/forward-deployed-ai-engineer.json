@@ -114,15 +114,15 @@
     {
       "id": "forward-deployed-ai-engineer-007",
       "competencyKey": "forward.use-case-selection",
-      "text": "What makes a task a good candidate for AI assistance?",
+      "text": "Which task is the best candidate for full automation, rather than AI that assists a person?",
       "options": [
-        "It must give the same predictable result on each request",
-        "It shows one small set of fixed information to its users",
-        "It must let users see exactly how each result was produced",
-        "It meets a real user need that simple rules handle poorly"
+        "Deciding serious complaints, for which one manager must answer",
+        "Creating designs for a customer whose taste is hard to explain",
+        "Writing personal thank-you speeches, which staff enjoy doing",
+        "Sorting large numbers of similar forms, which staff find dull"
       ],
       "correctIndex": 3,
-      "explanation": "Start from user needs, then ask whether AI helps in a way other approaches cannot.",
+      "explanation": "Dull, repetitive work suits automation. When people enjoy a task, are responsible for the result or have tastes that are hard to explain, AI should assist them.",
       "source": {
         "title": "User Needs + Defining Success",
         "publisher": "Google PAIR",
@@ -206,9 +206,9 @@
       "competencyKey": "forward.scope-success-criteria",
       "text": "What is a common trap when gathering requirements?",
       "options": [
-        "Noting who raised each requirement and for what reason",
-        "Checking back that a requirement was understood correctly",
-        "Asking users for concrete examples of their daily work",
+        "Asking several kinds of users instead of one spokesperson",
+        "Letting users judge a prototype before the list is final",
+        "Ranking some requirements as less important than others",
         "Recording proposed solutions as if they were the needs"
       ],
       "correctIndex": 3,
@@ -626,9 +626,9 @@
         "Read the usage of each tenant from the cloud bill"
       ],
       "correctIndex": 0,
-      "explanation": "Cost follows tokens, and calls differ in size. With a shared deployment, the application must track the tokens of each tenant.",
+      "explanation": "Cost follows tokens, and calls differ in size. With a shared deployment, the application or a gateway must record the tokens of each tenant.",
       "source": {
-        "title": "Multitenancy and Azure OpenAI",
+        "title": "Multitenancy and Foundry Models",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
         "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/service/openai"
       }
@@ -1276,9 +1276,9 @@
       "correctIndex": 3,
       "explanation": "Web pages, emails and files can carry hostile instructions that the model then follows. In direct injection, the user types them.",
       "source": {
-        "title": "LLM01:2025 Prompt Injection",
-        "publisher": "OWASP Gen AI Security Project",
-        "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2025/LLM01_PromptInjection.md"
+        "title": "LLM Prompt Injection Prevention - OWASP Cheat Sheet Series",
+        "publisher": "OWASP",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
       }
     },
     {
@@ -1626,37 +1626,37 @@
     {
       "id": "forward-deployed-ai-engineer-091",
       "competencyKey": "forward.delivery-leadership",
-      "text": "In the UK project delivery standard GovS 002, what should every work component and activity have?",
+      "text": "A pilot depends on a customer system that may not be ready in time. You change the plan so that the pilot no longer needs that system. Which risk response is this?",
       "options": [
-        "A dedicated steering committee",
-        "A team with shared accountability",
-        "A single point of accountability",
-        "An independent quality review"
+        "Accepting the risk",
+        "Transferring the risk",
+        "Avoiding the risk",
+        "Mitigating the risk"
       ],
       "correctIndex": 2,
-      "explanation": "The standard asks for single point accountability, so that it is clear who answers for each piece of work.",
+      "explanation": "The new plan removes the dependency, so this risk can no longer affect the pilot. Mitigation would only make the delay less likely or less harmful.",
       "source": {
-        "title": "Government Functional Standard GovS 002: Project delivery (HTML)",
-        "publisher": "UK Government Project Delivery Function",
-        "url": "https://projectdelivery.gov.uk/library-products/government-functional-standard-govs-002-project-delivery/"
+        "title": "Project risk management: How to identify, assess, and respond to risks",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management"
       }
     },
     {
       "id": "forward-deployed-ai-engineer-092",
       "competencyKey": "forward.delivery-leadership",
-      "text": "What is the difference between a risk and an issue?",
+      "text": "Which item in a project update is a risk, and not an issue?",
       "options": [
-        "A risk is external; an issue is inside the team",
-        "A risk affects cost; an issue affects the schedule",
-        "A risk may happen; an issue has already happened",
-        "A risk is rated high; an issue is rated as low"
+        "Test data that arrived last week with many empty fields",
+        "A security review that the solution failed on Monday",
+        "A key engineer who could be moved before the launch",
+        "A licence bill that came in above the agreed budget"
       ],
       "correctIndex": 2,
-      "explanation": "A risk is the chance of an event. An issue is an unplanned event that has happened and needs management action.",
+      "explanation": "A risk is an uncertain event that could affect the project's goals if it occurs. The other three have already happened, so they are issues to resolve now.",
       "source": {
-        "title": "Government Functional Standard GovS 002: Project delivery (HTML)",
-        "publisher": "UK Government Project Delivery Function",
-        "url": "https://projectdelivery.gov.uk/library-products/government-functional-standard-govs-002-project-delivery/"
+        "title": "Project risk management: How to identify, assess, and respond to risks",
+        "publisher": "Atlassian",
+        "url": "https://www.atlassian.com/work-management/project-management/project-risk-management"
       }
     },
     {
