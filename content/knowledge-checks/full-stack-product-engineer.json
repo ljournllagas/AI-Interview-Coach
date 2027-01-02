@@ -1730,6 +1730,150 @@
         "publisher": "GOV.UK",
         "url": "https://www.gov.uk/guidance/define-your-purchasing-strategy"
       }
+    },
+    {
+      "id": "full-stack-product-engineer-097",
+      "competencyKey": "full.api-contracts",
+      "text": "For which API is consumer-driven contract testing with Pact a poor fit?",
+      "options": [
+        "A JSON API whose fields change in almost every release",
+        "An internal API that two teams develop at the same time",
+        "A public API whose consumers the team does not know",
+        "An API that only the company's own mobile app calls"
+      ],
+      "correctIndex": 2,
+      "explanation": "The consumers write the contracts, so both sides of the integration have to use Pact.",
+      "source": {
+        "title": "When to use Pact",
+        "publisher": "Pact Foundation (Pact documentation)",
+        "url": "https://docs.pact.io/getting_started/what_is_pact_good_for"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-098",
+      "competencyKey": "full.product-discovery",
+      "text": "Users like a new feature and it can be built, but it may break a data protection law. Which of the Silicon Valley Product Group's four product risks is this?",
+      "options": [
+        "Usability risk",
+        "Viability risk",
+        "Feasibility risk",
+        "Value risk"
+      ],
+      "correctIndex": 1,
+      "explanation": "Business viability asks if the solution works for the business, and this includes compliance.",
+      "source": {
+        "title": "Product Risk Taxonomy",
+        "publisher": "Silicon Valley Product Group (Marty Cagan)",
+        "url": "https://svpg.com/product-risk-taxonomies"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-099",
+      "competencyKey": "full.react-components-state",
+      "text": "Why must you not call useState inside an if statement?",
+      "options": [
+        "React matches each state to its call by the order of the calls",
+        "React can set a state only after the first effect has run",
+        "React creates the component again for each branch of the code",
+        "React keeps state only for components with a single return"
+      ],
+      "correctIndex": 0,
+      "explanation": "If a condition skips one call, the later calls would get the wrong state. Hooks therefore belong at the top level.",
+      "source": {
+        "title": "State: A Component's Memory",
+        "publisher": "React",
+        "url": "https://react.dev/learn/state-a-components-memory"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-100",
+      "competencyKey": "full.testing-strategy",
+      "text": "An ASP.NET Core integration test uses WebApplicationFactory and must not call the real quote service. How do you replace this service for the test?",
+      "options": [
+        "Mock the HttpClient that the test uses to call the app",
+        "Register a test version of it in ConfigureTestServices",
+        "Add a class with the same name to the test project",
+        "Remove its registration from Program.cs before the tests"
+      ],
+      "correctIndex": 1,
+      "explanation": "Services that are registered there override those of the app, so the app code stays as it is.",
+      "source": {
+        "title": "Integration tests in ASP.NET Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-101",
+      "competencyKey": "full.typescript-types",
+      "text": "A project uses the strict setting of TypeScript. Why can an upgrade of TypeScript show new type errors in code that nobody changed?",
+      "options": [
+        "The setting can include more checks in a later version",
+        "The setting stops working with older type packages",
+        "The upgrade sets strict back to its default value",
+        "The setting requires the newest language features"
+      ],
+      "correctIndex": 0,
+      "explanation": "The setting stands for a group of checks, and a new version can make this group stricter.",
+      "source": {
+        "title": "TSConfig Option: strict",
+        "publisher": "TypeScript (Microsoft)",
+        "url": "https://www.typescriptlang.org/tsconfig/strict.html"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-102",
+      "competencyKey": "full.web-accessibility",
+      "text": "A page has ten links that all say \"Read more\". Why is this a problem for screen reader users?",
+      "options": [
+        "The keyboard focus skips links with equal texts",
+        "The screen reader announces only the first link",
+        "The screen reader treats them as one single link",
+        "In a list of links, they cannot tell them apart"
+      ],
+      "correctIndex": 3,
+      "explanation": "Many screen reader users go through the links of a page without the text around them. Each link text should say where it leads.",
+      "source": {
+        "title": "HTML: A good basis for accessibility - Learn web development | MDN",
+        "publisher": "MDN Web Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-103",
+      "competencyKey": "full.ai-product-features",
+      "text": "A music app works as designed, but it suggests party songs to a user who wants to fall asleep. What does Google's People + AI Guidebook call this kind of error?",
+      "options": [
+        "An input error",
+        "A background error",
+        "A context error",
+        "A failstate"
+      ],
+      "correctIndex": 2,
+      "explanation": "The system made a wrong assumption about what the user wants at this moment, so the user sees an error.",
+      "source": {
+        "title": "Errors + Graceful Failure",
+        "publisher": "Google PAIR",
+        "url": "https://pair.withgoogle.com/chapter/errors-failing/"
+      }
+    },
+    {
+      "id": "full-stack-product-engineer-104",
+      "competencyKey": "full.architecture-decisions",
+      "text": "A product that started as a monolith now needs microservices. Which approach does Martin Fowler describe as the more common one?",
+      "options": [
+        "Stop new features until every part is a service",
+        "Run several copies of it, each for another feature",
+        "Split it into one service for each technical layer",
+        "Peel off services at the edges, one after another"
+      ],
+      "correctIndex": 3,
+      "explanation": "Much of the monolith can stay at the centre, while most new work happens in the services around it.",
+      "source": {
+        "title": "Monolith First",
+        "publisher": "Martin Fowler",
+        "url": "https://martinfowler.com/bliki/MonolithFirst.html"
+      }
     }
   ]
 }

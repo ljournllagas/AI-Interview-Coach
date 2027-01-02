@@ -1730,6 +1730,186 @@
         "publisher": "Microsoft Learn",
         "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/best-practices"
       }
+    },
+    {
+      "id": "dotnet-backend-engineer-097",
+      "competencyKey": "dotnet.consistency-idempotency",
+      "text": "A client sends a payment to Stripe's API with an idempotency key. It then sends the same key with a different amount. What does Stripe return?",
+      "options": [
+        "The first response, because the key is known",
+        "A new payment, because the amount is new",
+        "A refund of the first payment and a new one",
+        "An error, because the parameters don't match"
+      ],
+      "correctIndex": 3,
+      "explanation": "A key belongs to one exact request. The error stops a client from using it for another payment by mistake.",
+      "source": {
+        "title": "Idempotent requests",
+        "publisher": "Stripe",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-098",
+      "competencyKey": "dotnet.messaging-async-workflows",
+      "text": "All order messages go to one Azure Service Bus topic. An export service must get only the orders from outside the EU. What is the best solution?",
+      "options": [
+        "Give its subscription a longer lock duration",
+        "Define a filter rule on its subscription",
+        "Let it abandon each of the EU orders it gets",
+        "Set a session ID on each of its messages"
+      ],
+      "correctIndex": 1,
+      "explanation": "A subscription with a filter gets only the matching messages, so the service does not have to read and drop the others.",
+      "source": {
+        "title": "Service Bus queues, topics, and subscriptions",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-099",
+      "competencyKey": "dotnet.azure-services",
+      "text": "A Key Vault reference in an App Service setting names a secret but no version. What happens after the secret is rotated?",
+      "options": [
+        "The reference fails until you add the new version to it",
+        "The app begins to use the new version within 24 hours",
+        "The app uses the old version until you deploy it again",
+        "The app gets a new identity that can read the new version"
+      ],
+      "correctIndex": 1,
+      "explanation": "Without a version, App Service looks up the latest version regularly. A reference with a version stays on that version.",
+      "source": {
+        "title": "Use Key Vault references as app settings in Azure App Service, Azure Functions, and Azure Logic Apps (Standard)",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-100",
+      "competencyKey": "dotnet.csharp-type-system",
+      "text": "Why can you pass a `List<string>` to a method that takes an `IEnumerable<object>`?",
+      "options": [
+        "The type parameter of `IEnumerable<T>` is covariant",
+        "The type parameter of `List<T>` is contravariant",
+        "The runtime removes the type arguments of generics",
+        "The compiler copies the list into a `List<object>`"
+      ],
+      "correctIndex": 0,
+      "explanation": "`IEnumerable<out T>` only returns items, so a sequence of strings can safely be used as a sequence of objects.",
+      "source": {
+        "title": "Generic types and methods",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-101",
+      "competencyKey": "dotnet.service-architecture",
+      "text": "A class gets its database connection from a static helper. Callers can see this need only when they read the code of its methods. Which principle does the class break?",
+      "options": [
+        "Persistence ignorance",
+        "Don't repeat yourself",
+        "Bounded contexts",
+        "Explicit dependencies"
+      ],
+      "correctIndex": 3,
+      "explanation": "A class should ask for the objects that it needs, for example in its constructor, so that callers can see them.",
+      "source": {
+        "title": "Architectural principles",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-102",
+      "competencyKey": "dotnet.authn-authz",
+      "text": "After a sign-in with OpenID Connect, a web app holds an ID token and an access token. Which one should it send to your API?",
+      "options": [
+        "The ID token, because it proves to the API who the user is",
+        "Either token, because the same authority has signed both",
+        "The access token, because it is issued for calls to an API",
+        "Both tokens, because the API must compare the user in them"
+      ],
+      "correctIndex": 2,
+      "explanation": "An ID token tells the client that the user has signed in. It is not meant as a permission to call an API.",
+      "source": {
+        "title": "Configure JWT bearer authentication in ASP.NET Core",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-103",
+      "competencyKey": "dotnet.automated-testing",
+      "text": "A unit test passes a fake `IOrder` object to the code under test. When is this fake a mock and not a stub?",
+      "options": [
+        "When the test asserts against the fake",
+        "When the fake replaces a database",
+        "When a library generates the fake",
+        "When the fake returns fixed values"
+      ],
+      "correctIndex": 0,
+      "explanation": "A stub only lets the test run. A fake becomes a mock when it decides whether the test passes or fails.",
+      "source": {
+        "title": "Unit testing best practices for .NET",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-104",
+      "competencyKey": "dotnet.cloud-deployment",
+      "text": "In a blue-green deployment, the new version of an app needs a changed database schema. How does Martin Fowler advise you to deploy the schema change?",
+      "options": [
+        "Together with the switch of the traffic to the new version",
+        "Before the new app, in a form that supports both versions",
+        "After the old app has been shut down and its data saved",
+        "Only in a second database that the new app starts to fill"
+      ],
+      "correctIndex": 1,
+      "explanation": "If the schema works with the old and the new version, you can still switch the traffic back.",
+      "source": {
+        "title": "Blue Green Deployment",
+        "publisher": "martinfowler.com",
+        "url": "https://martinfowler.com/bliki/BlueGreenDeployment.html"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-105",
+      "competencyKey": "dotnet.efcore-data-access",
+      "text": "An EF Core query loads blogs and uses `Include` for their posts. Each blog's long description comes back once for every post. Which change avoids this?",
+      "options": [
+        "Load the posts in a split query with `AsSplitQuery`",
+        "Stream the results with `AsAsyncEnumerable`",
+        "Run the query asynchronously with `ToListAsync`",
+        "Turn off change tracking with `AsNoTracking`"
+      ],
+      "correctIndex": 0,
+      "explanation": "A single query joins the two tables, so it repeats the blog columns. Split queries load the posts separately.",
+      "source": {
+        "title": "Efficient Querying",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying"
+      }
+    },
+    {
+      "id": "dotnet-backend-engineer-106",
+      "competencyKey": "dotnet.memory-gc",
+      "text": "A class directly holds an operating system file handle. Why does it need a `Dispose` method, although .NET has a garbage collector?",
+      "options": [
+        "The collector moves the handle, which locks its file",
+        "The collector clears such handles only in generation 2",
+        "The collector does not know how to release such a handle",
+        "The collector never frees an object that holds a handle"
+      ],
+      "correctIndex": 2,
+      "explanation": "The collector manages memory. Your code must release unmanaged resources such as files, windows and network connections.",
+      "source": {
+        "title": "Fundamentals of garbage collection",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals"
+      }
     }
   ]
 }

@@ -1730,6 +1730,150 @@
         "publisher": "Intergovernmental Panel on Climate Change (IPCC)",
         "url": "https://www.ipcc.ch/site/assets/uploads/2017/08/AR5_Uncertainty_Guidance_Note.pdf"
       }
+    },
+    {
+      "id": "data-scientist-097",
+      "competencyKey": "data.experiment-planning",
+      "text": "You have each user's value of the main metric from the weeks before an A/B test. What can this data do for the analysis?",
+      "options": [
+        "Reduce the variance, so that smaller effects can be detected",
+        "Remove the need to assign the users to the groups at random",
+        "Show the long-term effect after the test has been stopped",
+        "Replace the control group, so that all users get the change"
+      ],
+      "correctIndex": 0,
+      "explanation": "Much of the difference between users existed before the test. An analysis that takes it into account is more sensitive.",
+      "source": {
+        "title": "Patterns of Trustworthy Experimentation: Pre-Experiment Stage - Microsoft Research",
+        "publisher": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-pre-experiment-stage/"
+      }
+    },
+    {
+      "id": "data-scientist-098",
+      "competencyKey": "data.problem-framing",
+      "text": "An analysis meets its specification and has no calculation errors, but it does not meet the needs of its users. In the terms of the UK government's AQuA Book, what was missing?",
+      "options": [
+        "Verification",
+        "Replication",
+        "Validation",
+        "Calibration"
+      ],
+      "correctIndex": 2,
+      "explanation": "Validation asks if the analysis fits its users and its intended use. Verification asks if it meets its design requirements.",
+      "source": {
+        "title": "The AQuA Book",
+        "publisher": "GOV.UK",
+        "url": "https://www.gov.uk/guidance/the-aqua-book"
+      }
+    },
+    {
+      "id": "data-scientist-099",
+      "competencyKey": "data.sql-analytics",
+      "text": "In PostgreSQL, you want only the rows where rank() OVER (...) equals 1. Why does this condition fail when you put it in WHERE?",
+      "options": [
+        "WHERE can filter on stored columns, but not on calculated values",
+        "WHERE is applied last, when the window values no longer exist",
+        "Window functions are calculated only in a query with GROUP BY",
+        "Window functions are calculated after WHERE has filtered the rows"
+      ],
+      "correctIndex": 3,
+      "explanation": "Calculate the rank in a subquery, and then filter on it in the outer query.",
+      "source": {
+        "title": "PostgreSQL: Documentation: 19: 3.5. Window Functions",
+        "publisher": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/current/tutorial-window.html"
+      }
+    },
+    {
+      "id": "data-scientist-100",
+      "competencyKey": "data.statistical-inference",
+      "text": "You bootstrap a confidence interval for the correlation between two columns. How must the values be resampled?",
+      "options": [
+        "In blocks, so that neighbouring rows stay together",
+        "Together, so that the two values of a row stay a pair",
+        "Separately, so that the two columns are independent",
+        "Without replacement, so that no row is drawn twice"
+      ],
+      "correctIndex": 1,
+      "explanation": "Correlation describes how the two values of a row move together. Separate draws would destroy this link.",
+      "source": {
+        "title": "bootstrap — SciPy v1.18.0 Manual",
+        "publisher": "SciPy",
+        "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html"
+      }
+    },
+    {
+      "id": "data-scientist-101",
+      "competencyKey": "data.supervised-modeling",
+      "text": "You lower the learning rate of a gradient boosting model. What do you usually need in order to keep the same training error?",
+      "options": [
+        "More trees, because each one now contributes less",
+        "Fewer features, because each tree now splits less often",
+        "More regularization, because each tree now fits closer",
+        "Fewer trees, because each one now contributes more"
+      ],
+      "correctIndex": 0,
+      "explanation": "The learning rate scales what each tree adds, so smaller steps need more trees to get to the same point.",
+      "source": {
+        "title": "1.11. Ensembles: Gradient boosting, random forests, bagging, voting, stacking — scikit-learn 1.10.0 documentation",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/ensemble.html"
+      }
+    },
+    {
+      "id": "data-scientist-102",
+      "competencyKey": "data.time-series-forecasting",
+      "text": "A shop sells some products only on a few days, so many daily sales are zero. Which error measure is undefined on the days with no sales?",
+      "options": [
+        "Mean absolute scaled error (MASE)",
+        "Root mean squared error (RMSE)",
+        "Mean absolute percentage error (MAPE)",
+        "Mean absolute error (MAE)"
+      ],
+      "correctIndex": 2,
+      "explanation": "A percentage error divides by the actual value, and this value is zero on those days.",
+      "source": {
+        "title": "5 The forecaster's toolbox (Forecasting: Principles and Practice, 3rd edition)",
+        "publisher": "Rob J Hyndman and George Athanasopoulos, OTexts",
+        "url": "https://otexts.com/fpp3/accuracy.html"
+      }
+    },
+    {
+      "id": "data-scientist-103",
+      "competencyKey": "data.bayesian-analysis",
+      "text": "You run four MCMC chains. According to Stan's documentation, what is the lowest total effective sample size that you should accept?",
+      "options": [
+        "About 40",
+        "About 4,000",
+        "About 100",
+        "About 400"
+      ],
+      "correctIndex": 3,
+      "explanation": "The advice is at least about 100 for each chain, for both the bulk and the tail effective sample size.",
+      "source": {
+        "title": "Convergence and efficiency diagnostics for Markov Chains (Rhat)",
+        "publisher": "Stan Development Team (rstan reference documentation)",
+        "url": "https://mc-stan.org/rstan/reference/Rhat.html"
+      }
+    },
+    {
+      "id": "data-scientist-104",
+      "competencyKey": "data.causal-inference",
+      "text": "In an observational study, every patient over 80 got the treatment. You want to match treated and untreated patients of the same age. What is missing for the oldest patients?",
+      "options": [
+        "A placebo outcome",
+        "Common support",
+        "A valid instrument",
+        "Parallel trends"
+      ],
+      "correctIndex": 1,
+      "explanation": "With no untreated patients of that age, there is nobody to compare the treated ones with.",
+      "source": {
+        "title": "5 Unconfoundedness – Causal Inference: The Remix",
+        "publisher": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/05-causal_cross_sectional_designs"
+      }
     }
   ]
 }
