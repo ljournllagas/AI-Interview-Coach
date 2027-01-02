@@ -906,15 +906,15 @@
     {
       "id": "ml-platform-engineer-051",
       "competencyKey": "ml.ai-governance",
-      "text": "What does the US supervisory guidance on model risk management for banks call for with high-materiality models?",
+      "text": "Under the 2026 US supervisory guidance on model risk management for banks (SR 26-2), what suits a high-materiality model?",
       "options": [
-        "Independent validation and ongoing monitoring",
-        "Developer testing in the place of validation",
+        "Rigorous validation and ongoing monitoring",
+        "Developer testing in place of validation",
         "Validation before first use, then no monitoring",
         "Yearly replacement by a newly trained model"
       ],
       "correctIndex": 0,
-      "explanation": "Validation needs objective reviewers, and monitoring checks that the model still performs as expected.",
+      "explanation": "The rigor of validation rises with a model's materiality, and monitoring checks that the model still performs as expected.",
       "source": {
         "title": "Supervisory Guidance on Model Risk Management",
         "publisher": "Federal Reserve, FDIC and OCC",
@@ -1410,19 +1410,19 @@
     {
       "id": "ml-platform-engineer-079",
       "competencyKey": "ml.platform-enablement",
-      "text": "What does the SPACE framework recommend for measuring developer productivity?",
+      "text": "Which measure best shows how fast a platform helps a new developer to become productive?",
       "options": [
-        "Combine a few metrics from at least three dimensions",
-        "Choose one key metric that the whole team can follow",
-        "Count commits and pull requests, as they are objective",
-        "Leave out survey answers, because they are subjective"
+        "Time until their first code change is submitted",
+        "Time until their first access request is approved",
+        "Time until a failed service is working again",
+        "Number of onboarding sessions that they attend"
       ],
       "correctIndex": 0,
-      "explanation": "No single metric captures productivity, so SPACE combines several dimensions and includes perceptions.",
+      "explanation": "It covers the whole path from joining to useful work, including access, tools and documentation.",
       "source": {
-        "title": "The SPACE of Developer Productivity",
-        "publisher": "ACM Queue (Forsgren, Storey, Maddila, Zimmermann, Houck and Butler)",
-        "url": "https://queue.acm.org/detail.cfm?id=3454124"
+        "title": "CNCF Platforms White Paper",
+        "publisher": "CNCF TAG App Delivery",
+        "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
       }
     },
     {
