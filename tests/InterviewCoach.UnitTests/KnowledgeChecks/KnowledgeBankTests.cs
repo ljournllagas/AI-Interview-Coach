@@ -45,6 +45,20 @@ public sealed class KnowledgeBankTests
         Assert.Empty(Problems(bank, CompetencyKeys(profileKey), SourceUrls(profileKey)));
     }
 
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void Every_question_has_a_finished_review_line(string profileKey)
+    {
+        var lines = File.ReadLines(Path.Combine(RepoPaths.KnowledgeCheckReviews, $"{profileKey}.jsonl"))
+            .Select(line => JsonSerializer.Deserialize<JsonElement>(line))
+            .ToList();
+
+        Assert.Equal(
+            Read(profileKey).Questions.Select(question => (question.Id, question.Source.Url)),
+            lines.Select(line => (line.GetProperty("id").GetString()!, line.GetProperty("url").GetString()!)));
+        Assert.All(lines, line => Assert.Contains(line.GetProperty("verdict").GetString(), new[] { "PASS", "FIXED" }));
+    }
+
     [Fact]
     public void Question_ids_are_unique_across_banks()
     {

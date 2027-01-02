@@ -17,8 +17,15 @@ test('a changed word, a missing quote and an empty quote are not found', () => {
   assert.ok(!hasQuote(text, '...'));
 });
 
-test('text in a script, a style or a comment does not count as page text', () => {
-  const text = htmlToText('<script>var a = "hidden words";</script><style>.hidden-words{}</style><!-- hidden words --><p>Shown</p>');
+test('a match starts and ends at a whole word', () => {
+  assert.ok(!hasQuote('You are unable to retry.', 'able to retry'));
+  assert.ok(!hasQuote('It takes 15 seconds.', '1.5 seconds'));
+  assert.ok(!hasQuote('The server retries.', 'the server retrie'));
+});
+
+test('text that a reader does not see does not count as page text', () => {
+  const text = htmlToText(`<html><head><title>hidden words</title></head><script>var a = "hidden words";</script>
+    <style>.hidden-words{}</style><!-- hidden words --><del>hidden words</del><div data-x="a > hidden words">Shown</div><script>hidden words`);
 
   assert.ok(!hasQuote(text, 'hidden words'));
   assert.ok(hasQuote(text, 'Shown'));

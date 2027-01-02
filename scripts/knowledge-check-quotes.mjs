@@ -21,18 +21,23 @@ export function decode(text) {
   });
 }
 
-// The visible text of an HTML page. Scripts, styles and comments are not text that a reader sees.
+// The visible text of an HTML page. The head, scripts, styles, comments and struck text are not text that a reader sees.
+// It does not know which elements a style hides.
 export function htmlToText(html) {
   return decode(html
     .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1\s*>/gi, ' ')
-    .replace(/<[^>]+>/g, (tag) => (/^<\/?(a|abbr|b|code|em|i|mark|small|span|strong|sub|sup|u|wbr|var|kbd|q|cite|dfn)\b/i.test(tag) ? '' : ' ')));
+    .replace(/<(head|title|script|style|noscript|template|svg|del|s)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<(script|style)\b[\s\S]*$/i, ' ')
+    .replace(/<[/!?a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi, (tag) => (inline.test(tag) ? '' : ' ')));
 }
 
-// Keeps letters and digits only, so that markup, line breaks and quote marks do not hide a match. Case does not count.
-export const normalize = (text) => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const inline = /^<\/?(a|abbr|b|code|em|i|mark|small|span|strong|sub|sup|u|wbr|var|kbd|q|cite|dfn)\b/i;
 
-export const hasQuote = (pageText, quote) => normalize(quote).length > 0 && normalize(pageText).includes(normalize(quote));
+// Keeps words only, so that markup, line breaks and quote marks do not hide a match. Case does not count.
+// The space at each end makes a match start and end at a whole word.
+export const normalize = (text) => ` ${text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+
+export const hasQuote = (pageText, quote) => normalize(quote).trim().length > 0 && normalize(pageText).includes(normalize(quote));
 
 // The sentence of the page that shares the most words with the quote, to help a reviewer find a changed text.
 export function nearest(pageText, quote) {
@@ -66,7 +71,9 @@ async function download(url, file) {
           continue;
         }
         await run('pdftotext', ['-q', saved, `${file}.txt`]);
-        return { text: readFileSync(`${file}.txt`, 'utf8').replace(/-\n/g, '') };
+        // A hyphen at the end of a line can split a word or belong to it, so the text holds both forms.
+        const text = readFileSync(`${file}.txt`, 'utf8');
+        return { text: `${text}\n${text.replace(/-\n/g, '')}` };
       }
       problem = `HTTP ${response.status}`;
       // A refusal is the site's answer. Only a busy or failing server gets another try.
