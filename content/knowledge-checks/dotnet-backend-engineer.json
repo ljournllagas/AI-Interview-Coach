@@ -26,8 +26,8 @@
       "competencyKey": "dotnet.async-concurrency",
       "text": "Why is `async void` a poor choice for a method that is not an event handler?",
       "options": [
-        "The method cannot contain more than one await expression",
-        "The compiler runs the whole method synchronously on the thread of the caller",
+        "The method cannot use `try` and `catch` around an await",
+        "The caller blocks until the method has finished",
         "The caller cannot await it or observe its exceptions",
         "The garbage collector may stop the method before it finishes"
       ],
@@ -45,9 +45,9 @@
       "text": "A service slows down under load, CPU is low and the thread pool thread count keeps rising. What is the most likely cause?",
       "options": [
         "Code that blocks on tasks with `.Result` or `.Wait()`",
-        "A large object heap that is never compacted",
-        "Response compression that is turned on for every route",
-        "Too many generic type instantiations at run time"
+        "CPU-heavy loops that run in parallel on many cores",
+        "Code that awaits slow calls to another service",
+        "Frequent generation 2 collections of a large heap"
       ],
       "correctIndex": 0,
       "explanation": "Blocking on a task holds a pool thread while it waits. The pool adds threads slowly, so queued work waits although the CPU is idle.",
@@ -60,15 +60,15 @@
     {
       "id": "dotnet-backend-engineer-004",
       "competencyKey": "dotnet.async-concurrency",
-      "text": "What does a bounded `Channel<T>` with `BoundedChannelFullMode.Wait` do when it is full?",
+      "text": "A bounded `Channel<T>` with `BoundedChannelFullMode.Wait` is full. What does a call to `WriteAsync` do?",
       "options": [
-        "It grows its buffer and logs a warning",
-        "It throws an exception to the writer at once and discards the item",
-        "It makes the writer wait until there is space",
-        "It drops the oldest item and accepts the new one"
+        "It returns `false` at once and writes nothing",
+        "It throws an exception and discards the item",
+        "It waits until there is space for the item",
+        "It drops the oldest item and writes the new one"
       ],
       "correctIndex": 2,
-      "explanation": "In `Wait` mode a full channel delays the writer. This gives back pressure, so a fast producer cannot fill memory.",
+      "explanation": "In `Wait` mode `WriteAsync` completes only when the channel has space. This gives back pressure, so a fast producer cannot fill memory.",
       "source": {
         "title": "System.Threading.Channels library",
         "publisher": "Microsoft Learn",
@@ -81,48 +81,48 @@
       "text": "Two threads add 1 to the same `int` field many times and the total is too low. Which change fixes it?",
       "options": [
         "Mark the field with the `volatile` keyword",
-        "Call `Task.Yield()` before each addition",
+        "Change the type of the field to `long`",
         "Use `Interlocked.Increment` for each addition",
-        "Declare the field as `readonly`"
+        "Copy the field to a local variable before each addition"
       ],
       "correctIndex": 2,
       "explanation": "An increment reads, adds and writes in separate steps, so two threads can lose an update. `Interlocked.Increment` does the three steps as one atomic operation.",
       "source": {
-        "title": "System.Threading.Channels library",
+        "title": "Background tasks with hosted services in ASP.NET Core",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/channels"
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services"
       }
     },
     {
       "id": "dotnet-backend-engineer-006",
       "competencyKey": "dotnet.async-concurrency",
-      "text": "Several workers read messages from one queue. What must the design allow for?",
+      "text": "An async method needs the results of three independent web calls. Which approach waits for all three together without blocking a thread?",
       "options": [
-        "The queue stops new messages while one worker is busy",
-        "Every worker receives its own copy of every message and processes all of them",
-        "Workers must agree on a leader before they read",
-        "Messages can be processed out of order or more than once"
+        "Await each call in turn before the next one starts",
+        "Start all three, then call `Task.WaitAll` on the tasks",
+        "Start all three, then await `Task.WhenAny` on the tasks",
+        "Start all three, then await `Task.WhenAll` on the tasks"
       ],
       "correctIndex": 3,
-      "explanation": "Competing consumers share the load of one queue. Retries and parallel work mean that order is not guaranteed and that a message can arrive again.",
+      "explanation": "`Task.WhenAll` returns a task that completes when all the given tasks are complete, so the calls overlap and no thread waits. `Task.WaitAll` blocks the calling thread.",
       "source": {
-        "title": "Competing Consumers pattern",
-        "publisher": "Microsoft Learn (Azure Architecture Center)",
-        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/competing-consumers"
+        "title": "Asynchronous programming scenarios",
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios"
       }
     },
     {
       "id": "dotnet-backend-engineer-007",
       "competencyKey": "dotnet.csharp-type-system",
-      "text": "Why does a `List<int>` avoid the cost of boxing that an `ArrayList` of integers has?",
+      "text": "A method adds many integers to an `ArrayList`. Which cost does a change to `List<int>` remove?",
       "options": [
-        "It keeps the integers on the stack instead of the heap",
-        "It caches one boxed object for every distinct value",
-        "It stores the values as `int` and not as `object`",
-        "It converts each integer to a string when it is added"
+        "Copying the items when the list must grow",
+        "Checking the index when an item is read",
+        "Boxing each integer when it is added",
+        "Allocating the internal array on the heap"
       ],
       "correctIndex": 2,
-      "explanation": "A generic list is compiled for its element type. The values are stored directly, so no heap object is created for each one.",
+      "explanation": "An `ArrayList` holds `object` references, so each integer is boxed. A generic list works with `int` directly and avoids boxing.",
       "source": {
         "title": "Generic types and methods",
         "publisher": "Microsoft Learn",
@@ -134,10 +134,10 @@
       "competencyKey": "dotnet.csharp-type-system",
       "text": "What does the constraint `where T : class, new()` require of `T`?",
       "options": [
-        "Any type that overrides `Equals` and `GetHashCode`",
+        "A reference type with a public constructor of any signature",
         "A reference type with a public parameterless constructor",
-        "A sealed type that cannot be inherited from",
-        "A class that is declared in the same assembly as the generic type that uses it"
+        "A value type with a public parameterless constructor",
+        "A sealed class with a private parameterless constructor"
       ],
       "correctIndex": 1,
       "explanation": "`class` limits `T` to reference types. `new()` lets the generic code create an instance with a public parameterless constructor.",
@@ -186,19 +186,19 @@
     {
       "id": "dotnet-backend-engineer-011",
       "competencyKey": "dotnet.csharp-type-system",
-      "text": "A method catches an exception, logs it and must pass it on with its stack trace. Which statement should it use?",
+      "text": "Nullable reference types are on. In `string title = name!;`, what does the `!` do?",
       "options": [
-        "`throw;`",
-        "`throw new Exception(ex.Message);`",
-        "`return ex;`",
-        "`throw ex;`"
+        "It tells the compiler to treat `name` as not null",
+        "It throws an exception when `name` is null",
+        "It assigns an empty string when `name` is null",
+        "It skips the assignment when `name` is null"
       ],
       "correctIndex": 0,
-      "explanation": "`throw;` rethrows the current exception and keeps the original stack trace. The other forms lose the trace or do not throw.",
+      "explanation": "The null-forgiving operator changes only the compiler's analysis. It adds no run-time check, so a null value is still assigned.",
       "source": {
-        "title": "Exception Throwing - Framework Design Guidelines",
+        "title": "Nullable reference types",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/exception-throwing"
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types"
       }
     },
     {
@@ -206,7 +206,7 @@
       "competencyKey": "dotnet.memory-gc",
       "text": "Why does the .NET garbage collector split the heap into generations?",
       "options": [
-        "Each generation belongs to one thread, which removes the need for any locking at all",
+        "Each thread gets its own generation, so allocation needs no locks",
         "Value types and reference types need separate address spaces",
         "Most objects die young, so collecting only new objects is cheap",
         "Older generations are written to disk to save physical memory"
@@ -222,12 +222,12 @@
     {
       "id": "dotnet-backend-engineer-013",
       "competencyKey": "dotnet.memory-gc",
-      "text": "Which statement about the large object heap is correct by default?",
+      "text": "With default settings and no memory limit, which statement about the .NET large object heap is correct?",
       "options": [
-        "It is freed only when the process ends",
-        "It is collected on every generation 0 collection",
+        "It is collected with generation 0 and is not compacted",
+        "It is collected with generation 0 and is compacted",
         "It is collected with generation 2 and is not compacted",
-        "It holds every object that has a finalizer"
+        "It is collected with generation 2 and is compacted"
       ],
       "correctIndex": 2,
       "explanation": "Large objects, from about 85,000 bytes, go to a separate heap. Moving them is expensive, so by default the collector leaves gaps instead of compacting.",
@@ -240,17 +240,17 @@
     {
       "id": "dotnet-backend-engineer-014",
       "competencyKey": "dotnet.memory-gc",
-      "text": "Why can a method not keep a `Span<T>` in a field of a class?",
+      "text": "Why can a class not keep a `Span<T>` in a field?",
       "options": [
         "A `Span<T>` is read-only and fields must be writable",
         "A `Span<T>` is disposed automatically after one use",
-        "A `Span<T>` can only point to memory that was allocated outside the managed heap",
-        "A `Span<T>` is a ref struct that lives only on the stack"
+        "A `Span<T>` can point only to unmanaged memory",
+        "A `Span<T>` can be stored only on the stack"
       ],
       "correctIndex": 3,
-      "explanation": "A ref struct cannot be stored on the heap, which keeps it from outliving the memory that it views. Use `Memory<T>` when the view must be stored.",
+      "explanation": "A class instance lives on the managed heap, where a `Span<T>` cannot be stored. Use `Memory<T>` when the view must be kept.",
       "source": {
-        "title": "Memory and Span usage guidelines",
+        "title": "Memory<T> and Span<T> usage guidelines",
         "publisher": "Microsoft Learn",
         "url": "https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines"
       }
@@ -260,13 +260,13 @@
       "competencyKey": "dotnet.memory-gc",
       "text": "Memory of a long-running service keeps growing. Which is a common cause in managed code?",
       "options": [
-        "A `using` statement around a database connection",
-        "A struct that is passed by value between methods",
-        "A large number of short-lived strings in one request",
-        "A static collection or event that keeps references to objects"
+        "Objects that refer to each other but that nothing else references",
+        "Local variables that a method does not set to null at its end",
+        "Objects that the code never releases with a call to `GC.Collect`",
+        "A cache that still references objects the app no longer needs"
       ],
       "correctIndex": 3,
-      "explanation": "The collector frees only objects that nothing references. A static cache or an event subscription that is never removed keeps them reachable.",
+      "explanation": "The collector frees only objects that the app can no longer reach. A cache that is never cleaned keeps its objects reachable.",
       "source": {
         "title": "Debug a memory leak in .NET",
         "publisher": "Microsoft Learn",
@@ -278,13 +278,13 @@
       "competencyKey": "dotnet.memory-gc",
       "text": "What is the goal of Dynamic Adaptation To Application Sizes (DATAS) in Server GC?",
       "options": [
-        "To turn off generation 2 collections under load",
-        "To pin every object that the application allocates",
-        "To size the heap according to how much data is live",
-        "To move all allocations to unmanaged memory"
+        "To keep one heap for each logical CPU core",
+        "To hold the heap below a fixed limit set by the developer",
+        "To size the heap in line with the long-lived data",
+        "To run generation 2 collections on a background thread"
       ],
       "correctIndex": 2,
-      "explanation": "DATAS adjusts the heap, including the number of heaps, to the application's live data. This keeps memory use lower when the load is small.",
+      "explanation": "DATAS limits the allocations before the next collection based on the size of the long-lived data, and it adds or removes heaps as needed. This keeps memory use lower when the load is small.",
       "source": {
         "title": "Dynamic adaptation to application sizes (DATAS)",
         "publisher": "Microsoft Learn",
@@ -294,15 +294,15 @@
     {
       "id": "dotnet-backend-engineer-017",
       "competencyKey": "dotnet.aspnet-pipeline-di",
-      "text": "A singleton service takes a `DbContext` in its constructor. What is the problem?",
+      "text": "A singleton service takes a scoped `DbContext` in its constructor. What is the problem?",
       "options": [
-        "The scoped context is captured and lives as long as the singleton",
-        "The container cannot inject a class that has a generic base",
+        "The context is captured and lives as long as the singleton",
+        "The context becomes transient and is rebuilt for each call",
         "The singleton becomes scoped and is rebuilt for each request",
-        "The context is created again by the container for every single call to the singleton"
+        "The singleton and the context are disposed after each request"
       ],
       "correctIndex": 0,
-      "explanation": "A `DbContext` is scoped to one request and is not thread-safe. A singleton that holds it shares one instance between all requests.",
+      "explanation": "A scoped service that a singleton holds behaves like a singleton. All requests then share one `DbContext`, which is not thread-safe.",
       "source": {
         "title": "Service lifetimes",
         "publisher": "Microsoft Learn",
@@ -335,7 +335,7 @@
         "Each component runs in that order and can stop the request",
         "Only the last registered component can read the response",
         "Each component runs on its own thread, started in that order",
-        "The components are sorted by their type names before the first request arrives"
+        "The last registered component is the first to see the request"
       ],
       "correctIndex": 0,
       "explanation": "Middleware forms a pipeline. A component can pass the request on or end it, so authentication must run before authorization and the endpoint.",
@@ -350,8 +350,8 @@
       "competencyKey": "dotnet.aspnet-pipeline-di",
       "text": "A `BackgroundService` needs a scoped service for each job. What should it do?",
       "options": [
-        "Read the service from a static field set at start-up",
-        "Create a scope from `IServiceScopeFactory` for each job",
+        "Resolve the service from the root service provider for each job",
+        "Create a service scope for each job and resolve it there",
         "Register itself as a scoped hosted service",
         "Inject the scoped service into its constructor"
       ],
@@ -384,19 +384,19 @@
     {
       "id": "dotnet-backend-engineer-022",
       "competencyKey": "dotnet.api-design-validation",
-      "text": "Which HTTP status code fits a successful request that created a new resource?",
+      "text": "An API returns an RFC 9457 problem details object. Which member should client code use to identify the kind of problem?",
       "options": [
-        "200 OK, with the new identifier in a cookie",
-        "204 No Content, with no further headers",
-        "201 Created, usually with a `Location` header",
-        "202 Accepted, with an empty response body"
+        "`title`",
+        "`detail`",
+        "`type`",
+        "`instance`"
       ],
       "correctIndex": 2,
-      "explanation": "201 says that the request created a resource. `Location` tells the client where to find it.",
+      "explanation": "The `type` URI is the primary identifier of the problem type. `title` and `detail` are texts for people, and `instance` identifies one occurrence.",
       "source": {
-        "title": "RFC 9110 - HTTP Semantics",
+        "title": "RFC 9457 - Problem Details for HTTP APIs",
         "publisher": "IETF",
-        "url": "https://datatracker.ietf.org/doc/html/rfc9110"
+        "url": "https://datatracker.ietf.org/doc/html/rfc9457"
       }
     },
     {
@@ -405,7 +405,7 @@
       "text": "What does RFC 9457 \"Problem Details\" standardise?",
       "options": [
         "The way a server logs errors to a central system",
-        "The retry timing and backoff rules that every client must apply after an error",
+        "The retry timing that clients use after an error",
         "The set of status codes that an API may return",
         "A machine-readable body format for HTTP API errors"
       ],
@@ -422,10 +422,10 @@
       "competencyKey": "dotnet.api-design-validation",
       "text": "You must rename a response field that current clients use. Which approach avoids breaking them?",
       "options": [
-        "Rename the field during a quiet period with few requests",
-        "Rename the field and return an error status code to requests that use the old one",
+        "Rename the field and announce the change in the release notes",
+        "Rename the field and raise the minor version of the API",
         "Add the new field, move clients over, then remove the old one",
-        "Keep the old name and change the meaning of its value"
+        "Add the new field and remove the old one in the same release"
       ],
       "correctIndex": 2,
       "explanation": "Parallel change, also called expand and contract, keeps old and new side by side. The old field goes only when no client uses it.",
@@ -456,15 +456,15 @@
     {
       "id": "dotnet-backend-engineer-026",
       "competencyKey": "dotnet.api-design-validation",
-      "text": "A request fails validation. What should an HTTP API return?",
+      "text": "A request fails validation because two fields have bad values. What should an HTTP API return?",
       "options": [
-        "A 400 response with problem details naming the invalid fields",
-        "A 200 response whose body says that something was not right",
-        "A 500 response with the stack trace of the failed check",
-        "An empty response, after silently ignoring the bad values"
+        "A 4xx response with problem details that name the fields",
+        "A 200 response with a list of the errors in its body",
+        "A 5xx response with problem details that name the fields",
+        "A 202 response with the errors sent in a later callback"
       ],
       "correctIndex": 0,
-      "explanation": "Problem details give clients a consistent, machine-readable account of a client error.",
+      "explanation": "Bad input is a client error, so the status is in the 4xx range, such as 400 or 422. Problem details tell the client in a standard form which fields to correct.",
       "source": {
         "title": "RFC 9457 - Problem Details for HTTP APIs",
         "publisher": "IETF",
@@ -478,7 +478,7 @@
       "options": [
         "The first proves who a caller is, the second what they may do",
         "The first applies to people, the second applies to services",
-        "The first always uses cookies, while the second always uses signed bearer tokens",
+        "The first decides what a caller may do, the second who they are",
         "The first runs in the browser, the second on the server"
       ],
       "correctIndex": 0,
@@ -492,15 +492,15 @@
     {
       "id": "dotnet-backend-engineer-028",
       "competencyKey": "dotnet.authn-authz",
-      "text": "A signed-in user requests another user's order by changing the id in the URL. What must the server check?",
+      "text": "A signed-in user requests another user's order by changing the id in the URL. Which server check stops this?",
       "options": [
-        "That the id is a valid number of the expected length and holds no other characters",
+        "That this user is in a role that is allowed to read orders",
         "That this user is allowed to access this particular order",
-        "That the request arrived over an encrypted connection",
-        "That the session cookie was issued in the last minute"
+        "That the order id exists and has the expected format",
+        "That the session of this user is valid and not expired"
       ],
       "correctIndex": 1,
-      "explanation": "A role check alone does not stop this. The server must check the user against the specific resource.",
+      "explanation": "A role check alone does not stop this, because both users can have the same role. The server must check the user against the specific order.",
       "source": {
         "title": "Introduction to authorization in ASP.NET Core",
         "publisher": "Microsoft Learn",
@@ -514,7 +514,7 @@
       "options": [
         "Cookies cannot be marked to travel over HTTPS only",
         "The browser sends the cookie even when another site starts the request",
-        "Cookies are readable by every script that runs on every other site in the browser",
+        "Scripts on another site can read the cookie and copy its value",
         "The server cannot expire a cookie after it is sent"
       ],
       "correctIndex": 1,
@@ -531,12 +531,12 @@
       "text": "Which checks must an API make on a JWT access token before it trusts it?",
       "options": [
         "Signature, issuer, audience and expiry",
-        "User agent, source port and request path",
-        "Length, encoding, header order and casing",
-        "Only that the token can be decoded as JSON"
+        "Signature, user name, nonce and redirect URI",
+        "Issuer, subject, token length and client secret",
+        "Audience, scope, user agent and refresh token"
       ],
       "correctIndex": 0,
-      "explanation": "A JWT is readable by anyone. It is trustworthy only when the signature is valid and it was issued for this API and has not expired.",
+      "explanation": "A token is trustworthy only when its signature is valid, the expected issuer made it for this API, and it has not expired.",
       "source": {
         "title": "Configure JWT bearer authentication in ASP.NET Core",
         "publisher": "Microsoft Learn",
@@ -548,13 +548,13 @@
       "competencyKey": "dotnet.authn-authz",
       "text": "Which OAuth 2.0 flow does current best practice recommend for a browser-based sign-in?",
       "options": [
-        "Client credentials grant with a shared secret",
-        "Resource owner password credentials grant",
+        "Client credentials flow with a client secret",
+        "Password flow with the credentials of the user",
         "Authorization code flow with PKCE",
-        "Implicit flow with a long-lived token"
+        "Implicit flow with the token in the redirect URL"
       ],
       "correctIndex": 2,
-      "explanation": "RFC 9700 advises against the implicit and password grants. PKCE protects the authorization code if it is intercepted.",
+      "explanation": "RFC 9700 tells clients to use the authorization code flow and not the implicit or password grants. PKCE protects the code against misuse if it is intercepted.",
       "source": {
         "title": "RFC 9700: Best Current Practice for OAuth 2.0 Security",
         "publisher": "IETF",
@@ -568,7 +568,7 @@
       "options": [
         "A unique constraint on the column",
         "A `NOT NULL` constraint on the column",
-        "A nightly job that removes duplicates",
+        "A non-unique index on the column",
         "A check in code before the insert"
       ],
       "correctIndex": 0,
@@ -582,15 +582,15 @@
     {
       "id": "dotnet-backend-engineer-033",
       "competencyKey": "dotnet.relational-modeling",
-      "text": "What does a foreign key constraint guarantee?",
+      "text": "In PostgreSQL, what does a foreign key constraint on one column guarantee?",
       "options": [
-        "The column values are unique in this table",
-        "Queries on the column always use an index",
-        "A referenced row exists in the other table",
-        "Rows are stored next to their parent rows"
+        "Each value in the column is unique within its table",
+        "Each row has a non-null value in the column",
+        "Each non-null value exists in the referenced table",
+        "Each join on the column is served by an index"
       ],
       "correctIndex": 2,
-      "explanation": "A foreign key keeps references valid. It does not make values unique, and in PostgreSQL it does not create an index on the referencing column.",
+      "explanation": "A foreign key keeps references valid. It accepts null unless the column is also `NOT NULL`, and PostgreSQL does not create an index on the referencing column.",
       "source": {
         "title": "PostgreSQL: Documentation: 19: 5.5. Constraints",
         "publisher": "PostgreSQL Global Development Group",
@@ -600,15 +600,15 @@
     {
       "id": "dotnet-backend-engineer-034",
       "competencyKey": "dotnet.relational-modeling",
-      "text": "What does a partial index in PostgreSQL contain?",
+      "text": "In PostgreSQL, a user may have many closed carts but only one open cart. Which definition on the cart table enforces this rule?",
       "options": [
-        "Only the rows that were added or changed since the last vacuum of the table",
-        "Only the columns that are not part of the primary key",
-        "Only the rows that match its `WHERE` condition",
-        "Only the first characters of each indexed value"
+        "A unique constraint on `user_id` and `status` together",
+        "A check constraint that limits `status` to open or closed",
+        "A unique index on `user_id` with `WHERE status = 'open'`",
+        "A non-unique index on `user_id` with `WHERE status = 'open'`"
       ],
       "correctIndex": 2,
-      "explanation": "A partial index covers a subset of rows. It is smaller, and a unique partial index can enforce a rule such as one open item per user.",
+      "explanation": "The index holds only the rows that match its `WHERE` condition, so uniqueness applies to open carts only. A unique constraint on both columns would also allow only one closed cart per user.",
       "source": {
         "title": "PostgreSQL: Documentation: 19: CREATE INDEX",
         "publisher": "PostgreSQL Global Development Group",
@@ -618,12 +618,12 @@
     {
       "id": "dotnet-backend-engineer-035",
       "competencyKey": "dotnet.relational-modeling",
-      "text": "What problem does a temporal table in SQL Server solve?",
+      "text": "What does a temporal table in SQL Server let you do?",
       "options": [
-        "Deleting rows automatically after a set period",
-        "Scheduling a query to run at a given time",
-        "Holding session data that disappears on restart",
-        "Reading a row as it was at an earlier point in time"
+        "Keep intermediate results until the session ends",
+        "Split a large table into partitions by date range",
+        "See which user made each change to a table row",
+        "Read a row as it was at an earlier point in time"
       ],
       "correctIndex": 3,
       "explanation": "A system-versioned temporal table keeps past versions of each row with their validity periods. Queries can ask for the data as of a time.",
@@ -636,14 +636,14 @@
     {
       "id": "dotnet-backend-engineer-036",
       "competencyKey": "dotnet.relational-modeling",
-      "text": "How should schema changes be managed in a team that releases often?",
+      "text": "In evolutionary database design, how does a team capture each schema change?",
       "options": [
-        "As manual statements that one trusted person runs directly on production",
-        "As changes made by the application when a query fails",
-        "As small versioned migrations kept with the code",
-        "As one large rewrite before each major release"
+        "As a small versioned migration script kept with the code",
+        "As a diff of two databases that is made at release time",
+        "As an edit in a schema tool that is documented afterwards",
+        "As part of one combined script written before each release"
       ],
-      "correctIndex": 2,
+      "correctIndex": 0,
       "explanation": "Versioned migrations make each change repeatable and reviewable. Every environment can be brought to the same state.",
       "source": {
         "title": "Evolutionary Database Design",
@@ -656,10 +656,10 @@
       "competencyKey": "dotnet.sql-query-performance",
       "text": "Why can a query with `LIMIT` but no `ORDER BY` return different rows on different runs?",
       "options": [
-        "Rows move between tables during normal reads",
-        "The database does not promise any row order without it",
-        "The planner caches a different page for each user",
-        "`LIMIT` picks rows at random so that the read load is spread over the disk"
+        "`LIMIT` returns a random sample of the matching rows",
+        "The row order is not guaranteed without `ORDER BY`",
+        "The planner applies `LIMIT` before it filters the rows",
+        "Each run continues where the previous run stopped"
       ],
       "correctIndex": 1,
       "explanation": "Without `ORDER BY` the order depends on the plan and the storage. Paging needs a deterministic order.",
@@ -676,8 +676,8 @@
       "options": [
         "One that filters only on `created_at` for all customers",
         "One that filters on `customer_id` and sorts by `created_at`",
-        "One that searches `created_at` with a text pattern",
-        "One that filters on neither column but sorts by id"
+        "One that filters on `created_at` and sorts by `customer_id`",
+        "One that groups by `created_at` and has no filter"
       ],
       "correctIndex": 1,
       "explanation": "A multicolumn B-tree works best when the leading column is constrained. The second column then gives the order inside each customer.",
@@ -692,10 +692,10 @@
       "competencyKey": "dotnet.sql-query-performance",
       "text": "What does `EXPLAIN ANALYZE` do that plain `EXPLAIN` does not?",
       "options": [
-        "It rewrites the query into a faster equivalent form",
+        "It updates the table statistics before it plans the query",
         "It runs the query and reports actual times and row counts",
-        "It locks the tables it reads so that the estimates stay stable for later runs",
-        "It creates the indexes that the planner is missing"
+        "It shows the cost of each plan that the planner rejected",
+        "It lists missing indexes that would speed up the query"
       ],
       "correctIndex": 1,
       "explanation": "Plain `EXPLAIN` shows estimates. `ANALYZE` executes the statement, so use care with statements that change data.",
@@ -708,15 +708,15 @@
     {
       "id": "dotnet-backend-engineer-040",
       "competencyKey": "dotnet.sql-query-performance",
-      "text": "A slow query shows a sequential scan over a large table to find a few rows. What is the usual first step?",
+      "text": "A slow query reads a large table with a sequential scan to find a few rows. Which change can let the planner avoid reading the whole table?",
       "options": [
-        "Move the table to another schema",
-        "Increase the HTTP request timeout",
-        "Replace the filter with client-side code",
-        "Consider an index on the filtered column"
+        "Raise `work_mem` so that the scan stays in memory",
+        "Add an `ORDER BY` on the column used in the filter",
+        "Move the filter into a common table expression",
+        "Add an index on the column used in the filter"
       ],
       "correctIndex": 3,
-      "explanation": "An index lets the database read only the matching rows. Check the plan again afterwards, because a low-selectivity filter may still scan.",
+      "explanation": "With an index, the planner can visit only the pages that hold matching rows. Check the plan again afterwards, because a filter that matches many rows may still use a sequential scan.",
       "source": {
         "title": "PostgreSQL: Documentation: 19: 14.1. Using EXPLAIN",
         "publisher": "PostgreSQL Global Development Group",
@@ -728,10 +728,10 @@
       "competencyKey": "dotnet.sql-query-performance",
       "text": "When does partitioning a large table by date help most?",
       "options": [
-        "When every query reads the whole table each time",
+        "When most queries look up one row by its id",
         "When queries and deletions usually target a date range",
-        "When most lookups are by a random text column",
-        "When the table has only a few thousand rows"
+        "When most queries need a total over all the dates",
+        "When a unique id must be enforced across all the dates"
       ],
       "correctIndex": 1,
       "explanation": "The planner can skip partitions outside the range. Dropping an old partition is also far cheaper than deleting its rows.",
@@ -744,15 +744,15 @@
     {
       "id": "dotnet-backend-engineer-042",
       "competencyKey": "dotnet.efcore-data-access",
-      "text": "How is a reviewed EF Core schema change best applied to a production database?",
+      "text": "How is an EF Core migration best applied to a production database?",
       "options": [
-        "With a generated script or bundle in the deployment step",
-        "By deleting the database and creating it again",
-        "By editing the model snapshot file by hand on the server that runs the app",
+        "With a SQL script or migration bundle at deployment",
+        "With `dotnet ef database update` from a developer's PC",
+        "With `dotnet ef migrations add` as a deployment step",
         "With `EnsureCreated` each time the application starts"
       ],
       "correctIndex": 0,
-      "explanation": "A script or migration bundle can be reviewed and run once, with controlled permissions. `EnsureCreated` does not apply migrations.",
+      "explanation": "A reviewed SQL script or a migration bundle applies the schema change as one controlled step of the deployment. `EnsureCreated` does not apply migrations.",
       "source": {
         "title": "Migrations Overview",
         "publisher": "Microsoft Learn",
@@ -800,13 +800,13 @@
       "competencyKey": "dotnet.efcore-data-access",
       "text": "What is true of `ExecuteDeleteAsync` in EF Core?",
       "options": [
-        "It deletes in the database without loading the entities first",
-        "It runs the delete on each tracked entity in memory",
-        "It moves the rows to an archive table before deletion",
-        "It waits for `SaveChanges` before it deletes anything"
+        "It deletes the rows without loading the entities first",
+        "It removes the deleted entities from the change tracker",
+        "It checks the concurrency token of each deleted row",
+        "It waits for `SaveChanges` before it deletes any rows"
       ],
       "correctIndex": 0,
-      "explanation": "`ExecuteDelete` and `ExecuteUpdate` send one statement at once. The change tracker does not see the change.",
+      "explanation": "`ExecuteDelete` sends one SQL statement at once. It does not use the change tracker, so it cannot apply concurrency control by itself.",
       "source": {
         "title": "ExecuteUpdate and ExecuteDelete",
         "publisher": "Microsoft Learn",
@@ -836,15 +836,15 @@
       "competencyKey": "dotnet.messaging-async-workflows",
       "text": "One order event must be handled by billing and also by shipping. What fits in Azure Service Bus?",
       "options": [
-        "A dead-letter queue that shipping reads",
-        "A queue for which billing forwards by hand",
-        "One queue that both services read from",
+        "A topic with one subscription that both services share",
+        "A queue with a separate session for each service",
+        "A queue that both services read messages from",
         "A topic with one subscription for each service"
       ],
       "correctIndex": 3,
       "explanation": "Each subscription receives its own copy of a message. Two readers of one queue would compete, and each message would reach only one.",
       "source": {
-        "title": "Azure Service Bus queues, topics, and subscriptions",
+        "title": "Service Bus queues, topics, and subscriptions",
         "publisher": "Microsoft Learn",
         "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions"
       }
@@ -854,10 +854,10 @@
       "competencyKey": "dotnet.messaging-async-workflows",
       "text": "What is a dead-letter queue for?",
       "options": [
-        "To speed up consumers by caching recent messages",
+        "To keep related messages in order for one consumer",
         "To hold messages that could not be delivered or processed",
-        "To store a backup of every message that was completed",
-        "To delay messages until a scheduled delivery time"
+        "To keep a copy of messages that were already completed",
+        "To delay messages until their scheduled delivery time is due"
       ],
       "correctIndex": 1,
       "explanation": "It keeps failing messages out of the main flow. Someone must monitor it, inspect the messages and decide what to do.",
@@ -872,13 +872,13 @@
       "competencyKey": "dotnet.messaging-async-workflows",
       "text": "What problem does the transactional outbox pattern solve?",
       "options": [
-        "A broker can be replaced without changing any code",
-        "Saving data and publishing its message can not drift apart",
-        "Consumers can process messages faster than the producers are able to send them",
-        "Messages are encrypted while they wait in the broker"
+        "A consumer can receive the same message more than once",
+        "A database update and its message can get out of step",
+        "A slow consumer can let the queue grow without limit",
+        "A new message format can break the older consumers"
       ],
       "correctIndex": 1,
-      "explanation": "The message is written to a table in the same transaction as the data. A separate process publishes it later, so neither happens alone.",
+      "explanation": "The message is stored in the same transaction as the data, and a separate process sends it later. So a saved change is not left without its message, and no message is sent for a change that was rolled back.",
       "source": {
         "title": "Pattern: Transactional outbox",
         "publisher": "microservices.io",
@@ -888,12 +888,12 @@
     {
       "id": "dotnet-backend-engineer-050",
       "competencyKey": "dotnet.messaging-async-workflows",
-      "text": "A consumer receives the same payment message twice. What should the design do?",
+      "text": "A broker can deliver the same payment message twice. How should the consumer handle this?",
       "options": [
-        "Reject the second delivery as a fatal error",
-        "Trust the broker never to deliver a message twice",
-        "Process both and reconcile the totals monthly",
-        "Record processed message ids and ignore repeats"
+        "Hold a longer lock on each message while it is processed",
+        "Acknowledge each message before the payment is started",
+        "Skip a payment with the same amount as the last one",
+        "Record the ids of processed messages and skip repeats"
       ],
       "correctIndex": 3,
       "explanation": "Most brokers deliver at least once. An idempotent consumer gives the same result however often the message arrives.",
@@ -906,17 +906,17 @@
     {
       "id": "dotnet-backend-engineer-051",
       "competencyKey": "dotnet.messaging-async-workflows",
-      "text": "Which Azure service is designed to ingest a very high volume of telemetry events as a stream?",
+      "text": "Which Azure service is designed for big data streaming, such as taking in millions of telemetry events per second?",
       "options": [
-        "Azure App Configuration",
-        "Azure Key Vault",
-        "Event Hubs",
-        "Service Bus queues"
+        "Azure Service Bus",
+        "Azure Event Grid",
+        "Azure Event Hubs",
+        "Azure Queue Storage"
       ],
       "correctIndex": 2,
-      "explanation": "Event Hubs is built for streaming ingestion that consumers read by position. Service Bus is aimed at business messages that are handled one by one.",
+      "explanation": "Event Hubs is built for streaming and telemetry at a very high rate. Service Bus is for transactional business messages, and Event Grid routes events to handlers that react to them.",
       "source": {
-        "title": "Choose between Azure messaging services - Event Grid, Event Hubs, and Service Bus",
+        "title": "Choose between Azure Event Grid, Event Hubs, and Service Bus",
         "publisher": "Microsoft Learn",
         "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services"
       }
@@ -924,19 +924,19 @@
     {
       "id": "dotnet-backend-engineer-052",
       "competencyKey": "dotnet.consistency-idempotency",
-      "text": "Which HTTP method is not idempotent by definition?",
+      "text": "A request times out and the client does not know if it worked. Which request is not safe to simply send again?",
       "options": [
-        "DELETE",
-        "PUT",
-        "POST",
-        "GET"
+        "A HEAD that checks if a payment exists",
+        "A GET that lists the recent payments",
+        "A POST that creates a new payment",
+        "A DELETE that removes a saved card"
       ],
       "correctIndex": 2,
-      "explanation": "Repeating a GET, PUT or DELETE has the same intended effect as one call. Repeating a POST can create another resource or action.",
+      "explanation": "POST is not idempotent by definition, so a repeat can create a second payment. GET, HEAD and DELETE are idempotent, so a repeat has the same intended effect as one request.",
       "source": {
-        "title": "RFC 9110 - HTTP Semantics",
-        "publisher": "IETF",
-        "url": "https://datatracker.ietf.org/doc/html/rfc9110#section-9.2.2"
+        "title": "Idempotent requests",
+        "publisher": "Stripe",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
       }
     },
     {
@@ -945,9 +945,9 @@
       "text": "A client retries a payment request after a timeout. How can the server avoid charging twice?",
       "options": [
         "Store an idempotency key and replay the first result",
-        "Refuse any second request from the same address",
-        "Compare only the amounts of recent payments",
-        "Make the client wait an hour before it retries"
+        "Reject a payment with the same amount as the last one",
+        "Lock the customer's account while a payment is running",
+        "Set a longer timeout for the client and the server"
       ],
       "correctIndex": 0,
       "explanation": "The client sends the same key with each retry. The server does the work once and returns the saved response for later requests with that key.",
@@ -962,9 +962,9 @@
       "competencyKey": "dotnet.consistency-idempotency",
       "text": "In a saga, what happens when a later step fails?",
       "options": [
-        "The failed step is skipped and the flow continues",
-        "The database rolls back every service's changes in one distributed transaction",
-        "All services are restarted to clear their state",
+        "The failed step is skipped and the next one runs",
+        "One distributed transaction rolls back all the steps",
+        "Completed steps stay locked until the failed one works",
         "Compensating actions undo the earlier completed steps"
       ],
       "correctIndex": 3,
@@ -980,10 +980,10 @@
       "competencyKey": "dotnet.consistency-idempotency",
       "text": "Why should a microservice avoid writing directly into another service's database?",
       "options": [
-        "It doubles the storage that every row needs",
-        "The network protocol does not allow remote writes",
-        "Databases cannot accept connections from two services",
-        "It couples the services to each other's schema and rules"
+        "It needs a two-phase commit for each single write",
+        "It leaves the data in both services eventually consistent",
+        "It stops the other service from adding its own indexes",
+        "It couples both services to the same database schema"
       ],
       "correctIndex": 3,
       "explanation": "Each service owns its data and exposes it through an interface. Direct writes bypass its rules and block independent changes.",
@@ -996,15 +996,15 @@
     {
       "id": "dotnet-backend-engineer-056",
       "competencyKey": "dotnet.consistency-idempotency",
-      "text": "A cached product price must not stay wrong for long after an update. What is a simple approach?",
+      "text": "An order service keeps its own copy of product prices that a catalog service owns. Which approach keeps the copy current with loose coupling?",
       "options": [
-        "Cache the price forever and restart the service weekly",
-        "Write the new price to the cache but not to the database",
-        "Set an expiry and remove the entry when the price changes",
-        "Give every server its own cache with no expiry"
+        "The catalog service publishes an event when a price changes",
+        "The order service reads the new prices from the catalog tables",
+        "Both services store the prices in one shared database table",
+        "One distributed transaction updates both service databases"
       ],
-      "correctIndex": 2,
-      "explanation": "Removing the entry on update keeps it fresh in the normal case. The expiry limits the damage if a removal is missed.",
+      "correctIndex": 0,
+      "explanation": "The order service subscribes to the event and updates its copy, which becomes consistent after a short delay. Neither service needs access to the other's data store.",
       "source": {
         "title": "Data considerations for microservices",
         "publisher": "Microsoft Learn (Azure Architecture Center)",
@@ -1016,10 +1016,10 @@
       "competencyKey": "dotnet.service-architecture",
       "text": "What does dependency inversion ask of business logic?",
       "options": [
-        "It calls the database classes directly so that there are fewer layers to maintain",
-        "It is written as stored procedures inside the database",
+        "It creates the infrastructure classes that it needs itself",
+        "It refers to the data access project for its classes",
         "It depends on abstractions that infrastructure implements",
-        "It is placed in the controller that handles the request"
+        "It inherits from the base classes that the ORM provides"
       ],
       "correctIndex": 2,
       "explanation": "High-level code should not depend on low-level details. Both depend on an abstraction, which makes the logic testable and the details replaceable.",
@@ -1034,10 +1034,10 @@
       "competencyKey": "dotnet.service-architecture",
       "text": "What does an open circuit breaker do with a call to a failing dependency?",
       "options": [
-        "It sends the call to a second copy of the caller",
-        "It fails the call at once without calling the dependency",
-        "It queues the call and holds it until an operator closes the circuit by hand",
-        "It retries the call with no delay until it succeeds"
+        "It queues the call until the dependency recovers",
+        "It rejects the call at once without sending it",
+        "It retries the call with a longer delay each time",
+        "It lets the call through as a test of the dependency"
       ],
       "correctIndex": 1,
       "explanation": "Failing fast protects the caller's resources and gives the dependency time to recover. After a pause the breaker lets a few trial calls through.",
@@ -1052,13 +1052,13 @@
       "competencyKey": "dotnet.service-architecture",
       "text": "Why should calls to another service have a timeout?",
       "options": [
-        "A timeout makes the remote service answer faster",
-        "It removes the need to handle errors from the call",
-        "A slow dependency could otherwise hold resources without limit",
-        "HTTP requires every request to declare a deadline"
+        "Waiting calls can otherwise hold threads and connections",
+        "A call that times out has had no effect on the service",
+        "It makes the HTTP client retry the call when it fails",
+        "A retry after a timeout cannot repeat the operation"
       ],
-      "correctIndex": 2,
-      "explanation": "Waiting requests keep connections and memory. A timeout turns a hang into a failure that the caller can handle.",
+      "correctIndex": 0,
+      "explanation": "A call that waits for a slow service keeps memory, threads and connections in use. A timeout turns a hang into a failure that the caller can handle.",
       "source": {
         "title": "Circuit Breaker pattern",
         "publisher": "Microsoft Learn",
@@ -1068,15 +1068,15 @@
     {
       "id": "dotnet-backend-engineer-060",
       "competencyKey": "dotnet.service-architecture",
-      "text": "For a new product built by one small team, what is usually the sensible starting point?",
+      "text": "In Martin Fowler's \"microservice premium\" argument, what is the sensible start for a new product built by one small team?",
       "options": [
-        "An event-driven mesh of serverless functions",
-        "A well-structured monolith",
-        "A separate service for each developer",
-        "One microservice for each database table"
+        "A set of microservices split by business area",
+        "One monolith that is built from clear modules",
+        "A small service for each feature of the product",
+        "A set of serverless functions linked by events"
       ],
       "correctIndex": 1,
-      "explanation": "Microservices add deployment, network and data costs that pay off mainly for large, complex systems. A modular monolith can be split later.",
+      "explanation": "Microservices add cost and risk that pay off only when a system is too complex to manage as a monolith. Good modules inside the monolith still matter.",
       "source": {
         "title": "Microservice Premium",
         "publisher": "martinfowler.com",
@@ -1104,15 +1104,15 @@
     {
       "id": "dotnet-backend-engineer-062",
       "competencyKey": "dotnet.automated-testing",
-      "text": "What makes a good unit test?",
+      "text": "What is a characteristic of a good unit test?",
       "options": [
-        "It is fast, isolated and gives the same result every run",
-        "It calls the real database to prove the whole flow works",
-        "It depends on the order in which the other tests run",
-        "It checks many unrelated behaviours to save setup code"
+        "It is repeatable and does not need outside systems",
+        "It covers a request from the API down to the database",
+        "It tests a private method separately from its caller",
+        "It runs several actions so that setup is done once"
       ],
       "correctIndex": 0,
-      "explanation": "Unit tests give quick, trustworthy feedback only when they do not depend on outside state. Each should check one behaviour.",
+      "explanation": "A unit test gives quick, trustworthy feedback only when it does not depend on outside state. Tests that need a database are integration tests.",
       "source": {
         "title": "Unit testing best practices for .NET",
         "publisher": "Microsoft Learn",
@@ -1122,15 +1122,15 @@
     {
       "id": "dotnet-backend-engineer-063",
       "competencyKey": "dotnet.automated-testing",
-      "text": "A method reads `DateTime.UtcNow` and its tests fail at midnight. What is the best fix?",
+      "text": "A method reads `DateTime.UtcNow` directly and its tests fail when they run near midnight. What is the best fix?",
       "options": [
-        "Run the tests only during working hours",
-        "Pass the clock in, for example as a `TimeProvider`",
-        "Add a retry to every test that touches dates",
-        "Compare the dates as strings instead of values"
+        "Read `DateTime.Now` so that local time is used",
+        "Inject a clock that the test can set to a fixed time",
+        "Compute the expected value from the clock in the test",
+        "Add a retry so that a failed test is run again"
       ],
       "correctIndex": 1,
-      "explanation": "A clock that the test controls makes the result deterministic. .NET offers `TimeProvider` for this.",
+      "explanation": "The code depends on an interface for the clock, so the test controls the time and the result is the same on each run. .NET also has `TimeProvider` for this.",
       "source": {
         "title": "Unit testing best practices for .NET",
         "publisher": "Microsoft Learn",
@@ -1142,13 +1142,13 @@
       "competencyKey": "dotnet.automated-testing",
       "text": "Why can tests with the EF Core in-memory provider pass while production fails?",
       "options": [
-        "It requires a network connection that CI lacks",
-        "It runs every query twice to check the results",
-        "It does not behave like the real relational database",
-        "It ignores the entity classes that the model uses"
+        "It turns off the change tracker that production uses",
+        "It returns preset results and skips the LINQ queries",
+        "It behaves differently from a real database engine",
+        "It supports only reads, so updates are not tested"
       ],
       "correctIndex": 2,
-      "explanation": "The in-memory provider has no real SQL, constraints or transaction behaviour. Testing against the real database engine finds these faults.",
+      "explanation": "The in-memory provider is not a relational database. It ignores transactions and does not support raw SQL, so tests against the real database engine are needed to find those faults.",
       "source": {
         "title": "Choosing a testing strategy",
         "publisher": "Microsoft Learn",
@@ -1160,13 +1160,13 @@
       "competencyKey": "dotnet.automated-testing",
       "text": "What is a flaky test?",
       "options": [
-        "One that was written before the code it tests",
-        "One that takes longer than the other tests",
-        "One that passes and fails on the same code",
-        "One that covers code that is rarely changed"
+        "One that breaks when the code is refactored",
+        "One that passes although the code has a defect",
+        "One that both passes and fails on the same code",
+        "One that calls a real database or web service"
       ],
       "correctIndex": 2,
-      "explanation": "Flaky results teach a team to ignore failures. Common causes are timing, shared state and reliance on outside systems.",
+      "explanation": "The result changes although the code does not. Teams then start to ignore failures. Common causes are timing, shared state and reliance on outside systems.",
       "source": {
         "title": "Flaky Tests at Google and How We Mitigate Them",
         "publisher": "Google Testing Blog",
@@ -1176,12 +1176,12 @@
     {
       "id": "dotnet-backend-engineer-066",
       "competencyKey": "dotnet.automated-testing",
-      "text": "What does high line coverage show?",
+      "text": "What does high line coverage show by itself?",
       "options": [
-        "Which lines ran during the tests, not that they were checked",
-        "That the tests would fail after any change in behaviour",
-        "That the code has no defects at all in any of the parts that the tests covered",
-        "That every possible input has been tried at least once"
+        "That the tests ran most of the lines",
+        "That the tests checked most of the results",
+        "That the tests found most of the defects",
+        "That the tests tried most of the inputs"
       ],
       "correctIndex": 0,
       "explanation": "A test can run a line without asserting anything about it. Coverage is useful for finding untested code, not for proving quality.",
@@ -1212,15 +1212,15 @@
     {
       "id": "dotnet-backend-engineer-068",
       "competencyKey": "dotnet.secure-coding",
-      "text": "A database password was committed to the repository and then removed in a later commit. What must you do?",
+      "text": "A database password was committed to the repository and then removed in a later commit. What must you do first?",
       "options": [
-        "Nothing, because the latest commit of the main branch no longer contains it",
-        "Add the file to `.gitignore` to remove old copies",
-        "Rotate the password, because history still holds it",
-        "Rename the file so that searches do not find it"
+        "Make the repository private, so that outsiders cannot read it",
+        "Add the file to `.gitignore`, so that Git does not track it",
+        "Replace the password, because others may have the old one",
+        "Rewrite the history, so that the password can stay in use"
       ],
       "correctIndex": 2,
-      "explanation": "Anyone with the history or an earlier clone can read it. Only a new password makes the leaked one useless.",
+      "explanation": "Anyone with the history or an earlier clone can read the old password. Only a new password makes the leaked one useless.",
       "source": {
         "title": "Secrets Management Cheat Sheet",
         "publisher": "OWASP Foundation",
@@ -1230,15 +1230,15 @@
     {
       "id": "dotnet-backend-engineer-069",
       "competencyKey": "dotnet.secure-coding",
-      "text": "Where should a production service get its secrets from?",
+      "text": "Where should a production service get its database password from?",
       "options": [
-        "A configuration file that is committed with the code",
-        "A secret store or the platform's protected settings",
-        "A constant in a source file that is compiled in",
-        "A query string that the client sends with requests"
+        "A settings file that is built into the container image",
+        "A secrets manager that the service reads at run time",
+        "An `ENV` line in the Dockerfile that builds the service",
+        "A private repository that the service team can read"
       ],
       "correctIndex": 1,
-      "explanation": "Secrets stores control access, keep an audit trail and allow rotation without a code change.",
+      "explanation": "A secrets manager controls access, keeps an audit trail and allows rotation without a new build. A secret in an image or repository leaks with each copy.",
       "source": {
         "title": "Secrets Management Cheat Sheet",
         "publisher": "OWASP Foundation",
@@ -1250,10 +1250,10 @@
       "competencyKey": "dotnet.secure-coding",
       "text": "What is the purpose of threat modelling?",
       "options": [
-        "To prove that the code compiles without warnings",
-        "To replace the need for security testing later",
-        "To measure how fast the system handles normal load",
-        "To find likely attacks and decide on defences early"
+        "To scan packages for known vulnerabilities",
+        "To attack the running system and report the gaps",
+        "To record who has access to each part of a system",
+        "To find likely threats early and decide how to respond"
       ],
       "correctIndex": 3,
       "explanation": "It looks at what is built, what can go wrong and what to do about it. Doing it during design is cheaper than fixing flaws later.",
@@ -1266,19 +1266,19 @@
     {
       "id": "dotnet-backend-engineer-071",
       "competencyKey": "dotnet.secure-coding",
-      "text": "Which practice reduces the risk of a stolen deployment credential?",
+      "text": "What best limits the damage after a deployment pipeline credential is stolen?",
       "options": [
-        "One shared administrator account for all pipelines",
-        "Storing the credential in the build script itself",
-        "Short-lived credentials with only the needed permissions",
-        "A long password that is changed every few years"
+        "A long random value that is hard to guess",
+        "Encryption while it is stored in the vault",
+        "A short lifetime and narrow permissions",
+        "One credential shared by several pipelines"
       ],
       "correctIndex": 2,
-      "explanation": "A short-lived, narrow credential limits how long and how much an attacker can do with it.",
+      "explanation": "A short-lived, narrow credential limits how long and how much an attacker can do with it. Strength and encrypted storage do not help once it is stolen.",
       "source": {
-        "title": "Recommendations for securing a development lifecycle",
-        "publisher": "Microsoft Learn (Azure Well-Architected Framework)",
-        "url": "https://learn.microsoft.com/en-us/azure/well-architected/security/deploy"
+        "title": "Secrets Management Cheat Sheet",
+        "publisher": "OWASP Foundation",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
       }
     },
     {
@@ -1302,15 +1302,15 @@
     {
       "id": "dotnet-backend-engineer-073",
       "competencyKey": "dotnet.code-quality-review",
-      "text": "What should a code reviewer look at first?",
+      "text": "According to Google's code review guide, what is the most important thing to cover in a review?",
       "options": [
-        "Whether the change has more lines than the last one",
-        "Whether the design and behaviour are right for the purpose",
-        "Whether every blank line matches personal preference",
-        "Whether the author used the shortest possible syntax"
+        "The names of variables and methods",
+        "The overall design of the change",
+        "The style and layout of the code",
+        "The comments and documentation"
       ],
       "correctIndex": 1,
-      "explanation": "Design and correctness matter most. Style that a tool can enforce should be left to the tool.",
+      "explanation": "The design decides whether the change belongs in the system and works with the rest of it. Names, style and comments also matter, but less.",
       "source": {
         "title": "What to look for in a code review",
         "publisher": "Google Engineering Practices",
@@ -1320,15 +1320,15 @@
     {
       "id": "dotnet-backend-engineer-074",
       "competencyKey": "dotnet.code-quality-review",
-      "text": "A pull request mixes a large renaming with a small bug fix. What is the best request?",
+      "text": "A pull request reformats a whole file and also changes its behaviour. What should the reviewer ask for?",
       "options": [
-        "Review only the lines that the author points out",
-        "Merge it quickly before more conflicts appear",
-        "Split it so that each change can be reviewed alone",
-        "Ask for the renaming to be added to more files"
+        "A comment beside each line that changes the behaviour",
+        "A longer description that lists the changed behaviour",
+        "A separate pull request for each of the two changes",
+        "A second reviewer who checks just the reformatting"
       ],
       "correctIndex": 2,
-      "explanation": "A small, focused change is easier to check and to revert. The fix can otherwise hide among unrelated lines.",
+      "explanation": "A small, focused change is easier to check and to revert. Otherwise the change in behaviour can hide among the reformatted lines.",
       "source": {
         "title": "What to look for in a code review",
         "publisher": "Google Engineering Practices",
@@ -1340,13 +1340,13 @@
       "competencyKey": "dotnet.code-quality-review",
       "text": "What is the strangler fig approach to replacing a legacy system?",
       "options": [
-        "Freeze the old system and rewrite every feature before the first release of the new one",
-        "Run both systems forever and let users choose one",
-        "Copy the old code into a new repository without changes",
-        "Move features to the new system gradually, then retire the old"
+        "Build the full new system, then move all users to it at once",
+        "Copy the old code to a new platform, then clean it up",
+        "Put a new user interface in front and keep the old system",
+        "Move behaviour to a new system in small steps over time"
       ],
       "correctIndex": 3,
-      "explanation": "Traffic moves piece by piece behind a stable entry point. Each step delivers value and can be reversed.",
+      "explanation": "The new system grows beside the old one and takes over its behaviour bit by bit. This lowers the risk and gives value earlier than a full rewrite.",
       "source": {
         "title": "Strangler Fig",
         "publisher": "martinfowler.com",
@@ -1358,13 +1358,13 @@
       "competencyKey": "dotnet.code-quality-review",
       "text": "In the technical debt metaphor, what is the \"interest\"?",
       "options": [
-        "The money that is paid for software licences",
-        "The delay while a pull request waits for review",
-        "The extra effort that messy code adds to later changes",
-        "The time that a team spends writing new tests"
+        "The effort of cleaning up the messy code itself",
+        "The amount of messy code that a system contains",
+        "The extra effort that messy code adds to new work",
+        "The defects that users find in the messy code"
       ],
       "correctIndex": 2,
-      "explanation": "Cruft slows every future change in that area. Paying it down is worth most where the code changes often.",
+      "explanation": "Cruft slows each later change in that area. The cleanup itself is like paying off the principal, and it is worth most where the code changes often.",
       "source": {
         "title": "Technical Debt",
         "publisher": "martinfowler.com",
@@ -1376,13 +1376,13 @@
       "competencyKey": "dotnet.cloud-deployment",
       "text": "What is the difference between a container image and a container?",
       "options": [
-        "An image is for testing, a container is for production",
-        "An image runs on Linux, a container runs on Windows",
-        "An image holds the data, a container holds the code",
-        "An image is the packaged template, a container runs from it"
+        "An image is a running process, a container is its saved package",
+        "An image holds the code of an app, a container holds its libraries",
+        "An image is a virtual machine, a container is a process inside it",
+        "An image is a saved package, a container is a process run from it"
       ],
       "correctIndex": 3,
-      "explanation": "The image is read-only and versioned. Each container is an isolated running instance of it.",
+      "explanation": "The image holds what the app needs to start. Each container is an isolated process that is started from an image.",
       "source": {
         "title": "What is a container?",
         "publisher": "Docker",
@@ -1394,13 +1394,13 @@
       "competencyKey": "dotnet.cloud-deployment",
       "text": "What is a benefit of deploying to a staging slot and then swapping it into production?",
       "options": [
-        "Both versions share memory, which halves the cost",
+        "The production database is migrated as part of the swap",
         "The new version is warmed up before users reach it",
-        "The production database is copied automatically for each release that you swap",
-        "The swap removes the need to keep the old version"
+        "The app is built again with the production settings",
+        "The old version is removed as soon as the swap ends"
       ],
       "correctIndex": 1,
-      "explanation": "The app starts and can be checked in the slot first. A swap back restores the earlier version quickly.",
+      "explanation": "The app starts and can be checked in the slot first. The old version moves to the staging slot, so a second swap restores it quickly.",
       "source": {
         "title": "Set up staging environments in Azure App Service",
         "publisher": "Microsoft Learn",
@@ -1412,9 +1412,9 @@
       "competencyKey": "dotnet.cloud-deployment",
       "text": "In a blue-green deployment, how is a bad release rolled back quickly?",
       "options": [
-        "The new servers are patched while they serve users",
-        "Users are asked to clear their browser caches",
-        "The database is restored from the last nightly backup",
+        "The old version is built and deployed again to the servers",
+        "The servers are changed back in small groups, one by one",
+        "The database is restored from the last backup",
         "Traffic is switched back to the previous environment"
       ],
       "correctIndex": 3,
@@ -1428,15 +1428,15 @@
     {
       "id": "dotnet-backend-engineer-080",
       "competencyKey": "dotnet.cloud-deployment",
-      "text": "A team wants to run containers that scale to zero, without managing a Kubernetes cluster. What fits best on Azure?",
+      "text": "A team wants to run containers that scale automatically with load, down to zero, without managing a Kubernetes cluster. What fits best on Azure?",
       "options": [
-        "Azure Virtual Machines",
+        "Azure Kubernetes Service",
         "Azure Container Apps",
-        "Azure Service Bus",
-        "Azure Blob Storage"
+        "Azure Container Instances",
+        "Azure App Service"
       ],
       "correctIndex": 1,
-      "explanation": "Container Apps is a managed service for containers with event-driven scaling, including to zero. It hides the cluster.",
+      "explanation": "Container Apps is a managed service for containers with event-driven scaling, including to zero. Container Instances has no automatic scaling, and App Service keeps at least one instance.",
       "source": {
         "title": "Comparing Container Apps with other Azure container options",
         "publisher": "Microsoft Learn",
@@ -1446,19 +1446,19 @@
     {
       "id": "dotnet-backend-engineer-081",
       "competencyKey": "dotnet.cloud-deployment",
-      "text": "Why should the same build artifact be promoted from test to production?",
+      "text": "A staging slot in Azure App Service uses its own test database. How do you keep its connection string in that slot during a swap?",
       "options": [
-        "Rebuilding is not possible once tests have run",
-        "What was tested is then exactly what is released",
-        "Each environment needs a different compiler version",
-        "It removes the need for environment settings"
+        "Turn on auto swap for the staging slot",
+        "Mark it as a deployment slot setting",
+        "Put it in the `appsettings.json` file",
+        "Use swap with preview for each release"
       ],
       "correctIndex": 1,
-      "explanation": "A rebuild can pick up different dependencies. Build once and change only the configuration for each environment.",
+      "explanation": "A deployment slot setting stays with its slot. Other app settings, and files that are deployed with the app, move with the swap.",
       "source": {
-        "title": "Comparing Container Apps with other Azure container options",
+        "title": "Set up staging environments in Azure App Service",
         "publisher": "Microsoft Learn",
-        "url": "https://learn.microsoft.com/en-us/azure/container-apps/compare-options"
+        "url": "https://learn.microsoft.com/en-us/azure/app-service/deploy-staging-slots"
       }
     },
     {
@@ -1484,10 +1484,10 @@
       "competencyKey": "dotnet.observability-operations",
       "text": "What does OpenTelemetry give a .NET service?",
       "options": [
-        "A profiler that rewrites slow methods at run time",
+        "A backend that stores its telemetry and runs queries on it",
         "A vendor-neutral way to emit logs, metrics and traces",
-        "A dashboard product with built-in alert rules",
-        "A database that stores all telemetry for a year"
+        "A dashboard product that comes with built-in alert rules",
+        "A Microsoft agent that sends data to Azure Monitor"
       ],
       "correctIndex": 1,
       "explanation": "It is a standard for instrumentation and export. The backend that stores and shows the data can be chosen or changed separately.",
@@ -1500,15 +1500,15 @@
     {
       "id": "dotnet-backend-engineer-084",
       "competencyKey": "dotnet.observability-operations",
-      "text": "Why use structured logging with named properties rather than one formatted string?",
+      "text": "Which .NET type do you use to create your own spans in a distributed trace?",
       "options": [
-        "Logs can then be filtered and grouped by those values",
-        "It makes every log line shorter than plain text",
-        "It removes the need to choose a log level",
-        "It stops secrets and personal data from ever reaching the central log store"
+        "`ActivitySource`",
+        "`EventCounter`",
+        "`ILogger`",
+        "`Meter`"
       ],
       "correctIndex": 0,
-      "explanation": "Properties stay queryable fields. You can find all entries for one order id without parsing text.",
+      "explanation": "`ActivitySource` starts `Activity` objects, which OpenTelemetry collects as spans. `Meter` is for metrics and `ILogger` is for logs.",
       "source": {
         "title": ".NET observability with OpenTelemetry",
         "publisher": "Microsoft Learn",
@@ -1518,15 +1518,15 @@
     {
       "id": "dotnet-backend-engineer-085",
       "competencyKey": "dotnet.observability-operations",
-      "text": "What should a page that wakes an on-call engineer be based on?",
+      "text": "A team alerts on its service level objectives (SLOs). What should page the on-call engineer?",
       "options": [
-        "Any CPU reading above fifty percent on one server",
-        "Symptoms that affect users and use up the error budget",
-        "The number of deployments made during that day",
-        "Every warning or error line that any service writes to its log during the night"
+        "A high CPU load on one of the servers of the service",
+        "A rise in traffic above the normal peak for that day",
+        "A new type of error message in the log of the service",
+        "A problem that quickly uses up much of the error budget"
       ],
-      "correctIndex": 1,
-      "explanation": "Alerts on user-facing objectives are actionable and rare. Alerts on internal causes often fire when users notice nothing.",
+      "correctIndex": 3,
+      "explanation": "The error budget shows how much users are affected. High load, more traffic or a new log message can occur while users notice nothing.",
       "source": {
         "title": "Alerting on SLOs",
         "publisher": "Google SRE",
@@ -1538,13 +1538,13 @@
       "competencyKey": "dotnet.observability-operations",
       "text": "Why do systems sample traces?",
       "options": [
-        "To remove the need for application metrics",
+        "To hide personal data before it leaves the service",
         "To limit cost while keeping a representative set",
-        "To hide failed requests from the dashboards",
-        "To make each traced request run more slowly"
+        "To join the spans that several services created",
+        "To make sure that each failed request is stored"
       ],
       "correctIndex": 1,
-      "explanation": "Keeping every trace of a busy system is expensive. Sampling rules can keep all errors and a share of normal requests.",
+      "explanation": "Keeping each trace of a busy system is expensive, and a smaller group can represent the whole. Sampling alone can drop a failed request unless a rule keeps errors.",
       "source": {
         "title": "Sampling",
         "publisher": "OpenTelemetry",
@@ -1556,9 +1556,9 @@
       "competencyKey": "dotnet.performance-reliability",
       "text": "Which set names the four \"golden signals\" of Google's SRE book?",
       "options": [
-        "CPU, memory, disk and network cards",
-        "Logins, signups, clicks and purchases",
-        "Commits, builds, releases and rollbacks",
+        "Rate, errors, duration and availability",
+        "Utilization, saturation, errors and cost",
+        "Throughput, uptime, memory and disk use",
         "Latency, traffic, errors and saturation"
       ],
       "correctIndex": 3,
@@ -1572,15 +1572,15 @@
     {
       "id": "dotnet-backend-engineer-088",
       "competencyKey": "dotnet.performance-reliability",
-      "text": "What status code should an API return when a client exceeds its rate limit?",
+      "text": "Which HTTP status code is meant for a client that exceeds its rate limit?",
       "options": [
-        "429 Too Many Requests",
-        "301 Moved Permanently",
-        "401 Unauthorized",
-        "404 Not Found"
+        "429",
+        "408",
+        "409",
+        "413"
       ],
       "correctIndex": 0,
-      "explanation": "429 tells the client to slow down. A `Retry-After` header can say when to try again.",
+      "explanation": "429 means Too Many Requests and tells the client to slow down. A `Retry-After` header can say when to try again.",
       "source": {
         "title": "Rate limiting middleware in ASP.NET Core",
         "publisher": "Microsoft Learn",
@@ -1590,15 +1590,15 @@
     {
       "id": "dotnet-backend-engineer-089",
       "competencyKey": "dotnet.performance-reliability",
-      "text": "How can client retries make an outage worse?",
+      "text": "A service is overloaded, and its clients retry each failed request at once. What is the main risk?",
       "options": [
-        "Retries always change the order of the database rows",
-        "Retries turn synchronous calls into broken messages",
-        "Extra retries add load to a service that is already failing",
-        "A retried request cannot be logged by the server"
+        "The retries are answered with old errors from a cache",
+        "The retries stop the service from scaling out",
+        "The retries add load and keep the service overloaded",
+        "The retries are handled before any new requests"
       ],
       "correctIndex": 2,
-      "explanation": "Unlimited immediate retries multiply traffic. Use a retry limit, exponential backoff and jitter.",
+      "explanation": "Immediate retries multiply the traffic when the service can handle it least. Use a retry limit, exponential backoff and jitter.",
       "source": {
         "title": "Addressing Cascading Failures",
         "publisher": "Google SRE",
@@ -1610,13 +1610,13 @@
       "competencyKey": "dotnet.performance-reliability",
       "text": "Why add random jitter to retry delays?",
       "options": [
-        "So that the server can identify which client it is",
-        "So that many clients do not retry at the same instant",
-        "So that each retry takes the same time as the first",
-        "So that retries continue even after a success"
+        "So that the server can tell retries from new requests",
+        "So that many clients do not retry at the same moment",
+        "So that the wait gets longer after each failed retry",
+        "So that a client stops after a fixed number of retries"
       ],
       "correctIndex": 1,
-      "explanation": "Clients that fail together would otherwise retry together and hit the service in waves.",
+      "explanation": "Clients that fail together would otherwise retry together and hit the service in waves. Longer waits come from backoff, and a retry limit ends the attempts.",
       "source": {
         "title": "Addressing Cascading Failures",
         "publisher": "Google SRE",
@@ -1626,15 +1626,15 @@
     {
       "id": "dotnet-backend-engineer-091",
       "competencyKey": "dotnet.performance-reliability",
-      "text": "What should an overloaded service do with requests it cannot handle in time?",
+      "text": "According to Google's SRE book, what should a backend server do when it gets more requests than it can process?",
       "options": [
-        "Restart itself for every new request",
-        "Queue all of them without limit",
-        "Accept them and answer an hour later",
-        "Reject them early and cheaply"
+        "Stop accepting traffic until the load has dropped",
+        "Hold the extra requests in a longer queue",
+        "Accept each request and answer them more slowly",
+        "Accept what it can process and reject the rest"
       ],
       "correctIndex": 3,
-      "explanation": "Fast rejection keeps the service useful for the requests it does take. An unlimited queue grows until everything times out.",
+      "explanation": "The server stays useful for the requests that it takes. Turning down all traffic wastes its capacity, and taking too much makes each request slow or fail.",
       "source": {
         "title": "Handling Overload",
         "publisher": "Google (Site Reliability Engineering book)",
@@ -1646,13 +1646,13 @@
       "competencyKey": "dotnet.azure-services",
       "text": "What does a Key Vault reference in an App Service setting let an application do?",
       "options": [
-        "Create new secrets for each user who signs in",
-        "Skip authentication when it calls other services",
+        "Change a secret in the vault by editing the app setting",
+        "Read a secret without any access rights on the vault",
         "Read a secret as a setting without storing its value there",
-        "Encrypt every response body that the application sends back to its clients"
+        "Copy a secret into the deployment package of the app"
       ],
       "correctIndex": 2,
-      "explanation": "The platform resolves the reference with the app's identity. The secret stays in Key Vault.",
+      "explanation": "The platform resolves the reference with the app's managed identity, which needs access to the vault. The setting holds just the reference.",
       "source": {
         "title": "Use Key Vault references as app settings in Azure App Service, Azure Functions, and Azure Logic Apps (Standard)",
         "publisher": "Microsoft Learn",
@@ -1664,9 +1664,9 @@
       "competencyKey": "dotnet.azure-services",
       "text": "In Service Bus peek-lock mode, what happens if a receiver crashes before it completes a message?",
       "options": [
-        "The queue is disabled until the receiver returns",
-        "The message goes straight back to its sender",
-        "The message is deleted as soon as it is received",
+        "The message moves to the dead-letter queue at once",
+        "The message stays locked until that receiver returns",
+        "The message was already deleted when it was received",
         "The lock expires and the message is delivered again"
       ],
       "correctIndex": 3,
@@ -1682,13 +1682,13 @@
       "competencyKey": "dotnet.azure-services",
       "text": "Short code must run only when a blob arrives, with no server to manage. What fits best?",
       "options": [
-        "A virtual machine that polls storage",
-        "A self-managed Kubernetes cluster",
-        "An Always On App Service plan with a cron job",
+        "An Azure Batch pool that polls storage",
+        "An App Service WebJob that polls storage",
+        "An Azure Kubernetes Service cron job",
         "Azure Functions with a blob trigger"
       ],
       "correctIndex": 3,
-      "explanation": "Functions runs code in response to events and can bill by execution. The other options keep machines running while nothing happens.",
+      "explanation": "Functions runs code in response to events such as a new blob. The other options check storage again and again or run on a schedule.",
       "source": {
         "title": "Choose an Azure compute service",
         "publisher": "Microsoft Learn",
@@ -1698,17 +1698,17 @@
     {
       "id": "dotnet-backend-engineer-095",
       "competencyKey": "dotnet.azure-services",
-      "text": "What is the main benefit of a managed identity for an Azure resource?",
+      "text": "What is the main benefit of a managed identity for an app in Azure?",
       "options": [
         "It calls other Azure services without stored credentials",
-        "It makes the resource reachable only from the office",
-        "It gives the resource owner rights on the subscription",
-        "It keeps a backup of the resource in another region"
+        "It lets end users sign in with their own work accounts",
+        "It encrypts the traffic between the app and Azure services",
+        "It gives access to Azure services without assigning roles"
       ],
       "correctIndex": 0,
       "explanation": "Azure issues and rotates the credentials. You grant the identity only the roles that it needs.",
       "source": {
-        "title": "Best practices for using Azure Key Vault",
+        "title": "Secure your Azure Key Vault",
         "publisher": "Microsoft Learn",
         "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/best-practices"
       }
@@ -1719,14 +1719,14 @@
       "text": "Which Key Vault setting protects against permanent loss of a deleted secret?",
       "options": [
         "Soft delete with purge protection",
-        "A short expiry date on each secret",
-        "A second name for the same secret",
-        "Public network access for all clients"
+        "Automatic rotation of the secret",
+        "A private endpoint with a firewall",
+        "Diagnostic logs with an alert rule"
       ],
       "correctIndex": 0,
       "explanation": "Soft delete keeps deleted items for a retention period. Purge protection stops anyone from removing them before it ends.",
       "source": {
-        "title": "Best practices for using Azure Key Vault",
+        "title": "Secure your Azure Key Vault",
         "publisher": "Microsoft Learn",
         "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/best-practices"
       }
