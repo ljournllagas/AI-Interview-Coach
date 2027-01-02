@@ -18,13 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Show the page structure
-        run: |
-          cat > /tmp/d.mjs <<'X'
-          for (const u of ['https://otexts.com/fpp3/accuracy.html','https://catalogofbias.org/biases/selection-bias/']) {
-            const r = await fetch(u, { headers: { 'user-agent': 'knowledge-check-quotes/1.0 (link and quote check)' } });
-            const h = await r.text(); console.log(u, r.status, h.length);
-            for (const m of h.matchAll(/<!--|-->|<\/?(head|title|script|style|noscript|template|svg|del|s|body)\b[^>]*>/gi)) console.log(m.index, m[0].slice(0, 90).replace(/\n/g, ' '));
-          }
-          X
-          node /tmp/d.mjs
+      - name: Install pdftotext
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Confirm each quote on its page
+        run: CHROME=google-chrome node scripts/knowledge-check-quotes.mjs "$RUNNER_TEMP/pages"

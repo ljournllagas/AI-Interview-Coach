@@ -28,7 +28,8 @@ export function htmlToText(html) {
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<(head|title|script|style|noscript|template|svg|del|s)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
     .replace(/<(script|style)\b[\s\S]*$/i, ' ')
-    .replace(/<[/!?a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi, (tag) => (inline.test(tag) ? '' : ' ')));
+    // A quote mark opens a value only after "=". A stray one in a tag must not hide the rest of the page.
+    .replace(/<[/!?a-z](?:=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["'])|[^=>])*>/gi, (tag) => (inline.test(tag) ? '' : ' ')));
 }
 
 const inline = /^<\/?(a|abbr|b|code|em|i|mark|small|span|strong|sub|sup|u|wbr|var|kbd|q|cite|dfn)\b/i;
