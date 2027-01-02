@@ -21,8 +21,8 @@ describe("updates file", () => {
     for (const { link } of updates) if (link) expect(link.href).toMatch(/^\/(?!\/)/);
   });
 
-  it("starts_with_the_coding_certificate_update", () => {
-    expect(updates[0].id).toBe("2027-01-coding-certificate");
+  it("starts_with_the_knowledge_check_update", () => {
+    expect(updates[0].id).toBe("2027-01-knowledge-check");
     expect(updates[0].link).toEqual({ href: "/certificates", label: "Open Certificates" });
   });
 

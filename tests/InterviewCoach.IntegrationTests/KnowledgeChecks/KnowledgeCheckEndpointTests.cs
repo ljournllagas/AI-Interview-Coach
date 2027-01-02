@@ -189,12 +189,14 @@ public sealed class KnowledgeCheckEndpointTests(ApiFactory factory) : IAsyncLife
         await AssertNotOfferedAsync();
         Assert.Equal(0, await CountAsync(userId));
 
-        // The bank is a draft, so the first setting alone offers nothing.
-        settings[Setting] = "true";
-        await AssertNotOfferedAsync();
-
-        // The server reads both settings on each request.
+        // The draft setting alone offers nothing. KnowledgeCheckSettingsTests covers a draft bank, because no bank is a draft now.
         settings[DraftSetting] = "true";
+        await AssertNotOfferedAsync();
+        Assert.Equal(0, await CountAsync(userId));
+
+        // The setup of production: a reviewed bank and the first setting. The server reads the settings on each request.
+        settings[DraftSetting] = "false";
+        settings[Setting] = "true";
         Assert.Equal(HttpStatusCode.Created, (await StartAsync(client, token)).StatusCode);
 
         // An open attempt does not get past the setting.
