@@ -1,7 +1,8 @@
 # Handoff: Release 1.0.0
 
 **Created:** 2027-01-02.
-**Baseline:** `main` at `cab6c51cd717be6028ed974f5902167175d0d192` (merge of pull request #34).
+**Baseline:** `main` at `f142a3e6cef38ffd942006dc5412341a96db065d` (merge of pull request #37).
+**Updated:** 2027-01-03, because the design round, interview readiness and the guided .NET project are on (D-180 to D-182).
 **Status:** Handoff only. This file changes no code, schema, content, prompt or setting. Nothing in it is built.
 **Writing style:** Simplified Technical English (ASD-STE100 style) where practical, the same as the older handoffs.
 **Purpose:** The 15 work items for version 1.0.0 and the weeks after it, in the order to build them.
@@ -47,7 +48,7 @@ The goal of the owner is that people use the app without help. The app is for 10
 | PR 3 | Agent | No budget pause, and the daily-limit message | no | 3, 4 | S |
 | PR 4 | Agent | Age line, terms page, friendly page, backup workflow | no | 2, 5, 6 | S |
 | PR 5 | Agent | First page, link preview, Help page | no | 8, 9 | S |
-| | Owner | Two practice interviews, after PR 3 is live | no | 7 | S |
+| | Owner | Two practice interviews and one design round, after PR 3 is live | no | 7 | S |
 | PR 6 | Agent | The report says why it failed | **yes** | 4 | S |
 | | Owner | Three to five new people try the app | no | 7 | M |
 | PR 7 | Agent | Fix what stopped two or more people | depends | 7 | S |
@@ -100,11 +101,11 @@ bash scripts/e2e-up.sh && npm --prefix web run e2e      # Windows: scripts/e2e-u
 
 The integration tests need Docker. Look at each changed page in light and dark theme, at 320 px and on a desktop.
 
-`docs/HANDOFF_ALL_PLANNED_FEATURES.md` holds older designs, and this file names the sections to use. Some of its status lines are out of date: F9 step A, F11, F12, F13 part 1 and most of H1.3 are built. Correct the rows that you touch.
+`docs/HANDOFF_ALL_PLANNED_FEATURES.md` holds older designs, and this file names the sections to use. Some of its status lines are out of date: the introduction says that nothing is built, row 4 (F12) says "not deployed", and two lines still say that interview readiness and the design round are off in production. F9 step A, F11, F12, F13 part 1 and most of H1.3 are built and live. Correct the rows that you touch.
 
 ### 2.3 Out of scope
 
-- The design round, interview readiness and the guided .NET project. They are on since D-180, D-181 and D-182, and each still waits for a check by a person.
+- Changes to the design round, interview readiness and the guided .NET project, apart from what this file names. The owner turned them on in PROD on 2 January 2027 (D-180 to D-182), before a person checked them. Keep them on. Do not change the status of the design problems or the project from `released` to `reviewed`, and do not turn a feature off, without the owner's word. `docs/DEPLOYMENT_OPERATIONS.md` section 7 says how to turn each one off.
 - TypeScript in Coding Lab.
 - Reminders by email.
 - The verdict and the interview certificate, because they need AI credits.
@@ -137,7 +138,7 @@ The owner does the routine check in `docs/runbooks/restore-drill.md` as part of 
 
 **Size S. No migration.**
 
-**Problem.** A 30-minute text interview stops after answers 4 and 8 with "The AI budget for this interview ran out. It is paused." The learner never set a budget. Resume works each time. This was seen on a local copy with the live prices and measured token counts. By calculation, voice has the same fault.
+**Problem.** A 30-minute text interview stops after answers 4 and 8 with "The AI budget for this interview ran out. It is paused." The learner never set a budget. Resume works each time. This was seen on a local copy with the live prices and measured token counts. By calculation, voice has the same fault, and so does a **design round**, which is on since D-182. A design round of 45 minutes (the default) reserves ₱18.58 today, and five answers cost about ₱19.
 
 **Cause.** Before an interview, the app reserves an amount (`InterviewBudget.ReservationCost`). It pauses the interview when the spending passes it (`IsOverReservedAsync`, called in `InterviewTurnService.cs`, `TranscriptSegmentService.cs` and `LearningHintService.cs`). The defaults in `AiBudgetOptions.cs` are too low: one evaluation costs about ₱2.8, and nine of them cost more than the whole reservation of ₱12.38. The amount is an estimate. On a free key, nobody pays it.
 
@@ -151,14 +152,16 @@ The owner does the routine check in `docs/runbooks/restore-drill.md` as part of 
 
 These values are higher than in E1.1 of the older handoff (2,600 and 2,000). Those cover 9 answers with almost nothing left over (₱43.20 against ₱39.90 for text, ₱54.72 against ₱54.12 for voice). Hints count too (`hint:` in `InterviewBudget.cs`), and a fast person can give more than 9 answers.
 
+**Design round.** It uses the text values, so it needs no setting of its own. With the new values, it reserves ₱57.60 for 30 minutes, ₱86.40 for 45 and ₱115.20 for 60. A round has at most 20 answers (four in each of five stages), which cost about ₱84 by the same estimate. So 60 minutes fits with hints, 45 minutes fits with few hints, and 30 minutes fits up to 13 answers without hints. A learner can ask for up to three hints for each answer. Nobody has measured a real round. Its prompts are longer, because they hold the problem, the board and the earlier answers. The checklist call at the end counts in the monthly limit, not in the reservation.
+
 Leave the defaults in the code alone, because many tests use them.
 
-- The reservation is held only while the interview runs. After it, the app counts the real estimate, about ₱40 for text. So the default monthly limit of ₱1,000 for each user still allows more than 20 text interviews. A user can set a lower limit in Settings. Below ₱57.60, no text interview of 30 minutes starts. Check that the message for this names the limit and links to the setting, and does not blame Google.
+- The reservation is held only while the interview runs. After it, the app counts the real estimate, about ₱40 for text. So the default monthly limit of ₱1,000 for each user still allows more than 20 text interviews. A user can set a lower limit in Settings (₱500 to ₱1,000). When less than ₱57.60 of the month is left, no text interview of 30 minutes starts, and with less than ₱86.40, no design round of 45 minutes. Check that the message for this names the limit and links to the setting, and does not blame Google.
 - Change the pause text in `web/src/components/interviews/interview-room.tsx` (`pausedReason === "budget"`), because it can still happen in a long interview: "This interview reached the cost estimate that the app set for it. Nothing is lost. Press Resume to go on."
 
-**Tests.** A unit test that reads `deploy/cloudrun.env.json` and computes the reservation for 30 minutes of text. It must cover 9 evaluations at ₱2.82, 9 question calls at ₱1.30, one report at ₱2.82 and 9 hints at ₱1.30 (₱51.60 in total). The ₱1.30 is an estimate. Correct the values after the two practice interviews (3.7). An integration test with the same values and a fake provider with real token counts: 9 answers, then the end, with no pause. Do both for voice: the audio (₱25.92) plus 9 evaluations and the report is ₱54.12, which fits in the new ₱68.54. Add cases for 15 minutes, for 12 answers, and for hints.
+**Tests.** A unit test that reads `deploy/cloudrun.env.json` and computes the reservation for 30 minutes of text. It must cover 9 evaluations at ₱2.82, 9 question calls at ₱1.30, one report at ₱2.82 and 9 hints at ₱1.30 (₱51.60 in total). The ₱1.30 is an estimate. Correct the values after the interviews and the design round of 3.7. An integration test with the same values and a fake provider with real token counts: 9 answers, then the end, with no pause. Do both for voice: the audio (₱25.92) plus 9 evaluations and the report is ₱54.12, which fits in the new ₱68.54. Add cases for 15 minutes, for 12 answers, and for hints. Add a design round of 45 minutes with 14 answers and some hints, one with 20 answers, and one of 30 minutes with 10. `web/e2e/design-round.spec.ts` stays green.
 
-**Accept when:** a 30-minute text interview with 9 answers and a 30-minute voice interview end with a report and no budget pause. The owner confirms it in the practice interviews (3.7).
+**Accept when:** a 30-minute text interview with 9 answers and a 30-minute voice interview end with a report and no budget pause, and so does a design round of 30 minutes. The owner confirms it in the practice interviews (3.7).
 
 **Going back:** remove the three values and deploy. No data changes.
 
@@ -190,11 +193,17 @@ Leave the defaults in the code alone, because many tests use them.
 8. Some 429 replies have no quota name. They stay "temporarily unavailable". Do not guess.
 9. In voice, look at how the browser handles a Live session that Google closes for quota (search `web/src` for the Live close codes). If the reason names a quota, use the same text. If the app cannot know, say "Google ended the voice session. Your answers so far are saved."
 
+**Design round.** It meets the daily limit sooner. A round with `n` answers needs about `2 x n + 1` calls: an evaluation for each answer, a question for each answer except the last one, the report and the checklist. That is 19 calls for 9 answers and 29 for 14. Articles say that a free key has about 20 calls a day, and Google gives no number.
+
+- The daily-limit message must show in a design round too, with the same words.
+- In `web/src/components/interviews/new-interview-form.tsx`, when Design round is chosen, add one line near the duration: "A design round uses about two AI calls for each answer. A free Google key has a limit for each day, so 30 minutes is the safer choice." Keep 45 minutes as the default.
+- The checklist call runs beside the report call (`DesignCheckService.cs`). When only the checklist fails, the report is complete and says "The design check did not run." Retry works only for a failed report, so the checklist does not come back. Do not build a retry for it now. Change the text to "The design checklist did not run this time. Your scores and your report are complete.", and the test in `report-view.test.tsx` that holds the old sentence.
+
 **The report, without a migration.** `ReportService.cs` catches `AiException` and saves a failed report with no reason. In `report-view.tsx`, add one sentence under "The report couldn't be generated.": "If you use a free Google key, its limit for today may be used. It resets at {time} your time. Try again after that." PR 6 replaces it with the real reason.
 
-**Tests.** Classifier: the reply above, a minute reply, both in one reply, upper and lower case, a paid key, no details. Reset time: a winter day, a summer day, the two change days, just before and just after midnight. The mapping of the API. The web text in two time zones. `tests/InterviewCoach.IntegrationTests/Explainer/ExplainerTests.cs` checks the old text: change it to the new minute text. The fake handler is `FakeGeminiHttpHandler.cs`.
+**Tests.** Classifier: the reply above, a minute reply, both in one reply, upper and lower case, a paid key, no details. Reset time: a winter day, a summer day, the two change days, just before and just after midnight. The mapping of the API. The web text in two time zones. A daily reply in the middle of a design round, and one that hits only the checklist call. `tests/InterviewCoach.IntegrationTests/Explainer/ExplainerTests.cs` checks the old text: change it to the new minute text. The fake handler is `FakeGeminiHttpHandler.cs`.
 
-**Accept when:** with a fake daily reply, no screen shows seconds or billing, each screen shows the reset time in the time of the user, and an interview can go on later from the same place.
+**Accept when:** with a fake daily reply, no screen shows seconds or billing, each screen shows the reset time in the time of the user (the checklist line is the one exception), and an interview can go on later from the same place.
 
 **May not change:** the limits themselves, retries, the model choice. Do not move question writing to another model (E1.2 step 2 in the older handoff). It needs a comparison that the owner has not asked for.
 
@@ -230,7 +239,7 @@ Follow the migration steps in `docs/DEPLOYMENT_OPERATIONS.md` section 7.
 >
 > **Who can use it.** AI Interview Coach is for people aged 18 and over. Use your own Google account.
 >
-> **What it is.** It is a practice tool for job interviews. An AI asks questions, scores answers and writes reports. AI scores and answers can be wrong. A score, a badge or a certificate does not say that you are qualified, and it does not promise an interview or a job. Do not use the app to make decisions about other people.
+> **What it is.** It is a practice tool for job interviews. An AI asks questions, scores answers and writes reports. AI scores and answers can be wrong. A score, a badge, a certificate or the Interview readiness card does not say that you are qualified, and it does not promise an interview or a job. Do not use the app to make decisions about other people.
 >
 > **Your Google key.** Interviews and AI feedback use your own Google Gemini key. Google's terms and limits apply to it. The app does not charge you. If you turn on billing at Google, Google can charge you.
 >
@@ -275,7 +284,7 @@ Follow the migration steps in `docs/DEPLOYMENT_OPERATIONS.md` section 7.
 
 **Owner work.** The agent does not play the user and does not use a real key.
 
-- After PR 3 is live, the owner does one text and one voice interview of 30 minutes on a free Google key, on two different days.
+- After PR 3 is live, the owner does one text and one voice interview of 30 minutes on a free Google key, on two different days. On a third day, the owner does one design round of 30 minutes, because no complete round with a real model is on record (D-182). Use .NET Backend Engineer at Mid-level for it. Then the owner looks at the Interview readiness card on Progress and at the guided .NET project (on Career Profiles, for .NET at Junior or Mid-level). The card needs three standard interviews of one profile and level in Interview mode, so open points are normal after two.
 - Then three to five people, aged 18 or over, who do not know the app, use it while the owner watches.
 
 **Agent part.** Read the notes of the owner. For each problem, count how many people it stopped.
@@ -286,6 +295,7 @@ Follow the migration steps in `docs/DEPLOYMENT_OPERATIONS.md` section 7.
 | It stopped 1 person | Write it in a list for the owner. |
 | Two people asked the same question | Add it to the Help page. |
 | A person wanted a new feature | Write it down. Do not build it now. |
+| A design round, the readiness card or the .NET project misleads or stops people | Tell the owner, with the count. Offer two choices: fix it, or turn that one feature off (`docs/DEPLOYMENT_OPERATIONS.md` section 7). The owner decides. |
 
 Write no names, answers or details of a test person on GitHub.
 
@@ -299,7 +309,8 @@ Write no names, answers or details of a test person on GitHub.
 |---|---|
 | PR 1 to PR 4 and PR 6 are live | Agent shows, owner confirms |
 | The release checklist of the owner is done | Owner |
-| The practice interviews ended with a report | Owner |
+| The practice interviews and the design round ended with a report | Owner |
+| The owner looked at the design checklist, the readiness card and the guided .NET project (or turned that feature off) | Owner |
 | What stopped two or more test people is fixed | Both |
 | The owner read `/terms`, `/privacy` and `/signin` in PROD | Owner |
 | No open fault that loses data, blocks sign-in or stops an interview | Both |
@@ -310,13 +321,14 @@ If a row is open, name it and ask the owner.
 
 1. In `web`: `npm version 1.0.0 --no-git-tag-version`. This changes `package.json` and `package-lock.json` (today `0.1.0`). The API reports the commit as its version. Leave that.
 2. One entry at the top of `web/src/lib/whats-new/updates.ts`, id `2027-01-version-1`. Use the month of the release. Keep it to what a user can do now.
-3. `docs/HISTORY.md` and a decision in `docs/DECISION_LOG.md`: what 1.0.0 includes, and what is off on purpose (2.3).
-4. Correct the status rows in `docs/HANDOFF_ALL_PLANNED_FEATURES.md` that this work changed, and the W1 row (F13 part 1 is merged).
+3. `docs/HISTORY.md` and a decision in `docs/DECISION_LOG.md`: what 1.0.0 includes, and which features are on before a person checked them (D-180 to D-182).
+4. Correct the status rows in `docs/HANDOFF_ALL_PLANNED_FEATURES.md` that this work changed, and the lines that 2.2 names.
 5. Draft for the release note. The owner approves it:
 
 > **AI Interview Coach 1.0.0**
 > The first public release. Practise technical job interviews for 11 roles, by text or by voice, and get a report that shows the reason for each score.
-> - Free practice with no key: drills, Prep Bank, Glossary, Coding Lab in C# and Python, reviews and certificates.
+> - Free practice with no key: drills, Prep Bank, Glossary, Coding Lab in C# and Python, reviews, certificates, and a guided .NET project.
+> - New, and not yet reviewed by an expert: the system design round for .NET and AI engineers from mid-level, the .NET project, and the Interview readiness card on Progress, which uses AI scores and is not a hiring prediction.
 > - Interviews and AI feedback use your own Google Gemini key. Google has a free level with daily limits.
 > - For people aged 18 and over. AI scores can be wrong.
 > - Your data is yours: export it or delete it at any time.
@@ -327,7 +339,7 @@ Each line needs the owner's yes.
 
 1. Merge PR 8.
 2. Run **Deploy** for the merge commit.
-3. Check in PROD: `/health/ready` reports the commit; the signed-out pages open; a person signs in; Coding Lab runs one C# and one Python answer; one drill saves; a saved report opens; the log of the API shows no new errors for 30 minutes.
+3. Check in PROD: `/health/ready` reports the commit; the signed-out pages open; a person signs in; Coding Lab runs one C# and one Python answer; one drill saves; a saved report opens; the design round can be chosen in the interview set-up, and the Interview readiness card and the guided .NET project open (use .NET Backend Engineer at Mid-level); the log of the API shows no new errors for 30 minutes.
 4. Tag the commit that is live: `git tag -a v1.0.0 <commit> -m "AI Interview Coach 1.0.0"` and `git push origin v1.0.0`.
 5. Make the GitHub release from the tag with the approved note.
 
@@ -365,6 +377,8 @@ One pull request for each, in this order. Items 8 and 9 (PR 5) come before the t
 - Leave out the timed round (F10) and the call counter (E2). They are not built.
 - The daily number of calls is not official. Write "Google sets the number, and it can change. Google shows your own limit in AI Studio."
 - Add "Is this for me?" with the age line and a link to `/terms`.
+- In `#daily-limit`, add that a design round uses about two calls for each answer, so a long one can need more than one day.
+- In "Can I trust the score?", add that the Interview readiness card on Progress uses the same AI scores and does not say if a company will hire you.
 - Link the page from the account menu (above "What's new"), `/signin`, the key step, the key section in Settings, and the daily-limit message of 3.4.
 
 **Accept when:** the page works with no sign-in, calls no API, has a fixed address for each question, and works at 320 px. After the five-person test, each question that two people asked is on the page.
@@ -431,7 +445,7 @@ Changes to F2:
 
 **Do not** run `tools/InterviewCoach.GradingCheck`. It calls the paid API.
 
-**Part 1: questions.** Make one review file outside the repository with 30 .NET questions: 15 from `content/interview-prep/dotnet-backend-engineer.json` and 15 from `content/knowledge-checks/dotnet-backend-engineer.json`, spread over topics and levels, chosen with a fixed random seed. For each: the question, the answer, the source, and empty fields "Correct? yes / no / not sure", "Level right?" and "Note". An experienced .NET developer fills it in.
+**Part 1: questions.** Make one review file outside the repository with 30 .NET questions: 15 from `content/interview-prep/dotnet-backend-engineer.json` and 15 from `content/knowledge-checks/dotnet-backend-engineer.json`, spread over topics and levels, chosen with a fixed random seed. For each: the question, the answer, the source, and empty fields "Correct? yes / no / not sure", "Level right?" and "Note". An experienced .NET developer fills it in. Add the four .NET problems of `content/design-problems/` to the same file, with the same questions about the problem, its constraints, its checklist and its sources. They are live and no person has reviewed them (D-182). Count them apart from the 30. A person who knows AI engineering does the same with the four AI Engineer problems. A problem changes from `released` to `reviewed` only after such a check, in a pull request of its own, with the tests that expect `released`.
 
 | Result of 30 | Next step |
 |---|---|
@@ -439,6 +453,6 @@ Changes to F2:
 | 2 or 3 wrong | Fix them, then check 30 more. |
 | 4 or more wrong | Stop. The owner decides the next step. |
 
-**Part 2: scores.** In the two practice interviews, the owner writes their own score for each answer before they look at the AI score, and compares the two. The owner shares only the differences that they choose. A prompt change needs a paid grading run, so the owner decides.
+**Part 2: scores.** In the two practice interviews, the owner writes their own score for each answer before they look at the AI score, and compares the two. This also matters for the readiness card, which reads the same scores (D-180). The owner shares only the differences that they choose. A prompt change needs a paid grading run, so the owner decides.
 
 **Accept when:** a dated note in `docs/reviews/` says how many questions were read and what was fixed, with no interview text in it.
