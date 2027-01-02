@@ -158,6 +158,14 @@ Do not run production deployment while an interview is active. Before deployment
   the migration bundle (see §6). Never edit a published `content/career-profiles/*/v<N>.json`;
   add `v<N+1>.json` instead.
 
+### Features that are on before a person checked them
+
+The owner turned these on with their open checks (see the decision row of each). None has a migration in the release that turns it on. The deploy replaces all settings of the service, so change them in the repository and not by hand.
+
+| Feature | On because of | To turn it off, change and deploy |
+|---|---|---|
+| Interview readiness (D-180) | `Features__InterviewReadiness` in `deploy/cloudrun.env.json` | The value to `"false"` |
+
 ### Knowledge Check
 
 Settings, both `false` in `appsettings.json`, both read on each request: `Features:KnowledgeChecks` offers a `reviewed` bank, and `Features:DraftKnowledgeChecks` also offers a `draft` bank (local and e2e only). Production sets `Features__KnowledgeChecks` to `"true"` in `deploy/cloudrun.env.json` (D-177). The deploy replaces all settings of the service, so a setting added by hand is lost at the next deploy. Never add `Features__DraftKnowledgeChecks` there.

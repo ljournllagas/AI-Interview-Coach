@@ -316,7 +316,7 @@ Inside one transaction, final segments materialize Turns in order: Turn N exists
 | GET | `/progress/overview?careerProfileKey={key}` | Performance and skill-gap summary for one career profile; profile key is required for profile-specific views |
 | GET | `/progress/skills?careerProfileKey={key}` | Skill catalogue and assessment history scoped to a career profile |
 | GET | `/progress/activity` | Read-only user-wide weekly learning activity counts and latest-20 link-only timeline across the current user's own timestamped learning records |
-| GET | `/progress/readiness?careerProfileKey={key}&targetLevel={level}` | Interview readiness requirements for one career profile and level (D-156); 404 while `Features:InterviewReadiness` is false |
+| GET | `/progress/readiness?careerProfileKey={key}&targetLevel={level}` | Interview readiness requirements for one career profile and level (D-156); 404 while `Features:InterviewReadiness` is false; on in production since D-180 |
 | PUT | `/progress/skills/{skillId}/manual-level` | Manual proficiency change with explanation; request must include career profile context |
 | GET | `/learning-recommendations?careerProfileKey={key}` | Prioritized learning activities for a career profile |
 

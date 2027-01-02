@@ -75,6 +75,7 @@ A learner cannot tell what is still missing for a level. Success: on Progress th
 
 - (user) The handoff's design applies.
 - (default) Q4.1 and Q4.2: show "Interview readiness" as a list with no number, behind a setting that is off in production until G1 step 2 passes.
+- (user, 2027-01-02) On in production before G1 step 2 passes (D-180). The default in `appsettings.json` stays off.
 - (default) Q4.3: the requirements and limits above. Q4.4 and Q4.5: no self-ratings and no Coding Lab.
 - (default) The window applies to all requirements, so old Interviews do not show readiness.
 - (default) `score` needs 3 reports, because a mean of one Interview says little.

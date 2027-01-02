@@ -11,6 +11,13 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2027-01-interview-readiness",
+    publishedAt: "2027-01-02T14:40:00Z",
+    title: "See what is still open for your interview",
+    body: "Progress lists the requirements you meet for one role and level, with one next step for each open one. It uses AI scores, which can be wrong, and it is not a hiring prediction.",
+    link: { href: "/progress", label: "Open Progress" },
+  },
+  {
     id: "2027-01-junior-dotnet-drills",
     publishedAt: "2027-01-02T10:00:00Z",
     title: "A junior drill for every .NET topic",
