@@ -148,8 +148,8 @@ Put the results of 1 and 3 in `docs/design/` as a short file without answer text
 | S1 | Grading run for the prompt of today | The only result in `tests/grading-checks/results/` is for `answer-eval-6`. The app uses `answer-eval-8`. The run was waived (D-163), because the Google project needed billing. | **Set aside: it needs about US$4 of AI credits.** If the owner pays for it one day, do it after the model question of E1.2 step 2 is settled. F6 and F9 step B wait for it. |
 | S2 | Review of the 32 .NET labels (G1 step 2; 6 of them have STAR ratings, D-155) | The labels are drafts that an AI wrote. The label metrics have no value until a person reviews them. | The owner reviews them. Interview readiness waits for this (D-156). |
 | S3 | Grading check sets for the other 10 profiles | Not written. Only `dotnet-backend-engineer.json` exists. | About 12 to 26 samples for each profile, and a person who knows the role. F9 step B needs them for each profile that it offers. |
-| S4 | Interview readiness (G4) | Built. `Features:InterviewReadiness` is `false` in `appsettings.json`, and `deploy/cloudrun.env.json` does not set it. | S1 and S2, then the setting and a deploy. So it stays off while S1 is set aside. |
-| S5 | Design round (G10, with the G3 board and checklist) | Built. All 8 problems are `draft`, so production offers none. `design-check-1` was never measured. | The owner reviews the problems in `content/design-problems/`. This gives users a large feature with no new code. |
+| S4 | Interview readiness (G4) | On in production by owner decision (D-180), with S1 and S2 still open. | S1 and S2. |
+| S5 | Design round (G10, with the G3 board and checklist) | On in production by owner decision (D-182). No person has reviewed the 8 problems, and `design-check-1` was never measured. | The owner reviews the problems in `content/design-problems/`. |
 | S6 | Behavioral round, STAR ratings and score check (G2, G11) | Live. Never tried with a real model. | Check 1 and 3 above. |
 | S7 | Technical content of the public sample report (G12) | Live. An AI wrote and checked it. | The owner reads it once. F6 step A adds the verdict to this page. |
 | S8 | Levels of the 240 Interview Drills (D-146) | Live. An AI set them. | A person who knows each role reads the list. |
@@ -3297,11 +3297,11 @@ Product pages and articles show what is sold and written. They do not show what 
 | 0 | none | The owner's checks (2.1) | Not started | | | |
 | 1 | E1 | A key that lasts one interview | Not started |  |  |  |
 | 2 | H1.3 | Small fixes | In progress: fixes 1, 2, 4, 5 and 7 to 10 done; 3 waits and 6 needs H1-Q1 |  |  |  |
-| 3 | F11 step A | Guided project, .NET | Built and merged (pull request #27), not deployed; draft content and setting off until a new graduate tries the brief | [spec](superpowers/specs/2026-12-31-guided-project-design.md) | `0f4eeaa2` to `548fd1da` | Code review and two rechecks done; the last fix is not reviewed |
+| 3 | F11 step A | Guided project, .NET | Built (pull request #27) and on in production by owner decision (D-181); no new graduate has tried the brief yet | [spec](superpowers/specs/2026-12-31-guided-project-design.md) | `0f4eeaa2` to `548fd1da` | Code review and two rechecks done; the last fix is not reviewed |
 | 4 | F12 | Ready check | Merged (pull request #25), not deployed; the owner opens the four course pages first | [spec](superpowers/specs/2026-12-31-ready-check-design.md) | `850be864` to `3982682b` | Code review and recheck done |
 | 5 | F9 step A | Coding Lab certificate | Merged (pull request #28) and deployed; setting on since 2027-01-01, after the owner checked one locally (D-175) | [spec](superpowers/specs/2026-12-31-coding-certificate-design.md) | from `60cb5909` | Final review by a separate agent: 1 important and 3 minor findings fixed; its recheck: 3 minor fixed, and those last fixes not reviewed again |
 | 6 | none | The pause (1.2) | Not started | | | |
-| W1 | F13 part 1 | Junior drills, .NET | Written, not merged; the owner reads all 13 first (D-179) | F13 in this file | branch `content/f13-junior-drills-dotnet` | Two review rounds by separate agents; see `CONTENT_VALIDATION.md` |
+| W1 | F13 part 1 | Junior drills, .NET | Merged and on in production (D-179); no human expert has read them | F13 in this file | branch `content/f13-junior-drills-dotnet` | Two review rounds by separate agents; see `CONTENT_VALIDATION.md` |
 | W2 | F3 | Where it got hard | Waiting |  |  |  |
 | W3 | H1.2 | Help page | Waiting |  |  |  |
 | W4 | E2 | Calls used today | Waiting |  |  |  |

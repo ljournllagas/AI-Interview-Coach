@@ -124,11 +124,7 @@ public sealed class ProjectProgressService(AppDbContext db, TimeProvider clock, 
         return new DocumentOutcome<ProjectAnswerView>.Ok(new ProjectAnswerView(itemId, answer));
     }
 
-    private bool IsOffered(ProjectContent project) =>
-        IsOn("Features:GuidedProject")
-        && (project.ReviewStatus == "reviewed" || IsOn("Features:DraftProjects"));
-
-    private bool IsOn(string key) => bool.TryParse(configuration[key], out var on) && on;
+    private bool IsOffered(ProjectContent project) => ProjectCatalog.IsOffered(configuration, project);
 
     private async Task SaveAsync(string projectKey, string itemId, string kind, string? answer, CancellationToken ct)
     {

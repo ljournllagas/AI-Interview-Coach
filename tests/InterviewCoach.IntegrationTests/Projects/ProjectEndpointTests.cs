@@ -57,12 +57,10 @@ public sealed class ProjectEndpointTests(ApiFactory factory) : IAsyncLifetime
         }
     }
 
-    [Theory]
-    [InlineData("false", "true")]
-    [InlineData("true", "false")]
-    public async Task A_project_that_is_not_offered_is_not_found(string guidedProject, string draftProjects)
+    [Fact]
+    public async Task A_project_that_is_not_offered_is_not_found()
     {
-        using var host = Host(guidedProject, draftProjects);
+        using var host = Host("false");
         var (client, token, userId) = await SignInAsync(host);
 
         var get = await client.GetAsync(GetPath, Ct);
@@ -282,8 +280,8 @@ public sealed class ProjectEndpointTests(ApiFactory factory) : IAsyncLifetime
     }
 
     private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> Host(
-        string guidedProject = "true", string draftProjects = "true") =>
-        factory.WithConfig(("Features:GuidedProject", guidedProject), ("Features:DraftProjects", draftProjects));
+        string guidedProject = "true") =>
+        factory.WithConfig(("Features:GuidedProject", guidedProject), ("Features:DraftProjects", "false"));
 
     private static Task<HttpResponseMessage> CheckAsync(HttpClient client, string token, string item, bool done) =>
         ApiClient.SendAsync(client, HttpMethod.Put, Checks + item, token, new { done });

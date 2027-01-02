@@ -73,7 +73,7 @@
               }
             }
           },
-          "reviewStatus": { "enum": ["draft", "reviewed"] }
+          "reviewStatus": { "enum": ["draft", "released", "reviewed"] }
         }
       }
     }

@@ -2,7 +2,7 @@
   "profileKey": "dotnet-backend-engineer",
   "projectKey": "dotnet-loan-desk",
   "version": 1,
-  "reviewStatus": "draft",
+  "reviewStatus": "released",
   "title": "Build a loan desk API",
   "cvLine": "{Project name}, .NET 10 API with EF Core, tests and GitHub Actions. {link to your repository}",
   "story": "A school lends laptops to students from one desk. Today the list is on paper, and last week two students got a slip for the same laptop. Build the API that the desk uses.",

@@ -562,7 +562,7 @@ async function validateDesignProblems() {
       const label = `design:${problem.id}`;
       if (ids.has(problem.id)) errors.push(`${label}: duplicate id`);
       ids.add(problem.id);
-      if (!["draft", "reviewed"].includes(problem.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
+      if (!["draft", "released", "reviewed"].includes(problem.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
       const own = [problem.leadCompetencyKey, ...problem.supportCompetencyKeys];
       if (problem.supportCompetencyKeys.length < 1) errors.push(`${label}: needs a support competency`);
       for (const key of own) if (!keys.has(key)) errors.push(`${label}: unknown competency '${key}'`);
@@ -609,7 +609,7 @@ async function validateProjects() {
     const label = `project:${project.projectKey}`;
     const keys = new Set((profiles.get(project.profileKey)?.competencies ?? []).map((competency) => competency.key));
     count += 1;
-    if (!["draft", "reviewed"].includes(project.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
+    if (!["draft", "released", "reviewed"].includes(project.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
     const ids = [...project.steps.flatMap((step) => step.checks), ...project.questions].map((item) => item.id);
     if (new Set(ids).size !== ids.length) errors.push(`${label}: duplicate check or question id`);
     const stepIds = new Set(project.steps.map((step) => step.id));

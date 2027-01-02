@@ -11,6 +11,27 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2027-01-design-round",
+    publishedAt: "2027-01-02T14:42:00Z",
+    title: "Practice a full system design round",
+    body: "Choose Design round when you set up an interview: one problem in five stages, with a board for your design. It is for .NET Backend Engineer and AI Engineer, from Mid-level. It needs your Gemini key. The 8 problems are new, and no expert has reviewed them yet.",
+    link: { href: "/interviews/new", label: "Set up an interview" },
+  },
+  {
+    id: "2027-01-guided-project",
+    publishedAt: "2027-01-02T14:41:00Z",
+    title: "Build a .NET project you can show",
+    body: "Eight steps to a small API in your own GitHub, then ten interview questions about it. No AI key needed. The project is new, and no new developer has tried it yet.",
+    link: { href: "/career-profiles/dotnet-backend-engineer/project", label: "See the project" },
+  },
+  {
+    id: "2027-01-interview-readiness",
+    publishedAt: "2027-01-02T14:40:00Z",
+    title: "See what is still open for your interview",
+    body: "Progress lists the requirements you meet for one role and level, with one next step for each open one. It uses AI scores, which can be wrong, and it is not a hiring prediction.",
+    link: { href: "/progress", label: "Open Progress" },
+  },
+  {
     id: "2027-01-junior-dotnet-drills",
     publishedAt: "2027-01-02T10:00:00Z",
     title: "A junior drill for every .NET topic",

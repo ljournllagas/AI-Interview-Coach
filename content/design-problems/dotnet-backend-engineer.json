@@ -133,7 +133,7 @@
           "url": "https://microservices.io/patterns/data/transactional-outbox.html"
         }
       ],
-      "reviewStatus": "draft"
+      "reviewStatus": "released"
     },
     {
       "id": "dotnet-seat-booking",
@@ -256,7 +256,7 @@
           "url": "https://docs.stripe.com/api/idempotent_requests"
         }
       ],
-      "reviewStatus": "draft"
+      "reviewStatus": "released"
     },
     {
       "id": "dotnet-multi-tenant-invoicing",
@@ -366,7 +366,7 @@
           "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/overview"
         }
       ],
-      "reviewStatus": "draft"
+      "reviewStatus": "released"
     },
     {
       "id": "dotnet-report-exports",
@@ -481,7 +481,7 @@
           "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/competing-consumers"
         }
       ],
-      "reviewStatus": "draft"
+      "reviewStatus": "released"
     }
   ]
 }

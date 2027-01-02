@@ -81,7 +81,7 @@ Ask the owner when something is unclear.
 
 ### 2.2 Repository rules
 
-- Read `AGENTS.md`, `GLOSSARY.md` and the newest decisions in `docs/DECISION_LOG.md`. The next free decision number is **D-180**. Check it again before you use it.
+- Read `AGENTS.md`, `GLOSSARY.md` and the newest decisions in `docs/DECISION_LOG.md`. The next free decision number is **D-183**. Check it again before you use it.
 - One pull request at a time, as a draft until its checks pass.
 - Update the documents in the same pull request as the code.
 - Warnings are errors in the .NET build.
@@ -104,7 +104,7 @@ The integration tests need Docker. Look at each changed page in light and dark t
 
 ### 2.3 Out of scope
 
-- The design round, interview readiness and the guided .NET project. They are built and off. Each waits for a review by the owner.
+- The design round, interview readiness and the guided .NET project. They are on since D-180, D-181 and D-182, and each still waits for a check by a person.
 - TypeScript in Coding Lab.
 - Reminders by email.
 - The verdict and the interview certificate, because they need AI credits.

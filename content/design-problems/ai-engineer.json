@@ -128,7 +128,7 @@
           "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide"
         }
       ],
-      "reviewStatus": "draft"
+      "reviewStatus": "released"
     },
     {
       "id": "ai-refund-agent",
@@ -243,7 +243,7 @@
           "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
         }
       ],
-      "reviewStatus": "draft"
+      "reviewStatus": "released"
     },
     {
       "id": "ai-invoice-extraction",
@@ -358,7 +358,7 @@
           "url": "https://json-schema.org/understanding-json-schema/"
         }
       ],
-      "reviewStatus": "draft"
+      "reviewStatus": "released"
     },
     {
       "id": "ai-model-gateway",
@@ -481,7 +481,7 @@
           "url": "https://sre.google/sre-book/handling-overload/"
         }
       ],
-      "reviewStatus": "draft"
+      "reviewStatus": "released"
     }
   ]
 }

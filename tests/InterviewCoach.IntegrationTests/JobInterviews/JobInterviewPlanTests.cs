@@ -70,14 +70,14 @@ public sealed class JobInterviewPlanTests(ApiFactory factory)
     }
 
     [Theory]
-    [InlineData("true", "design_round")]
-    [InlineData("false", null)]
+    [InlineData("mid", "design_round")]
+    [InlineData("junior", null)]
     public async Task A_design_interview_practices_with_a_design_round_only_when_a_problem_is_available(
-        string drafts, string? format)
+        string level, string? format)
     {
-        using var host = Host(drafts);
+        using var host = Host();
         var learner = await LearnerAsync(host);
-        var id = await CreateAsync(learner, Today.AddDays(30), roundType: "design");
+        var id = await CreateAsync(learner, Today.AddDays(30), roundType: "design", level: level);
 
         var weeks = (await PlanAsync(learner, id)).GetProperty("plan").GetProperty("weeks");
 
@@ -321,8 +321,8 @@ public sealed class JobInterviewPlanTests(ApiFactory factory)
     private static List<string> Keys(IEnumerable<JsonElement> competencies) =>
         [.. competencies.Select(item => item.GetProperty("key").GetString()!)];
 
-    private WebApplicationFactory<Program> Host(string drafts = "false") =>
-        factory.WithConfig(("Features:DraftDesignProblems", drafts)).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+    private WebApplicationFactory<Program> Host() =>
+        factory.WithConfig(("Features:DraftDesignProblems", "false")).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(clock);
             services.AddSingleton<IGenerativeAIProvider>(ai);
@@ -348,13 +348,13 @@ public sealed class JobInterviewPlanTests(ApiFactory factory)
     }
 
     private static async Task<Guid> CreateAsync(
-        Learner learner, DateOnly date, Guid? jobId = null, string roundType = "technical")
+        Learner learner, DateOnly date, Guid? jobId = null, string roundType = "technical", string level = "mid")
     {
         var response = await ApiClient.SendAsync(learner.Client, HttpMethod.Post, BasePath, learner.Token, new
         {
             jobDescriptionId = jobId,
             careerProfileKey = Dotnet,
-            targetLevel = "mid",
+            targetLevel = level,
             label = "Technical interview",
             roundType,
             interviewDate = Day(date),
