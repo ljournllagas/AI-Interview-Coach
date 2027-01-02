@@ -60,19 +60,19 @@
     {
       "id": "engineering-manager-004",
       "competencyKey": "engineering.people-management",
-      "text": "Why do companies hold calibration meetings during performance reviews?",
+      "text": "An employee is on a 60-day performance improvement plan. According to SHRM's guidance, how should the manager follow up during the plan?",
       "options": [
-        "To hold managers to consistent rating standards and so reduce bias",
-        "To give each team the same share of high, average and low final ratings",
-        "To let employees answer their rating before it becomes final",
-        "To divide the yearly pay budget between the different teams"
+        "Hold check-ins every week or two, give feedback and share a written summary",
+        "Hold one review halfway and one at the end, so that the employee has room to improve",
+        "Ask HR to run the meetings, so that the manager's own view does not affect them",
+        "Note each new problem privately, and discuss the full list when the plan ends"
       ],
       "correctIndex": 0,
-      "explanation": "Managers discuss and adjust their ratings together so that the same standard applies across teams. Research shows that the meetings can still add bias of their own.",
+      "explanation": "SHRM's guidance is to schedule check-ins each week or every two weeks and to give the employee a written summary of each meeting. A manager who cannot commit to this should not start the plan.",
       "source": {
-        "title": "How Calibration Meetings Introduce Bias into Performance Reviews",
-        "publisher": "Harvard Business Review",
-        "url": "https://hbr.org/2024/01/how-calibration-meetings-introduce-bias-into-performance-reviews"
+        "title": "8 Steps for Effective Performance Improvement Plans",
+        "publisher": "SHRM",
+        "url": "https://www.shrm.org/topics-tools/news/employee-relations/8-steps-for-effective-performance-improvement-plans"
       }
     },
     {
@@ -352,7 +352,7 @@
       "options": [
         "It makes teams move their existing uses to the replacement on schedule",
         "It stops the release until the old function is no longer used anywhere",
-        "It reaches the author while the new call is still being written and changed",
+        "It reaches the author while the new call can still be changed before the merge",
         "It shows that the replacement function behaves in the same way as the old one"
       ],
       "correctIndex": 2,
@@ -564,15 +564,15 @@
     {
       "id": "engineering-manager-032",
       "competencyKey": "engineering.agile-operations",
-      "text": "Which metric measures the time from when work is committed to until it is delivered?",
+      "text": "In the Kanban Method, which metric measures the time from when work is committed to until it is delivered?",
       "options": [
         "Throughput",
         "Velocity",
-        "Utilization",
+        "Takt time",
         "Lead time"
       ],
       "correctIndex": 3,
-      "explanation": "Lead time is the elapsed time for an item, while throughput counts items finished in a period.",
+      "explanation": "Lead time is the elapsed time for one item, from commitment to completion. Throughput counts the items finished in a period, and takt time is the pace needed to meet demand.",
       "source": {
         "title": "The Official Guide to the Kanban Method",
         "publisher": "Kanban University",
@@ -834,19 +834,19 @@
     {
       "id": "engineering-manager-047",
       "competencyKey": "engineering.stakeholder-communication",
-      "text": "What should a communication plan for a change be built around?",
+      "text": "You must explain the same change to several stakeholder groups. What does the Center for Creative Leadership advise about how you present it?",
       "options": [
-        "One standard message that every audience receives through the same channel",
-        "What each audience needs to know, when, and through which channel",
-        "The concerns of the sponsors, since they decide if the change goes ahead",
-        "The order in which the project tasks will finish, with an owner for each"
+        "Use one standard message and channel, so that no group hears a different version",
+        "Adapt the way you present it to the needs and the concerns of each group",
+        "Build it around the sponsors' concerns, since they decide if the change goes ahead",
+        "Present the full project plan, so that each group can find the parts that it needs"
       ],
       "correctIndex": 1,
-      "explanation": "Different audiences have different needs, so the message, the timing and the channel are chosen for each audience.",
+      "explanation": "Stakeholder groups have different needs and concerns, so the same approach does not work equally well with each of them.",
       "source": {
-        "title": "Chapter 27: Communications (The Teal Book)",
-        "publisher": "UK Government Project Delivery Function",
-        "url": "https://projectdelivery.gov.uk/teal-book/home/part-e-planning-and-control/chapter-27-communications/"
+        "title": "15 Ways to Improve Leadership Communication Skills",
+        "publisher": "Center for Creative Leadership",
+        "url": "https://www.ccl.org/articles/leading-effectively-articles/communication-1-idea-3-facts-5-tips/"
       }
     },
     {
@@ -1122,19 +1122,19 @@
     {
       "id": "engineering-manager-063",
       "competencyKey": "engineering.security-compliance-leadership",
-      "text": "Before using personal data in a new AI system that is likely to pose a high risk to people, what does UK GDPR require?",
+      "text": "Your new AI feature meets every privacy law that applies to it. According to the NIST Privacy Framework, why is a privacy risk assessment still useful?",
       "options": [
-        "Explicit consent from each person whose data the system is going to process",
-        "Written approval from the ICO for each system before it is put into use",
-        "An independent audit of the model's accuracy, repeated once in every year",
-        "A data protection impact assessment carried out before the processing starts"
+        "It confirms legal compliance, which is the only privacy risk left to check",
+        "It replaces the security controls that the feature would otherwise need",
+        "It gives a one-time approval, so that later changes need no new review",
+        "It shows whether the data processing could still cause problems for people"
       ],
       "correctIndex": 3,
-      "explanation": "A DPIA identifies and reduces risks to individuals before high-risk processing begins.",
+      "explanation": "Privacy risk and compliance risk are different: data processing can create problems for people even when an organization obeys the law.",
       "source": {
-        "title": "What are the accountability and governance implications of AI?",
-        "publisher": "Information Commissioner's Office (ICO)",
-        "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/artificial-intelligence/guidance-on-ai-and-data-protection/what-are-the-accountability-and-governance-implications-of-ai/"
+        "title": "NIST Privacy Framework 1.1",
+        "publisher": "NIST",
+        "url": "https://doi.org/10.6028/NIST.CSWP.40"
       }
     },
     {
@@ -1320,7 +1320,7 @@
     {
       "id": "engineering-manager-074",
       "competencyKey": "engineering.manager-growth",
-      "text": "What mainly distinguishes a manager who coaches from one who only directs?",
+      "text": "In Google's re:Work guide to coaching, what does a manager do as a facilitating coach rather than a teaching coach?",
       "options": [
         "They ask questions that help people reach their own solutions",
         "They avoid giving any opinion on work, even when asked for one",
@@ -1328,11 +1328,11 @@
         "They solve each problem first and explain the solution later"
       ],
       "correctIndex": 0,
-      "explanation": "Coaching develops people's judgement, which directing alone does not do.",
+      "explanation": "A facilitating coach asks questions and listens instead of giving answers, while a teaching coach passes on expertise.",
       "source": {
-        "title": "The Leader as Coach",
-        "publisher": "Harvard Business Review",
-        "url": "https://hbr.org/2019/11/the-leader-as-coach"
+        "title": "Coach using the GROW model",
+        "publisher": "Google re:Work",
+        "url": "https://rework.withgoogle.com/intl/en/guides/coach-using-the-grow-model"
       }
     },
     {
@@ -1410,19 +1410,19 @@
     {
       "id": "engineering-manager-079",
       "competencyKey": "engineering.ai-augmented-org-design",
-      "text": "What does Harvard Business Review's \"Building the AI-Powered Organization\" name as the biggest challenge in scaling up AI?",
+      "text": "According to DORA's AI Capabilities Model, what must an organization do, besides adopting AI tools, for AI-assisted development to succeed?",
       "options": [
-        "Choosing the model that has the best benchmark results",
-        "Changing the culture and the ways in which people work",
-        "Getting enough computing capacity for all of the teams",
-        "Connecting the new tools to the older company systems"
+        "Give a central team the ownership of all the code that AI generates",
+        "Build the technical and cultural conditions that developers need",
+        "Set each team a target for the share of its code that AI writes",
+        "Require each developer to use one approved AI tool for all tasks"
       ],
       "correctIndex": 1,
-      "explanation": "The article says that culture, not technology, is the biggest challenge, so mindsets and ways of working must shift.",
+      "explanation": "DORA found that tools alone do not guarantee success, and that conditions such as a clear AI policy, small batches and a good platform amplify the benefits.",
       "source": {
-        "title": "Building the AI-Powered Organization",
-        "publisher": "Harvard Business Review",
-        "url": "https://hbr.org/2019/07/building-the-ai-powered-organization"
+        "title": "Introducing the DORA AI Capabilities Model: 7 keys to succeeding in AI-assisted software development",
+        "publisher": "Google Cloud (DORA research team)",
+        "url": "https://cloud.google.com/blog/products/ai-machine-learning/introducing-doras-inaugural-ai-capabilities-model"
       }
     },
     {
@@ -1503,12 +1503,12 @@
       "text": "Which set of points best covers the risks that are particular to buying an AI product?",
       "options": [
         "Price, contract length and the uptime that the supplier promises to give",
-        "Data use, continued testing of the model and what happens at contract end",
+        "Data use, continued testing of the model and who owns a retrained model",
         "Benchmark scores, the size of the model and the supplier's list of clients",
         "Current features, planned release dates and the cost for each extra user"
       ],
       "correctIndex": 1,
-      "explanation": "Buyers need clear data governance, testing over the life of the model and agreed end-of-contract processes.",
+      "explanation": "The guidelines ask buyers to govern data, test the model over its life and decide who owns new intellectual property, such as a retrained algorithm.",
       "source": {
         "title": "Guidelines for AI procurement",
         "publisher": "GOV.UK (Office for Artificial Intelligence)",
