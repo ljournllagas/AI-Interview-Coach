@@ -1,7 +1,7 @@
 {
   "profileKey": "security-engineer",
   "version": 1,
-  "reviewStatus": "draft",
+  "reviewStatus": "reviewed",
   "questions": [
     {
       "id": "security-engineer-001",
