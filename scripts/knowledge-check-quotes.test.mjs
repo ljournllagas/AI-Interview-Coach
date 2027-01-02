@@ -37,6 +37,13 @@ test('a stray quote mark in a tag does not hide the rest of the page', () => {
   assert.ok(hasQuote(text, 'First. Second Third.'));
 });
 
+test('the text for a browser without JavaScript counts as page text', () => {
+  const text = htmlToText('<div><script type="text/template"><p>hidden words</p></script><noscript><p>Shown words</p></noscript></div>');
+
+  assert.ok(hasQuote(text, 'Shown words'));
+  assert.ok(!hasQuote(text, 'hidden words'));
+});
+
 test('the nearest sentence shows what the page says now', () => {
   assert.equal(nearest('First one. Bicep syntax is declarative now. Last one.', 'Bicep syntax is declarative and short'), 'Bicep syntax is declarative now.');
 });

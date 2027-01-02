@@ -22,11 +22,12 @@ export function decode(text) {
 }
 
 // The visible text of an HTML page. The head, scripts, styles, comments and struck text are not text that a reader sees.
+// A noscript text counts, because this script reads the page as a browser without JavaScript does.
 // It does not know which elements a style hides.
 export function htmlToText(html) {
   return decode(html
     .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(head|title|script|style|noscript|template|svg|del|s)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<(head|title|script|style|template|svg|del|s)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
     .replace(/<(script|style)\b[\s\S]*$/i, ' ')
     // A quote mark opens a value only after "=". A stray one in a tag must not hide the rest of the page.
     .replace(/<[/!?a-z](?:=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["'])|[^=>])*>/gi, (tag) => (inline.test(tag) ? '' : ' ')));
