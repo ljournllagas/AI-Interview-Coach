@@ -57,6 +57,8 @@ public sealed class KnowledgeBankTests
             Read(profileKey).Questions.Select(question => (question.Id, question.Source.Url)),
             lines.Select(line => (line.GetProperty("id").GetString()!, line.GetProperty("url").GetString()!)));
         Assert.All(lines, line => Assert.Contains(line.GetProperty("verdict").GetString(), new[] { "PASS", "FIXED" }));
+        Assert.All(lines, line => Assert.InRange(
+            line.GetProperty("quote").GetString()!.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length, 1, 25));
     }
 
     [Fact]

@@ -59,5 +59,23 @@ public sealed class KnowledgeCheckSettingsTests
         Assert.Equal(offered, KnowledgeCheckCatalog.IsOffered(configuration, new KnowledgeBank("x", 1, reviewStatus, [])));
     }
 
+    // The setup of development and e2e: a draft bank shows only when both settings are on.
+    [Theory]
+    [InlineData("true", "true", true)]
+    [InlineData("true", "false", false)]
+    [InlineData("false", "true", false)]
+    public void A_draft_bank_needs_both_settings(string setting, string draftSetting, bool offered)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Features:KnowledgeChecks"] = setting,
+                ["Features:DraftKnowledgeChecks"] = draftSetting,
+            })
+            .Build();
+
+        Assert.Equal(offered, KnowledgeCheckCatalog.IsOffered(configuration, new KnowledgeBank("x", 1, "draft", [])));
+    }
+
     private static string Read(params string[] path) => File.ReadAllText(Path.Combine([TempRepo.Real, .. path]));
 }
