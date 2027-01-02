@@ -11,6 +11,13 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2027-01-junior-dotnet-drills",
+    publishedAt: "2027-01-02T10:00:00Z",
+    title: "A junior drill for every .NET topic",
+    body: "13 new Interview Drills for a first .NET job: one small problem each, with key points and an answer. A topic page opens the drill that fits your level.",
+    link: { href: "/drills?profile=dotnet-backend-engineer", label: "Open the .NET drills" },
+  },
+  {
     id: "2027-01-knowledge-check",
     publishedAt: "2027-01-02T06:00:00Z",
     title: "Take the Knowledge Check",

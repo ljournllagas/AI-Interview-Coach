@@ -1,4 +1,4 @@
-import type { LearningLevel } from "@/lib/career-profiles/types";
+import { learningLevels, type LearningLevel } from "@/lib/career-profiles/types";
 
 /**
  * The target levels each Interview Drill suits, keyed by drill id.
@@ -31,6 +31,19 @@ export const drillLevels: Readonly<Record<string, readonly LearningLevel[]>> = {
   "dotnet-load-balancer-502-silent-app": ["senior"],
   "dotnet-stopwatch-three-times-faster": ["junior", "mid"],
   "dotnet-blob-links-signed-with-account-key": ["mid", "senior"],
+  "dotnet-three-calls-in-a-row": ["junior", "mid"],
+  "dotnet-update-returns-204-saves-nothing": ["junior", "mid"],
+  "dotnet-old-price-for-ten-minutes": ["junior", "mid"],
+  "dotnet-report-slower-with-each-line": ["junior"],
+  "dotnet-phone-update-clears-name": ["junior", "mid"],
+  "dotnet-deleted-customer-lost-invoices": ["junior"],
+  "dotnet-message-done-before-save": ["junior", "mid"],
+  "dotnet-discount-rule-in-three-places": ["junior"],
+  "dotnet-download-reads-settings-file": ["junior", "mid"],
+  "dotnet-empty-list-hides-outage": ["junior"],
+  "dotnet-test-server-asks-localhost": ["junior", "mid"],
+  "dotnet-one-failure-in-4000-log-lines": ["junior"],
+  "dotnet-photos-gone-after-deployment": ["junior"],
   // ai-engineer
   "ai-rag-retrieval-quality": ["mid", "senior"],
   "ai-prompt-injection-support-agent": ["mid", "senior", "architect"],
@@ -269,4 +282,15 @@ const noLevels: readonly LearningLevel[] = [];
 /** The levels a drill suits, in junior-to-architect order; empty for an unknown id. */
 export function levelsForDrill(drillId: string): readonly LearningLevel[] {
   return drillLevels[drillId] ?? noLevels;
+}
+
+const levelOrder = learningLevels.map((entry) => entry.value);
+
+/** Steps from a level to the nearest level the drill suits: 0 when it suits it, Infinity for an unknown id. */
+export function levelDistance(drillId: string, level: LearningLevel): number {
+  return Math.min(
+    ...levelsForDrill(drillId).map((suited) =>
+      Math.abs(levelOrder.indexOf(suited) - levelOrder.indexOf(level)),
+    ),
+  );
 }

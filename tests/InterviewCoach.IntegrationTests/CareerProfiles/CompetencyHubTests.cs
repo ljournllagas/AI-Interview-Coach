@@ -233,10 +233,14 @@ public sealed class CompetencyHubTests(ApiFactory factory) : InterviewTestBase(f
             });
 
             var drills = hub.GetProperty("drills").EnumerateArray().ToList();
-            var drill = Assert.Single(drills);
-            Assert.Equal(["id", "title"], drill.EnumerateObject().Select(property => property.Name).ToArray());
-            Assert.Equal("dotnet-ef-n-plus-one", drill.GetProperty("id").GetString());
-            Assert.Equal("Diagnosing an N+1 query", drill.GetProperty("title").GetString());
+            Assert.All(drills, drill =>
+                Assert.Equal(["id", "title"], drill.EnumerateObject().Select(property => property.Name).ToArray()));
+            Assert.Equal(
+                [
+                    ("dotnet-ef-n-plus-one", "Diagnosing an N+1 query"),
+                    ("dotnet-update-returns-204-saves-nothing", "An update that returns 204 but saves nothing"),
+                ],
+                drills.Select(drill => (drill.GetProperty("id").GetString(), drill.GetProperty("title").GetString())).ToArray());
 
             var challenges = hub.GetProperty("codingChallenges").EnumerateArray().ToList();
             var challenge = Assert.Single(challenges);

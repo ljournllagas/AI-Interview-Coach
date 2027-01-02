@@ -3301,7 +3301,7 @@ Product pages and articles show what is sold and written. They do not show what 
 | 4 | F12 | Ready check | Merged (pull request #25), not deployed; the owner opens the four course pages first | [spec](superpowers/specs/2026-12-31-ready-check-design.md) | `850be864` to `3982682b` | Code review and recheck done |
 | 5 | F9 step A | Coding Lab certificate | Merged (pull request #28) and deployed; setting on since 2027-01-01, after the owner checked one locally (D-175) | [spec](superpowers/specs/2026-12-31-coding-certificate-design.md) | from `60cb5909` | Final review by a separate agent: 1 important and 3 minor findings fixed; its recheck: 3 minor fixed, and those last fixes not reviewed again |
 | 6 | none | The pause (1.2) | Not started | | | |
-| W1 | F13 part 1 | Junior drills, .NET | Waiting |  |  |  |
+| W1 | F13 part 1 | Junior drills, .NET | Written, not merged; the owner reads all 13 first (D-179) | F13 in this file | branch `content/f13-junior-drills-dotnet` | Two review rounds by separate agents; see `CONTENT_VALIDATION.md` |
 | W2 | F3 | Where it got hard | Waiting |  |  |  |
 | W3 | H1.2 | Help page | Waiting |  |  |  |
 | W4 | E2 | Calls used today | Waiting |  |  |  |

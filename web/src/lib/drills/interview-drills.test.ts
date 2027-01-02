@@ -82,7 +82,7 @@ function fencedLanguages(markdown: string): string[] {
 describe("interviewDrills", () => {
   it("covers every Career Profile with at least five complete drills", () => {
     expect(Object.keys(interviewDrills).sort()).toEqual([...profileKeys].sort());
-    expect(Object.values(interviewDrills).flat()).toHaveLength(240);
+    expect(Object.values(interviewDrills).flat()).toHaveLength(253);
 
     const seenIds = new Set<string>();
     for (const profileKey of profileKeys) {

@@ -1,5 +1,7 @@
 // Which drill a Learning Plan item recalls in place on Today's review.
 
+import type { LearningLevel } from "@/lib/career-profiles/types";
+import { levelDistance } from "@/lib/drills/drill-levels";
 import { drillRatingOptions, drillsForProfile, type DrillRating } from "@/lib/drills/interview-drills";
 import type { DrillProgress } from "@/lib/drills/progress";
 
@@ -76,7 +78,8 @@ export function planItemId(item: Pick<ReviewItemView, "source" | "itemKey">): st
  * Picks one drill for each Learning Plan item in the session, so the in-place recall stays retrieval:
  * - never a drill that is already in the session, as its own item or for an earlier plan item;
  * - never a drill rated today, so a plan recall can't overwrite today's rating;
- * - otherwise the weakest-rated drill of the competency, least recently practised first.
+ * - otherwise the drill of the competency closest to the learner's level (D-179), then the
+ *   weakest-rated, least recently practised first.
  *
  * Without drill progress (null), only the session rule applies; the recall card still refuses to
  * overwrite a rating saved today. A plan item with no eligible drill maps to null: no in-place recall.
@@ -85,6 +88,7 @@ export function assignPlanDrills(
   items: readonly ReviewItemView[],
   progress: DrillProgress | null,
   today: string,
+  level: LearningLevel,
 ): Record<string, string | null> {
   const taken = new Set<string>();
   for (const item of items) {
@@ -104,7 +108,12 @@ export function assignPlanDrills(
     }
     const saved = progress?.[profileKey] ?? {};
     const candidates = drillsForProfile(profileKey)
-      .map((drill, order) => ({ drill, order, entry: saved[drill.id] }))
+      .map((drill, order) => ({
+        drill,
+        order,
+        entry: saved[drill.id],
+        distance: levelDistance(drill.id, level),
+      }))
       .filter(
         ({ drill, entry }) =>
           drill.competencyKey === competencyKey &&
@@ -112,6 +121,7 @@ export function assignPlanDrills(
           !ratedOnDay(entry?.updatedAt, today),
       )
       .sort((a, b) => {
+        if (a.distance !== b.distance) return a.distance < b.distance ? -1 : 1;
         const rankA = a.entry ? ratingRank[a.entry.rating] : unratedRank;
         const rankB = b.entry ? ratingRank[b.entry.rating] : unratedRank;
         if (rankA !== rankB) return rankA - rankB;

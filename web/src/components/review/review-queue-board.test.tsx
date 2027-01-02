@@ -88,6 +88,15 @@ function drillItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
   });
 }
 
+/** A plan item whose competency has one drill, `dotnet-invoice-ownership-policy`. */
+function oneDrillPlanItem(): ReviewItemView {
+  return item({
+    competencyKey: "dotnet.authn-authz",
+    competencyDisplayName: "Authentication and authorization",
+    title: "Authentication and authorization",
+  });
+}
+
 function glossaryItem(overrides: Partial<ReviewItemView> = {}): ReviewItemView {
   return item({
     source: "glossary",
@@ -322,47 +331,55 @@ describe("ReviewQueueBoard actions", () => {
   });
 
   it("does not recall a plan drill that is already in the session; Study leads instead", () => {
-    // The .NET profile has one Async and concurrency drill, and it is already a drill item here.
-    const asyncDrill = drillItem({
-      itemKey: "dotnet-backend-engineer:dotnet-async-threadpool",
+    const ownershipDrill = drillItem({
+      itemKey: "dotnet-backend-engineer:dotnet-invoice-ownership-policy",
       profileKey: "dotnet-backend-engineer",
-      competencyKey: "dotnet.async-concurrency",
-      title: "Async all the way under load",
-      drillId: "dotnet-async-threadpool",
+      competencyKey: "dotnet.authn-authz",
+      title: "Ownership check on an invoice endpoint",
+      drillId: "dotnet-invoice-ownership-policy",
     });
-    renderBoard(queue({ totalCount: 2, items: [asyncDrill, item()] }));
+    renderBoard(queue({ totalCount: 2, items: [ownershipDrill, oneDrillPlanItem()] }));
 
     const [, plan] = screen.getAllByRole("listitem");
     expect(within(plan).queryByRole("button", { name: /Practice question/ })).toBeNull();
-    expect(within(plan).getByRole("link", { name: "Study Async and concurrency" })).toBeTruthy();
+    expect(within(plan).getByRole("link", { name: "Study Authentication and authorization" })).toBeTruthy();
     // With no in-place recall for the plan item there is no honest time estimate.
     expect(screen.queryByText(/min left/)).toBeNull();
   });
 
+  it.each([
+    ["junior", "Three service calls that wait for each other"],
+    ["senior", "Async all the way under load"],
+  ] as const)("recalls the plan drill closest to the %s level", (learningLevel, title) => {
+    renderBoard(queue({ items: [item()] }), { learningLevel });
+    fireEvent.click(screen.getByRole("button", { name: "Practice question Async and concurrency" }));
+    expect(screen.getByText(`Drill: ${title}`)).toBeTruthy();
+  });
+
   it("does not recall a plan drill rated earlier today", () => {
-    renderBoard(queue({ items: [item()] }), {
+    renderBoard(queue({ items: [oneDrillPlanItem()] }), {
       drillProgress: {
         "dotnet-backend-engineer": {
           // 16:30 UTC on Dec 20 is Dec 21 in Manila, the queue's today.
-          "dotnet-async-threadpool": { rating: "solid", updatedAt: "2026-12-20T16:30:00Z" },
+          "dotnet-invoice-ownership-policy": { rating: "solid", updatedAt: "2026-12-20T16:30:00Z" },
         },
       },
     });
 
     expect(screen.queryByRole("button", { name: /Practice question/ })).toBeNull();
     expect(
-      screen.getByRole("link", { name: "Study Async and concurrency" }).classList.contains("bg-primary"),
+      screen.getByRole("link", { name: "Study Authentication and authorization" }).classList.contains("bg-primary"),
     ).toBe(true);
 
     cleanup();
-    renderBoard(queue({ items: [item()] }), {
+    renderBoard(queue({ items: [oneDrillPlanItem()] }), {
       drillProgress: {
         "dotnet-backend-engineer": {
-          "dotnet-async-threadpool": { rating: "solid", updatedAt: "2026-12-19T10:00:00Z" },
+          "dotnet-invoice-ownership-policy": { rating: "solid", updatedAt: "2026-12-19T10:00:00Z" },
         },
       },
     });
-    expect(screen.getByRole("button", { name: "Practice question Async and concurrency" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Practice question Authentication and authorization" })).toBeTruthy();
   });
 
   it("puts the primary action full width and secondary actions two to a row on phones", () => {
@@ -695,13 +712,13 @@ describe("ReviewQueueBoard actions", () => {
     apiFetchMock.mockImplementation(async (path: string) => {
       if (path === "/api/v1/review/complete") return completion() as never;
       if (path === "/api/v1/review") {
-        return queue({ totalCount: 1, items: [item()] }) as never;
+        return queue({ totalCount: 1, items: [oneDrillPlanItem()] }) as never;
       }
       if (path === "/api/v1/interview-drill-progress") {
         return [
           {
             profileKey: "dotnet-backend-engineer",
-            drillId: "dotnet-async-threadpool",
+            drillId: "dotnet-invoice-ownership-policy",
             rating: "solid",
             updatedAt: "2026-12-20T16:30:00Z",
           },
