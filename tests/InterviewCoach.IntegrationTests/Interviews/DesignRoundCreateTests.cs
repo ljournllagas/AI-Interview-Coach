@@ -11,7 +11,7 @@ public sealed class DesignRoundCreateTests(ApiFactory factory) : InterviewTestBa
 {
     private const string ProfileKey = "dotnet-backend-engineer";
 
-    private WebApplicationFactory<Program> Host(FakeAiProvider? ai = null, bool drafts = true) =>
+    private WebApplicationFactory<Program> Host(FakeAiProvider? ai = null, bool drafts = false) =>
         Factory.WithDocumentFakes(ai ?? new FakeAiProvider(), new InMemoryDocumentStorage())
             .WithWebHostBuilder(builder => builder.UseSetting("Features:DraftDesignProblems", drafts ? "true" : "false"));
 
@@ -20,9 +20,10 @@ public sealed class DesignRoundCreateTests(ApiFactory factory) : InterviewTestBa
         string channel = "text",
         int? duration = null,
         string level = "senior",
-        string? targetCompetencyKey = null) => new
+        string? targetCompetencyKey = null,
+        string profileKey = ProfileKey) => new
     {
-        careerProfileKey = ProfileKey,
+        careerProfileKey = profileKey,
         targetLevel = level,
         mode = "interview",
         channel,
@@ -51,23 +52,28 @@ public sealed class DesignRoundCreateTests(ApiFactory factory) : InterviewTestBa
     }
 
     [Fact]
-    public async Task Without_an_available_problem_the_format_is_refused_and_nothing_is_listed()
+    public async Task A_profile_without_a_problem_is_refused_and_not_listed()
     {
-        using var host = Host(drafts: false);
+        using var host = Host();
         var (client, token) = await ApiClient.SignedInAsync(host);
 
-        var response = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/interviews", token, Body());
+        var response = await ApiClient.SendAsync(client, HttpMethod.Post, "/api/v1/interviews", token, Body(profileKey: "data-engineer"));
 
         await AssertFieldErrorAsync(
             response, "format", "There is no design problem for this Career Profile and level yet.");
         var list = await client.GetAsync("/api/v1/design-availability", Ct);
-        Assert.Empty((await ApiClient.ReadJson(list)).EnumerateArray());
+        Assert.DoesNotContain(
+            (await ApiClient.ReadJson(list)).EnumerateArray(),
+            item => item.GetProperty("careerProfileKey").GetString() == "data-engineer");
     }
 
-    [Fact]
-    public async Task Availability_names_profiles_and_levels_only_and_needs_a_sign_in()
+    // Production runs with the draft setting off, and the released problems must still show.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Availability_names_profiles_and_levels_only_and_needs_a_sign_in(bool drafts)
     {
-        using var host = Host();
+        using var host = Host(drafts: drafts);
         var (client, _) = await ApiClient.SignedInAsync(host);
 
         var list = (await ApiClient.ReadJson(await client.GetAsync("/api/v1/design-availability", Ct)))

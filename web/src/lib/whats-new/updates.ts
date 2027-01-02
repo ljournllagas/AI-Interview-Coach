@@ -11,6 +11,13 @@ export type Update = {
 // Never change or remove the id of a published Update: accounts store it.
 export const updates: readonly Update[] = [
   {
+    id: "2027-01-design-round",
+    publishedAt: "2027-01-02T14:42:00Z",
+    title: "Practice a full system design round",
+    body: "Choose Design round when you set up an interview: one problem in five stages, with a board for your design. It is for .NET Backend Engineer and AI Engineer, from Mid-level. It needs your Gemini key. The 8 problems are new, and no expert has reviewed them yet.",
+    link: { href: "/interviews/new", label: "Set up an interview" },
+  },
+  {
     id: "2027-01-guided-project",
     publishedAt: "2027-01-02T14:41:00Z",
     title: "Build a .NET project you can show",

@@ -562,7 +562,7 @@ async function validateDesignProblems() {
       const label = `design:${problem.id}`;
       if (ids.has(problem.id)) errors.push(`${label}: duplicate id`);
       ids.add(problem.id);
-      if (!["draft", "reviewed"].includes(problem.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
+      if (!["draft", "released", "reviewed"].includes(problem.reviewStatus)) errors.push(`${label}: unknown reviewStatus`);
       const own = [problem.leadCompetencyKey, ...problem.supportCompetencyKeys];
       if (problem.supportCompetencyKeys.length < 1) errors.push(`${label}: needs a support competency`);
       for (const key of own) if (!keys.has(key)) errors.push(`${label}: unknown competency '${key}'`);

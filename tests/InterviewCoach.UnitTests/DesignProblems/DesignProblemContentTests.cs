@@ -18,7 +18,7 @@ public sealed class DesignProblemContentTests
     [Theory]
     [InlineData("dotnet-backend-engineer")]
     [InlineData("ai-engineer")]
-    public void A_problem_file_holds_four_valid_draft_problems(string profileKey)
+    public void A_problem_file_holds_four_valid_released_problems(string profileKey)
     {
         var schema = JsonSchema.FromText(File.ReadAllText(Path.Combine(
             RepoRoot, "src", "InterviewCoach.Infrastructure", "DesignProblems", "DesignProblems.schema.json")));
@@ -29,7 +29,7 @@ public sealed class DesignProblemContentTests
 
         var problems = DesignProblemCatalog.For(profileKey);
         Assert.Equal(4, problems.Count);
-        Assert.All(problems, problem => Assert.Equal("draft", problem.ReviewStatus));
+        Assert.All(problems, problem => Assert.Equal("released", problem.ReviewStatus));
         foreach (var level in Levels)
         {
             Assert.True(problems.Count(problem => problem.Levels.Contains(level)) >= 2, level);

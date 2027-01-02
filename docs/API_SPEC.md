@@ -188,7 +188,7 @@ Each evaluation in the report response also has `scoreCheck` (the shape above, o
 
 A design round (D-163) is an Interview with `format = design_round`: a system design problem in five stages (`requirements`, `high_level`, `deep_dive`, `failure`, `summary`), in text only. D-157 covers the design board and the design checklist.
 
-- `GET /design-availability` needs sign-in and returns `[{ careerProfileKey, levels }]`. It returns no problem content. A problem counts when its file is `reviewed`, or `draft` while `Features:DraftDesignProblems` is true, and the published profile version has its competencies.
+- `GET /design-availability` needs sign-in and returns `[{ careerProfileKey, levels }]`. It returns no problem content. A problem counts when it is `reviewed` or `released`, or `draft` while `Features:DraftDesignProblems` is true, and the published profile version has its competencies.
 - `POST /interviews` takes `format`: `standard` (default) or `design_round`. A design round defaults to 45 minutes and ignores `targetCompetencyKey`. 400 problems: `format` "Choose Standard or Design round." or "There is no design problem for this Career Profile and level yet."; `channel` "A design round is text only."; `durationLimitMinutes` "Choose 30, 45 or 60 minutes for a design round."; `targetLevel` "A design round needs Mid-level, Senior or Architect.".
 - The server picks the problem: one the learner has not done at this level (else any), then the best match with the job skills, then never done, oldest and file order.
 - The Interview detail has `format` and `designRound`: `null`, or `{ title, goal, context, stages: [{ key, endsAtSecond }] }` (`endsAtSecond` is null for `summary`). History rows have `format`. Turns have `stage` and `board`.

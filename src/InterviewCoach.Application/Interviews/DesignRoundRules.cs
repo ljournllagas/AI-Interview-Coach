@@ -6,6 +6,8 @@ public sealed record DesignAttempt(string ProblemId, string TargetLevel, DateTim
 public static class DesignRoundRules
 {
     private const string Reviewed = "reviewed";
+    // On by the owner's decision before a person reviewed it.
+    private const string Released = "released";
     private const string Draft = "draft";
     private const int MaxTurnsPerStage = 4;
 
@@ -18,7 +20,7 @@ public static class DesignRoundRules
             .Where(problem => problem.Levels.Contains(level)
                 && publishedKeys.Contains(problem.LeadCompetencyKey)
                 && problem.SupportCompetencyKeys.All(publishedKeys.Contains)
-                && (problem.ReviewStatus == Reviewed || (allowDraft && problem.ReviewStatus == Draft)))
+                && (problem.ReviewStatus is Reviewed or Released || (allowDraft && problem.ReviewStatus == Draft)))
             .ToList();
 
     // competencySkillKeys maps a competency key to its skill keys.

@@ -104,6 +104,7 @@ Build in three steps, in this order: the round with text answers (R1 to R18), th
 - (default) Q3.1: a list editor, no drag and drop canvas. Q3.2 and Q3.3: no photo upload and no `subgraph`. Q3.4: the checklist shows only in the report. Q3.5: standard Interviews get no board and no checklist.
 - (default) Q10.1: reviewed problems only. Q10.2: the lengths and shares of the handoff. Q10.3: no voice. Q10.4: Signal Points as for a standard Interview.
 - (default) All 8 problems ship as `draft`, because only a person can approve them. Production offers no design round until then, so the Format choice does not show there.
+- (user, 2027-01-02) On in production before a person reviewed the problems (D-182). This replaces the line above and the last sentence of R1: each problem is `released`. In R3, R9 and "Available problem", `released` counts as `reviewed`.
 - (default) `Features:DraftDesignProblems` lets development and the tests use draft problems.
 - (default) There is no What's New entry and no sample report change in this release, because learners cannot use a design round yet. Both follow the owner's review.
 - (default) The plan holds only the problem id, so no response that returns the plan can leak the checklist.

@@ -13,6 +13,7 @@ public sealed class DesignRoundRulesTests
     [Theory]
     [InlineData("draft", false, 0)]
     [InlineData("draft", true, 1)]
+    [InlineData("released", false, 1)]
     [InlineData("reviewed", false, 1)]
     public void A_draft_problem_is_available_only_when_drafts_are_allowed(string status, bool allowDraft, int count) =>
         Assert.Equal(count, DesignRoundRules.Available([Problem("p", status)], "mid", Published, allowDraft).Count);

@@ -166,6 +166,7 @@ The owner turned these on with their open checks (see the decision row of each).
 |---|---|---|
 | Interview readiness (D-180) | `Features__InterviewReadiness` in `deploy/cloudrun.env.json` | The value to `"false"` |
 | Guided .NET project (D-181) | `Features__GuidedProject` in `deploy/cloudrun.env.json`, and `released` content | The value to `"false"`; ticks and notes stay |
+| Design round (D-182) | `released` problems in `content/design-problems/` | The `reviewStatus` of each problem to `draft`, and the tests that expect `released`; an open round continues |
 
 ### Knowledge Check
 
