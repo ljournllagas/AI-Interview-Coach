@@ -191,7 +191,7 @@
         "Rows inserted since the last poll",
         "Rows with a change in one column",
         "Rows deleted from the source table",
-        "Rows updated just after the last poll"
+        "Rows updated long after their insert"
       ],
       "correctIndex": 2,
       "explanation": "A deleted row is gone, so a query cannot return it. The database log still holds the delete.",
@@ -1716,19 +1716,19 @@
     {
       "id": "data-engineer-096",
       "competencyKey": "data.warehouse-finops-governance",
-      "text": "How can warehouse compute spend be traced to the teams that caused it?",
+      "text": "A Snowflake resource monitor covers the whole account, but the spend on AI services still grows without any alert. Why?",
       "options": [
-        "Split the bill evenly by the number of users per team",
-        "Tag each team's warehouses and group usage by the tag",
-        "Set one credit limit for the account as a whole",
-        "Compare the monthly bill with that of last year"
+        "Resource monitors send their alerts only after the month has ended",
+        "Resource monitors watch storage and data transfer, not credit use",
+        "Resource monitors do not track AI services, which need a budget",
+        "Resource monitors stop counting after they send their first alert"
       ],
-      "correctIndex": 1,
-      "explanation": "The tag links the usage of each warehouse to its owner.",
+      "correctIndex": 2,
+      "explanation": "Resource monitors work for warehouses. To monitor the credits of serverless features and AI services, use a budget instead.",
       "source": {
-        "title": "Introduction to object tagging",
+        "title": "Working with resource monitors",
         "publisher": "Snowflake Documentation",
-        "url": "https://docs.snowflake.com/en/user-guide/object-tagging/introduction"
+        "url": "https://docs.snowflake.com/en/user-guide/resource-monitors"
       }
     }
   ]

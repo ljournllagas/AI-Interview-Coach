@@ -690,9 +690,9 @@
     {
       "id": "ml-platform-engineer-039",
       "competencyKey": "ml.ai-observability",
-      "text": "An availability SLI is calculated from the application server's logs. Which failed requests does it miss?",
+      "text": "An SLI is calculated from the application server's logs. Which failed requests does it miss?",
       "options": [
-        "Requests that the server answered slowly",
+        "Requests that failed on a call to another API",
         "Requests that never reached the server",
         "Requests that ended in a 500 response",
         "Requests that failed after a database error"
@@ -1644,15 +1644,15 @@
     {
       "id": "ml-platform-engineer-092",
       "competencyKey": "ml.inference-finops",
-      "text": "A provisioned throughput deployment in Microsoft Foundry, with no reservation, gets no traffic at night. What is charged for those hours?",
+      "text": "A team wants the reservation discount for provisioned throughput in Microsoft Foundry. Why should it create its deployments before it buys the reservation?",
       "options": [
-        "Nothing, as no tokens are processed",
-        "Only a storage fee for the model",
-        "The hourly rate for all deployed units",
-        "The token count of an average hour"
+        "The reservation locks the model version, so the team must test it first",
+        "The reservation applies only to deployments that have run for a month",
+        "The reservation price depends on the tokens used in the first days",
+        "The reservation lowers the price but does not guarantee any capacity"
       ],
-      "correctIndex": 2,
-      "explanation": "Provisioned throughput is billed by the hour for the units that are deployed, whether or not tokens are processed.",
+      "correctIndex": 3,
+      "explanation": "A successful deployment proves that capacity is available. Without that check, the team could pay for a reservation that it cannot use.",
       "source": {
         "title": "Provisioned throughput for Foundry Models - Microsoft Foundry",
         "publisher": "Microsoft Learn",

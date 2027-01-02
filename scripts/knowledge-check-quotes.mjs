@@ -47,7 +47,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function download(url, file) {
   let problem;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 4; attempt++) {
     try {
       const response = await fetch(url, {
         headers: { 'user-agent': 'knowledge-check-quotes/1.0 (link and quote check)', accept: 'text/html,application/pdf,*/*' },
@@ -60,7 +60,7 @@ async function download(url, file) {
         writeFileSync(saved, body);
         if (!pdf) {
           const text = htmlToText(body.toString('utf8'));
-          if (text.trim().length > 200 || attempt === 3) return { text };
+          if (text.trim().length > 200 || attempt === 4) return { text };
           problem = 'the page is empty';
           await sleep(attempt * 20_000);
           continue;
@@ -71,6 +71,7 @@ async function download(url, file) {
       problem = `HTTP ${response.status}`;
       // A refusal is the site's answer. Only a busy or failing server gets another try.
       if (response.status !== 429 && response.status < 500) break;
+      if (response.status === 429) await sleep(Math.min(Number(response.headers.get('retry-after')) || 60, 120) * 1000);
     } catch (error) {
       problem = error.cause?.code ?? error.name;
     }

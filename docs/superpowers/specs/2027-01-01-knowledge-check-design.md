@@ -41,7 +41,8 @@ Success:
 
 - **R9:** A Knowledge Check is offered when `Features:KnowledgeChecks` is on and the bank is `reviewed`. `Features:DraftKnowledgeChecks` also offers a `draft` bank.
 - **R10:** Both settings must be `false` in `appsettings.json`. Both must be `true` in `appsettings.Development.json`, `scripts/e2e-up.sh` and `scripts/e2e-up.ps1`.
-- **R53:** `deploy/cloudrun.env.json` must not set either setting. The server must read both on each request.
+- ~~**R53:** `deploy/cloudrun.env.json` must not set either setting. The server must read both on each request.~~ Replaced by R80.
+- **R80:** `deploy/cloudrun.env.json` must set `Features__KnowledgeChecks` to `"true"` and must not set `Features__DraftKnowledgeChecks`. The server must read both on each request.
 
 ### Attempt
 

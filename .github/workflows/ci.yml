@@ -92,7 +92,7 @@ jobs:
         run: node --test scripts/replay-tombstones.test.mjs
 
       - name: Knowledge Check review script tests
-        run: node --test scripts/knowledge-check-review.test.mjs
+        run: node --test scripts/knowledge-check-review.test.mjs scripts/knowledge-check-quotes.test.mjs
 
   e2e:
     runs-on: ubuntu-latest

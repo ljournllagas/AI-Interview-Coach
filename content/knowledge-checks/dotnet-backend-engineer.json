@@ -402,15 +402,15 @@
     {
       "id": "dotnet-backend-engineer-023",
       "competencyKey": "dotnet.api-design-validation",
-      "text": "What does RFC 9457 \"Problem Details\" standardise?",
+      "text": "An API rejects an order because the customer's balance is too low. Which value suits the `detail` member of its RFC 9457 error response?",
       "options": [
-        "The way a server logs errors to a central system",
-        "The retry timing that clients use after an error",
-        "The set of status codes that an API may return",
-        "A machine-readable body format for HTTP API errors"
+        "`InsufficientFundsException in OrderService.cs, line 42`",
+        "`https://api.example.com/problems/balance-too-low`",
+        "`balance=30;cost=50;currency=EUR;retry=false`",
+        "`Your balance is 30 EUR, but the order costs 50 EUR.`"
       ],
       "correctIndex": 3,
-      "explanation": "It defines members such as `type`, `title`, `status` and `detail`. Clients can then handle errors from different APIs in one way.",
+      "explanation": "`detail` is text for people that helps them correct this problem. It is not meant for debugging information or for data that client code must parse.",
       "source": {
         "title": "RFC 9457 - Problem Details for HTTP APIs",
         "publisher": "IETF",

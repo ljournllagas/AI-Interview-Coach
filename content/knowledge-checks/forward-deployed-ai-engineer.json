@@ -441,9 +441,9 @@
       "text": "You must change the structure of a live RAG index. Users must be able to keep searching, and you need a quick way back. What fits best?",
       "options": [
         "Build a new index next to the old one, test it, then switch",
-        "Delete the old index first, then rebuild it with the new fields",
+        "Change the live index in place, one small step at a time",
         "Change the live index at night, when few users are searching",
-        "Stop all queries until the live index has its new structure"
+        "Back up the source documents, then rebuild the live index"
       ],
       "correctIndex": 0,
       "explanation": "With side-by-side indexes, the old index serves users until the new one is tested. If there is a problem, queries can go back to the old index.",
@@ -528,19 +528,19 @@
     {
       "id": "forward-deployed-ai-engineer-030",
       "competencyKey": "forward.workflow-automation",
-      "text": "One model call writes a translation, a second call reviews it, and the first call then revises it. When is this loop most worth its extra cost?",
+      "text": "A LangGraph node sends an email and then calls interrupt() to wait for an approval. What happens when the run resumes?",
       "options": [
-        "When criteria are clear and revision brings a measurable gain",
-        "When the answer must reach the user with as little delay as possible",
-        "When the inputs fall into types that need separate handlers",
-        "When the work splits into parts that can run side by side"
+        "The node continues after the interrupt, so the email is sent just once",
+        "The graph restarts from its first node, so every earlier step runs again",
+        "The node restarts from its beginning, so the email is sent a second time",
+        "The node is skipped, and the graph goes on with the node that follows it"
       ],
-      "correctIndex": 0,
-      "explanation": "The reviewing call needs clear criteria to judge against, and the loop pays off only if the revisions really improve the result.",
+      "correctIndex": 2,
+      "explanation": "Code before an interrupt runs again on resume. Put such an action after the interrupt, or make it safe to repeat.",
       "source": {
-        "title": "Building effective AI agents",
-        "publisher": "Anthropic",
-        "url": "https://www.anthropic.com/research/building-effective-agents"
+        "title": "Interrupts",
+        "publisher": "LangChain Docs",
+        "url": "https://docs.langchain.com/oss/python/langgraph/interrupts"
       }
     },
     {
@@ -587,7 +587,7 @@
         "Add a retry to each of the three requests",
         "Combine the three steps into one request",
         "Stream the output of the classifying step",
-        "Use a longer timeout for the three requests"
+        "Lower the temperature of the three requests"
       ],
       "correctIndex": 1,
       "explanation": "Each call in a sequence adds its own waiting time. If one request has all the information that it needs, it removes two of these waits.",

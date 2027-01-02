@@ -1536,19 +1536,19 @@
     {
       "id": "full-stack-product-engineer-086",
       "competencyKey": "full.product-discovery",
-      "text": "In the Silicon Valley Product Group's four product risks, which concern is a business viability risk?",
+      "text": "When does GOV.UK advise a service team to start learning about its users' accessibility needs?",
       "options": [
-        "Users may not work out how to use it",
-        "It may break the law on data protection",
-        "Engineers may not be able to build it",
-        "Customers may see no value in using it"
+        "In discovery, while it explores the problem",
+        "In alpha, while it tests its first prototypes",
+        "In beta, while it builds the chosen service",
+        "In live, while it answers user complaints"
       ],
-      "correctIndex": 1,
-      "explanation": "In this model, business viability includes legal compliance, ethics and the way the product goes to market. Customer value is a separate risk.",
+      "correctIndex": 0,
+      "explanation": "Knowing these needs early shows whether the problem raises inclusion challenges, before the team chooses or builds a solution.",
       "source": {
-        "title": "Product Risk Taxonomy",
-        "publisher": "Silicon Valley Product Group (Marty Cagan)",
-        "url": "https://svpg.com/product-risk-taxonomies"
+        "title": "How the discovery phase works - Service Manual - GOV.UK",
+        "publisher": "GOV.UK",
+        "url": "https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works"
       }
     },
     {

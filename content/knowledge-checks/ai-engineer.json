@@ -1158,19 +1158,19 @@
     {
       "id": "ai-engineer-065",
       "competencyKey": "ai.prompt-injection-privacy",
-      "text": "An assistant can read private data and untrusted emails, but it has no tool for sending messages. How could a malicious email still make it leak data to an attacker?",
+      "text": "An attacker often needs many tries before a prompt injection works against an agent. Which signal in the logs can reveal these early tries?",
       "options": [
-        "By repeating the data inside the model's system prompt",
-        "By showing a link or image whose address contains the data",
-        "By saving the data in the model's weights for later users",
-        "By filling the context window with copies of the data"
+        "A series of failed tool calls or API calls",
+        "A slow first token in the longest answers",
+        "A drop in the hit rate of the prompt cache",
+        "A new model version in the response data"
       ],
-      "correctIndex": 1,
-      "explanation": "Loading the image or clicking the link sends a web request, and its address carries the data to the attacker's server.",
+      "correctIndex": 0,
+      "explanation": "An injected instruction often asks for calls that the agent cannot complete. Alerts on failed calls can therefore show an attack at an early stage.",
       "source": {
-        "title": "The lethal trifecta for AI agents: private data, untrusted content, and external communication",
-        "publisher": "Simon Willison's Weblog",
-        "url": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/"
+        "title": "Prompt injection is not SQL injection (it may be worse)",
+        "publisher": "National Cyber Security Centre (NCSC)",
+        "url": "https://www.ncsc.gov.uk/blog-post/prompt-injection-is-not-sql-injection"
       }
     },
     {
@@ -1338,12 +1338,12 @@
     {
       "id": "ai-engineer-075",
       "competencyKey": "ai.ai-observability",
-      "text": "A model that predicts customer spending was accurate at launch. Its code and weights have not changed. Why can its predictions still get worse?",
+      "text": "A model that predicts customer spending was accurate at launch. It has not been retrained since then. Why can its predictions still get worse?",
       "options": [
         "Each prediction it serves changes its learned weights a little",
         "Customer habits change, so the patterns it learned no longer hold",
         "Its training data is deleted, so it forgets the older examples",
-        "Its random seed expires, so its outputs become less precise"
+        "Its random seed changes over time, so its outputs vary more"
       ],
       "correctIndex": 1,
       "explanation": "A model keeps the patterns of its training data, so it loses accuracy when real behaviour moves away from them.",

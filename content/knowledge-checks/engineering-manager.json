@@ -924,15 +924,15 @@
     {
       "id": "engineering-manager-052",
       "competencyKey": "engineering.service-operations-ownership",
-      "text": "In Atlassian's postmortem guide, how does a root cause differ from a proximate cause?",
+      "text": "According to Atlassian's postmortem handbook, what is the root cause of an incident?",
       "options": [
-        "It is the event that led directly to this incident, just before it began",
-        "It is the cause that explains most of the incident's effect on customers",
-        "It is the first mistake that a person made in the chain of events",
-        "It is the point where a change would prevent this whole class of incident"
+        "The event that led directly to this incident, just before it began",
+        "The cause that explains most of the incident's effect on customers",
+        "The first mistake that a person made in the chain of events",
+        "The thing that must change so that this kind of incident does not recur"
       ],
       "correctIndex": 3,
-      "explanation": "A proximate cause led directly to this incident, while fixing a root cause prevents similar incidents as well.",
+      "explanation": "Fixing the direct trigger deals with this incident only. Changing the root cause stops similar incidents as well.",
       "source": {
         "title": "Postmortems: Enhance Incident Management Processes | Atlassian",
         "publisher": "Atlassian",

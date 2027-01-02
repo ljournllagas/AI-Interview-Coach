@@ -1014,15 +1014,15 @@
     {
       "id": "security-engineer-057",
       "competencyKey": "security.security-automation",
-      "text": "A Python security script applies a fix with subprocess.run. How do you make a non-zero exit code raise an error?",
+      "text": "On Linux, a Python security script must build one shell command string that contains a file name from a user. Which call makes the name safe to insert?",
       "options": [
-        "Pass shell=True to the run call",
-        "Pass check=True to the run call",
-        "Pass capture_output=True to the run call",
-        "Pass nothing, as run raises it by default"
+        "`json.dumps(name)`",
+        "`shlex.quote(name)`",
+        "`shlex.split(name)`",
+        "`urllib.parse.quote(name)`"
       ],
       "correctIndex": 1,
-      "explanation": "By default, run returns the exit code and the script carries on, so a failed fix can go unnoticed.",
+      "explanation": "It escapes spaces and shell metacharacters, so that the shell reads the name as one plain argument.",
       "source": {
         "title": "subprocess - Subprocess management - Python 3.15.3 documentation",
         "publisher": "Python Software Foundation",
